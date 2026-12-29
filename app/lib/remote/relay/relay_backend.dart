@@ -290,9 +290,20 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
   @override
   Future<DshClient> open() {
     if (_closed) return Future.error(StateError('link closed'));
-    final client = currentClient;
-    if (client != null) return Future.value(client);
-    return _opening ??= _run().whenComplete(() => _opening = null);
+    final pending = _opening;
+    if (pending != null) return pending;
+    final client = _client;
+    if (client != null) {
+      if (_status.isConnected) return Future.value(client);
+      // A host can be reselected before the carrier's ready event reaches
+      // this link. Keep its subscriptions and the in-flight handshake.
+      if (_status.phase == HostLinkPhase.reconnecting && backend.reconnect(client)) return Future.value(client);
+    }
+    // The first status notification is synchronous and can itself call open.
+    final result = Completer<DshClient>();
+    _opening = result.future;
+    result.complete(_run().whenComplete(() => _opening = null));
+    return result.future;
   }
 
   Future<DshClient> _run() async {
@@ -462,8 +473,6 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
         _delay.skip();
         return;
       }
-      final client = _client;
-      if (client != null && backend.reconnect(client)) return;
       unawaited(open().then((_) {}, onError: (_) {}));
     } else if (_status.phase == HostLinkPhase.failed && (_status.error?.retryable ?? false)) {
       retry();

@@ -554,6 +554,54 @@ void main() {
       }
     });
 
+    PetEvent answer(DateTime at, String words) => PetEvent(
+      kind: PetEventKind.done,
+      host: local,
+      sessionId: 'asked',
+      key: turnKey,
+      at: at,
+      bubble: true,
+      preview: words,
+    );
+
+    test('a fast follow-up to the same quick ask gets a new bubble and its own reading time', () {
+      final d = Drive();
+      d.set(events: [answer(d.now, 'First')]);
+      final first = d.wait(PetTimings.doneHold).bubble!;
+      d.set(events: [answer(d.now, 'Second')]);
+      final second = d.wait(PetTimings.doneHold).bubble!;
+      expect(second.preview, 'Second');
+      expect(second.id, isNot(first.id));
+      expect(second.until, d.now.add(PetTimings.readFor));
+    });
+
+    for (final askedFirst in [true, false]) {
+      test('a quick ask reply stays readable next to a regular completion (first: $askedFirst)', () {
+        final d = Drive();
+        final reply = answer(d.now, 'Reply');
+        final done = event(PetEventKind.done, 'work', d.now);
+        d.set(events: askedFirst ? [reply, done] : [done, reply]);
+        final bubble = d.wait(PetTimings.doneHold).bubble!;
+        expect(bubble.count, 1);
+        expect(bubble.preview, 'Reply');
+        expect(bubble.target.sessionId, 'asked');
+      });
+    }
+
+    test('a quick ask reply waiting for a question is kept ahead of a regular completion', () {
+      final d = Drive();
+      d.set(
+        events: [
+          event(PetEventKind.question, 'check', d.now, key: 'q'),
+          answer(d.now, 'Reply'),
+          event(PetEventKind.done, 'work', d.now),
+        ],
+        pending: [waiting('check', key: 'q', question: true)],
+      );
+      expect(d.wait(PetTimings.doneHold).bubble?.kind, PetBubbleKind.question);
+      expect(d.set().bubble?.preview, 'Reply');
+    });
+
     test('several within 2 s merge: 「3 个对话做完了」', () {
       final d = Drive();
       d.set(events: [event(PetEventKind.done, 'a', t0), event(PetEventKind.done, 'b', t0)]);

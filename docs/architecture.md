@@ -152,11 +152,21 @@ flowchart LR
     Carrier -->|WS /api/remote.mux $events| Mux["DshMux -> watch() -> ChatTranscript -> ChatState -> ChatRowsCache"]
 ```
 
+SSH 与 Remote 首次连接在发布进度前就登记进行中的请求，重复打开共用一次连接。SSH 隧道已关闭时，迟到的 DSH 登录结果不能发布为已连接。Remote 重连期间再次选择同一主机，继续沿用仍在恢复的客户端和订阅。
+
+Hive 列举主机和介绍配对电脑时沿用主机列表的身份匹配规则。已选中的 Remote 主机和配对电脑公钥一致时，共用当前连接，避免在网关 ID 到达前又拨一次。同名但公钥不同的设备仍各自连接。
+
+同一个 `SecretStore`、同一服务器作用域内，多个 Remote 后端从同一登录记录恢复时共用令牌轮换。新登录提交后，旧登录的刷新和注销不能覆盖新凭据。共享状态使用弱引用，冷启动仍从存储恢复。
+
+Remote 的长历史快照在所有分块解码且流标识校验通过后即可显示。清理回执只约束同一条流的后续事件，不再延迟首帧，也不阻塞其他流。
+
 远程中继断开时，若传输层提供 WebSocket 关闭状态，网络详情和连接诊断会保留数字 `closeCode`。连接历史按状态码区分相邻事件，不记录服务端关闭原文。重试仍由原有错误分类决定。
 
 SSH 连接按主机 ID 和连接参数持有。打开保留开关后，`ssh_retention.dart` 只为已握手的连接保留引用。主机列表读取状态快照，不触发连接。更换连接参数后清空原快照。应用进入后台五分钟后释放额外引用，`DshClient` 记录同一客户端的文件读写，最后一笔传输结束时才释放。主动停止托管 DSH 时先退出连接恢复流程，使用现有 SSH 在远端核对应用的 PID 记录、启动命令和进程归属。已有 DSH 与 agent-host 复用实例不提供此操作。停止后，Hive 等订阅方释放旧客户端。同一配置在本次应用运行中需重新选择主机才能连回，停止期间的选择会等远端操作结束。
 
 当前主机卡片和远程插件共用 `RemoteDshRestart`。操作发起时记录活动主机、SSH 连接和端点，确认后再次核对。重启通过 `sshStoppedProvider` 暂停所有订阅方，保留活动主机和对话。确认原进程退出且仍是同一连接配置后，恢复常规 SSH 启动流程。目标变更或停止失败时只允许手动恢复。外部实例提供手动重启说明。
+
+Windows 启动器退出后，`remote_bootstrap.dart` 通过与 agent-host 共用的回环登录探测验证启动日志中的令牌。只有启动命令相同才会复用已验证的监听端口。此时没有可确认的 PID，端点不标记为托管，启动前也会再次检查是否有实例正在服务。
 
 直连主机由 `direct_hosts_state.dart` 和 `remote/direct/` 管理。地址固定到主机 ID 和挂载路径，允许 HTTPS 或本机回环 HTTP。登录令牌只参与一次 `DshConnection.login`，配置列表保存 ID、名称和地址。会话 Cookie 及其完整地址仅写入 `SecretStore`。重开时使用已保存的会话，失效后提示重新登录。`DirectHostLink` 跟随 `DshMux` 的心跳与重连，非本机连接不会同步本机 API Key。直连仅提供原生 DSH 会话，不开放 SSH、AgentHost、WebView 或插件岛的启动凭据。
 
@@ -227,6 +237,8 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
 桥的主机终端由 `runtime/bridge/dsh-go-bridge/lib/terminals/{mount,engine,host-manager,remote}.js` 独立持有，经公开 `subprocess.spawnTerminal` 创建 PTY，DSH 会话终端路径保持原有配额。Host 池只读当前 terminalController 的公开有效配置，共用上限数值和空闲回收规则；`hostTerminal/*` 的 follow 与有序 write/resize 由桥注册，协议见 [主机终端](design/bridge-contract.md#主机终端)。HTTP 能力数组按可用性追加 `host-terminal`，Relay 通过 `hostTerminal/capabilities` 查当前状态。BrowserTerminal、TerminalRetention 和 shell 解析在运行时经 `profileContext.installAnchor` 从本机引擎的 `@deepseek-ai/dsh-api-terminal-controller/src/*` 加载（`terminals/engine.js`），桥里不带引擎代码；加载不到就不报能力。回归入口为 `runtime/tests/bridge-host-terminal-*.test.mjs`、`bridge-http-errors.test.mjs` 和 `agent-host-service.test.mjs`；实际 Relay allowlist 由部署方放行。
 
 外部 agent 的 live 列表提供 `startedAt`、`lastActive`（毫秒时间戳）与 `clients`（观察者数）；`startedAt` 是本次 live 实例的创建时间。`close-all {backend?}` 关闭调用时匹配的所有 live，包括忙会话，等待这些实例的清理后返回 `{closed:n}`；单个 `close {key}` 保持原行为。完整语义见 [桥契约](design/bridge-contract.md#外部-agent-会话状态与批量关闭)，回归见 `runtime/tests/agent-host-session-controls.test.mjs`。
+
+`AgentChannel` 按会话键、feed 地址与 `instanceId` 复用历史。已经结束或被替换的进程会释放旧订阅。最多缓存最近离开的四个会话历史，活动订阅不占用这个额度。首批历史包含关闭事件、订阅目标消失或旧版 Remote watch 返回 `not-live` 时，统一走 `agent-backends/not-live` 的历史预览分支。主动退出后到达的 attach 响应不能重新建立订阅。
 
 外部 agent 会话目录的 WS `sessions` 命令可用 `cached:true` 先取最近成功值，再由原通道接收后台刷新结果；缓存归 hub，通知归请求通道，旧值回包先于刷新推送。HTTP 与 Remote 保持现读；范围、失效与关闭规则见 [目录缓存契约](design/bridge-contract.md#外部-agent-会话目录缓存)。两个入口的 hub、命令校验和 WS 处理保持同一语义；回归见 `runtime/tests/agent-host-catalog-cache.test.mjs` 与 `agent-host-catalog-lifecycle.test.mjs`。
 

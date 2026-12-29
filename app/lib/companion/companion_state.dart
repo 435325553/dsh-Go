@@ -105,9 +105,9 @@ class CompanionBinding {
     phoneScreenAfterSeq: phoneScreenAfterSeq, earlierPhoneScreenIds: earlierPhoneScreenIds, hadSharedScreenRoom: true,
   );
 
-  CompanionBinding _movedOn(int controlRevision) => CompanionBinding(
+  CompanionBinding _movedOn(int controlRevision, int historyAfterSeq) => CompanionBinding(
     sessionId, inlinePersona: inlinePersona, full: full, model: model, memoryArchiveId: memoryArchiveId,
-    memoryControlRevision: controlRevision, memoryHistoryAfterSeq: memoryHistoryAfterSeq,
+    memoryControlRevision: controlRevision, memoryHistoryAfterSeq: historyAfterSeq,
     phoneScreenAfterSeq: phoneScreenAfterSeq, earlierPhoneScreenIds: earlierPhoneScreenIds,
     hadSharedScreenRoom: hadSharedScreenRoom,
   );
@@ -136,6 +136,17 @@ String _bindingKey(HostRef host, String? sourceKey) =>
         : '${_characterPrefix(host)}${jsonEncode(sourceKey)}';
 
 final companionScreenOriginsProvider = Provider((ref) => CompanionScreenOrigins());
+
+// During a reconnect the previous client may already be disposed.
+final _roomConnection = activeConnectionProvider.select((value) {
+  final connection = value.unwrapPrevious().value;
+  return connection?.hasDsh == true ? connection : null;
+});
+
+// The drawer listens to these bindings to hide companion conversations.
+// Dispatch the creation command outside that dependency chain.
+final _createCompanionRoomProvider = Provider((ref) => (HostConnection conn, bool Function() current) =>
+    ref.read(sessionsProvider.notifier).createForConnection(conn, autoApprove: false, isCurrent: current));
 
 class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
   late final screenOrigins = ref.read(companionScreenOriginsProvider);
@@ -204,8 +215,8 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
     ref.listen(activeHostProvider, (previous, next) {
       if (previous != next) _ownershipEpoch++;
     });
-    ref.listen(activeConnectionProvider.select((value) => value.value?.client), (previous, next) {
-      if (!identical(previous, next)) _ownershipEpoch++;
+    ref.listen(_roomConnection, (previous, next) {
+      if (!identical(previous?.client, next?.client)) _ownershipEpoch++;
     });
     _loaded = _load();
     return const {};
@@ -321,7 +332,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
     final owner = ref;
     final epoch = _ownershipEpoch;
     final host = owner.read(activeHostProvider);
-    final conn = owner.read(activeConnectionProvider).value;
+    final conn = owner.read(_roomConnection);
     if (conn == null) throw const DshClosedException('not connected');
     final key = _bindingKey(host, sourceKey);
     final slot = (key, epoch);
@@ -332,7 +343,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         owner.mounted &&
         epoch == _ownershipEpoch &&
         owner.read(activeHostProvider) == host &&
-        identical(owner.read(activeConnectionProvider).value?.client, conn.client);
+        identical(owner.read(_roomConnection)?.client, conn.client);
     void checkCurrent() {
       if (!current()) throw const DshClosedException('companion selection changed');
     }
@@ -444,7 +455,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
     final owner = ref;
     final epoch = _ownershipEpoch;
     final host = owner.read(activeHostProvider);
-    final conn = owner.read(activeConnectionProvider).value;
+    final conn = owner.read(_roomConnection);
     if (conn == null) throw const DshClosedException('not connected');
     final key = _bindingKey(host, sourceKey);
     final slot = (key, epoch);
@@ -455,7 +466,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         owner.mounted &&
         epoch == _ownershipEpoch &&
         owner.read(activeHostProvider) == host &&
-        identical(owner.read(activeConnectionProvider).value?.client, conn.client);
+        identical(owner.read(_roomConnection)?.client, conn.client);
     void checkCurrent() {
       if (!current()) throw const DshClosedException('companion selection changed');
     }
@@ -550,13 +561,13 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         // Her diary, impression and merged cards move the control revision on
         // nearly every visit. That alone never ends her conversation: the Host
         // carries this session to the new generation, if this phone still holds
-        // it (another phone may have bound it since). A moved history cutoff,
-        // an older binding without one, or a Host that refuses still starts clean.
+        // it (another phone may have bound it since). If an older binding lacks
+        // the cutoff, only the Host's ifOwned check can confirm it still matches.
         if (!startNew && !unavailable && existing.full && !existing.inlinePersona &&
             replaceSessionId != existing.sessionId &&
             memoryArchiveId != null && memoryControlRevision != null && memoryHistoryAfterSeq != null &&
             existing.memoryArchiveId == memoryArchiveId &&
-            existing.memoryHistoryAfterSeq == memoryHistoryAfterSeq &&
+            (existing.memoryHistoryAfterSeq == null || existing.memoryHistoryAfterSeq == memoryHistoryAfterSeq) &&
             (existing.memoryControlRevision ?? memoryControlRevision) < memoryControlRevision) {
           var moved = false;
           try {
@@ -578,7 +589,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
           final latest = state[key];
           if (moved) {
             return await save(
-              (latest?.sessionId == existing.sessionId ? latest! : existing)._movedOn(memoryControlRevision),
+              (latest?.sessionId == existing.sessionId ? latest! : existing)._movedOn(memoryControlRevision, memoryHistoryAfterSeq),
             );
           }
         }
@@ -586,8 +597,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         if (!startNew) await archiveExisting();
       }
 
-      final sessions = owner.read(sessionsProvider.notifier);
-      final id = await sessions.createForConnection(conn, autoApprove: false, isCurrent: current);
+      final id = await owner.read(_createCompanionRoomProvider)(conn, current);
       checkCurrent();
       final model = unavailable ? existing?.model : projections?.nextModel ?? existing?.model;
       CompanionBinding binding(bool selected) => CompanionBinding(

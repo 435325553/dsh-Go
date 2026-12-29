@@ -144,7 +144,7 @@ class _Room {
     container = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(() => host),
-        activeConnectionProvider.overrideWith((ref) => AsyncData(connections[ref.watch(activeHostProvider)])),
+        activeConnectionProvider.overrideWith((ref) => connectionState ?? AsyncData(connections[ref.watch(activeHostProvider)])),
         sessionsProvider.overrideWith(_Lists.new),
         workspacesProvider.overrideWith(_Workspaces.new),
         workspacePrefsProvider.overrideWith(() => selection),
@@ -167,6 +167,7 @@ class _Room {
   final selection = _Selection();
   final phone = _Phone();
   final connections = <HostRef, HostConnection>{};
+  AsyncValue<HostConnection?>? connectionState;
   final clients = <DshClient>[];
   late final ProviderContainer container;
   CompanionSessions get sessions => container.read(companionSessionsProvider.notifier);
@@ -888,6 +889,42 @@ void main() {
     expect(replacement.argsOf('session/create'), isEmpty);
   });
 
+  for (final loading in [true, false]) {
+    test('a retained client during a connection change cannot create a room (loading: $loading)', () async {
+      final room = _Room();
+      await room.loaded();
+      final old = room.container.read(activeConnectionProvider);
+      room.connectionState = loading
+          // ignore: invalid_use_of_internal_member
+          ? const AsyncLoading<HostConnection?>().copyWithPrevious(old)
+          // ignore: invalid_use_of_internal_member
+          : AsyncError<HostConnection?>(StateError('disconnected'), StackTrace.current).copyWithPrevious(old);
+      room.container.invalidate(activeConnectionProvider);
+      expect(room.container.read(activeConnectionProvider).value, same(old.value));
+      expect(await _outcome(room.sessions.ensure()), isA<DshClosedException>());
+      expect(room.a.calls, isEmpty);
+    });
+  }
+
+  test('a computer offering only external agents never receives a room creation request', () async {
+    final room = _Room();
+    await room.loaded();
+    const computer = HostRef.computer('agents');
+    room.connectionState = AsyncData(HostConnection(
+      client: room.clients.first,
+      isLocal: false,
+      kind: computer.kind,
+      hostId: computer.id,
+      hasDsh: false,
+      workingDirectory: '/agents',
+    ));
+    room.host.change(computer);
+    await room.container.pump();
+    expect(room.container.read(activeConnectionProvider).value?.hasDsh, isFalse);
+    expect(await _outcome(room.sessions.ensure()), isA<DshClosedException>());
+    expect(room.a.calls, isEmpty);
+  });
+
   test('a retired intent waiting for workspace selection creates nothing', () async {
     final room = _Room();
     await room.loaded();
@@ -1053,14 +1090,14 @@ void main() {
   group('her full room keeps one session across visits', () {
     const archive = 'phone-archive';
     const rebind = '/dsh-go/v1/companion/phone-memory/rebind';
-    void saved(String id) => SharedPreferences.setMockInitialValues({
+    void saved(String id, {bool hasCutoff = true}) => SharedPreferences.setMockInitialValues({
       'companion_sessions': jsonEncode({
         'local:local': {
           'id': id,
           'full': true,
           'memoryArchiveId': archive,
           'memoryControlRevision': 2,
-          'memoryHistoryAfterSeq': 0,
+          if (hasCutoff) 'memoryHistoryAfterSeq': 0,
         },
       }),
     });
@@ -1091,6 +1128,26 @@ void main() {
       expect((await send(restarted, revision: 5)).sessionId, 'kept-room');
       expect(host.paths, ['/api/session/projections', rebind, '/api/session/projections']);
     });
+
+    for (final ownsHistory in [true, false]) {
+      test('an older binding without a cutoff asks the Host before carrying history (owned: $ownsHistory)', () async {
+        saved('older-room', hasCutoff: false);
+        final host = await _BridgeHost.open(
+          refuseRebind: ownsHistory ? null : (409, 'companion/memory-context-stale'),
+        );
+        final room = _Room(localClient: host.peer.client);
+        final binding = await send(room, revision: 5, history: 4);
+        expect(host.paths.take(2), ['/api/session/projections', rebind]);
+        expect(host.peer.calls[1].body?['ifOwned'], true);
+        expect(host.peer.calls[1].body?['historyAfterSeq'], 4);
+        expect(binding.sessionId, ownsHistory ? 'older-room' : 'clean-room-1');
+        expect(host.archived, ownsHistory ? [] : ['older-room']);
+        final restarted = _Room(localClient: host.peer.client);
+        await restarted.sessions.ready;
+        expect(restarted.sessions.of(HostRef.local)?.memoryHistoryAfterSeq, 4);
+        expect((await send(restarted, revision: 5, history: 4)).sessionId, binding.sessionId);
+      });
+    }
 
     test('a forget that moved the history cutoff still starts her clean', () async {
       saved('kept-room');

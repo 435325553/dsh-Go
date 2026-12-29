@@ -35,6 +35,15 @@ class _AccountStorageState {
   Future<void> gatewayWrites = Future<void>.value();
   final gatewayOwners = <String, Object>{};
   int signInEpoch = 0;
+  WeakReference<_SignIn>? active;
+}
+
+// Backends using the same saved login must see each token rotation together.
+// A weak reference keeps an unused account's tokens out of the storage cache.
+class _SignIn {
+  _SignIn(this.credentials);
+  _Credentials? credentials;
+  Future<String>? refreshing;
 }
 
 final _accountStorageStates = Expando<Map<String, _AccountStorageState>>();
@@ -443,13 +452,14 @@ class RemoteAccount {
 
   _Identity? _identity;
   Future<_Identity>? _creatingIdentity;
-  _Credentials? _credentials;
+  _SignIn? _signIn;
+  _Credentials? get _credentials => _signIn?.credentials;
   // Shared only within this storage object and normalized server scope.
   late final _AccountStorageState _storageState;
-  bool _restored = false;
+  // A signed-out backend must not log out a newer backend using this store.
+  int? _restoredEpoch;
   Future<void>? _restoring;
   Map<String, _Pin>? _pins;
-  ({_Credentials owner, Future<String> result})? _refreshing;
   final Map<String, _ActiveConnection> _connections = {};
   int _accountEpoch = 0;
   final Map<String, int> _hostEpochs = {};
@@ -485,27 +495,49 @@ class RemoteAccount {
   }
 
   Future<void> _restore() {
-    if (_restored) return Future<void>.value();
+    if (_restoredEpoch != null) return Future<void>.value();
     return _restoring ??= _readStoredAccount().whenComplete(() => _restoring = null);
   }
 
   Future<void> _readStoredAccount() async {
+    final writes = _storageState.credentialWrites;
+    await writes;
     final identity = asMap(tryDecodeJson(await _secrets.read(_identityKey) ?? ''));
     try {
-      if (identity != null) _identity = _Identity.fromJson(identity);
+      _identity = identity == null ? null : _Identity.fromJson(identity);
     } on Object {
       _identity = null; // corrupt record: a new identity is created at sign-in
     }
     final credentials = asMap(tryDecodeJson(await _secrets.read(_credentialsKey) ?? ''));
+    // A login or rotation may have committed while the store was being read.
+    if (!identical(writes, _storageState.credentialWrites)) return _readStoredAccount();
     try {
       if (credentials != null) {
         final parsed = _Credentials.fromJson(credentials);
-        if (parsed.deviceId == _identity?.deviceId) _credentials = parsed;
+        if (parsed.deviceId == _identity?.deviceId) {
+          final active = _storageState.active?.target;
+          final saved = active?.credentials;
+          if (saved != null &&
+              saved.deviceId == parsed.deviceId &&
+              saved.account == parsed.account &&
+              saved.refreshToken == parsed.refreshToken) {
+            _signIn = active;
+          } else {
+            _useSignIn(parsed);
+          }
+        }
       }
     } on Object {
-      _credentials = null;
+      _signIn = null;
     }
-    _restored = true;
+    _restoredEpoch = _storageState.signInEpoch;
+  }
+
+  void _useSignIn(_Credentials credentials) {
+    _storageState.active?.target?.credentials = null;
+    final current = _SignIn(credentials);
+    _storageState.active = WeakReference(current);
+    _signIn = current;
   }
 
   /// QR-capable sign-in providers of this Server (empty on a self-hosted
@@ -682,8 +714,12 @@ class RemoteAccount {
     final write = _storageState.credentialWrites.then((_) async {
       beforeWrite?.call();
       await _secrets.write(_credentialsKey, jsonEncode(credentials.toJson()));
-      _credentials = credentials;
-      if (signIn) _storageState.signInEpoch++;
+      if (signIn) {
+        _useSignIn(credentials);
+        _restoredEpoch = ++_storageState.signInEpoch;
+      } else {
+        _signIn!.credentials = credentials;
+      }
     });
     _storageState.credentialWrites = write.catchError((Object _) {});
     return write;
@@ -696,7 +732,7 @@ class RemoteAccount {
   /// a revoke or storage delete already issued cannot be undone here.
   Future<void> logout({bool revokeDevice = true}) async {
     ++_accountEpoch;
-    final epoch = _storageState.signInEpoch;
+    final epoch = _restoredEpoch ?? _storageState.signInEpoch;
     bool isCurrent() => epoch == _storageState.signInEpoch;
     await _restore();
     if (!isCurrent()) return;
@@ -737,14 +773,8 @@ class RemoteAccount {
     if (!forceRefresh && credentials.accessTokenExpiresAt.isAfter(DateTime.now().add(const Duration(seconds: 60)))) {
       return credentials.accessToken;
     }
-    final refreshing = _refreshing;
-    if (refreshing != null && identical(refreshing.owner, credentials)) return refreshing.result;
-    late final Future<String> result;
-    result = _rotate(credentials).whenComplete(() {
-      if (identical(_refreshing?.result, result)) _refreshing = null;
-    });
-    _refreshing = (owner: credentials, result: result);
-    return result;
+    final signIn = _signIn!;
+    return signIn.refreshing ??= _rotate(credentials).whenComplete(() => signIn.refreshing = null);
   }
 
   Future<String> _rotate(_Credentials credentials) async {
@@ -788,7 +818,7 @@ class RemoteAccount {
     final write = _storageState.credentialWrites.then((_) async {
       if (isCurrent != null && !isCurrent()) return;
       if (owner != null && !identical(_credentials, owner)) return;
-      _credentials = null;
+      _signIn?.credentials = null;
       await _secrets.delete(_credentialsKey);
     });
     _storageState.credentialWrites = write.catchError((Object _) {});
@@ -1002,8 +1032,8 @@ class RemoteAccount {
       );
       pairing._committing = true;
       await _secrets.write(_credentialsKey, jsonEncode(saved.toJson()));
-      _credentials = saved;
-      _storageState.signInEpoch++;
+      _useSignIn(saved);
+      _restoredEpoch = ++_storageState.signInEpoch;
     });
     _storageState.credentialWrites = write.catchError((Object _) {});
     await write;

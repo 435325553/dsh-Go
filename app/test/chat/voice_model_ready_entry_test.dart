@@ -202,6 +202,28 @@ void main() {
     expect(rig.carrier.probes, 1);
   });
 
+  testWidgets('first words survive the empty field and keyboard closing on the local host', (tester) async {
+    final rig = _Rig(system: true);
+    await rig.pump(tester);
+    final field = find.byType(TextField);
+    await tester.showKeyboard(field);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 540);
+    await pumpFrames(tester);
+    await tester.tap(_mic);
+    await pumpFrames(tester);
+    rig.bridge.emit(const VoicePartial('帮'));
+    tester.view.resetViewInsets();
+    await pumpFrames(tester);
+    expect(rig.voice(tester).phase, VoicePhase.listening);
+    expect(tester.widget<TextField>(field).controller!.text, '帮');
+    rig.bridge.emit(const VoicePartial('帮我'));
+    await pumpFrames(tester);
+    rig.bridge.emit(const VoiceFinal('帮我看看'));
+    await pumpFrames(tester);
+    expect(tester.widget<TextField>(field).controller!.text, '帮我看看');
+    expect(rig.bridge.calls, ['permission', 'recognizer']);
+  });
+
   testWidgets('a system microphone stays available without an eager engine query', (tester) async {
     final rig = _Rig(system: true);
     await rig.pump(tester);

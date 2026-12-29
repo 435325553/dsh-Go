@@ -20,5 +20,7 @@
   "shellDeleteInventoryChanged": "채팅 목록이 방금 변경되었어요. 새로고침한 뒤 다시 선택해 주세요.",
   "shellDeleteProtocolError": "삭제되었는지 확실하지 않아요. 목록을 새로고침해 확인해 주세요.",
   "shellDeleteNotAttempted": "아직 삭제가 실행되지 않았어요. 목록을 확인한 뒤 다시 시도해 주세요.",
-  "shellDeleteFailed": "호스트에서 삭제 완료를 확인하지 못했어요. 새로고침한 뒤 다시 결정해 주세요."
+  "shellDeleteFailed": "호스트에서 삭제 완료를 확인하지 못했어요. 새로고침한 뒤 다시 결정해 주세요.",
+  "shellDeleteStorageFull": "호스트 저장 공간이 부족합니다. 공간을 확보한 후 대화 목록을 새로 고쳐 삭제 여부를 확인하세요.",
+  "shellDeleteStorageDenied": "호스트 저장소가 읽기 전용이거나 접근이 거부됐습니다. 쓰기 권한을 확인한 후 대화 목록을 새로 고쳐 삭제 여부를 확인하세요."
 }

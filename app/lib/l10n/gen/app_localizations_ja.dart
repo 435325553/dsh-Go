@@ -8041,6 +8041,9 @@ class L10nJa extends L10n {
   String get chatErrRequestTooLarge => 'リクエストが大きすぎます。本文を短くするか添付ファイルを減らして、もう一度お試しください。';
 
   @override
+  String get chatErrInvalidMessages => 'プロバイダーがメッセージ形式を拒否しました。モデルを切り替えるか、新しいチャットで履歴が影響しているか確認してください。';
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override
@@ -13684,7 +13687,7 @@ class L10nJa extends L10n {
   String get engineModelContextLength => 'コンテキスト長';
 
   @override
-  String get engineModelContextOverrideHint => '空欄でプロバイダの既定値を使います。大きくするとコンテキスト使用率と圧縮の基準が引き上げられます。';
+  String get engineModelContextOverrideHint => '空欄でカタログの既定値を使います。コンテキスト長は使用量の見積もりと圧縮の目安です。上限を超えたリクエストも送信される場合があります。';
 
   @override
   String get engineModelMaxOutput => '最大出力';
@@ -13798,7 +13801,8 @@ class L10nJa extends L10n {
   String get engineProviderLimits => '既定のトークン上限';
 
   @override
-  String get engineProviderLimitsHint => '個別の上限がないモデルに適用します。空欄でエンジンの既定値に戻ります。64000 のような正確な値も指定できます。';
+  String get engineProviderLimitsHint =>
+      'モデルごとの設定が優先されます。空欄でエンジンの既定値を使うか、64000 のように数値を指定します。コンテキスト長は使用量の見積もりと圧縮の目安です。上限を超えたリクエストも送信される場合があります。';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -27675,6 +27679,11 @@ class L10nJa extends L10n {
   String get remoteManagedRestartChanged => 'ホストまたは接続が変わったため再起動を中断しました。接続先を確認してから再接続してください。';
 
   @override
+  String remoteWindowsJobHint(String command, String mode) {
+    return 'Windows でコマンドツールを起動できませんでした。他の利用者がいないことを確認し、マネージド DSH を停止してから Windows のデスクトップ端末で次のコマンドを実行してみてください。\n$command\n端末を開いたまま、SSH ホストの設定で「$mode」を選び、起動 URL を貼り付けて再試行してください。';
+  }
+
+  @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
 
   @override
@@ -28853,6 +28862,12 @@ class L10nJa extends L10n {
 
   @override
   String get shellDeleteFailed => 'ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。';
+
+  @override
+  String get shellDeleteStorageFull => 'ホストの空き容量が不足しています。空き容量を確保してからチャット一覧を更新し、削除結果を確認してください。';
+
+  @override
+  String get shellDeleteStorageDenied => 'ホストのストレージが読み取り専用か、アクセスが拒否されました。書き込み権限を確認してからチャット一覧を更新し、削除結果を確認してください。';
 
   @override
   String get setupAppearanceTitle => '外観を選択';

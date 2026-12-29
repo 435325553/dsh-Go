@@ -106,6 +106,7 @@ void main() {
             at: DateTime(2026, 12, 24),
             source: AppErrorSource.flutter,
             message: 'RangeError (length)',
+            count: 7,
             stack:
                 '#0 build (package:flutter/widgets.dart:12:3)\n'
                 '#1 privateMethod (file:///private/session.dart:9:2)\n'
@@ -115,7 +116,7 @@ void main() {
         ],
       ),
     );
-    expect(text, contains('RangeError (length) · `package:dsh_app/ui/chat.dart:22:5`'));
+    expect(text, contains('RangeError (length) × 7 · `package:dsh_app/ui/chat.dart:22:5`'));
     expect(text, isNot(contains('private')));
     expect(text, isNot(contains('widgets.dart')));
     expect(text, isNot(contains('main.dart')));

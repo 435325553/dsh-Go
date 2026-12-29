@@ -8056,6 +8056,9 @@ class L10nKo extends L10n {
   String get chatErrRequestTooLarge => '요청이 너무 큽니다. 메시지를 줄이거나 첨부 파일을 일부 삭제한 후 다시 시도하세요.';
 
   @override
+  String get chatErrInvalidMessages => '서비스에서 메시지 형식을 거부했어요. 모델을 바꾸거나 새 대화에서 이전 기록이 원인인지 확인해 보세요.';
+
+  @override
   String get commonCancel => '취소';
 
   @override
@@ -13707,7 +13710,8 @@ class L10nKo extends L10n {
   String get engineModelContextLength => '컨텍스트 길이';
 
   @override
-  String get engineModelContextOverrideHint => '비워 두면 제공업체 기본값을 써요. 값을 높이면 엔진이 새 한도를 기준으로 컨텍스트 사용량과 압축을 계산해요.';
+  String get engineModelContextOverrideHint =>
+      '비워 두면 카탈로그 기본값을 써요. 컨텍스트 길이는 사용량 추정과 압축 시점을 정하는 데 쓰여요. 이 길이를 넘는 요청도 전송될 수 있어요.';
 
   @override
   String get engineModelMaxOutput => '최대 출력';
@@ -13821,7 +13825,8 @@ class L10nKo extends L10n {
   String get engineProviderLimits => '기본 토큰 한도';
 
   @override
-  String get engineProviderLimitsHint => '별도 한도가 없는 모델에 적용됩니다. 비워 두면 엔진 기본값을 사용합니다. 64000처럼 정확한 숫자를 입력할 수 있습니다.';
+  String get engineProviderLimitsHint =>
+      '모델별 설정이 우선해요. 엔진 기본값을 쓰려면 비워 두거나 64000과 같은 숫자를 입력하세요. 컨텍스트 길이는 사용량 추정과 압축 시점을 정하는 데 쓰여요. 이 길이를 넘는 요청도 전송될 수 있어요.';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -27723,6 +27728,11 @@ class L10nKo extends L10n {
   String get remoteManagedRestartChanged => '호스트 또는 연결이 변경되어 다시 시작을 중단했습니다. 대상을 확인하고 다시 연결하세요.';
 
   @override
+  String remoteWindowsJobHint(String command, String mode) {
+    return 'Windows에서 명령 도구를 시작할 수 없습니다. 다른 사용자가 없는지 확인한 뒤 관리형 DSH를 중지하고 Windows 데스크톱 터미널에서 다음 명령을 실행해 보세요.\n$command\n터미널을 열어 둔 채 SSH 호스트 설정에서 ‘$mode’를 선택하고 시작 URL을 붙여넣은 다음 다시 시도하세요.';
+  }
+
+  @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
 
   @override
@@ -28905,6 +28915,12 @@ class L10nKo extends L10n {
 
   @override
   String get shellDeleteFailed => '호스트에서 삭제 완료를 확인하지 못했어요. 새로고침한 뒤 다시 결정해 주세요.';
+
+  @override
+  String get shellDeleteStorageFull => '호스트 저장 공간이 부족합니다. 공간을 확보한 후 대화 목록을 새로 고쳐 삭제 여부를 확인하세요.';
+
+  @override
+  String get shellDeleteStorageDenied => '호스트 저장소가 읽기 전용이거나 접근이 거부됐습니다. 쓰기 권한을 확인한 후 대화 목록을 새로 고쳐 삭제 여부를 확인하세요.';
 
   @override
   String get setupAppearanceTitle => '화면 스타일 선택';

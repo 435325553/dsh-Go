@@ -55,6 +55,25 @@ void main() {
     expect(turnFailureText('AUTH', message: reason), turnFailureText('AUTH'));
   });
 
+  test('only a model refusal from this session offers a different model', () {
+    const message = 'custom-route/example is not allowed for this Session';
+    for (final code in ['UNKNOWN', null, 'session/model-unavailable']) {
+      expect(turnFailureText(code, message: message), '这个模型现在用不了');
+      expect(modelRefusalCodes, contains(turnFailureCode(code, message)));
+    }
+    expect(turnFailureText('AUTH', message: message), turnFailureText('AUTH'));
+    expect(turnFailureText('UNKNOWN', message: 'tool is not allowed for this Session'), turnFailureText('UNKNOWN'));
+  });
+
+  test('a rejected messages parameter is actionable without guessing the rejected turn', () {
+    const message = '400: {"code":20015,"message":"The request parameter messages is invalid or missing."}';
+    for (final code in ['HTTP_400', 'INVALID_REQUEST']) {
+      expect(turnFailureText(code, message: message), contains('消息格式'));
+      expect(turnFailureText(code, message: message.replaceFirst('messages', 'other')), turnFailureText(code));
+    }
+    expect(turnFailureText('AUTH', message: message), turnFailureText('AUTH'));
+  });
+
   group('AUTH says which kind', () {
     for (final message in const [
       '403 {"error":{"type":"permission_denied"}}',

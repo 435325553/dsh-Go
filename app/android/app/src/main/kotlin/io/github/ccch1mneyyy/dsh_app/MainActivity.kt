@@ -27,7 +27,7 @@ import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
 import io.github.ccch1mneyyy.dsh_app.companion.CompanionAssistant
 import io.github.ccch1mneyyy.dsh_app.files.cameraCaptureFallback
-import io.github.ccch1mneyyy.dsh_app.files.separateFileShareTask
+import io.github.ccch1mneyyy.dsh_app.files.separateShareRecipientTask
 import io.github.ccch1mneyyy.dsh_app.launch.LaunchScreen
 import io.github.ccch1mneyyy.dsh_app.launch.LaunchThemeSync
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
@@ -68,7 +68,7 @@ class MainActivity : FlutterActivity() {
     // Let image_picker keep its pending file, request code, resize and cancellation flow.
     @Suppress("DEPRECATION")
     override fun startActivityForResult(intent: Intent, requestCode: Int) {
-        separateFileShareTask(intent)
+        separateShareRecipientTask(intent)
         val camera = cameraCaptureFallback(intent) {
             packageManager.queryIntentActivities(it, PackageManager.MATCH_DEFAULT_ONLY)
         }

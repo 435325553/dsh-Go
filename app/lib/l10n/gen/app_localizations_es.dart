@@ -8538,6 +8538,10 @@ class L10nEs extends L10n {
       'La solicitud es demasiado grande. Acorta el mensaje o quita algunos archivos adjuntos y vuelve a intentarlo.';
 
   @override
+  String get chatErrInvalidMessages =>
+      'El proveedor rechazó el formato de los mensajes. Cambia de modelo o prueba en un chat nuevo para ver si influye el historial.';
+
+  @override
   String get commonCancel => 'Cancelar';
 
   @override
@@ -14475,7 +14479,7 @@ class L10nEs extends L10n {
 
   @override
   String get engineModelContextOverrideHint =>
-      'Déjalo vacío para usar el valor del proveedor. Al aumentarlo, el motor calculará el uso y la compactación con el nuevo límite.';
+      'Deja el campo vacío para usar el valor del catálogo. La ventana de contexto orienta el cálculo de uso y la compactación. Se pueden enviar solicitudes que la superen.';
 
   @override
   String get engineModelMaxOutput => 'Salida máxima';
@@ -14594,7 +14598,7 @@ class L10nEs extends L10n {
 
   @override
   String get engineProviderLimitsHint =>
-      'Se aplica si el modelo no tiene un límite propio. Deja el campo vacío para usar el valor del motor o indica una cantidad exacta como 64000.';
+      'Los valores de cada modelo tienen prioridad. Deja el campo vacío para usar los del motor o escribe un número como 64000. La ventana de contexto orienta el cálculo de uso y la compactación. Se pueden enviar solicitudes que la superen.';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -29313,6 +29317,11 @@ class L10nEs extends L10n {
       'Cambió el host o la conexión y se interrumpió el reinicio. Comprueba el destino antes de volver a conectar.';
 
   @override
+  String remoteWindowsJobHint(String command, String mode) {
+    return 'Windows no pudo iniciar la herramienta de comandos. Comprueba que nadie más esté usando DSH gestionado, detenlo y prueba a ejecutar este comando en una terminal del escritorio de Windows.\n$command\nDeja la terminal abierta. En los ajustes del host SSH, elige «$mode», pega la URL de inicio y vuelve a intentarlo.';
+  }
+
+  @override
   String get remotePairEntry => 'Emparejar equipo con QR';
 
   @override
@@ -30567,6 +30576,14 @@ class L10nEs extends L10n {
 
   @override
   String get shellDeleteFailed => 'El host no confirmó la eliminación. Actualiza antes de reintentar.';
+
+  @override
+  String get shellDeleteStorageFull =>
+      'El almacenamiento del host está lleno. Libera espacio y actualiza la lista de chats para comprobar si se eliminó el chat.';
+
+  @override
+  String get shellDeleteStorageDenied =>
+      'El almacenamiento del host es de solo lectura o se denegó el acceso. Revisa los permisos de escritura y actualiza la lista de chats para comprobar el resultado.';
 
   @override
   String get setupAppearanceTitle => 'Elige la apariencia';

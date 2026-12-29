@@ -176,9 +176,13 @@ class SshHostLink implements HostLink {
     if (_closed) return Future.error(StateError('link closed'));
     final client = _client;
     if (client != null && _status.isConnected) return Future.value(client);
-    final recovery = _recovery;
-    if (recovery != null) return recovery;
-    return _opening ??= _openFirst().whenComplete(() => _opening = null);
+    final pending = _recovery ?? _opening;
+    if (pending != null) return pending;
+    // A synchronous status observer can open the same host while we publish the first step.
+    final result = Completer<DshClient>();
+    _opening = result.future;
+    result.complete(_openFirst().whenComplete(() => _opening = null));
+    return result.future;
   }
 
   Future<DshClient> _openFirst() async {
@@ -350,6 +354,7 @@ class SshHostLink implements HostLink {
         );
       }
       _checkOpen();
+      if (transport.isClosed) throw _transportEnded;
       final previous = _endpoint;
       _endpoint = endpoint;
       if (_forwarder == null) {
@@ -439,9 +444,12 @@ class SshHostLink implements HostLink {
         retryable: _config.dshMode == SshDshMode.managed,
       );
     }
-    if (_closed) {
+    // SSH can disappear after the last login bytes arrive. Its done callback
+    // cannot start recovery while this attempt is still connecting.
+    if (_closed || _transport?.isClosed != false) {
       await client.close().catchError((_) {});
-      throw StateError('link closed');
+      _checkOpen();
+      throw _transportEnded;
     }
     _needsRelogin = false;
     _client = client;
@@ -482,6 +490,13 @@ class SshHostLink implements HostLink {
     }
   }
 
+  HostLinkError get _transportEnded => HostLinkError(
+    HostLinkErrorKind.unreachable,
+    appL10n.remoteErrSshDisconnected,
+    retryable: true,
+    diagnosticCode: HostLinkDiagnosticCode.sshTransportEnded,
+  );
+
   void _installTransport(SshTransport transport) {
     _transport = transport;
     if (!_ready.isCompleted) _ready.complete(transport);
@@ -489,14 +504,7 @@ class SshHostLink implements HostLink {
       transport.done.then((_) {
         if (!identical(_transport, transport)) return;
         if (_status.phase == HostLinkPhase.connected) {
-          _lost(
-            HostLinkError(
-              HostLinkErrorKind.unreachable,
-              appL10n.remoteErrSshDisconnected,
-              retryable: true,
-              diagnosticCode: HostLinkDiagnosticCode.sshTransportEnded,
-            ),
-          );
+          _lost(_transportEnded);
         } else {
           _clearTransport(transport);
         }

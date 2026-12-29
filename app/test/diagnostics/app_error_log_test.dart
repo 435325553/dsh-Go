@@ -58,6 +58,49 @@ void main() {
     expect(log.snapshot(), hasLength(2));
   });
 
+  test('a repeating error leaves the earlier cause visible and writes one persistent record', () async {
+    final channel = _EvidenceChannel();
+    var now = DateTime.utc(2026, 12, 1);
+    final log = AppErrorLog(clock: () => now, diagnostics: channel);
+    final stack = StackTrace.fromString('#1 build (package:dsh_app/main.dart:5:3)');
+    log.record(AppErrorSource.flutter, 'root cause', stack);
+    log.record(AppErrorSource.flutter, 'temporary', stack);
+    final first = log.snapshot();
+    for (var i = 0; i < 89; i++) {
+      now = now.add(const Duration(milliseconds: 600));
+      log.record(AppErrorSource.flutter, 'temporary', stack);
+    }
+    await Future<void>.value();
+    expect(log.snapshot().map((row) => row.message), ['root cause', 'temporary']);
+    expect(log.snapshot().last.toJson()['count'], 90);
+    expect(log.snapshot().last.at, now);
+    expect(first.last.toJson(), isNot(contains('count')));
+    expect(channel.records, hasLength(2));
+    log.record(AppErrorSource.session, 'temporary', stack);
+    log.record(AppErrorSource.session, 'temporary', StackTrace.empty);
+    log.record(AppErrorSource.session, 'other', StackTrace.empty);
+    expect(log.snapshot(), hasLength(5));
+  });
+
+  test('framework type failures and app frames survive the persistent evidence limit', () {
+    final channel = _EvidenceChannel();
+    final log = AppErrorLog(diagnostics: channel);
+    int parseCount(Map<String, Object?> data) => data['count'] as int;
+    try {
+      parseCount(const {});
+      fail('bad cast should throw');
+    } on TypeError catch (error) {
+      final frames = List.generate(7, (i) => '#$i framework (package:flutter/widgets.dart:10:$i)');
+      frames.add('#7 render (package:dsh_app/ui/chat.dart:45:8)');
+      log.record(AppErrorSource.flutter, error, StackTrace.fromString(frames.join('\n')));
+    }
+    final data = channel.records.single;
+    expect(data['errorType'], 'TypeError');
+    final locations = (data['stack'] as String).split('\n');
+    expect(locations, hasLength(6));
+    expect(locations, contains('package:dsh_app/ui/chat.dart:45:8'));
+  });
+
   test('error notifications coalesce and listener errors cannot recursively wake the collector', () async {
     final log = AppErrorLog(diagnostics: _EvidenceChannel());
     var calls = 0;

@@ -497,5 +497,6 @@
   "chatQuestionContinued": "あとから回答",
   "chatQuestionNoLongerPending": "この質問は終了しました",
   "chatInsertInDraft": "入力欄に挿入",
-  "chatErrRequestTooLarge": "リクエストが大きすぎます。本文を短くするか添付ファイルを減らして、もう一度お試しください。"
+  "chatErrRequestTooLarge": "リクエストが大きすぎます。本文を短くするか添付ファイルを減らして、もう一度お試しください。",
+  "chatErrInvalidMessages": "プロバイダーがメッセージ形式を拒否しました。モデルを切り替えるか、新しいチャットで履歴が影響しているか確認してください。"
 }

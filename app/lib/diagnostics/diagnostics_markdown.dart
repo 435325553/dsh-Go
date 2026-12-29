@@ -276,6 +276,7 @@ void _errors(StringBuffer b, DiagnosticsSnapshot s) {
   for (final e in s.appErrors.reversed.take(diagnosticsErrorLines).toList().reversed) {
     final frame = e.sourceLocations.where((s) => s.startsWith('package:dsh_app/')).firstOrNull;
     b.write('- ${_time(e.at)} · ${e.source.name}：${_firstLine(e.message)}');
+    if (e.count > 1) b.write(' × ${e.count}');
     b.writeln(frame == null ? '' : ' · `$frame`');
   }
   b.writeln();

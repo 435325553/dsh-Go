@@ -639,5 +639,6 @@
   "remoteManagedRestarting": "Reiniciando DSH en el host remoto. Podrás enviar mensajes cuando se restablezca la conexión.",
   "remoteManagedRestarted": "DSH se reinició en el host remoto y se restableció la conexión.",
   "remoteManagedRestartFailed": "No se pudo reiniciar DSH. Comprueba la conexión en Hosts remotos y vuelve a intentarlo.",
-  "remoteManagedRestartChanged": "Cambió el host o la conexión y se interrumpió el reinicio. Comprueba el destino antes de volver a conectar."
+  "remoteManagedRestartChanged": "Cambió el host o la conexión y se interrumpió el reinicio. Comprueba el destino antes de volver a conectar.",
+  "remoteWindowsJobHint": "Windows no pudo iniciar la herramienta de comandos. Comprueba que nadie más esté usando DSH gestionado, detenlo y prueba a ejecutar este comando en una terminal del escritorio de Windows.\n{command}\nDeja la terminal abierta. En los ajustes del host SSH, elige «{mode}», pega la URL de inicio y vuelve a intentarlo."
 }

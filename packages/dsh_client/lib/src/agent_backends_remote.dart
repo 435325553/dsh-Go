@@ -256,7 +256,14 @@ class _AgentRemoteChannel {
 
   void _lost(_AgentRemoteWatch watch, Object error) {
     if (!_current(watch)) return;
-    if (!watch.attached) { unawaited(_remove(watch, error)); return; }
+    if (!watch.attached) {
+      // Older watch endpoints report a bare code where attach uses a namespace.
+      final failure = error is DshRemoteException && error.code == 'not-live'
+          ? DshRemoteException('agent-backends/not-live', error.message, error.details)
+          : error;
+      unawaited(_remove(watch, failure));
+      return;
+    }
     // AgentChannelDown means all this channel's attachments were lost.
     // It never closes another AgentChannel or the shared mux.
     final delivered = Completer<void>();

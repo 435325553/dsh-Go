@@ -905,6 +905,53 @@ void main() {
   });
 
   group('Multi-host concurrent Remote Hive sources', () {
+    for (final sameKey in [true, false]) {
+      test('Hive preserves a selected relay and opens only distinct paired identities (same key: $sameKey)', () async {
+        const selected = HostRef.relay('cloud');
+        final paired = HostRef.computer(computerA.id);
+        final client = DshClient.withCarrier(_PendingCarrier());
+        addTearDown(client.close);
+        final connection = HostConnection(
+          client: client,
+          isLocal: false,
+          kind: HostKind.relay,
+          hostId: selected.id,
+          name: computerA.name,
+        );
+        final backend = _MultiHostFakeRelay(
+          user: sampleRelayUser,
+          hosts: [RelayHost(id: selected.id, name: computerA.name, online: true, identityKey: sameKey ? keyA : keyB)],
+        );
+        SharedPreferences.setMockInitialValues({
+          ComputersController.prefsKey: jsonEncode([computerA.toJson()]),
+        });
+        final opened = <HostRef>[];
+        final container = ProviderContainer(
+          overrides: [
+            activeHostProvider.overrideWithBuild((_, _) => selected),
+            activeConnectionProvider.overrideWith((_) => AsyncData<HostConnection?>(connection)),
+            relayBackendProvider.overrideWithValue(backend),
+            settingsProvider.overrideWith(() => _FixedSettings(const AppSettings(loaded: true, hiveAcross: true))),
+            localConnectionProvider.overrideWith(() => _FixedLocalConnection(null)),
+            remoteConnectionProvider.overrideWith2((host) {
+              opened.add(host);
+              return _FixedRemoteConnection(host, const {});
+            }),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(relayAccountProvider.future);
+        await container.read(computersProvider.notifier).ready;
+        final watch = container.listen(hiveSourcesProvider, (_, _) {});
+        addTearDown(watch.close);
+        await pumpEventQueue();
+        final hosts = watch.read().map((source) => source.host);
+        expect(hosts, contains(selected));
+        expect(hosts.contains(paired), !sameKey);
+        expect(opened.contains(paired), !sameKey, reason: 'skip the second dial before gateway discovery');
+      });
+    }
+
     test('includes multiple online unmerged RelayHosts, skips merged & duplicate gatewayId hosts', () async {
       final carrierB = _StubRemoteCarrier(hostId: 'r-mac', stubHasDsh: true, stubGatewayId: 'gw-mac');
       final carrierC = _StubRemoteCarrier(hostId: 'r-linux', stubHasDsh: false, stubGatewayId: 'gw-linux');

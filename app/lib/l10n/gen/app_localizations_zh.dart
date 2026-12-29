@@ -8021,6 +8021,9 @@ class L10nZh extends L10n {
   String get chatErrRequestTooLarge => '请求太大，请缩短内容或减少附件后重试';
 
   @override
+  String get chatErrInvalidMessages => '服务商拒绝了消息格式。可换模型，或用新对话检查是否与历史消息有关';
+
+  @override
   String get commonCancel => '取消';
 
   @override
@@ -13641,7 +13644,7 @@ class L10nZh extends L10n {
   String get engineModelContextLength => '上下文长度';
 
   @override
-  String get engineModelContextOverrideHint => '留空则用渠道默认值；调大后引擎按新值计算上下文占用与压缩。';
+  String get engineModelContextOverrideHint => '留空用渠道默认值。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。';
 
   @override
   String get engineModelMaxOutput => '最大输出';
@@ -13753,7 +13756,7 @@ class L10nZh extends L10n {
   String get engineProviderLimits => '渠道默认容量';
 
   @override
-  String get engineProviderLimitsHint => '仅用于未单独设置上限的模型。留空恢复引擎默认值。可填写精确数值，例如 64000。';
+  String get engineProviderLimitsHint => '单独设置的模型优先。留空用引擎默认值，可填精确值如 64000。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。';
 
   @override
   String get engineSkippedSessionFiles => '本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。';
@@ -27572,6 +27575,11 @@ class L10nZh extends L10n {
   String get remoteManagedRestartChanged => '主机或连接已变更，未继续重启。请确认目标后重新连接。';
 
   @override
+  String remoteWindowsJobHint(String command, String mode) {
+    return 'Windows 未能启动命令工具。可先确认无人使用并停止托管 DSH，再在 Windows 桌面终端运行\n$command\n保持终端打开。在 SSH 主机设置中选择“$mode”，粘贴启动链接后重试。';
+  }
+
+  @override
   String get remotePairEntry => '扫码配对电脑';
 
   @override
@@ -28732,6 +28740,12 @@ class L10nZh extends L10n {
 
   @override
   String get shellDeleteFailed => '主机没确认删没删成，先刷新看看再决定。';
+
+  @override
+  String get shellDeleteStorageFull => '主机存储空间不足。请清理空间后刷新对话列表，确认删除结果。';
+
+  @override
+  String get shellDeleteStorageDenied => '主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。';
 
   @override
   String get setupAppearanceTitle => '选择外观';

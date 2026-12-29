@@ -592,7 +592,7 @@ Workspace? recentWorkspace(List<Workspace> workspaces, Iterable<SessionSummary> 
 /// checked against the host's list once that has arrived.
 Future<String?> workspaceForNewSession(Ref ref) async {
   final selected = await ref.read(workspacePrefsProvider.notifier).selection();
-  if (selected == null) return null;
+  if (selected == null || !ref.mounted) return null;
   final registry = ref.read(workspacesProvider);
   return registry.ready ? registry.byId(selected)?.workspaceId : selected;
 }

@@ -600,6 +600,52 @@ void main() {
     expect(_web.controllers, isEmpty);
   });
 
+  _testIsland('an SSH island covered while its recipe loads waits until visible to create a WebView', (tester) async {
+    final assets = _DelayedAssets();
+    _host.dispose();
+    _host = IslandHost(platform: _platform, assets: assets);
+    await tester.pump();
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    const spec = IslandSpec(host: HostRef.ssh('test'), form: IslandForm.page, slot: 'settings.section', cell: 'models');
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: visible,
+          builder: (_, enabled, child) => TickerMode(enabled: enabled, child: child!),
+          child: IslandView(spec: spec, fallback: _fallback),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(assets.reading, isTrue);
+    visible.value = false;
+    await tester.pump();
+    assets.start.complete();
+    await _settle(tester);
+    expect(_web.controllers, isEmpty);
+    expect(_host.live, isEmpty);
+
+    visible.value = true;
+    await _settle(tester);
+    expect(_web.controllers, hasLength(1));
+    expect(_host.live.single.spec, spec);
+  });
+
+  testWidgets('disposing during multi-island eviction cannot notify a disposed host', (tester) async {
+    _host.maxOverride = 2;
+    await tester.pump();
+    final theme = IslandTheme.fromTheme(ThemeData.light());
+    await _host.acquire(_models, url: _url, theme: theme);
+    await _host.acquire(_schedules, url: _url, theme: theme);
+    expect(_host.live, hasLength(2));
+    final closing = _host.closeWhere((_) => true, IslandFailure.evicted);
+    _host.dispose();
+    await closing;
+    await tester.pump();
+    expect(_host.live, isEmpty);
+  });
+
   _testIsland('changing sessions while acquiring still opens the new conversation panel', (tester) async {
     final assets = _DelayedAssets();
     _host.dispose();

@@ -941,7 +941,11 @@ class _TunnelLink implements MuxTransferLink {
     );
   }
 
-  Future<Map<String, Object?>> _readFrame(String streamId, Map<String, Object?> data) async {
+  void _emitItem(String streamId, Map<String, Object?> frame) {
+    _emit({'type': 'item', 'streamId': streamId, 'value': frame['value']});
+  }
+
+  Future<void> _deliverTransferredFrame(String streamId, Map<String, Object?> data) async {
     final descriptor = asMap(data['transfer']);
     final id = asString(descriptor?['transferId']);
     if (!_session.supportsStreamTransfer ||
@@ -1009,7 +1013,9 @@ class _TunnelLink implements MuxTransferLink {
           frame.containsKey('transfer')) {
         throw const DshProtocolException('Invalid transferred remote stream frame');
       }
-      return frame;
+      // A complete snapshot can render now. Keep the cleanup acknowledgement
+      // in this stream's queue so subsequent frames still respect backpressure.
+      if (_streams.contains(streamId)) _emitItem(streamId, frame);
     } finally {
       await _releaseFrame(streamId);
     }
@@ -1035,9 +1041,8 @@ class _TunnelLink implements MuxTransferLink {
     switch (event.event) {
       case 'harness.remote.frame':
         if (data!['hasValue'] != true) return;
-        final frame = data.containsKey('transfer') ? await _readFrame(streamId, data) : data;
-        if (_closed || !_streams.contains(streamId)) return;
-        _emit({'type': 'item', 'streamId': streamId, 'value': frame['value']});
+        if (data.containsKey('transfer')) return _deliverTransferredFrame(streamId, data);
+        _emitItem(streamId, data);
       case 'harness.remote.stream.closed':
         _streams.remove(streamId);
         switch (data!['reason']) {

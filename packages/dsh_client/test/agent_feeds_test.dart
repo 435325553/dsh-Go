@@ -41,13 +41,19 @@ class _Socket extends StreamView<dynamic> implements WebSocket {
         answer({'v': 1, 'node': host.node.id});
         link = host.node.link(request['node']! as String, send);
       case 'attach':
-        answer({
-          'key': key,
-          'sessionId': 's1',
+        final requested = request['key']! as String;
+        final reply = {
+          'key': requested,
+          'sessionId': requested.split('/').last,
           'backendId': 'claude',
           ...?host.attachFields,
-          if (request['feed'] == true) 'feed': '${host.node.id}/s/$key' else 'events': host.events,
-        });
+          if (request['feed'] == true) 'feed': '${host.node.id}/s/$requested' else 'events': host.events,
+        };
+        if (host.attachGate case final gate?) {
+          unawaited(gate.future.then((_) => answer(reply)));
+        } else {
+          answer(reply);
+        }
       case 'permission':
         answer(host.already == null ? {} : {'already': host.already});
       case 'detach':
@@ -83,6 +89,7 @@ class _Host {
   var bytes = 0;
   var ignoreOpen = false;
   String? already;
+  Completer<void>? attachGate;
   Map<String, Object?>? attachFields;
   late _Socket socket;
 
@@ -222,6 +229,118 @@ void main() {
     // The same session may have been resumed on another device.
     host.say('resumed');
     expect(texts((await channel.attach(key)).events), ['resumed']);
+  });
+
+  test('a replacement with the same key and feed has its own history and turn', () async {
+    final host = _Host()
+      ..attachFields = {
+        'instanceId': 'first',
+        'activeTurn': {'turnToken': 5},
+      }
+      ..say('old');
+    final channel = host.channel();
+    await channel.attach(key);
+    await settle();
+    host.node.feeds.remove('s/$key');
+    host.attachFields = {'instanceId': 'second', 'activeTurn': null};
+    host.say('replacement');
+    final fresh = await channel.attach(key);
+    expect(texts(fresh.events), ['replacement']);
+    expect(fresh.session.instanceId, 'second');
+    expect(fresh.session.turn, isNull);
+  });
+
+  test('a replacement can attach while the previous instance is still waiting for history', () async {
+    final host = _Host()
+      ..attachFields = {'instanceId': 'first'}
+      ..ignoreOpen = true;
+    final channel = host.channel();
+    final previous = expectLater(channel.attach(key), throwsA(isA<DshClosedException>()));
+    await settle();
+    expect(host.ops, ['link', 'attach']);
+    host
+      ..ignoreOpen = false
+      ..attachFields = {'instanceId': 'second'}
+      ..say('fresh history');
+    final fresh = await channel.attach(key);
+    await previous;
+    expect(texts(fresh.events), ['fresh history']);
+    expect(host.node.feeds['s/$key']!.readers, hasLength(1));
+  });
+
+  test('a session closing immediately after attach delivers the final event and close only once', () async {
+    final host = _Host()..say('history');
+    final channel = host.channel(), pushed = <AgentChannelPush>[];
+    channel.pushes.listen(pushed.add);
+    expect(texts((await channel.attach(key)).events), ['history']);
+    host
+      ..say('final')
+      ..tell({'type': 'host.closed', 'reason': 'parked'});
+    await settle();
+    expect(texts(pushed.whereType<AgentEventsPush>().expand((p) => p.events).toList()), ['final']);
+    expect(pushed.whereType<AgentClosedPush>().single.reason, 'parked');
+    expect(host.node.feeds['s/$key']!.readers, isEmpty);
+  });
+
+  test('a terminal entry in the first history chunk cannot produce a live attachment', () async {
+    final host = _Host()
+      ..say('old')
+      ..tell({'type': 'host.closed', 'reason': 'ended'});
+    final channel = host.channel();
+    await expectLater(
+      channel.attach(key),
+      throwsA(isA<DshRemoteException>().having((e) => e.code, 'code', 'agent-backends/not-live')),
+    );
+    host.node.feeds.remove('s/$key');
+    host.say('resumed');
+    expect(texts((await channel.attach(key)).events), ['resumed']);
+  });
+
+  test('detaching before an attach reply cannot start a late subscription', () async {
+    final gate = Completer<void>();
+    final host = _Host()
+      ..attachGate = gate
+      ..say('old');
+    final channel = host.channel();
+    final pending = channel.attach(key);
+    await settle();
+    expect(host.ops, ['link', 'attach']);
+    await channel.detach(key);
+    gate.complete();
+    await expectLater(pending, throwsA(isA<DshClosedException>()));
+    expect(host.node.feeds['s/$key']!.readers, isEmpty);
+  });
+
+  test('leaving simultaneous sessions releases the least recently detached history', () async {
+    final host = _Host(), channel = host.channel();
+    final payload = 'x' * 8192;
+    for (var i = 0; i < 5; ++i) {
+      host.node.feed('s/claude/s$i').append({'type': 'notice', 'text': payload});
+      await channel.attach('claude/s$i');
+    }
+    for (var i = 4; i >= 0; --i) {
+      await channel.detach('claude/s$i');
+    }
+    host.bytes = 0;
+    await channel.attach('claude/s4');
+    expect(host.bytes, greaterThan(payload.length), reason: 'the oldest idle history was released');
+    host.bytes = 0;
+    await channel.attach('claude/s0');
+    expect(host.bytes, lessThan(payload.length), reason: 'the latest history is still resumable');
+  });
+
+  test('retaining four idle histories never loses a fifth live subscription', () async {
+    final host = _Host(), channel = host.channel();
+    for (var i = 0; i < 5; ++i) {
+      final current = 'claude/s$i';
+      host.node.feed('s/$current').append({'type': 'notice', 'text': '$i'});
+      await channel.attach(current);
+    }
+    await settle();
+    await channel.detach('claude/s4');
+    await settle();
+    expect(host.node.feeds['s/claude/s4']!.readers, isEmpty);
+    expect(host.node.feeds['s/claude/s0']!.readers, isNotEmpty);
   });
 
   test('a stalled history subscription times out and can be retried on the same link', () {

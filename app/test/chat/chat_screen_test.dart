@@ -24,6 +24,7 @@ import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/chat/dock/dock_stack.dart' show DockStackMetrics;
 import 'package:dsh_app/ui/chat/widgets/auto_approve_pill.dart';
 import 'package:dsh_app/ui/chat/widgets/permission_pill.dart' show StripRiskChip;
+import 'package:dsh_app/ui/chat/widgets/user_bubble.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -498,6 +499,21 @@ void main() {
     });
   });
 
+  testWidgets('keyboard JPG content keeps the JPEG bytes and canonical media type through send', (tester) async {
+    final harness = ChatHarness(session: 's1');
+    await pumpScreen(tester, harness);
+    final editable = tester.state<EditableTextState>(find.byType(EditableText));
+    final jpeg = bytesOf('test/wallpaper/fixtures/bright.jpg');
+    editable.insertContent(KeyboardInsertedContent(mimeType: 'image/jpg', uri: 'content://test/PHOTO.JPG', data: jpeg));
+    await pumpFrames(tester);
+    final image = tester.widget<ComposerTray>(find.byType(ComposerTray)).items.single;
+    expect(image.mediaType, 'image/jpeg');
+    expect(image.name, endsWith('.jpg'));
+    await tester.tap(find.byIcon(AppIcons.send));
+    await pumpFrames(tester);
+    expect(harness.controllers['s1']!.sentAttachments.single.single.bytes, jpeg);
+  });
+
   testWidgets('keyboard images enter the tray, stop at twenty, and never send automatically', (tester) async {
     final harness = ChatHarness(session: 's1');
     await pumpScreen(tester, harness);
@@ -515,6 +531,51 @@ void main() {
     await tester.pump();
     expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items, hasLength(maxAttachments));
     expect(find.text(appL10n.chatAttachmentLimit(maxAttachments)), findsOneWidget);
+    // Repeated rejections must not stack identical notices for each item.
+    for (var i = 0; i < 3; i++) {
+      editable.insertContent(content);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    // Give the entrance animation and the timeout separate frames.
+    await pumpFrames(tester, 32);
+    expect(find.text(appL10n.chatAttachmentLimit(maxAttachments)), findsNothing);
+    editable.insertContent(content);
+    await pumpFrames(tester);
+    await tester.tap(find.text(appL10n.chatAttachmentLimit(maxAttachments)));
+    await pumpFrames(tester, 2);
+    expect(find.text(appL10n.chatAttachmentLimit(maxAttachments)), findsNothing);
+  });
+
+  testWidgets('stop and resume do not fork or submit the next draft', (tester) async {
+    final items = [user(1, '第一条'), assistant(2, '回答'), user(3, '下一条')];
+    final harness = ChatHarness(
+      session: 's1',
+      states: {'s1': ChatState(items: items, running: true, loading: false)},
+    );
+    await pumpScreen(tester, harness);
+    final chat = harness.controllers['s1']!;
+    chat.canBranchCurrent = true;
+    chat.branchPoints[2] = 2;
+    await tester.tap(find.byIcon(AppIcons.stopGenerating));
+    await tester.pump();
+    expect(chat.cancels, 1);
+    chat.emit(ChatState(items: items, loading: false));
+    await tester.enterText(find.byType(TextField), '保留草稿');
+    await pumpFrames(tester);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(seconds: 15));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await pumpFrames(tester);
+    expect(chat.currentBranchRequests, 0);
+    expect(chat.branched, isEmpty);
+    expect(chat.edited, isEmpty);
+    expect(chat.sent, isEmpty);
+    expect(containerOf(tester).read(currentSessionProvider), 's1');
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '保留草稿');
   });
 
   testWidgets('new conversation header action clears the selection', (tester) async {
@@ -897,6 +958,74 @@ void main() {
       await pumpFrames(tester, 6);
       position = listPosition(tester);
       expect(position.pixels, closeTo(position.maxScrollExtent, 1));
+    });
+
+    testWidgets('a restored inbox and a failed draft leave the reader in history, sending still follows', (
+      tester,
+    ) async {
+      final done = longChat(tail: '已经结束', running: false);
+      final harness = ChatHarness(session: 's4', states: {'s4': done});
+      await pumpScreen(tester, harness);
+      final chat = harness.controllers['s4']!;
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 640));
+      await pumpFrames(tester);
+      final held = listPosition(tester).pixels;
+      final inbox = PendingPrompt(
+        requestId: 'remote',
+        text: '另一台设备已排队',
+        time: DateTime(2026),
+        mode: SendMode.queue,
+        inboxId: 'queued',
+        slot: InboxSlot.nextTurn,
+      );
+      final failed = PendingPrompt(requestId: 'failed', text: '保留的草稿', time: DateTime(2026), failureSeq: 100);
+      final notice = PendingPrompt(requestId: 'job', text: '任务已完成', time: DateTime(2026), sourceKind: 'tool-jobs');
+      for (final restored in [inbox, notice, failed]) {
+        chat.emit(done);
+        await pumpFrames(tester);
+        chat.emit(done.copyWith(pending: [restored]));
+        await pumpFrames(tester);
+        expect(listPosition(tester).pixels, closeTo(held, 1));
+        expect(find.byIcon(AppIcons.scrollToBottom), findsOneWidget);
+      }
+      chat.emit(
+        done.copyWith(
+          pending: [PendingPrompt(requestId: 'new', text: '新消息', time: DateTime(2026))],
+        ),
+      );
+      await pumpFrames(tester);
+      expect(listPosition(tester).extentAfter, closeTo(0, 1));
+    });
+
+    testWidgets('ending a reply keeps the active keyboard and composition while reading earlier messages', (
+      tester,
+    ) async {
+      final harness = ChatHarness(
+        session: 's4',
+        states: {'s4': longChat(tail: '回答中')},
+      );
+      await pumpScreen(tester, harness);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 640));
+      await pumpFrames(tester);
+      final field = find.byType(TextField);
+      await tester.showKeyboard(field);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 540);
+      const composing = TextEditingValue(
+        text: '继续shu',
+        selection: TextSelection.collapsed(offset: 5),
+        composing: TextRange(start: 2, end: 5),
+      );
+      tester.testTextInput.updateEditingValue(composing);
+      await pumpFrames(tester);
+      final text = tester.widget<UserBubble>(find.byType(UserBubble).first).text;
+      final anchor = find.byWidgetPredicate((widget) => widget is UserBubble && widget.text == text);
+      final before = tester.getTopLeft(anchor).dy;
+      harness.controllers['s4']!.emit(longChat(tail: '回答结束', running: false));
+      await pumpFrames(tester);
+      expect(tester.getTopLeft(anchor).dy, closeTo(before, 1));
+      expect(tester.widget<TextField>(field).controller!.value, composing);
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
     });
 
     testWidgets('older history loads at the top without moving the view', (tester) async {

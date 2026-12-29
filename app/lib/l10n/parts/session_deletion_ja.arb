@@ -20,5 +20,7 @@
   "shellDeleteInventoryChanged": "チャット一覧が更新されました。一覧を再読み込みして選び直してください。",
   "shellDeleteProtocolError": "削除が完了したか確認できません。一覧を更新して確認してください。",
   "shellDeleteNotAttempted": "まだ削除されていません。一覧を確認してから再試行してください。",
-  "shellDeleteFailed": "ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。"
+  "shellDeleteFailed": "ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。",
+  "shellDeleteStorageFull": "ホストの空き容量が不足しています。空き容量を確保してからチャット一覧を更新し、削除結果を確認してください。",
+  "shellDeleteStorageDenied": "ホストのストレージが読み取り専用か、アクセスが拒否されました。書き込み権限を確認してからチャット一覧を更新し、削除結果を確認してください。"
 }

@@ -14,6 +14,7 @@ import 'connection_state.dart';
 import 'hosts_state.dart';
 import '../runtime/local_paths.dart';
 import 'read_list_cache.dart';
+import 'read_list_epoch.dart';
 import 'read_list_identity.dart';
 import 'reply_versions_state.dart';
 import 'settings_state.dart';
@@ -92,6 +93,22 @@ typedef _TitleFailure = ({DateTime updatedAt, int failures, DateTime retryAt});
 
 /// "Now" for the title reads' retries (tests move it).
 final sessionTitleClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+// The drawer can rebuild when startup first identifies its inventory. That
+// does not retire an in-flight creation. A different account or connection does.
+final _sessionCreationScopeProvider = Provider((ref) {
+  ref.watch(activeHostProvider);
+  final connection = ref.watch(readListLiveConnectionProvider);
+  ref.watch(readListCredentialEpochProvider);
+  // As in the drawer, only resolve identity for the selected, live connection.
+  // An SSH request can arrive before the startup host selection settles.
+  if (connection != null) {
+    ref.listen(readListIdentityProvider, (previous, next) {
+      if (previous != null && previous != next) ref.invalidateSelf();
+    });
+  }
+  return ref;
+});
 
 /// Session list of the active host, newest first, refreshed on host events.
 ///
@@ -736,16 +753,18 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     String? agentPreset,
     PresetFallback? onPresetFallback,
   }) async {
-    final owner = ref;
+    final owner = ref.read(_sessionCreationScopeProvider);
     void checkCurrent() {
-      if (!owner.mounted || !isCurrent()) throw const DshClosedException('session creation superseded');
+      if (!owner.mounted || !isCurrent() || !identical(owner, ref.read(_sessionCreationScopeProvider))) {
+        throw const DshClosedException('session creation superseded');
+      }
     }
 
     checkCurrent();
     // Remote hosts: the working directory configured for that host, else the
     // workspace used last (as the official client does), else the remote DSH's
     // own default.
-    var workspaceId = await workspaceForNewSession(ref);
+    var workspaceId = await workspaceForNewSession(owner);
     checkCurrent();
     if (workspaceId == null && _hostPicksNewChatDirectory(conn)) {
       await _listsForNewChat();

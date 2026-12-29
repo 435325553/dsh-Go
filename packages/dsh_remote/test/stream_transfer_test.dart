@@ -62,6 +62,32 @@ void main() {
     expect(host.openedStreamParams.every((p) => !p.containsKey('transferFrames')), isTrue);
   });
 
+  test('a complete history snapshot reaches the watch before transfer cleanup is acknowledged', () async {
+    host.capabilities.add('harness.remote.stream.transfer.v1');
+    host.onOpen = (s) => s.pushTransferred({...followSnapshot('long'), 'padding': 'x' * (1024 * 1024)});
+    final closing = Completer<void>();
+    final acknowledge = Completer<void>();
+    host.beforeTransferCloseResponse = () {
+      closing.complete();
+      return acknowledge.future;
+    };
+    final client = await connect();
+    final snapshot = Completer<SessionSnapshotEvent>();
+    final sub = client.watch('long').listen((event) {
+      if (event is SessionSnapshotEvent) snapshot.complete(event);
+    });
+    try {
+      await closing.future.timeout(const Duration(seconds: 5));
+      expect(host.connections.values.every((c) => c.transfers.isEmpty), isTrue);
+      final event = await snapshot.future.timeout(const Duration(seconds: 2));
+      expect(event.sessionId, 'long');
+    } finally {
+      acknowledge.complete();
+      await sub.cancel();
+    }
+    expect(host.rpcMethods.where((method) => method == 'harness.remote.transfer.close'), hasLength(1));
+  });
+
   test('new Host chunked frame precedes the following inline frame and close', () async {
     host.capabilities.add('harness.remote.stream.transfer.v1');
     final large = 'x' * (5 * 1024 * 1024);

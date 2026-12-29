@@ -122,6 +122,11 @@ enum ToolCardPlacement {
   rowOnly,
 }
 
+final _windowsJobInitFailure = RegExp(
+  r'Windows Job runner exited with exit code (?:3221225794|0xC0000142)\b',
+  caseSensitive: false,
+);
+
 /// Older hosts only report a sandbox refusal in the error text.
 const _sandboxUnavailableMarker = 'no sandbox backend is usable';
 
@@ -227,6 +232,10 @@ class ToolView {
       (item.failure?.code == 'SANDBOX_UNAVAILABLE' ||
           item.resultText.contains(_sandboxUnavailableMarker) ||
           (item.failure?.reason?.contains(_sandboxUnavailableMarker) ?? false));
+
+  late final bool windowsJobInitFailed =
+      item.status == ToolStatus.failed &&
+      (_windowsJobInitFailure.hasMatch(item.failure?.reason ?? '') || _windowsJobInitFailure.hasMatch(item.resultText));
 
   /// grep / glob 成功了,但有些地方读不了,结果不全(见 [_partialSearchMarker])。
   late final bool searchIncomplete =

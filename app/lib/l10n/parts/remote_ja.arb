@@ -639,5 +639,6 @@
   "remoteManagedRestarting": "リモートの DSH を再起動しています。再接続後にメッセージを送信できます。",
   "remoteManagedRestarted": "リモートの DSH を再起動し、再接続しました。",
   "remoteManagedRestartFailed": "リモートの DSH を再起動できませんでした。「リモートホスト」で接続を確認し、再試行してください。",
-  "remoteManagedRestartChanged": "ホストまたは接続が変わったため再起動を中断しました。接続先を確認してから再接続してください。"
+  "remoteManagedRestartChanged": "ホストまたは接続が変わったため再起動を中断しました。接続先を確認してから再接続してください。",
+  "remoteWindowsJobHint": "Windows でコマンドツールを起動できませんでした。他の利用者がいないことを確認し、マネージド DSH を停止してから Windows のデスクトップ端末で次のコマンドを実行してみてください。\n{command}\n端末を開いたまま、SSH ホストの設定で「{mode}」を選び、起動 URL を貼り付けて再試行してください。"
 }

@@ -445,16 +445,20 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
       return KeyEventResult.handled;
     }
     if (key != LogicalKeyboardKey.escape) _lastEscape = null;
-    final sendEnter =
-        keys.isControlPressed ||
-        keys.isMetaPressed ||
-        (widget.hardwareEnterSends && !keys.isShiftPressed && !keys.isAltPressed);
-    if (sendEnter && (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter)) {
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
       // Android IMEs can synthesize an Enter key instead of committing a
       // newline. Without a scan code Flutter uses the Android key code
       // (66 / 160), or zero on the older raw-key path.
       final usage = event.physicalKey.usbHidUsage - LogicalKeyboardKey.androidPlane;
       if (usage == 0 || usage == 66 || usage == 160) return KeyEventResult.ignored;
+      final current = androidDraftModifiers(event);
+      final sendEnter =
+          (current?.ctrl ?? keys.isControlPressed) ||
+          (current?.meta ?? keys.isMetaPressed) ||
+          (widget.hardwareEnterSends &&
+              !(current?.shift ?? keys.isShiftPressed) &&
+              !(current?.alt ?? keys.isAltPressed));
+      if (!sendEnter) return KeyEventResult.ignored;
       if (event is KeyRepeatEvent) return KeyEventResult.handled;
       final draft = widget.controller.text.trim().isNotEmpty || widget.hasAttachments || widget.sendWhenEmpty;
       final dictating = widget.voice?.active ?? false;
@@ -716,7 +720,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                     contentInsertionConfiguration: switch (widget.onContentInserted) {
                       final onInserted? => ContentInsertionConfiguration(
                         onContentInserted: onInserted,
-                        allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+                        allowedMimeTypes: const ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'],
                       ),
                       null => null,
                     },

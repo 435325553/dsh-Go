@@ -1343,10 +1343,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// A waiting message taken out to go again did not make it back: into the
   /// composer, like any send that failed.
   void _giveBackLost(String sessionId, List<PendingPrompt> lost) {
-    final prompt = lost.firstOrNull;
-    if (prompt == null) return;
+    if (lost.isEmpty) return;
+    _returnPrompt(sessionId, lost.first, failed: true);
+    for (final prompt in lost.skip(1)) {
+      ref.read(chatProvider(sessionId).notifier).keepFailedDraft(prompt.text, prompt.attachments);
+    }
+  }
+
+  bool _returnPrompt(String sessionId, PendingPrompt prompt, {bool failed = false}) {
     final (:quote, :body) = splitQuote(prompt.text);
-    _giveBack(sessionId, quote == null ? prompt.text : body, prompt.attachments, quote: quote);
+    return _giveBack(
+      sessionId,
+      quote == null ? prompt.text : body,
+      prompt.attachments,
+      quote: quote,
+      failedPrompt: failed ? prompt.text : null,
+    );
   }
 
   /// "撤回" on a queued message: out of the inbox and back into the composer
@@ -1367,25 +1379,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         client.mux.lastReadyGenerationNumber != readyNumber) {
       return;
     }
-    if (_draftKey != key) {
-      // The queue removal succeeded, but its text still belongs to that chat.
-      _giveBackLost(sessionId, [prompt]);
-      return;
-    }
-    var restored = false;
-    if (_input.text.trim().isEmpty && prompt.text.isNotEmpty) {
-      final (:quote, :body) = splitQuote(prompt.text);
-      if (quote != null && ref.read(composerQuoteProvider)[key] == null) {
-        ref.read(composerQuoteProvider.notifier).set(key, quote);
-      }
-      _input.text = quote == null ? prompt.text : body;
-      restored = true;
-    }
-    if (_drafts.isEmpty && prompt.attachments.isNotEmpty) {
-      setState(() => _drafts = prompt.attachments);
-      _saveDraft();
-      restored = true;
-    }
+    final restored = _returnPrompt(sessionId, prompt);
+    if (_draftKey != key) return;
     if (restored) _focus.requestFocus();
     showBriefNotice(context, restored ? appL10n.chatWithdrawnEditable : appL10n.chatWithdrawn);
   }
@@ -1505,7 +1500,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       }
       if (choice is! AttachChoice || !mounted || !ownsDraft()) return;
       if (room <= 0) {
-        _toast(appL10n.chatAttachmentLimit(maxAttachments));
+        showBriefNotice(context, appL10n.chatAttachmentLimit(maxAttachments));
         return;
       }
       final PickedAttachments picked;
@@ -1626,7 +1621,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       });
       _saveDraft();
     }
-    if (said != null) _toast(said);
+    if (said != null) showBriefNotice(context, said);
   }
 
   Future<void> _cropDraft(BuildContext gallery, DraftAttachment original) async {
@@ -1643,7 +1638,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (index < 0) return;
     final problem = attachmentProblem(edited) ?? attachmentBudgetProblem(totalAttachmentBytes(_drafts) - original.size, edited);
     if (problem != null) {
-      _toast(problem);
+      showBriefNotice(context, problem);
       return;
     }
     setState(() {

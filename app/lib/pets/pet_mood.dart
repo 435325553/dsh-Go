@@ -551,17 +551,23 @@ PetMood reducePetMood(
       preview: e.preview,
     );
     final current = bubble != null && bubble!.until.isAfter(now) ? bubble : null;
+    final ordinaryDone = kind == PetBubbleKind.done && e.preview == null;
     if (current == null) {
       bubble = make();
       bubbleAt = now;
       merged = {e.target};
-    } else if (current.kind == kind && now.difference(bubbleAt ?? now) < PetTimings.mergeWindow) {
+    } else if (kind.rank < current.kind.rank || (ordinaryDone && current.preview != null)) {
+      // An ordinary completion must not erase the answer to 问一句, even in the queue.
+      if (ordinaryDone && queued?.preview != null) return;
+      queued = make();
+      queuedAt = now;
+    } else if (current.kind == kind && e.preview == null && now.difference(bubbleAt ?? now) < PetTimings.mergeWindow) {
       // Several in a row: one bubble, 「3 个对话做完了」.
       if (!merged.contains(e.target)) {
         merged = {...merged, e.target};
         bubble = current.copyWith(count: merged.length, until: now.add(kind.shownFor));
       }
-    } else if (kind.rank >= current.kind.rank) {
+    } else {
       if (kind.rank > current.kind.rank) {
         queued = current;
         queuedAt = now;
@@ -569,9 +575,6 @@ PetMood reducePetMood(
       bubble = make();
       bubbleAt = now;
       merged = {e.target};
-    } else {
-      queued = make();
-      queuedAt = now;
     }
   }
 

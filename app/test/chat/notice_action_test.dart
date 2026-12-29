@@ -268,7 +268,10 @@ void main() {
       tester,
       ChatState(
         loading: false,
-        items: [user(1, '原文'), notice(code: 'QUOTA', message: message)],
+        items: [
+          user(1, '原文'),
+          notice(code: 'QUOTA', message: message),
+        ],
         turns: [turn()],
       ),
     );
@@ -351,6 +354,16 @@ void main() {
       await pumpFrames(tester, 3);
       return harness;
     }
+
+    testWidgets('a session refusing an old custom model offers a fresh selection', (tester) async {
+      final harness = await refused(tester, 'UNKNOWN', 'custom-route/example is not allowed for this Session');
+      expect(find.widgetWithText(TextButton, '重试'), findsNothing);
+      final before = harness.catalogReads;
+      await tester.tap(find.widgetWithText(TextButton, '换模型'));
+      await pumpFrames(tester, 4);
+      expect(harness.catalogReads, before + 1);
+      expect(find.text('选择模型'), findsOneWidget);
+    });
 
     testWidgets('an unsupported model offers 换模型: a fresh catalog, then the sheet', (tester) async {
       final harness = await refused(tester, 'MODEL_UNSUPPORTED', unsupported);

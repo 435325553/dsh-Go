@@ -934,18 +934,22 @@ class AgentChannel {
   /// A session as [op] answers it: read as a feed where the Host links, else
   /// with its whole log in the answer.
   Future<AgentAttachment> _attachment(String op, Map<String, Object?> args) async {
+    final key = op == 'attach' ? asString(args['key']) : null;
+    final seq = key == null ? null : _detachSeq[key];
+    void checkCurrent() {
+      if (_closed) throw const DshClosedException('agent channel closed');
+      if (key != null && _detachSeq[key] != seq) throw const DshClosedException('agent attachment detached');
+    }
+
     var linked = _linkedValue;
     if (linked == null) {
-      final key = op == 'attach' ? asString(args['key']) : null;
-      final seq = key == null ? null : _detachSeq[key];
       linked = await (_linked ??= _link());
-      if (_closed) throw const DshClosedException('agent channel closed');
-      if (key != null && _detachSeq[key] != seq) {
-        throw const DshClosedException('agent attachment detached');
-      }
+      checkCurrent();
     }
-    if (!linked) return AgentAttachment.fromJson(await request(op, args));
-    return _feeds.follow(asMapOrEmpty(await request(op, {...args, 'feed': true})), const Duration(seconds: 90));
+    final reply = await request(op, linked ? {...args, 'feed': true} : args);
+    checkCurrent();
+    if (!linked) return AgentAttachment.fromJson(reply);
+    return _feeds.follow(asMapOrEmpty(reply), const Duration(seconds: 90));
   }
 
   Future<bool> _link() async {

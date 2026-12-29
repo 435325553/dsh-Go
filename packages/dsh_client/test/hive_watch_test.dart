@@ -1244,6 +1244,26 @@ void main() {
       });
     });
 
+    test('a legacy Remote watch reports a cold session like attach over a direct channel', () {
+      fakeAsync((async) {
+        final host = _RemoteHiveHost();
+        host.nextWatchActions.addAll([
+          const _RemoteWatchAction.error('bad-request', 'watch expects a key'),
+          const _RemoteWatchAction.error('not-live', 'session is no longer live'),
+        ]);
+        final client = DshClient.withCarrier(host.carrier);
+        final channel = client.openAgentChannel();
+        final errors = <Object>[];
+        unawaited(channel.attach('codex/1').then<void>((_) => fail('cold session'), onError: errors.add));
+        async.elapse(Duration.zero);
+        expect(host.linkOpens, 2);
+        expect(errors.single, isA<DshRemoteException>().having((e) => e.code, 'code', 'agent-backends/not-live'));
+        unawaited(channel.dispose());
+        unawaited(client.close());
+        async.flushMicrotasks();
+      });
+    });
+
     test('a silent Remote agent link releases the shared handshake and allows a fresh history request', () {
       fakeAsync((async) {
         final host = _RemoteHiveHost();

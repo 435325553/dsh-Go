@@ -24,7 +24,7 @@ ChatError chatError(Object error, {required String action}) {
   debugPrint('$action: $detail');
   final reason = switch (error) {
     SubagentReadOnlyException() => appL10n.stateChatSubagentOwned,
-    DshRemoteException(:final code, :final message, :final details) => switch (code) {
+    DshRemoteException(:final code, :final message, :final details) => switch (turnFailureCode(code, message)) {
       'session/agent-busy'
           when details['reason'] == 'use subagent delivery for this child session' ||
               message.endsWith(' is owned by subagent routing') =>

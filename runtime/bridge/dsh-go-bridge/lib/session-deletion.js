@@ -1,7 +1,16 @@
 // No filesystem access here: only the bundled engine's fenced lifecycle seam may delete.
 const ROOT = "/dsh-go/v1/sessions";
 const STATUS = { "session-active": 409, "session-related": 409, "writer-held": 409,
-  "not-found": 404, unavailable: 503, failed: 500 };
+  "not-found": 404, unavailable: 503, "storage-denied": 500, "storage-full": 500, failed: 500 };
+function deletionErrorCode(error) {
+  if (Object.hasOwn(STATUS, error?.code)) return error.code;
+  if (error?.name === "SessionAlreadyOwnedError") return "writer-held";
+  switch (error?.code) {
+    case "ENOSPC": case "EDQUOT": return "storage-full";
+    case "EROFS": case "EPERM": case "EACCES": return "storage-denied";
+    default: return "failed";
+  }
+}
 const errorBody = (code, message) => ({ error: { code, message } });
 
 export function sessionDeletionUnavailable(req) {
@@ -108,13 +117,14 @@ export function createSessionDeletion(ctx, { readBody, send, onSessionDeleted })
         }
         send(res, 200, { deleted: true, sessionId: id });
       } catch (error) {
-        const code = Object.hasOwn(STATUS, error?.code) ? error.code
-          : error?.name === "SessionAlreadyOwnedError" ? "writer-held" : "failed";
+        const code = deletionErrorCode(error);
         // Never send filesystem paths, transcript fragments, or engine stacks to clients.
         const messages = { "session-active": "Session has active work.", "session-related": "Check linked schedules and refresh the session list. Subagent sessions are deleted with their parent.",
           "writer-held": "Session is owned by another writer. Try again after it closes.", "not-found": "Session was not found.",
-          unavailable: "Safe session deletion is unavailable.", failed: "Session deletion failed. Retry to finish cleanup." };
-        const io = code === "failed" && error?.syscall && error.code ? ` (${error.syscall} ${error.code})` : "";
+          "storage-full": "Host storage is full. Free up space and refresh the session list.",
+          "storage-denied": "Host storage is read-only or access was denied. Check permissions and refresh the session list.",
+          unavailable: "Safe session deletion is unavailable.", failed: "Session deletion failed. Refresh the session list." };
+        const io = STATUS[code] === 500 && error?.syscall && error.code ? ` (${error.syscall} ${error.code})` : "";
         ctx.logger?.warn?.(`session deletion: ${code}${io}`);
         send(res, STATUS[code], errorBody(code, messages[code]));
       }

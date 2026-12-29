@@ -327,8 +327,10 @@ void main() {
     carrier.reconnect();
     final generation = await ready.timeout(_guard);
     expect(link.status.phase, HostLinkPhase.reconnecting);
+    final reopening = link.open();
     link.kick();
     link.retry();
+    expect(await reopening.timeout(_guard), same(client));
     expect(client.mux.generation, same(generation));
     expect(await client.listSessions().timeout(_guard), isEmpty);
     expect(server.protocolErrors, isEmpty);

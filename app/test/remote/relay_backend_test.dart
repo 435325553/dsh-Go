@@ -203,6 +203,42 @@ void main() {
 
     tearDown(() => link.close());
 
+    test('a listener opening during the first connection shares its host request', () async {
+      Future<DshClient>? joined;
+      link.statuses.listen((status) {
+        if (status.phase == HostLinkPhase.connecting) joined ??= link.open();
+      });
+      final opening = link.open();
+      expect(joined, same(opening));
+      await opening;
+      expect(relay.connects, 1);
+    });
+
+    test('reselecting a host during a reconnect keeps its client and observers', () async {
+      final client = await link.open();
+      final published = <DshClient>[];
+      link.clients.listen(published.add);
+      relay.onState!(RelayConnectionState.reconnecting, null);
+      expect(await link.open(), same(client));
+      expect(relay.connects, 1);
+      expect(relay.closedClients, isEmpty);
+      expect(link.status.phase, HostLinkPhase.reconnecting);
+      relay.onState!(RelayConnectionState.connected, null);
+      await pumpEventQueue();
+      expect(link.currentClient, same(client));
+      expect(published, isEmpty);
+    });
+
+    test('a retired client cannot block opening a replacement during relay recovery', () async {
+      final retired = await link.open();
+      relay.onState!(RelayConnectionState.reconnecting, null);
+      await retired.close();
+      final replacement = await link.open();
+      expect(replacement, isNot(same(retired)));
+      expect(link.currentClient, same(replacement));
+      expect(relay.connects, 2);
+    });
+
     test('connects, then mirrors the client\'s own reconnects', () async {
       final steps = <HostLinkStep>{};
       link.statuses.listen((s) {

@@ -313,7 +313,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   bool _draftSays = false;
 
   double? _lastViewport;
-  int _lastPendingCount = 0;
 
   /// The turn is running (queued bubbles can still be moved into it).
   bool _running = false;
@@ -570,8 +569,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       _afterFrame(_updatePrevious);
     }
 
-    if (s.pending.length > _lastPendingCount) {
-      // 自己刚发了消息:无论之前翻到哪,都回到底部。
+    if (previous != null && _sentHere(previous.pending, s.pending)) {
       _pinned = true;
       _goingUp = false;
       _followNow = true;
@@ -580,7 +578,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         _newCount.value = 0;
       });
     }
-    _lastPendingCount = s.pending.length;
 
     if (!s.loading && _splitChosen && prepended) {
       // Restoring turn metadata can also change rows after a valid center.
@@ -660,6 +657,17 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         });
       }
     }
+  }
+
+  /// Only a new local send asks for the bottom. A restored inbox, a
+  /// background notice or an unsent draft can also add a pending row.
+  static bool _sentHere(List<PendingPrompt> before, List<PendingPrompt> after) {
+    if (after.isEmpty || identical(before, after)) return false;
+    final known = {
+      for (final prompt in before)
+        if (!prompt.failed) prompt.requestId,
+    };
+    return after.any((p) => p.inboxId == null && !p.failed && !p.isAutomatic && !known.contains(p.requestId));
   }
 
   /// The fold rows (`tp<start>`) of the turns that were running in [before]

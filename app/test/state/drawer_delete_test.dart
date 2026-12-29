@@ -564,6 +564,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('host storage failures keep the selection and distinguish capacity from permissions', (tester) async {
+    final backend = _DeletionBackend()
+      ..failures['s1'] = 'storage-full'
+      ..failures['s2'] = 'storage-denied';
+    final fixture = await _start(tester, backend: backend);
+    await _bulkConfirmation(tester, fixture.container);
+    await tester.tap(_confirm);
+    await _settle(tester);
+    expect(fixture.container.read(drawerSelectionProvider), {'s1', 's2'});
+    expect(find.textContaining('主机存储空间不足'), findsOneWidget);
+    expect(find.textContaining('主机存储只读或权限不足'), findsOneWidget);
+    expect(find.textContaining('controlled fake rejection'), findsNothing);
+    expect(backend.calls, hasLength(2));
+  });
+
   testWidgets('all failures retain rows and report each exact stable reason', (tester) async {
     final backend = _DeletionBackend()
       ..failures['s1'] = 'session-active'

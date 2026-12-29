@@ -20,5 +20,7 @@
   "shellDeleteInventoryChanged": "La lista de chats cambió. Actualiza y vuelve a seleccionar.",
   "shellDeleteProtocolError": "Eliminación sin confirmar. Actualiza la lista de chats para comprobar.",
   "shellDeleteNotAttempted": "Aún no se eliminó. Revisa la lista de chats y reintenta.",
-  "shellDeleteFailed": "El host no confirmó la eliminación. Actualiza antes de reintentar."
+  "shellDeleteFailed": "El host no confirmó la eliminación. Actualiza antes de reintentar.",
+  "shellDeleteStorageFull": "El almacenamiento del host está lleno. Libera espacio y actualiza la lista de chats para comprobar si se eliminó el chat.",
+  "shellDeleteStorageDenied": "El almacenamiento del host es de solo lectura o se denegó el acceso. Revisa los permisos de escritura y actualiza la lista de chats para comprobar el resultado."
 }

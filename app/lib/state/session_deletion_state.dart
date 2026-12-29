@@ -255,7 +255,16 @@ class SessionDeletionController extends Notifier<bool> {
 
 String _failureCode(Object error) => switch (error) {
   DshRemoteException(:final code) =>
-    const {'session-active', 'session-related', 'writer-held', 'not-found', 'unavailable', 'busy'}.contains(code)
+    const {
+          'session-active',
+          'session-related',
+          'writer-held',
+          'not-found',
+          'storage-full',
+          'storage-denied',
+          'unavailable',
+          'busy',
+        }.contains(code)
         ? code
         : 'failed',
   DshProtocolException() => 'protocol-error',

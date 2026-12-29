@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/chat_state.dart';
+import '../../state/hosts_state.dart';
 import '../common/app_sheet.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -118,7 +119,7 @@ class _Missing extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // 工具调用
 
-class _ToolStep extends StatelessWidget {
+class _ToolStep extends ConsumerWidget {
   const _ToolStep({required this.trace, required this.span, required this.skew, this.work, this.wait, this.item});
 
   final TurnTrace trace;
@@ -128,8 +129,13 @@ class _ToolStep extends StatelessWidget {
   final ToolChatItem? item;
   final Duration skew;
 
+  bool _managedSsh(WidgetRef ref) {
+    final host = ref.watch(activeHostProvider);
+    return host.kind == HostKind.ssh && ref.watch(hostsProvider).sshById(host.id)?.dshMode == SshDshMode.managed;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
@@ -171,6 +177,11 @@ class _ToolStep extends StatelessWidget {
     final sections = <Widget>[
       FactsCard(facts: facts),
       if (view.sandboxBlocked) Text(l10n.chatSandboxUnavailableHint, style: theme.textTheme.bodySmall),
+      if (view.windowsJobInitFailed && _managedSsh(ref))
+        SelectableText(
+          l10n.remoteWindowsJobHint('dsh web --host 127.0.0.1 --port 0 --no-open', l10n.remoteAttachOnly),
+          style: theme.textTheme.bodySmall,
+        ),
       ..._toolBody(context, view),
     ];
 

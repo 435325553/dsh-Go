@@ -497,5 +497,6 @@
   "chatQuestionContinued": "Aún puedes responder",
   "chatQuestionNoLongerPending": "La pregunta ya está cerrada",
   "chatInsertInDraft": "Insertar en el mensaje",
-  "chatErrRequestTooLarge": "La solicitud es demasiado grande. Acorta el mensaje o quita algunos archivos adjuntos y vuelve a intentarlo."
+  "chatErrRequestTooLarge": "La solicitud es demasiado grande. Acorta el mensaje o quita algunos archivos adjuntos y vuelve a intentarlo.",
+  "chatErrInvalidMessages": "El proveedor rechazó el formato de los mensajes. Cambia de modelo o prueba en un chat nuevo para ver si influye el historial."
 }

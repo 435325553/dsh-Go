@@ -42,6 +42,7 @@ class _Bridge extends DshConnection {
   String instance = 'first-instance';
   final phoneSessions = <String>{};
   String? rejectPrepare;
+  Completer<void>? preparing;
   String? deviceConflict;
   bool failRevoke = false;
   bool chatUsage = false;
@@ -157,6 +158,7 @@ class _Bridge extends DshConnection {
     if (path.endsWith('/prompt-context')) {
       final update = Map<String, Object?>.from(body! as Map);
       prepared.add(update);
+      if (preparing case final pending?) await pending.future;
       final code = rejectPrepare;
       rejectPrepare = null;
       if (code != null) {
@@ -476,6 +478,44 @@ void main() {
       await room.close(tester);
     }
   });
+
+  for (final delivered in [false, true]) {
+    testWidgets('changing the next model only retires unsent room messages (delivered: $delivered)', (tester) async {
+      final room = _Room(root)..bridge.chatUsage = true;
+      await room.open(tester);
+      final gate = Completer<void>();
+      if (delivered) {
+        room.client.releaseCommit = gate;
+      } else {
+        room.bridge.preparing = gate;
+      }
+      try {
+        await room.say(tester, '看看文件');
+        final session = room.bridge.prepared.single['sessionId']! as String;
+        expect(room.client.prompts.length, delivered ? 1 : 0);
+        if (delivered) {
+          expect(tester.widget<CompanionSpeech>(find.byType(CompanionSpeech)).text, '找到文件了。');
+        }
+        room.client.journal(session, 'model/selection', {'provider': 'p', 'model': 'next'});
+        await room.settle(tester);
+        gate.complete();
+        await room.settle(tester);
+        final replies = room.memory.store.messages().where((row) => row['role'] == 'assistant');
+        expect(room.client.prompts.length, delivered ? 1 : 0);
+        expect(replies.map((row) => row['text']), [if (delivered) '[动作:点头]找到文件了。\n里面有三行。']);
+        if (delivered) {
+          final request = room.client.prompts.single.requestId;
+          expect(room.memory.store.hostChatDeliveries().single['request_id'], request);
+          expect(replies.single['id'], endsWith(':$request'));
+          expect(tester.widget<CompanionSpeech>(find.byType(CompanionSpeech)).text, '找到文件了。\n里面有三行。');
+        }
+        expect(room.asked, isEmpty);
+      } finally {
+        if (!gate.isCompleted) gate.complete();
+        await room.close(tester);
+      }
+    });
+  }
 
   testWidgets('a remember tool write during a full room turn keeps the same Host conversation', (tester) async {
     final room = _Room(root);

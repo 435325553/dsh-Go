@@ -238,8 +238,10 @@ class IslandHost extends ChangeNotifier {
   }
 
   Future<void> _close(IslandHandle handle, {IslandFailure? because}) async {
+    // giveUp can synchronously close a handle already queued for eviction.
+    if (_live[handle.spec.key] != handle) return;
     _hiddenTimers.remove(handle.spec.key)?.cancel();
-    if (_live[handle.spec.key] == handle) _live.remove(handle.spec.key);
+    _live.remove(handle.spec.key);
     notifyListeners();
     await handle.close(because: because);
   }

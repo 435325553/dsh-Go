@@ -1142,5 +1142,6 @@
   "chatQuestionContinued": "仍可补答",
   "chatQuestionNoLongerPending": "这个问题已结束",
   "chatInsertInDraft": "填入输入框",
-  "chatErrRequestTooLarge": "请求太大，请缩短内容或减少附件后重试"
+  "chatErrRequestTooLarge": "请求太大，请缩短内容或减少附件后重试",
+  "chatErrInvalidMessages": "服务商拒绝了消息格式。可换模型，或用新对话检查是否与历史消息有关"
 }

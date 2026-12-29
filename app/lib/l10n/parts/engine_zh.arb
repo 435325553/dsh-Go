@@ -693,7 +693,7 @@
   },
   "engineModelTokenLimits": "Token 上限",
   "engineModelContextLength": "上下文长度",
-  "engineModelContextOverrideHint": "留空则用渠道默认值；调大后引擎按新值计算上下文占用与压缩。",
+  "engineModelContextOverrideHint": "留空用渠道默认值。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。",
   "engineModelMaxOutput": "最大输出",
   "engineModelDefaultSize": "默认 {size}",
   "@engineModelDefaultSize": {
@@ -743,7 +743,7 @@
   "engineAccountAppearanceHint": "仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。",
   "engineAccountNickname": "昵称",
   "engineProviderLimits": "渠道默认容量",
-  "engineProviderLimitsHint": "仅用于未单独设置上限的模型。留空恢复引擎默认值。可填写精确数值，例如 64000。",
+  "engineProviderLimitsHint": "单独设置的模型优先。留空用引擎默认值，可填精确值如 64000。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。",
   "engineSkippedSessionFiles": "本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。",
   "engineProviderSwitchOpenAi": "填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。",
   "engineProviderSwitchAnthropic": "填写 Anthropic 兼容服务的基础地址，去掉末尾的 /v1/messages 或 /v1。",

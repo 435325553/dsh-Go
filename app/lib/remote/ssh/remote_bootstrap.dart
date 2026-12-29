@@ -56,7 +56,14 @@ class RemoteDshEndpoint {
 
 /// What the probe found on the remote.
 class RemoteProbe {
-  const RemoteProbe({this.home, this.pid, this.sameCommand = false, this.managed = false, this.launchLine});
+  const RemoteProbe({
+    this.home,
+    this.pid,
+    this.sameCommand = false,
+    this.managed = false,
+    this.verifiedListener = false,
+    this.launchLine,
+  });
 
   final String? home;
 
@@ -70,7 +77,11 @@ class RemoteProbe {
   /// Latest `dsh web: http://…?token=` line from its log.
   final String? launchLine;
 
-  bool get reusable => pid != null && sameCommand && DshLaunchUrl.tryParse(launchLine ?? '') != null;
+  /// The Windows launcher is gone, but its loopback token still signs in.
+  /// No PID has been verified for process management.
+  final bool verifiedListener;
+  bool get running => pid != null || verifiedListener;
+  bool get reusable => running && sameCommand && DshLaunchUrl.tryParse(launchLine ?? '') != null;
 }
 
 /// Finds or starts dsh-app's managed `dsh web` on the remote.
@@ -149,7 +160,7 @@ class RemoteDshBootstrap {
       if (probe.pid != null && probe.sameCommand && probe.launchLine == null) {
         throw HostLinkError(HostLinkErrorKind.dshTimeout, appL10n.remoteErrDshLaunchPending, retryable: true);
       }
-      if (probe.pid != null) throw _sharedInstanceError();
+      if (probe.running) throw _sharedInstanceError();
     }
     onDetail?.call(appL10n.remoteBootstrapStarting);
     return start(forceRestart: forceRestart);
@@ -249,38 +260,45 @@ _agent_host_alive() {
   esac
 }
 ''';
-    // On Windows, ps -W / tasklist cannot inspect argv, so a live loopback
-    // login probe (302/303 + dsh-auth-* cookie) is required to reject recycled
-    // or dead PIDs; on POSIX, _agent_host_alive already verified argv when curl
-    // is unavailable.
-    final noCurlResult = _windows ? '1' : '0';
     // Prefix all variables with A* (avoiding `A`, which ours() assigns in POSIX sh).
     return 'AD="$agentHostDshDir"\n'
         '$aliveCheck'
-        '_dsh_answers() {\n'
-        '  if command -v curl >/dev/null 2>&1; then\n'
-        '    AH=\$(curl --noproxy \'*\' -sS -D - -o /dev/null --max-time 2 "\$1" 2>/dev/null) || return 1\n'
-        '    printf \'%s\\n\' "\$AH" | grep -Eq \'^HTTP/[0-9.]+[[:space:]]+30[23]([[:space:]]|\$)\' || return 1\n'
-        '    printf \'%s\\n\' "\$AH" | grep -Eiq \'^set-cookie:[[:space:]]*dsh-auth-\' || return 1\n'
-        '    return 0\n'
-        '  fi\n'
-        '  return $noCurlResult\n'
-        '}\n'
+        '${_dshProbe()}'
         '_agent_host_probe() {\n'
         '  [ -f "\$AD/web.pid" ] && [ -f "\$AD/web.log" ] || return 1\n'
         '  AP=\$(printf \'%s\\n\' "\$(cat "\$AD/web.pid" 2>/dev/null)" | sed -n \'1{s/[[:space:]]//g;p;}\')\n'
         '  case "\$AP" in \'\'|*[!0-9]*) return 1;; *) [ "\$AP" -gt 0 ] 2>/dev/null || return 1;; esac\n'
         '  _agent_host_alive "\$AP" || return 1\n'
-        '  AU=\$(grep -oE \'https?://127\\.0\\.0\\.1:[0-9]+(/[^[:space:]]*[?&]|\\?)token=[^[:space:]&#]+\' "\$AD/web.log" 2>/dev/null | tail -n 1)\n'
+        '  _dsh_answers "\$AD/web.log"\n'
+        '}\n';
+  }
+
+  String _dshProbe() {
+    // On Windows, ps -W / tasklist cannot inspect argv, so a live loopback
+    // login probe (302/303 + dsh-auth-* cookie) is required to reject recycled
+    // or dead PIDs; on POSIX, _agent_host_alive already verified argv when curl
+    // is unavailable.
+    final noCurlResult = _windows ? '1' : '0';
+    return '_dsh_answers() {\n'
+        '  AU=\$(grep -oE \'https?://127\\.0\\.0\\.1:[0-9]+(/[^[:space:]]*[?&]|\\?)token=[^[:space:]&#]+\' "\$1" 2>/dev/null | tail -n 1)\n'
         '  [ -n "\$AU" ] || return 1\n'
-        '  _dsh_answers "\$AU" || return 1\n'
-        '  return 0\n'
+        '  if command -v curl >/dev/null 2>&1; then\n'
+        '    AH=\$(curl --noproxy \'*\' -sS -D - -o /dev/null --max-time 2 "\$AU" 2>/dev/null) || return 1\n'
+        '    printf \'%s\\n\' "\$AH" | grep -Eq \'^HTTP/[0-9.]+[[:space:]]+30[23]([[:space:]]|\$)\' || return 1\n'
+        '    printf \'%s\\n\' "\$AH" | grep -Eiq \'^set-cookie:[[:space:]]*dsh-auth-\' || return 1\n'
+        '    return 0\n'
+        '  fi\n'
+        '  return $noCurlResult\n'
         '}\n';
   }
 
   String probeScript() {
     final b = StringBuffer(_prelude())..write(_homeLine);
-    if (_defaultCommand) b.write(_agentHostHelpers());
+    if (_defaultCommand) {
+      b.write(_agentHostHelpers());
+    } else if (_windows) {
+      b.write(_dshProbe());
+    }
     b
       ..writeln('FOUND=0')
       ..writeln('if [ -f "\$D/web.pid" ]; then')
@@ -298,6 +316,20 @@ _agent_host_alive() {
       ..writeln('    rm -f "\$D/web.pid"')
       ..writeln('  fi')
       ..writeln('fi');
+    // An npm shim may leave a live Windows listener behind when its MSYS
+    // process disappears. Reuse only an authenticated loopback URL, never
+    // the launcher PID for stop or restart.
+    if (_windows) {
+      b
+        ..writeln('if [ "\$FOUND" = 0 ] && [ -f "\$D/web.cmd" ] && _dsh_answers "\$D/web.log"; then')
+        ..writeln('  FOUND=1')
+        ..writeln('  printf \'$_tag shared\\n\'')
+        ..writeln(
+          '  if [ "\$(cat "\$D/web.cmd" 2>/dev/null)" = ${shQuote(launchCommand)} ]; then printf \'$_tag samecmd\\n\'; fi',
+        )
+        ..writeln('  printf \'$_tag url %s\\n\' "\$AU"')
+        ..writeln('fi');
+    }
     if (_defaultCommand) {
       b
         ..writeln('if [ "\$FOUND" = 0 ] && _agent_host_probe; then')
@@ -391,6 +423,10 @@ fi''');
         b.writeln("if _agent_host_probe; then printf '$_tag shared\\n'; exit 73; fi");
       }
     }
+    if (_windows) {
+      if (forceRestart || !_defaultCommand) b.write(_dshProbe());
+      b.writeln('if [ -f "\$D/web.cmd" ] && _dsh_answers "\$D/web.log"; then printf \'$_tag shared\\n\'; exit 73; fi');
+    }
     if (_defaultCommand) {
       // Git Bash does not apply cmd.exe's PATHEXT rules to npm command shims.
       b.writeln(_windows ? "DSHAPP_NAMES='dsh dsh.cmd dsh.exe'" : 'DSHAPP_NAMES=dsh');
@@ -452,6 +488,7 @@ fi''');
     int? pid;
     var same = false;
     var managed = false;
+    var verifiedListener = false;
     String? url;
     for (final (key, value) in _tagged(stdout)) {
       switch (key) {
@@ -461,13 +498,22 @@ fi''');
           pid = int.tryParse(value.trim());
         case 'managed':
           managed = true;
+        case 'shared':
+          verifiedListener = true;
         case 'samecmd':
           same = true;
         case 'url':
           url = value.trim().isEmpty ? null : value.trim();
       }
     }
-    return RemoteProbe(home: home, pid: pid, sameCommand: same, managed: managed, launchLine: url);
+    return RemoteProbe(
+      home: home,
+      pid: pid,
+      sameCommand: same,
+      managed: managed,
+      verifiedListener: verifiedListener,
+      launchLine: url,
+    );
   }
 
   static RemoteDshEndpoint parseStart(

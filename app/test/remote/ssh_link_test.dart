@@ -670,6 +670,74 @@ void main() {
     expect(server.connects, hasLength(3));
   });
 
+  test('open from the first connecting status joins the same SSH attempt', () async {
+    final l = link();
+    Future<DshClient>? joined;
+    l.statuses.listen((status) {
+      if (status.phase == HostLinkPhase.connecting) joined ??= l.open();
+    });
+    final first = l.open();
+    expect(joined, same(first));
+    await first;
+    expect(server.connects, hasLength(1));
+    expect(server.remote.launches, 1);
+  });
+
+  test('a late DSH login cannot publish connected after its SSH link dropped', () async {
+    final login = Completer<void>();
+    final release = Completer<void>();
+    final l = SshHostLink(
+      config: sampleSsh,
+      loadSecrets: () async => const SshSecrets(password: 'pw'),
+      transportFactory: server.connect,
+      connectClient: ({required baseUri, required token, required hostHeader}) async {
+        final client = await connector.call(baseUri: baseUri, token: token, hostHeader: hostHeader);
+        if (!login.isCompleted) {
+          login.complete();
+          await release.future;
+        }
+        return client;
+      },
+      backoff: quick(),
+    );
+    links.add(l);
+    final connected = <FakeTransport>[];
+    l.statuses.listen((status) {
+      if (status.isConnected) connected.add(server.last);
+    });
+    final opening = l.open();
+    await login.future;
+    server.last.drop();
+    await Future<void>.delayed(Duration.zero);
+    release.complete();
+    final client = await opening;
+    expect(server.transports, hasLength(2));
+    expect(connected, [server.last]);
+    expect(server.last.isClosed, isFalse);
+    expect(l.currentClient, same(client));
+    expect(server.remote.launches, 1);
+  });
+
+  test('a second drop while publishing recovery still reconnects', () async {
+    final l = link();
+    final client = await l.open();
+    final stable = Completer<void>();
+    l.statuses.listen((status) {
+      if (!status.isConnected) return;
+      if (server.transports.length == 2) {
+        server.last.drop();
+      } else if (!stable.isCompleted) {
+        stable.complete();
+      }
+    });
+    server.last.drop();
+    await stable.future.timeout(const Duration(seconds: 2));
+    expect(server.transports, hasLength(3));
+    expect(server.last.isClosed, isFalse);
+    expect(l.currentClient, same(client));
+    expect(server.remote.launches, 1);
+  });
+
   test('SSH drop: reconnects and keeps the same client when dsh is still running', () async {
     final l = link();
     final first = await l.open();

@@ -18,6 +18,7 @@ class _AgentFeeds {
   bool get isLinked => _link != null;
   final _early = <List<Object?>>[]; // frames ahead of the answer that names the Host
   final _sessions = <String, _SessionFeed>{};
+  final _recent = <String, _SessionFeed>{};
 
   void linked(String host, void Function(List<Object?> frame) write) {
     this.host = host;
@@ -49,38 +50,55 @@ class _AgentFeeds {
   }
 
   /// [view] is the Host's answer to `attach` or `open`: all but the events.
-  Future<AgentAttachment> follow(JsonMap view, Duration timeout) async {
+  Future<AgentAttachment> follow(JsonMap view, Duration timeout) {
     final key = asString(view['key']) ?? '', feed = asString(view['feed']) ?? '';
-    var session = _sessions.remove(key);
-    if (session?.feed != feed) {
+    final instanceId = asString(view['instanceId']);
+    var session = _sessions.remove(key) ?? _recent.remove(key);
+    // Resuming can publish another process under the same key and feed name.
+    if (session == null || session.feed != feed || session.instanceId != instanceId || session.ended) {
       session?.leave();
-      session = _SessionFeed(node, key, feed, _push);
+      session = _SessionFeed(node, key, feed, instanceId, _push, _released);
     }
-    _sessions[key] = session!;
-    for (final old in _sessions.values.where((s) => !s.followed).take(math.max(0, _sessions.length - _keep)).toList()) {
-      _sessions.remove(old.key);
-    }
-    await session.follow(timeout);
-    return session.attachment(view);
+    _sessions[key] = session;
+    return session.follow(view, timeout);
+  }
+
+  // Only detached histories count towards the cache. An ended instance
+  // cannot be resumed and its log can be released immediately.
+  void _released(_SessionFeed session) {
+    if (_sessions[session.key] != session) return;
+    _sessions.remove(session.key);
+    if (session.ended) return;
+    _recent[session.key] = session;
+    if (_recent.length > _keep) _recent.remove(_recent.keys.first);
   }
 
   void leave(String key) => _sessions[key]?.leave();
 
   void dispose() {
-    for (final session in _sessions.values) {
+    final active = _sessions.values.toList();
+    _sessions.clear();
+    _recent.clear();
+    for (final session in active) {
       session.leave();
     }
-    _sessions.clear();
     _link?.down();
   }
 }
 
 class _SessionFeed {
-  _SessionFeed(this._node, this.key, this.feed, this._push);
+  _SessionFeed(this._node, this.key, this.feed, this.instanceId, this._push, this._released);
+
+  static const _notLive = DshRemoteException(
+    'agent-backends/not-live',
+    'this session is no longer running on the Host',
+  );
 
   final HiveNode _node;
   final String key;
   final String feed;
+  final String? instanceId;
+  final void Function(_SessionFeed session) _released;
   final void Function(AgentChannelPush push) _push;
   final _copy = Feed(epoch: '', maxEntries: 20001); // Host MAX_LOG + 1 host.state slot
   FeedSubscription? _sub;
@@ -96,19 +114,20 @@ class _SessionFeed {
   int _statePos = 0;
   bool _awaitingState = false;
 
-  bool get followed => _sub != null;
+  bool ended = false;
+  bool _delivering = false;
 
   /// Completes once everything up to the Host's answer is here.
-  Future<void> follow(Duration timeout) {
+  Future<AgentAttachment> follow(JsonMap view, Duration timeout) async {
+    final ready = _ready ??= Completer<void>()..future.ignore();
     _sub ??= _node.subscribe(
       feed,
       _take,
       from: FeedPosition(epoch: _copy.epoch.isEmpty ? null : _copy.epoch, after: _copy.head),
       onGone: _gone,
     );
-    final ready = _ready ??= Completer<void>()..future.ignore();
     _settle();
-    return ready.future.timeout(
+    await ready.future.timeout(
       timeout,
       onTimeout: () {
         // A new attach must send a new subscription, even on the same link.
@@ -120,12 +139,16 @@ class _SessionFeed {
         throw error;
       },
     );
+    if (ended) throw _notLive;
+    if (!identical(_ready, ready)) throw const DshClosedException('agent attachment detached');
+    return _attachment(view);
   }
 
   /// The link went away: the subscription goes on where it was once there is
   /// another, but says nothing until somebody attaches again.
   void pause() {
     _told = _aim = null;
+    _delivering = false;
     _resetPending = false;
     if (_ready?.isCompleted ?? false) _ready = null;
   }
@@ -137,6 +160,7 @@ class _SessionFeed {
     pause();
     _sub?.close();
     _sub = null;
+    _released(this);
   }
 
   void _take(List<FeedEntry> entries, FeedChange change) {
@@ -151,7 +175,10 @@ class _SessionFeed {
     _aim ??= change.head;
     for (final entry in entries) {
       final event = asMap(entry.body);
-      if (event?['type'] == 'host.state') {
+      if (event?['type'] == 'host.closed') {
+        ended = true;
+        if (_told == null && !_delivering) return _gone();
+      } else if (event?['type'] == 'host.state') {
         _state = event;
         _statePos = entry.pos;
         _awaitingState = false;
@@ -173,13 +200,10 @@ class _SessionFeed {
   }
 
   void _gone() {
-    const gone = DshRemoteException('agent-backends/not-live', 'this session is no longer running on the Host');
-    if (_ready case final ready? when !ready.isCompleted) ready.completeError(gone);
-    if (_told != null) _push(AgentClosedPush(key, 'ended'));
-    // The same key can be resumed on this link. Discard the old answer,
-    // including a not-live failure that arrived before the first snapshot.
-    pause();
-    _sub = null;
+    ended = true;
+    if (_ready case final ready? when !ready.isCompleted) ready.completeError(_notLive);
+    if (_told != null || _delivering) _push(AgentClosedPush(key, 'ended'));
+    leave();
   }
 
   List<JsonMap> _eventsAfter(int pos) => [
@@ -187,7 +211,7 @@ class _SessionFeed {
       if (asMap(entry.body) case final event? when !(asString(event['type']) ?? '').startsWith('host.')) event,
   ];
 
-  AgentAttachment attachment(JsonMap view) {
+  AgentAttachment _attachment(JsonMap view) {
     // Seed state from the attach view when a trimmed feed predates `host.state`
     // so subsequent delta pushes keep the active turn target for cancel.
     _state ??= {
@@ -198,8 +222,11 @@ class _SessionFeed {
     final at = _copy.head;
     _resetPending = false;
     // Whoever attached takes the log in before it is told what came since.
+    final ready = _ready;
+    _delivering = true;
     Timer.run(() {
-      if (_sub == null || _aim == null) return;
+      if (!identical(_ready, ready)) return;
+      _delivering = false;
       final reset = _resetPending;
       _resetPending = false;
       _told = at;

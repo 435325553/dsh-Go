@@ -245,6 +245,58 @@ void main() {
       File('${agentDshDir.path}/web.log').writeAsStringSync(logContent);
     }
 
+    void writeWindowsLaunch(int pid, String url) {
+      final dir = Directory('${home.path}/.dsh-app-remote')..createSync();
+      File('${dir.path}/web.pid').writeAsStringSync('$pid\n');
+      File('${dir.path}/web.st').writeAsStringSync('before-exec\n');
+      File('${dir.path}/web.cmd').writeAsStringSync(defaultDshLaunchCommand);
+      File('${dir.path}/web.log').writeAsStringSync('dsh web: $url\r\n');
+    }
+
+    test('Windows reuses a verified listener after the launcher exits without claiming its PID', () async {
+      final http = await _FakeDshHttp.start('still-serving');
+      addTearDown(http.close);
+      final stale = await deadPid();
+      writeWindowsLaunch(stale, 'http://127.0.0.1:${http.port}/?token=still-serving');
+      final windows = bootstrap(windowsHost: true);
+      for (var i = 0; i < 2; i++) {
+        final endpoint = await windows.ensureRunning();
+        expect(endpoint.reused, isTrue);
+        expect(endpoint.port, http.port);
+        expect(endpoint.token, 'still-serving');
+        expect(endpoint.managed, isFalse);
+        expect(endpoint.pid, isNull);
+      }
+      expect(await windows.stopManaged(stale), isFalse);
+      expect(File('${home.path}/dsh-args.txt').existsSync(), isFalse);
+      expect(http.requests, ['GET /?token=still-serving', 'GET /?token=still-serving']);
+    });
+
+    test('Windows does not duplicate a verified listener during launch or a command change', () async {
+      final http = await _FakeDshHttp.start('still-serving');
+      addTearDown(http.close);
+      final other = await startIdleProcess();
+      writeWindowsLaunch(other.pid, 'http://127.0.0.1:${http.port}/?token=still-serving');
+      final windows = bootstrap(windowsHost: true);
+      final different = bootstrap(windowsHost: true, command: '/custom/dsh web');
+      final refused = throwsA(isA<HostLinkError>().having((e) => e.kind, 'kind', HostLinkErrorKind.dshStartFailed));
+      await expectLater(windows.start(), refused);
+      await expectLater(different.ensureRunning(), refused);
+      await expectLater(windows.start(forceRestart: true), refused);
+      expect(File('${home.path}/dsh-args.txt').existsSync(), isFalse);
+      expect(other.kill(), isTrue, reason: 'the stale PID belonged to a different process');
+    });
+
+    test('Windows cannot revive a stale launch from the log alone when login fails', () async {
+      final http = await _FakeDshHttp.start('new-token');
+      addTearDown(http.close);
+      writeWindowsLaunch(await deadPid(), 'http://127.0.0.1:${http.port}/?token=old-token');
+      final probe = await bootstrap(windowsHost: true).probe();
+      expect(http.requests, ['GET /?token=old-token']);
+      expect(probe.reusable, isFalse);
+      expect(probe.pid, isNull);
+    });
+
     test('reuses live healthy agent-host dsh web without spawning a second instance', () async {
       final token = 'AbC.d_e~f-9';
       final http = await _FakeDshHttp.start(token, reply: _ProbeReply.valid303);

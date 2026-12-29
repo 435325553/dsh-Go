@@ -14713,6 +14713,12 @@ abstract class L10n {
   /// **'请求太大，请缩短内容或减少附件后重试'**
   String get chatErrRequestTooLarge;
 
+  /// No description provided for @chatErrInvalidMessages.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务商拒绝了消息格式。可换模型，或用新对话检查是否与历史消息有关'**
+  String get chatErrInvalidMessages;
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:
@@ -25226,7 +25232,7 @@ abstract class L10n {
   /// No description provided for @engineModelContextOverrideHint.
   ///
   /// In zh, this message translates to:
-  /// **'留空则用渠道默认值；调大后引擎按新值计算上下文占用与压缩。'**
+  /// **'留空用渠道默认值。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。'**
   String get engineModelContextOverrideHint;
 
   /// No description provided for @engineModelMaxOutput.
@@ -25442,7 +25448,7 @@ abstract class L10n {
   /// No description provided for @engineProviderLimitsHint.
   ///
   /// In zh, this message translates to:
-  /// **'仅用于未单独设置上限的模型。留空恢复引擎默认值。可填写精确数值，例如 64000。'**
+  /// **'单独设置的模型优先。留空用引擎默认值，可填精确值如 64000。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。'**
   String get engineProviderLimitsHint;
 
   /// No description provided for @engineSkippedSessionFiles.
@@ -50531,6 +50537,12 @@ abstract class L10n {
   /// **'主机或连接已变更，未继续重启。请确认目标后重新连接。'**
   String get remoteManagedRestartChanged;
 
+  /// No description provided for @remoteWindowsJobHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'Windows 未能启动命令工具。可先确认无人使用并停止托管 DSH，再在 Windows 桌面终端运行\n{command}\n保持终端打开。在 SSH 主机设置中选择“{mode}”，粘贴启动链接后重试。'**
+  String remoteWindowsJobHint(String command, String mode);
+
   /// No description provided for @remotePairEntry.
   ///
   /// In zh, this message translates to:
@@ -52738,6 +52750,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'主机没确认删没删成，先刷新看看再决定。'**
   String get shellDeleteFailed;
+
+  /// No description provided for @shellDeleteStorageFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机存储空间不足。请清理空间后刷新对话列表，确认删除结果。'**
+  String get shellDeleteStorageFull;
+
+  /// No description provided for @shellDeleteStorageDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。'**
+  String get shellDeleteStorageDenied;
 
   /// No description provided for @setupAppearanceTitle.
   ///

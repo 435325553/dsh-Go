@@ -192,18 +192,17 @@ final _hiveSshAgentHostIdsProvider = FutureProvider.autoDispose<List<String>>((r
   return enabled;
 });
 
+List<RelayHost> _hiveRelayHosts(Ref ref) => isDesktop
+    ? const []
+    : ref.watch(relayAccountProvider.select((a) => a.value?.signedIn == true ? a.value!.hosts : const <RelayHost>[]));
+
 /// Whether any cross-device host (paired computer, online relay host, or Hive-enabled SSH host) is configured.
 final hiveHasCrossDeviceHostsProvider = Provider.autoDispose<bool>((ref) {
   final computers = ref.watch(computersProvider.select((s) => s.computers));
   if (computers.isNotEmpty) return true;
   final hasJoinSsh = ref.watch(hostsProvider.select((s) => s.ssh.any(_isPinnedJoinHiveSsh)));
   if (hasJoinSsh) return true;
-  if (!isDesktop) {
-    final relayHosts = ref.watch(
-      relayAccountProvider.select((a) => a.value?.signedIn == true ? a.value!.hosts : const <RelayHost>[]),
-    );
-    if (unmergedRelayHosts(relayHosts, computers).isNotEmpty) return true;
-  }
+  if (unmergedRelayHosts(_hiveRelayHosts(ref), computers).isNotEmpty) return true;
   final sshIds = ref.watch(_hiveSshAgentHostIdsProvider).value ?? const <String>[];
   return sshIds.isNotEmpty;
 });
@@ -251,12 +250,13 @@ final _hiveIntroductionsProvider = Provider.autoDispose<void>((ref) {
   final sshIds = sshIdsAsync.value ?? const <String>[];
   final active = ref.watch(activeHostProvider);
   final computerOpeners = <String, Future<DshConnection?> Function()>{};
-  for (final computer in ref.watch(computersProvider.select((s) => s.computers.map((c) => c.id).toList()))) {
-    final refHost = HostRef.computer(computer);
+  final relayHosts = active.kind == HostKind.relay ? _hiveRelayHosts(ref) : const <RelayHost>[];
+  for (final computer in ref.watch(computersProvider.select((s) => s.computers))) {
+    final refHost = computerRowTarget(computer, relayHosts, active);
     final conn = refHost == active
         ? ref.watch(activeConnectionProvider).value
         : ref.watch(remoteConnectionProvider(refHost)).value;
-    if (conn?.client.agentHost case final host?) computerOpeners[computer] = host;
+    if (conn?.client.agentHost case final host?) computerOpeners[computer.id] = host;
   }
   final sshOpeners = <Future<DshConnection?> Function()>[];
   for (final sshId in sshIds) {
@@ -403,14 +403,12 @@ List<HiveSource> _hiveSources(Ref ref, {required bool across}) {
   ref.watch(_hiveIntroductionsProvider);
   final computers = ref.watch(computersProvider.select((s) => s.computers));
   final sshHosts = ref.watch(hostsProvider.select((s) => s.ssh));
-  final relayHosts = isDesktop
-      ? const <RelayHost>[]
-      : ref.watch(
-          relayAccountProvider.select((a) => a.value?.signedIn == true ? a.value!.hosts : const <RelayHost>[]),
-        );
+  final relayHosts = _hiveRelayHosts(ref);
+  // Reuse an active relay with this exact identity before opening another
+  // connection. The gateway id may not have arrived yet.
   final otherComputers = [
     for (final computer in computers)
-      if (HostRef.computer(computer.id) != active && HostRef.computer(computer.id) != here)
+      if (computerRowTarget(computer, relayHosts, active) != active && HostRef.computer(computer.id) != here)
         HostRef.computer(computer.id),
   ];
   final otherRelays = [

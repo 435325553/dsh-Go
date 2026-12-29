@@ -1368,5 +1368,16 @@
   "remoteManagedRestarting": "正在重启远端 DSH，重新连接后可以继续发送消息。",
   "remoteManagedRestarted": "远端 DSH 已重启并重新连接。",
   "remoteManagedRestartFailed": "未能重启远端 DSH。请在「远程主机」查看连接状态并重试。",
-  "remoteManagedRestartChanged": "主机或连接已变更，未继续重启。请确认目标后重新连接。"
+  "remoteManagedRestartChanged": "主机或连接已变更，未继续重启。请确认目标后重新连接。",
+  "remoteWindowsJobHint": "Windows 未能启动命令工具。可先确认无人使用并停止托管 DSH，再在 Windows 桌面终端运行\n{command}\n保持终端打开。在 SSH 主机设置中选择“{mode}”，粘贴启动链接后重试。",
+  "@remoteWindowsJobHint": {
+    "placeholders": {
+      "command": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  }
 }

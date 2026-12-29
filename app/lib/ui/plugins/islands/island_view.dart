@@ -155,7 +155,7 @@ class _IslandViewState extends ConsumerState<IslandView> {
       theme: _theme(context),
       labels: widget.labels,
       visible: _visible(context),
-      stillWanted: () => mounted && generation == _generation,
+      stillWanted: () => mounted && generation == _generation && _visible(context),
     );
     _acquiring = false;
     if (!mounted || generation != _generation) {
@@ -165,6 +165,8 @@ class _IslandViewState extends ConsumerState<IslandView> {
       return;
     }
     if (handle == null) {
+      // A covered route can try again when it returns to the foreground.
+      if (!_visible(context)) return;
       setState(() {
         if (_host.hasRoomFor(widget.spec)) {
           _none = true;

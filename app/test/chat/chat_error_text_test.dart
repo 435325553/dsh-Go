@@ -5,6 +5,13 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('older hosts can reject a selected model before a turn starts', () {
+    const reason = 'custom-route/example is not allowed for this Session';
+    final failure = chatError(const DshRemoteException('UNKNOWN', reason), action: '发送失败');
+    expect(failure.text, contains('这个模型现在用不了'));
+    expect(failure.detail, contains(reason));
+  });
+
   final cases = <(Object, String)>[
     (const DshTransportException('raw'), '没能连上引擎'),
     (const DshCarrierLostException('raw'), '没能连上引擎'),

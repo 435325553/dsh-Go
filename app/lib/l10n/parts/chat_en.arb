@@ -677,5 +677,6 @@
   "chatQuestionContinued": "Still open",
   "chatQuestionNoLongerPending": "This question is no longer open",
   "chatInsertInDraft": "Insert into message",
-  "chatErrRequestTooLarge": "The request is too large. Shorten the message or remove some attachments and try again."
+  "chatErrRequestTooLarge": "The request is too large. Shorten the message or remove some attachments and try again.",
+  "chatErrInvalidMessages": "The provider rejected the message format. Switch models or try a new chat to check whether the history is involved."
 }

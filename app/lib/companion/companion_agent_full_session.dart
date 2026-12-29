@@ -589,6 +589,9 @@ class _CompanionFullSession {
             model: _model,
           );
           handedOff = true;
+          // A later model change applies to the next prompt. Keep following
+          // this one on its original connection through the durable reply.
+          run.modelCurrent = routeCurrent;
           return true;
         },
         beforeDeliver: (req) async {

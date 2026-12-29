@@ -279,9 +279,9 @@ test('a filesystem failure identifies the syscall and errno only in the host log
   const h = harness({ fail });
   const { last } = await h.request('POST', DEL, { body: '{"sessionId":"s1"}' });
   assert.equal(last[0], 500);
-  assert.equal(last[1].error.code, 'failed');
+  assert.equal(last[1].error.code, 'storage-denied');
   assert.doesNotMatch(JSON.stringify(last), /EACCES|link|private/);
-  assert.deepEqual(h.warnings, ['session deletion: failed (link EACCES)']);
+  assert.deepEqual(h.warnings, ['session deletion: storage-denied (link EACCES)']);
 });
 
 test('engine refusals map to stable codes without leaking host details', async () => {
@@ -292,6 +292,10 @@ test('engine refusals map to stable codes without leaking host details', async (
     [Object.assign(new Error('x'), { code: 'not-found' }), 404, 'not-found'],
     [Object.assign(new Error('/private/path leaked'), { code: 'unavailable' }), 503, 'unavailable'],
     [Object.assign(new Error('/private/path leaked'), { name: 'SessionAlreadyOwnedError' }), 409, 'writer-held'],
+    [Object.assign(new Error('/private/path'), {code: 'ENOSPC', syscall: 'write'}), 500, 'storage-full'],
+    [Object.assign(new Error('/private/path'), {code: 'EDQUOT', syscall: 'mkdir'}), 500, 'storage-full'],
+    [Object.assign(new Error('/private/path'), {code: 'EROFS', syscall: 'rename'}), 500, 'storage-denied'],
+    [Object.assign(new Error('/private/path'), {code: 'EPERM', syscall: 'open'}), 500, 'storage-denied'],
     [new Error('/private/path leaked'), 500, 'failed'],
   ]) {
     const h = harness({ fail: error });

@@ -17,7 +17,7 @@ class FileShareTest : AndroidTestCase() {
             else send.putExtra(Intent.EXTRA_STREAM, file)
             val chooser = Intent.createChooser(send, "Pick a recipient")
             val originalFlags = chooser.flags
-            separateFileShareTask(chooser)
+            separateShareRecipientTask(chooser)
             val target = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
             assertEquals(originalFlags, chooser.flags)
             assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION, target.flags)
@@ -27,13 +27,33 @@ class FileShareTest : AndroidTestCase() {
         }
     }
 
+    fun testLogShareSeparatesTheRecipientAndKeepsTheChooserInPlace() {
+        val log = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "Log")
+            .putExtra(Intent.EXTRA_TEXT, "First line\nSecond line")
+        val chooser = Intent.createChooser(log, null)
+        val originalFlags = chooser.flags
+        separateShareRecipientTask(chooser)
+        val target = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertEquals(originalFlags, chooser.flags)
+        assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK, target.flags)
+        assertEquals("Log", target.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals("First line\nSecond line", target.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
     fun testTextViewAndIncomingSharesKeepTheirOwnLaunchFlags() {
-        val text = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "note")
+        val text = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "note")
+        val incomingText = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_SUBJECT, "Log")
+            .putExtra(Intent.EXTRA_TEXT, "note")
         val view = Intent(Intent.ACTION_VIEW, file)
         val incoming = Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, file)
-        separateFileShareTask(Intent.createChooser(text, null))
-        separateFileShareTask(Intent.createChooser(view, null))
-        separateFileShareTask(incoming)
-        for (intent in listOf(text, view, incoming)) assertEquals(0, intent.flags)
+        separateShareRecipientTask(Intent.createChooser(text, null))
+        separateShareRecipientTask(Intent.createChooser(view, null))
+        separateShareRecipientTask(incoming)
+        separateShareRecipientTask(incomingText)
+        for (intent in listOf(text, view, incoming, incomingText)) assertEquals(0, intent.flags)
     }
 }

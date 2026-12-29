@@ -114,12 +114,13 @@ void main() {
     int device = -1,
     int meta = 0,
   }) async {
+    final enter = key == LogicalKeyboardKey.enter;
     for (final down in [true, false]) {
       tester.binding.platformDispatcher.onKeyData!(
         ui.KeyData(
           type: down ? ui.KeyEventType.down : ui.KeyEventType.up,
           logical: key.keyId,
-          physical: LogicalKeyboardKey.androidPlane | code,
+          physical: enter ? PhysicalKeyboardKey.enter.usbHidUsage : LogicalKeyboardKey.androidPlane | code,
           character: null,
           timeStamp: Duration.zero,
           synthesized: false,
@@ -131,7 +132,7 @@ void main() {
           'type': down ? 'keydown' : 'keyup',
           'keymap': 'android',
           'keyCode': code,
-          'scanCode': 0,
+          'scanCode': enter ? 28 : 0,
           'deviceId': device,
           'metaState': down ? meta : 0,
         }),
@@ -159,6 +160,56 @@ void main() {
     } finally {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     }
+  });
+
+  for (final device in [-1, 9]) {
+    testWidgets('Android missing Alt up does not delete a whole line (device $device)', (tester) async {
+      final (input, _) = await pump(tester, text: '输入一行汉字');
+      input.selection = TextSelection.collapsed(offset: input.text.length);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      try {
+        await androidKey(tester, LogicalKeyboardKey.backspace, 67, device: device);
+        expect(input.text, '输入一行汉');
+        input.selection = const TextSelection.collapsed(offset: 2);
+        await androidKey(tester, LogicalKeyboardKey.delete, 112, device: device);
+        expect(input.text, '输入行汉');
+      } finally {
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      }
+    });
+  }
+
+  testWidgets('Android Alt+Backspace still deletes to the beginning of the line', (tester) async {
+    final (input, _) = await pump(tester, text: '第一行\n第二行');
+    input.selection = TextSelection.collapsed(offset: input.text.length);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    try {
+      await androidKey(tester, LogicalKeyboardKey.backspace, 67, device: 9, meta: 0x12);
+      expect(input.text, '第一行\n');
+    } finally {
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    }
+  });
+
+  testWidgets('Android physical Enter also reads Ctrl from the current event', (tester) async {
+    var sends = 0;
+    await pump(tester, text: '草稿', send: () => sends++);
+    await androidKey(tester, LogicalKeyboardKey.enter, 66, device: 9, meta: 0x3000);
+    expect(sends, 1);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    try {
+      await androidKey(tester, LogicalKeyboardKey.enter, 66, device: 9);
+      expect(sends, 1, reason: 'a stale Ctrl key cannot send the next draft');
+    } finally {
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    }
+  });
+
+  testWidgets('Android physical Shift+Enter without a separate Shift event still inserts a line', (tester) async {
+    var sends = 0;
+    await pump(tester, text: '草稿', enterSends: true, send: () => sends++);
+    await androidKey(tester, LogicalKeyboardKey.enter, 66, device: 9, meta: 0x41);
+    expect(sends, 0);
   });
 
   testWidgets('Android virtual arrows carry Shift in the arrow metadata only', (tester) async {

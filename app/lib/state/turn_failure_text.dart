@@ -5,7 +5,16 @@ import '../l10n/l10n.dart';
 /// DSH (`CLIENT_UPGRADE_REQUIRED`), or this DSH doesn't know it
 /// (`MODEL_UNSUPPORTED`), or the chosen reasoning effort is unsupported.
 /// Sending unchanged can't help; choose a supported effort/model or upgrade.
-const modelRefusalCodes = {'CLIENT_UPGRADE_REQUIRED', 'MODEL_UNSUPPORTED', 'UNSUPPORTED_REASONING_EFFORT'};
+const modelRefusalCodes = {
+  'CLIENT_UPGRADE_REQUIRED',
+  'MODEL_UNSUPPORTED',
+  'UNSUPPORTED_REASONING_EFFORT',
+  'session/model-unavailable',
+  'session/provider-models-unavailable',
+};
+
+// Older hosts sent this refusal without a specific error code.
+final _sessionModelDenied = RegExp(r'^\S+/\S+ is not allowed for this Session\.?$');
 
 /// Older hosts omit the status for AUTH. Only then inspect the message for a 403.
 final _forbidden = RegExp(r'\b403\b|permission[_ ](denied|error)', caseSensitive: false);
@@ -17,8 +26,11 @@ final _throttled = RegExp(
   caseSensitive: false,
 );
 
-String? turnFailureCode(String? code, String? message) =>
-    code == 'QUOTA' && message != null && _throttled.hasMatch(message) ? 'RATE_LIMIT' : code;
+String? turnFailureCode(String? code, String? message) {
+  if (message == null) return code;
+  if ((code == null || code == 'UNKNOWN') && _sessionModelDenied.hasMatch(message)) return 'session/model-unavailable';
+  return code == 'QUOTA' && _throttled.hasMatch(message) ? 'RATE_LIMIT' : code;
+}
 
 // Older hosts only supplied the attachment store's fixed error message.
 bool attachmentUnavailable(Object? code, {String? message}) =>
@@ -54,8 +66,12 @@ String turnFailureText(String? code, {String? message, int? status}) => switch (
   'INVALID_REQUEST' when status == 413 => appL10n.chatErrRequestTooLarge,
   'SERVER' => appL10n.chatErrModelUnavailable,
   final value? when RegExp(r'^HTTP_5\d\d$').hasMatch(value) => appL10n.chatErrModelUnavailable,
+  'session/model-unavailable' || 'session/provider-models-unavailable' => appL10n.stateChatModelUnavailable,
   'TIMEOUT' => appL10n.chatErrModelTimeout,
   'TRANSPORT' => appL10n.chatErrModelConnection,
+  'INVALID_REQUEST' || 'HTTP_400'
+      when message?.contains('The request parameter messages is invalid or missing.') == true =>
+    appL10n.chatErrInvalidMessages,
   'INVALID_REQUEST' ||
   'HTTP_400' when message?.contains("Invalid 'tools': array too long.") == true => appL10n.chatErrTooManyTools,
   'EMPTY_RESPONSE' => appL10n.chatErrModelEmpty,

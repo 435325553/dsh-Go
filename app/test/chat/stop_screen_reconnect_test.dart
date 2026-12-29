@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/composer_quote.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -207,7 +208,72 @@ void main() {
     });
   }
 
+  final image = DraftAttachment.sniff('old.png', tinyPng);
+  final queued = PendingPrompt(
+    requestId: 'queued',
+    text: withQuote('old quote', _text),
+    time: _prompt.time,
+    mode: SendMode.queue,
+    inboxId: 'queued-inbox',
+    slot: InboxSlot.nextTurn,
+    attachments: [image],
+  );
+
+  testWidgets('withdraw does not attach an old image to a new message', (tester) async {
+    final chat = _LateChat('same-id', ChatState(loading: false, running: true, pending: [queued]));
+    final container = await _screen(tester, chat);
+    await tester.enterText(find.byType(TextField), '下一条');
+    await tester.pump();
+    await tester.tap(find.text('撤回'));
+    await pumpFrames(tester);
+    expect(chat.withdrawn, ['queued']);
+    expect(container.read(draftStoreProvider).drafts['same-id']!.attachments, isEmpty);
+    expect(_composer(tester), '下一条');
+    expect(container.read(composerQuoteProvider)['same-id'], isNull);
+    expect(container.read(chatProvider('same-id')).pending, isEmpty);
+    await _dispose(tester);
+  });
+
+  testWidgets('an empty composer restores one queue item and keeps the rest for manual retry', (tester) async {
+    final chat = _LateChat('same-id', ChatState(loading: false, running: true, pending: [queued, _prompt]));
+    final container = await _screen(tester, chat);
+    await tester.tap(find.text('立即发送').first);
+    await tester.pump();
+    chat.emit(const ChatState(loading: false));
+    chat.lost.complete([queued, _prompt]);
+    await pumpFrames(tester);
+    expect(_composer(tester), _text);
+    expect(container.read(draftStoreProvider).drafts['same-id']!.attachments.single, same(image));
+    expect(container.read(composerQuoteProvider)['same-id'], 'old quote');
+    final failed = container.read(chatProvider('same-id')).pending.single;
+    expect(failed.failed, isTrue);
+    expect(failed.text, _prompt.text);
+    expect(failed.attachments, isEmpty);
+    expect(chat.sent, isEmpty);
+    await _dispose(tester);
+  });
+
   for (final sendNow in [false, true]) {
+    testWidgets('failed queue wakeup keeps the previous prompt separate: sendNow=$sendNow', (tester) async {
+      final chat = _LateChat('same-id', ChatState(loading: false, running: true, pending: [queued]));
+      final container = await _screen(tester, chat);
+      await tester.tap(sendNow ? find.text('立即发送') : find.byIcon(AppIcons.stopGenerating));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '下一条');
+      chat.emit(const ChatState(loading: false));
+      chat.lost.complete([queued]);
+      await pumpFrames(tester);
+      expect(_composer(tester), '下一条');
+      expect(container.read(draftStoreProvider).drafts['same-id']!.attachments, isEmpty);
+      expect(container.read(composerQuoteProvider)['same-id'], isNull);
+      final failed = container.read(chatProvider('same-id')).pending.single;
+      expect(failed.failed, isTrue);
+      expect(failed.text, queued.text);
+      expect(failed.attachments.single, same(image));
+      expect(chat.sent, isEmpty);
+      await _dispose(tester);
+    });
+
     testWidgets('late inbox recovery cannot populate replacement composer: sendNow=$sendNow', (tester) async {
       final chat = _LateChat(
         'same-id',

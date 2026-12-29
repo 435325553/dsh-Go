@@ -10,6 +10,7 @@ import 'package:dsh_app/speech/speech_settings.dart';
 import 'package:dsh_app/ui/chat/widgets/assistant_message.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -37,6 +38,47 @@ class _Stream extends FakeDeepSeek {
 }
 
 void main() {
+  testWidgets('one tap on a long reply starts one online reading and streams each sentence once', (tester) async {
+    final original = debugDesktop;
+    debugDesktop = false;
+    addTearDown(() => debugDesktop = original);
+    usePhoneView(tester);
+    final audio = FakeAudio();
+    final voice = FakeDeepSeek();
+    final stages = <String>[];
+    const channel = MethodChannel('dsh/diagnostics');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'recordVoiceStage') stages.add((call.arguments as Map)['stage'] as String);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    final text = [for (var i = 0; i < 8; i++) '第$i句测试分段朗读的顺序和次数。'].join();
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(body: AssistantMessage(item: assistant(1, text), showActions: true)),
+        overrides: [
+          speechVoiceSettingsProvider.overrideWith(_Reader.new),
+          speechAudioProvider.overrideWithValue(audio),
+          deepSeekSpeechProvider.overrideWithValue(() async => voice),
+          deepSeekSpeechGapProvider.overrideWithValue(() => DeepSeekSpeechFailure.noCredential),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('reply-read-aloud')));
+    await pumpFrames(tester);
+    final stream = audio.written.keys.single;
+    await tester.pump(const Duration(seconds: 3));
+    audio.emit(PlayEvent(stream, PlayPhase.start));
+    await pumpFrames(tester);
+    expect(voice.asked.length, greaterThan(1));
+    expect(voice.asked.join(), text);
+    expect(audio.written[stream], text.codeUnits.expand((unit) => [unit & 255, unit >> 8]).toList());
+    expect(stages.where((stage) => stage == 'synthesis_requested'), hasLength(1));
+    expect(stages.where((stage) => stage == 'playback_started'), hasLength(1));
+    audio.emit(PlayEvent(stream, PlayPhase.done));
+    await pumpFrames(tester);
+  });
+
   testWidgets('reply actions pause only the current reading and resume its original stream on a narrow phone', (
     tester,
   ) async {

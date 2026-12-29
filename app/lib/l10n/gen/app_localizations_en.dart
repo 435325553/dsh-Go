@@ -8431,6 +8431,10 @@ class L10nEn extends L10n {
       'The request is too large. Shorten the message or remove some attachments and try again.';
 
   @override
+  String get chatErrInvalidMessages =>
+      'The provider rejected the message format. Switch models or try a new chat to check whether the history is involved.';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -14307,7 +14311,7 @@ class L10nEn extends L10n {
 
   @override
   String get engineModelContextOverrideHint =>
-      'Leave blank for the catalog default. Increasing it raises the limit for context usage and compaction.';
+      'Leave blank for the catalog default. The context window guides usage estimates and compaction. Larger requests may still be sent.';
 
   @override
   String get engineModelMaxOutput => 'Max output';
@@ -14426,7 +14430,7 @@ class L10nEn extends L10n {
 
   @override
   String get engineProviderLimitsHint =>
-      'Applies when a model has no limit of its own. Leave blank for engine defaults or enter an exact count such as 64000.';
+      'Model settings take priority. Leave blank for engine defaults or enter a count such as 64000. The context window guides usage estimates and compaction. Larger requests may still be sent.';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -28940,6 +28944,11 @@ class L10nEn extends L10n {
       'The host or connection changed. The restart was interrupted. Check the destination before reconnecting.';
 
   @override
+  String remoteWindowsJobHint(String command, String mode) {
+    return 'Windows could not start the command tool. Once nobody else is using managed DSH, try stopping it and running this in a Windows desktop terminal.\n$command\nKeep the terminal open. In the SSH host settings, choose “$mode”, paste the launch URL and try again.';
+  }
+
+  @override
   String get remotePairEntry => 'Pair a computer by scanning';
 
   @override
@@ -30175,6 +30184,14 @@ class L10nEn extends L10n {
 
   @override
   String get shellDeleteFailed => 'Host couldn’t confirm deletion. Refresh before retrying.';
+
+  @override
+  String get shellDeleteStorageFull =>
+      'Host storage is full. Free up space, then refresh the chat list to check whether the chat was deleted.';
+
+  @override
+  String get shellDeleteStorageDenied =>
+      'Host storage is read-only or access was denied. Check write permissions, then refresh the chat list to verify the result.';
 
   @override
   String get setupAppearanceTitle => 'Choose a look';

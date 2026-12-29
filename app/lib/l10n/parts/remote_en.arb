@@ -771,5 +771,6 @@
   "remoteManagedRestarting": "Restarting remote DSH. You can send messages again when it reconnects.",
   "remoteManagedRestarted": "Remote DSH restarted and reconnected.",
   "remoteManagedRestartFailed": "Could not restart remote DSH. Check the connection in Remote hosts and try again.",
-  "remoteManagedRestartChanged": "The host or connection changed. The restart was interrupted. Check the destination before reconnecting."
+  "remoteManagedRestartChanged": "The host or connection changed. The restart was interrupted. Check the destination before reconnecting.",
+  "remoteWindowsJobHint": "Windows could not start the command tool. Once nobody else is using managed DSH, try stopping it and running this in a Windows desktop terminal.\n{command}\nKeep the terminal open. In the SSH host settings, choose “{mode}”, paste the launch URL and try again."
 }

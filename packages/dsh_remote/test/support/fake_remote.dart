@@ -1112,6 +1112,7 @@ class FakeRemoteHost {
 
   /// Holds an open reply after the Host has registered its incoming transfer.
   Future<void> Function(String transferId)? beforeTransferOpenResponse;
+  Future<void> Function()? beforeTransferCloseResponse;
 
   /// Independent top-level workspace upload RPCs (plugin 0.6.2).
   Future<Object?> Function(String method, Map<String, Object?> params)? workspaceUpload;
@@ -1545,6 +1546,7 @@ class FakeRemoteHost {
         respond(transferRead == null ? result : await transferRead!(result));
       case 'harness.remote.transfer.close':
         connection.transfers.remove(params['transferId']);
+        if (beforeTransferCloseResponse case final hold?) await hold();
         respond({'closed': true, 'transferId': params['transferId']});
       default:
         reject('METHOD_NOT_FOUND', 'Unknown method $method.');
