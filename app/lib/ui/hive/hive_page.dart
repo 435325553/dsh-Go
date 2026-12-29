@@ -16,6 +16,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:dsh_client/dsh_client.dart' show AgentBackendsApi;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -81,7 +82,10 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
   int get _now => ref.read(hiveClockProvider)();
 
   Widget? _refresh(HiveModel live) {
-    final clients = {for (final device in live.devices) if (device.watch != null) ?device.client};
+    final clients = {
+      for (final device in live.devices)
+        if (device.direct && (device.client?.canReachAgentBackends ?? false)) device.client!,
+    };
     if (clients.isEmpty) return null;
     return GlassIconButton(
       icon: AppIcons.refresh,
@@ -89,6 +93,9 @@ class _HivePageState extends ConsumerState<HivePage> with HiveVisibility<HivePag
       onPressed: () {
         for (final client in clients) {
           ref.invalidate(hiveWatchProvider(client));
+          // Reopening a feed only replays its last snapshot. Ask each Host to
+          // probe again, without blocking the others on an offline or older Host.
+          unawaited(client.agentBackends(refresh: true).then<void>((_) {}, onError: (Object _) {}));
         }
       },
     );

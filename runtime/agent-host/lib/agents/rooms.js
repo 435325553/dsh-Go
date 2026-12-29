@@ -227,7 +227,9 @@ export class Rooms {
   #phone;
   #here = '';
   #looking;
-  #discover = false;
+  #telling = false;
+  #lookAgain = false;
+  #pendingDiscover = false;
   #again;
 
   constructor({ node, peers, dataRoot, logger, phone = false }) {
@@ -324,7 +326,8 @@ export class Rooms {
       await replace(join(this.#dir, 'rooms.jsonl'), lines(compacted.flatMap(([, list]) => list)));
       if (savedState.rooms && Object.keys(savedState.rooms).length > 0) this.#saveState();
     }
-    if (liveIds.size > 0) this.look();
+    // An empty host still has an identity and may have a native DSH driver.
+    this.look();
   }
 
   #store(name, rows) {
@@ -997,21 +1000,40 @@ export class Rooms {
   /** Somebody came, went, started or stopped: tell whoever follows `hive`, once it settles. */
   look({ discover = false } = {}) {
     if (this.#disposed) return;
-    if (discover) this.#discover = true;
-    this.#looking ??= setTimeout(() => {
-      const runDiscover = this.#discover;
-      this.#discover = false;
+    if (discover) this.#pendingDiscover = true;
+    if (this.#telling) {
+      this.#lookAgain = true;
+      return;
+    }
+    const tell = () => {
       this.#looking = undefined;
       if (this.#disposed) return;
-      void this.#tellHere(runDiscover).catch(error => this.#logger?.debug?.(`rooms: ${error.message}`));
-    }, 120);
+      const runDiscover = this.#pendingDiscover;
+      this.#pendingDiscover = false;
+      this.#telling = true;
+      void this.#tellHere(runDiscover)
+        .catch(error => this.#logger?.debug?.(`rooms: ${error.message}`))
+        .finally(() => {
+          this.#telling = false;
+          if (!this.#disposed && (this.#lookAgain || this.#pendingDiscover)) {
+            const againDiscover = this.#pendingDiscover;
+            this.#lookAgain = false;
+            this.look({ discover: againDiscover });
+          }
+        });
+    };
+    if (!this.#here || this.#pendingDiscover) {
+      clearTimeout(this.#looking);
+      return tell();
+    }
+    this.#looking ??= setTimeout(tell, 120);
     this.#looking.unref?.();
   }
 
   async #tellHere(discover = false) {
     await this.#loaded;
     if (this.#disposed) return;
-    const { agents, sessions } = await this.#peers.around({ passive: !discover });
+    const { agents, sessions } = await this.#peers.around({ passive: true });
     if (this.#disposed) return;
     // A seat's session is its own while it sleeps too: closed to make room, or not opened since the host came back.
     // A shared conversation appears once. While it works, its turn owns the
@@ -1049,9 +1071,12 @@ export class Rooms {
     // Who falls silent says nothing that would make anybody look.
     clearTimeout(this.#again);
     if (sessions.some(({ busy }) => busy)) (this.#again = setTimeout(() => this.look(), STILL / 3)).unref?.();
-    if (text === this.#here) return;
-    this.#here = text;
-    this.#node.feed('hive').append({ here }, { k: 'here', x: 'here' });
+    if (text !== this.#here) {
+      this.#here = text;
+      this.#node.feed('hive').append({ here }, { k: 'here', x: 'here' });
+    }
+    // Even when presence hasn't changed, a new link may need a cold or stale scan.
+    if (discover) this.#peers.discover?.();
   }
 
   // ── what peers.js tells ────────────────────────────────────────────────────

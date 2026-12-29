@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/desktop/this_computer.dart';
+import 'package:dsh_app/remote/link_status.dart' show HostLink;
 import 'package:dsh_app/state/computer_introductions.dart';
 import 'package:dsh_app/state/computers_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -136,6 +137,21 @@ void Function() _wireNodes(HiveNode a, HiveNode b) {
     linkA.down();
     linkB.down();
   };
+}
+
+class _HiveLink extends Fake implements HostLink {
+  _HiveLink(this.currentClient);
+
+  @override
+  final DshClient currentClient;
+  @override
+  HostLinkStatus get status => const HostLinkStatus(HostLinkPhase.connected);
+  @override
+  Stream<HostLinkStatus> get statuses => const Stream.empty();
+  @override
+  Stream<DshClient> get clients => const Stream.empty();
+  @override
+  Future<DshClient> open() async => currentClient;
 }
 
 class _FixedRemote extends RemoteConnectionController {
@@ -569,6 +585,72 @@ void main() {
     expect(container.read(hiveSourcesProvider).last.view.agents, isEmpty);
   });
 
+  test('desktop reserves gateway IDs before matching mobile aliases alongside an online computer', () async {
+    SharedPreferences.setMockInitialValues({});
+    debugDesktop = true;
+    addTearDown(() => debugDesktop = false);
+    final desktop = await _HiveWsServer.start('desktop');
+    addTearDown(desktop.close);
+    desktop.publishHere(id: 'desktop', name: 'Desktop', agents: const []);
+    final client = desktop.client();
+    addTearDown(client.close);
+    final phone = HiveNode('phone-node'), other = HiveNode('other-node');
+    addTearDown(_wireNodes(phone, desktop.node));
+    addTearDown(_wireNodes(other, desktop.node));
+    final container = ProviderContainer(
+      overrides: [
+        settingsProvider.overrideWith(() => _FixedSettings(true)),
+        activeHostProvider.overrideWith(() => _FixedActiveHost(HostRef.thisComputer)),
+        activeConnectionProvider.overrideWithValue(
+          AsyncData(HostConnection(client: client, isLocal: false, kind: HostKind.computer, hostId: 'this')),
+        ),
+        computersProvider.overrideWith(() => _FixedComputers(const [])),
+        thisComputerProvider.overrideWith(
+          () => FakeComputer(
+            ThisComputer(
+              phase: ThisComputerPhase.ready,
+              gateway: sampleGateway(
+                devices: const [
+                  GatewayDevice(id: 'first', name: 'Pixel 8', online: true),
+                  GatewayDevice(id: 'second', name: 'Pixel 9', online: true),
+                  GatewayDevice(id: 'pc', name: 'WorkPC', computer: true, online: true),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    void publish(HiveNode node, String id, String name, {bool mobile = false}) {
+      node.append('hive', {
+        'here': {
+          'id': id,
+          'name': name,
+          if (mobile) 'phone': true,
+          'agents': [{'id': 'dsh'}],
+        },
+      }, {'k': 'here', 'x': 'here'});
+    }
+
+    publish(phone, 'unrelated-id', 'Android');
+    publish(other, 'first', 'Pixel 9');
+    final sub = container.listen(hiveSourcesProvider, (_, _) {});
+    addTearDown(sub.close);
+    for (final alias in ['Android', 'iPhone', 'localhost', 'device second', 'device-second', 'WorkPC']) {
+      publish(phone, 'unrelated-id', alias, mobile: alias == 'WorkPC');
+      await _waitFor(() {
+        final sources = sub.read();
+        return sources.any((s) => s.view.name == alias) && sources.any((s) => s.view.id == 'first');
+      });
+      final sources = sub.read();
+      expect(sources, hasLength(3));
+      expect(sources.singleWhere((s) => s.view.id == 'first').name, 'Pixel 8');
+      final mobile = sources.singleWhere((s) => s.view.id == 'unrelated-id');
+      expect((mobile.mobile, mobile.name, mobile.view.agents.single.id), (true, 'Pixel 9', 'dsh'));
+    }
+  });
+
   test('desktop hiveSourcesProvider shows an online paired phone without a hive feed cleanly and hides it when hiveAcross is off', () async {
     SharedPreferences.setMockInitialValues({});
     debugDesktop = true;
@@ -737,6 +819,84 @@ void main() {
     computers.unpairAll();
     await _waitFor(() => desktopWatch.view.neighbours.isEmpty);
     expect(container.exists(remoteConnectionProvider(pc)), isFalse);
+  });
+
+  group('mobile Hive bridge with multiple paired computers', () {
+    const a = HostRef.computer('a'), b = HostRef.computer('b');
+    late _HiveWsServer phone, pcA, pcB;
+    late _FixedActiveHost active;
+    late ProviderContainer container;
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      debugDesktop = false;
+      phone = await _HiveWsServer.start('local-phone');
+      pcA = await _HiveWsServer.start('desktop-a');
+      pcB = await _HiveWsServer.start('desktop-b');
+      final local = phone.client(), clientA = pcA.client(), clientB = pcB.client();
+      for (final server in [phone, pcA, pcB]) {
+        addTearDown(server.close);
+        server.publishHere(id: server.node.id, name: server.node.id, phone: server == phone, agents: const []);
+      }
+      for (final client in [local, clientA, clientB]) {
+        addTearDown(client.close);
+      }
+      active = _FixedActiveHost(HostRef.local);
+      container = ProviderContainer(
+        overrides: [
+          settingsProvider.overrideWith(() => _FixedSettings(true)),
+          activeHostProvider.overrideWith(() => active),
+          computersProvider.overrideWith(
+            () => _FixedComputers(const [
+              PairedComputer(id: 'a', name: 'A', key: 'a'),
+              PairedComputer(id: 'b', name: 'B', key: 'b'),
+            ]),
+          ),
+          hostLinkProvider(a).overrideWithValue(_HiveLink(clientA)),
+          hostLinkProvider(b).overrideWithValue(_HiveLink(clientB)),
+          localConnectionProvider.overrideWith(() => _FixedLocal(HostConnection(client: local, isLocal: true))),
+        ],
+      );
+      addTearDown(container.dispose);
+    });
+
+    test('switching A → B → Local keeps both computers linked to the phone', () async {
+      final sub = container.listen(hiveAcrossBridgeProvider, (_, _) {});
+      addTearDown(sub.close);
+      active.select(a);
+      await _waitFor(() => pcA.node.reaches(phone.node.id));
+      expect(container.exists(remoteConnectionProvider(b)), isFalse);
+      active.select(b);
+      await _waitFor(() => pcB.node.reaches(phone.node.id));
+      active.select(HostRef.local);
+      await container.pump();
+      await container.pump();
+      for (final host in [a, b]) {
+        expect(container.exists(remoteConnectionProvider(host)), isTrue);
+      }
+      expect(pcA.node.reaches(phone.node.id), isTrue);
+      expect(pcB.node.reaches(phone.node.id), isTrue);
+    });
+
+    test('Local adopts mounted and later connections without cold-dialing a paired computer', () async {
+      final first = container.listen(remoteConnectionProvider(a), (_, _) {});
+      await container.read(remoteConnectionProvider(a).future);
+      final sub = container.listen(hiveAcrossBridgeProvider, (_, _) {});
+      addTearDown(sub.close);
+      await _waitFor(() => pcA.node.reaches(phone.node.id));
+      first.close();
+      await container.pump();
+      expect(container.exists(remoteConnectionProvider(a)), isTrue);
+      expect(container.exists(remoteConnectionProvider(b)), isFalse);
+
+      // Another screen can connect B without ever changing the active host.
+      final second = container.listen(remoteConnectionProvider(b), (_, _) {});
+      await _waitFor(() => pcB.node.reaches(phone.node.id));
+      second.close();
+      await container.pump();
+      expect(container.exists(remoteConnectionProvider(b)), isTrue);
+      expect(container.read(activeHostProvider), HostRef.local);
+    });
   });
 
   test('HiveModel hides deleted rooms and preserves past messages from removed seats via formerSeats (#3873, #3905)', () {

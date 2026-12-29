@@ -476,6 +476,10 @@ final _connectionNameProvider = Provider.autoDispose.family<String?, HostRef>((r
   };
 });
 
+/// Wake passive consumers when another screen connects a remote host. Checking
+/// `ref.exists` alone cannot notify them, and watching the family would dial it.
+final remoteConnectionOpenedProvider = Provider.autoDispose<Object>((ref) => Object());
+
 /// Connection to a remote host, following its link through reconnects.
 class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
   RemoteConnectionController(this.host);
@@ -554,6 +558,7 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
     final clients = link.clients.listen((client) {
       final connection = wrap(client);
       state = AsyncData(connection);
+      r.invalidate(remoteConnectionOpenedProvider);
       if (host.isThisComputer && connection.hasDsh) {
         final apiKey = r.read(settingsProvider).apiKey;
         if (apiKey.isNotEmpty) unawaited(pushKey(client, apiKey));
@@ -572,6 +577,7 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
     });
     final connection = wrap(await link.open());
     if (!r.mounted) return null;
+    r.invalidate(remoteConnectionOpenedProvider);
     if (host.isThisComputer && connection.hasDsh) {
       final apiKey = r.read(settingsProvider).apiKey;
       if (apiKey.isNotEmpty) {

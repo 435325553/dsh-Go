@@ -3,9 +3,9 @@
 // shell probe with -ilc -> -lc fallback and sentinel stripping).
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync as fsExistsSync } from 'node:fs';
+import { existsSync as fsExistsSync, readdirSync as fsReaddirSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { basename, dirname, join, posix, win32 } from 'node:path';
+import { basename, posix, win32 } from 'node:path';
 
 const ALLOWED_POSIX_SHELLS = new Set(['zsh', 'bash', 'fish', 'sh', 'dash']);
 const REG_USER_ENV = 'HKCU\\Environment';
@@ -370,6 +370,33 @@ export async function readPosixLoginShellEnv({
   return undefined;
 }
 
+/** A slow or non-interactive login shell can omit paths normally set by .zshrc. */
+export function posixFallbackBinDirs({
+  home = homedir(), env = process.env, platform = process.platform,
+  existsSync = fsExistsSync, readdirSync = fsReaddirSync,
+} = {}) {
+  if (platform !== 'darwin' && platform !== 'linux') return [];
+  const mac = platform === 'darwin';
+  const dirs = [
+    '.local/bin', '.npm-global/bin', '.volta/bin', '.bun/bin', '.cargo/bin', '.deno/bin',
+    '.fnm/aliases/default/bin', '.asdf/shims', '.mise/shims',
+  ].map(dir => posix.join(home, dir));
+  if (env.PNPM_HOME) dirs.push(env.PNPM_HOME);
+  if (mac) dirs.push(posix.join(home, 'Library/pnpm'));
+  dirs.push(posix.join(home, '.local/share/pnpm'));
+  if (mac) dirs.push('/opt/homebrew/bin');
+  dirs.push('/usr/local/bin');
+
+  const nvm = posix.join(home, '.nvm/versions/node');
+  try {
+    const newest = readdirSync(nvm).filter(name => /^v\d+\.\d+\.\d+$/.test(name))
+      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))
+      .map(name => posix.join(nvm, name, 'bin')).find(dir => existsSync(dir));
+    if (newest) dirs.push(newest);
+  } catch { /* nvm isn't installed or its directory isn't readable */ }
+  return dedupePathEntries(dirs, platform).filter(dir => posix.isAbsolute(dir) && !dir.includes(':') && existsSync(dir));
+}
+
 /**
  * Synthesizes a fresh CLI discovery & spawn environment for the host platform,
  * always keeping bundled Node on PATH so `.cmd`/`.js` shims work without global Node.
@@ -382,6 +409,7 @@ export async function resolveCliEnvironment({
   runReg = defaultRunReg,
   spawnImpl = spawn,
   existsSync = fsExistsSync,
+  readdirSync = fsReaddirSync,
 } = {}) {
   const isWin = platform === 'win32';
   const sep = isWin ? ';' : ':';
@@ -422,19 +450,11 @@ export async function resolveCliEnvironment({
     };
   }
 
-  const probed = await readPosixLoginShellEnv({ baseEnv: normalizedBase, home, execPath, platform, spawnImpl });
-  if (!probed) {
-    const env = injectNodeDir(normalizedBase, execPath, platform);
-    return {
-      env,
-      delta: { PATH: env.PATH },
-      loginPath: basePathEntries.join(sep),
-      refreshedAt: Date.now(),
-    };
-  }
+  const probed = await readPosixLoginShellEnv({ baseEnv: normalizedBase, home, execPath, platform, spawnImpl }) ?? {};
   const merged = { ...probed, ...normalizedBase };
   const shellEntries = splitPathEnv(probed.PATH ?? '', platform);
-  const mergedPath = dedupePathEntries([...shellEntries, ...basePathEntries, nodeDir], platform);
+  const fallback = posixFallbackBinDirs({ home, env: merged, platform, existsSync, readdirSync });
+  const mergedPath = dedupePathEntries([...shellEntries, ...basePathEntries, ...fallback, nodeDir], platform);
   merged.PATH = mergedPath.join(sep);
   const extraVars = {};
   for (const key of REG_INHERITED_VARS) {

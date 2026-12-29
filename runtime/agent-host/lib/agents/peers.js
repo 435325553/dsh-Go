@@ -125,6 +125,11 @@ export class Peers {
 
   // ── for rooms ──────────────────────────────────────────────────────────────
 
+  /** Drivers publish again when their background probes finish. */
+  discover() {
+    for (const driver of this.#drivers) driver.discover?.();
+  }
+
   async around({ passive = false } = {}) {
     const agents = (await Promise.all(this.#drivers.map(driver => driver.agents({ passive }).catch(() => [])))).flat();
     const sessions = this.#drivers.flatMap(driver => driver.sessions()).map(session => {

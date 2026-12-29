@@ -57,6 +57,25 @@ class _Settings extends SettingsController {
   AppSettings build() => AppSettings(loaded: true, hiveAcross: across);
 }
 
+class _ScanConnection extends DshConnection {
+  _ScanConnection() : super(Uri.parse('http://127.0.0.1:1'));
+
+  final requests = <(String, String?)>[];
+
+  @override
+  Future<DshHttpResponse> get(
+    String path, {
+    Map<String, String>? query,
+    Map<String, String>? headers,
+    Duration? timeout,
+    bool followRedirects = true,
+    int? maxResponseBytes,
+  }) async {
+    requests.add((path, query?['refresh']));
+    throw StateError('offline');
+  }
+}
+
 /// An agent among those who may join a new room.
 Finder joins(String name) => find.descendant(of: find.byKey(const ValueKey('new-room-who')), matching: find.text(name));
 
@@ -328,16 +347,19 @@ void main() {
     expect(watch.reviews, [('r1', '复核 t1 · 核对本次安装包')]);
   });
 
-  testWidgets('refresh rebuilds the active hive watch without leaving the page (#4392)', (tester) async {
-    final client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:1')));
+  testWidgets('refresh rebuilds the watch and rescans each direct host even when offline (#4392)', (tester) async {
+    final connection = _ScanConnection(), remote = _ScanConnection();
+    final client = DshClient(connection), pcClient = DshClient(remote);
     addTearDown(client.close);
-    final sample = hiveSample().first;
+    addTearDown(pcClient.close);
+    final sample = hiveSample().first, pc = hiveSample()[1];
     final watch = _Watch();
     await open(
       tester,
       const HivePage(),
       sources: [
         HiveSource(host: sample.host, name: sample.name, phone: true, view: sample.view, client: client, watch: watch),
+        HiveSource(host: pc.host, name: pc.name, phone: false, view: pc.view, client: pcClient, watch: _Watch()),
       ],
       more: [hiveWatchProvider(client).overrideWith((ref) => _Watch())],
     );
@@ -345,8 +367,13 @@ void main() {
     final container = ProviderScope.containerOf(page, listen: false);
     final sub = container.listen(hiveWatchProvider(client), (_, _) {});
     final before = sub.read();
+    expect(connection.requests, isEmpty);
+    expect(remote.requests, isEmpty);
     await tester.tap(find.byTooltip(MaterialLocalizations.of(page).refreshIndicatorSemanticLabel));
     await tester.pump();
+    expect(connection.requests, [(agentBackendsPath, '1')]);
+    expect(remote.requests, [(agentBackendsPath, '1')]);
+    expect(tester.takeException(), isNull);
     expect(sub.read(), isNot(same(before)));
     expect(find.byType(HivePage), findsOneWidget);
     expect(watch.opened, isEmpty);

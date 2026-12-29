@@ -89,52 +89,80 @@ final _hiveDefaultsProvider = Provider.autoDispose.family<void, _HiveHostClient>
 final hiveAcrossBridgeProvider = NotifierProvider.autoDispose<_HiveAcrossBridge, void>(_HiveAcrossBridge.new);
 
 class _HiveAcrossBridge extends Notifier<void> {
-  // Hold the already connected computer when returning to the phone. Never
-  // enumerate or dial other paired computers just to keep the bridge alive.
-  HostRef? _paired;
+  final _heldPaired = <HostRef>{};
 
   @override
   void build() {
-    final previous = _paired;
-    _paired = null;
-    if (isDesktop || !ref.watch(settingsProvider.select((s) => s.loaded && s.hiveAcross))) return;
-    final active = ref.watch(activeHostProvider);
-    HostConnection? activeConn;
-    if (active.kind == HostKind.local) {
-      if (previous == null || !ref.watch(computersProvider.select((s) => s.byId(previous.id) != null))) return;
-      _paired = previous;
-      activeConn = ref.watch(remoteConnectionProvider(previous).select((c) => c.value));
-    } else {
-      activeConn = ref.watch(activeConnectionProvider.select((c) => c.value));
-    }
-    final remote = activeConn?.client;
-    if (remote == null || activeConn!.isLocal || !remote.canReachAgentBackends) return;
-    if (active.kind == HostKind.local || (active.kind == HostKind.computer && !active.isThisComputer)) {
-      if (activeConn.kind != HostKind.computer) return;
-      if (active.kind == HostKind.computer) _paired = active;
-    } else if (active.kind == HostKind.relay) {
-      if (activeConn.kind != HostKind.relay) return;
-    } else if (active.kind == HostKind.ssh) {
-      if (activeConn.kind != HostKind.ssh) return;
-      final sshConfig = ref.watch(hostsProvider.select((s) => s.sshById(active.id)));
-      final explicitJoinOrAgentsOnly =
-          sshConfig != null && (sshConfig.joinHive || sshConfig.dshMode == SshDshMode.none);
-      final sshOn =
-          explicitJoinOrAgentsOnly ||
-          (remote.agentHost != null &&
-              ((ref.watch(_hiveSshAgentHostIdsProvider).value?.contains(active.id) ?? false) ||
-                  (ref.exists(agentHostProvider(active)) &&
-                      ref.watch(agentHostProvider(active).select((v) => v.on || v.service != null)))));
-      if (!sshOn) return;
-    } else {
+    if (isDesktop || !ref.watch(settingsProvider.select((s) => s.loaded && s.hiveAcross))) {
+      _heldPaired.clear();
       return;
     }
+    ref.watch(remoteConnectionOpenedProvider);
+    final active = ref.watch(activeHostProvider);
+    final computers = ref.watch(computersProvider.select((s) => s.computers));
+    final paired = {for (final c in computers) HostRef.computer(c.id)};
+    _heldPaired.retainAll(paired);
+    final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
+    final relays = ref.exists(relayAccountProvider)
+        ? ref.watch(
+            relayAccountProvider.select((a) => a.value?.signedIn == true ? a.value!.hosts : const <RelayHost>[]),
+          )
+        : const <RelayHost>[];
+    final candidates = {
+      if (!active.isLocal && active.kind != HostKind.computer) active,
+      ...paired,
+      for (final config in ssh) HostRef.ssh(config.id),
+      for (final relay in unmergedRelayHosts(relays, computers))
+        if (relay.online) HostRef.relay(relay.id, name: relay.name),
+    };
+    final remotes = <DshClient>{};
+    for (final host in candidates) {
+      // Merely watching a new remote provider dials it. Only adopt connections
+      // already opened elsewhere, or keep a paired connection across switches.
+      if (host.isThisComputer) continue;
+      final provider = remoteConnectionProvider(host);
+      final adopt = host != active && !_heldPaired.contains(host);
+      final HostConnection? connection;
+      if (host == active) {
+        connection = ref.watch(activeConnectionProvider.select((c) => c.value));
+      } else if (adopt) {
+        if (!ref.exists(provider)) continue;
+        // Check eligibility before holding a failed connection or plain SSH session.
+        final existing = ref.read(provider);
+        if (existing.isLoading) {
+          ref.watch(provider.select((c) => c.isLoading));
+          continue;
+        }
+        connection = existing.value;
+      } else {
+        connection = ref.watch(provider.select((c) => c.value));
+      }
+      if (connection == null || connection.isLocal || connection.kind != host.kind) continue;
+      final client = connection.client;
+      if (!client.canReachAgentBackends) continue;
+      if (host.kind == HostKind.ssh && !_sshEnabled(host, client)) continue;
+      if (adopt) ref.watch(provider.select((c) => c.value));
+      if (paired.contains(host)) _heldPaired.add(host);
+      remotes.add(client);
+    }
+    if (remotes.isEmpty) return;
     // Listen (not watch) so view ticks do not rebuild the shell or bridge provider.
-    ref.listen(_hiveViewProvider(remote), (_, _) {});
+    for (final remote in remotes) {
+      ref.listen(_hiveViewProvider(remote), (_, _) {});
+    }
     final local = ref.watch(localConnectionProvider.select((c) => c.value?.client));
     if (local != null && local.canReachAgentBackends) {
       ref.listen(_hiveViewProvider(local), (_, _) {});
     }
+  }
+
+  bool _sshEnabled(HostRef host, DshClient client) {
+    final config = ref.read(hostsProvider).sshById(host.id);
+    if (config != null && (config.joinHive || config.dshMode == SshDshMode.none)) return true;
+    return client.agentHost != null &&
+        ((ref.watch(_hiveSshAgentHostIdsProvider).value?.contains(host.id) ?? false) ||
+            (ref.exists(agentHostProvider(host)) &&
+                ref.watch(agentHostProvider(host).select((v) => v.on || v.service != null))));
   }
 }
 
@@ -486,11 +514,7 @@ List<HiveSource> _hiveSources(Ref ref, {required bool across}) {
   // Collect reachable mesh neighbours discovered behind any directly watched Host,
   // deduplicated against direct sources and matched with online gateway devices on desktop.
   final gatewayDevices = _gatewayDevices(ref);
-  final seenHostIds = <String>{
-    ...seenDirectIds,
-    for (final s in direct)
-      if (s.view.id.isNotEmpty) s.view.id,
-  };
+  final seenHostIds = {...seenDirectIds};
   final rawNeighbours = <({HiveHostView view, HiveWatch watch})>[];
   for (final s in direct) {
     final watch = s.watch;
@@ -507,39 +531,55 @@ List<HiveSource> _hiveSources(Ref ref, {required bool across}) {
   };
   final unmatchedPhones = [
     for (final d in gatewayDevices)
-      if (!d.computer && d.online) d,
+      if (!d.computer && d.online && !seenDirectIds.contains(d.id)) d,
   ];
   final unmatchedComputers = [
     for (final d in gatewayDevices)
-      if (d.computer && d.online && !directComputerNames.contains(d.name.trim().toLowerCase())) d,
+      if (d.computer &&
+          d.online &&
+          !seenDirectIds.contains(d.id) &&
+          !directComputerNames.contains(d.name.trim().toLowerCase()))
+        d,
   ];
 
-  GatewayDevice? takeByName(List<GatewayDevice> pool, String name) {
-    final lower = name.trim().toLowerCase();
-    if (lower.isEmpty) return null;
-    for (var i = 0; i < pool.length; i++) {
-      if (pool[i].name.trim().toLowerCase() == lower) return pool.removeAt(i);
+  // Reserve exact identities across the whole mesh before generic host names
+  // can claim someone else's gateway card. An explicit phone never takes a PC.
+  final matched = List<({GatewayDevice? device, bool mobile})?>.filled(rawNeighbours.length, null);
+  void match(bool Function(HiveHostView, GatewayDevice) test) {
+    if (unmatchedPhones.isEmpty && unmatchedComputers.isEmpty) return;
+    for (final (i, neighbour) in rawNeighbours.indexed) {
+      if (matched[i] != null) continue;
+      for (final pool in [unmatchedPhones, if (!neighbour.view.isPhone) unmatchedComputers]) {
+        final index = pool.indexWhere((device) => test(neighbour.view, device));
+        if (index < 0) continue;
+        final device = pool.removeAt(index);
+        matched[i] = (device: device, mobile: !device.computer);
+        break;
+      }
     }
-    return null;
   }
 
-  // Two-pass match so explicitly phone-like neighbours (or exact name matches) claim
-  // online phones first before falling back by pool emptiness, avoiding duplicates.
-  final matched = List<({GatewayDevice? device, bool mobile})?>.filled(rawNeighbours.length, null);
-  for (var i = 0; i < rawNeighbours.length; i++) {
-    final neighbour = rawNeighbours[i].view;
-    if (takeByName(unmatchedPhones, neighbour.name) case final phone?) {
-      matched[i] = (device: phone, mobile: true);
-    } else if (takeByName(unmatchedComputers, neighbour.name) case final computer?) {
-      matched[i] = (device: computer, mobile: false);
-    } else if (neighbour.isPhone || neighbour.name.trim().toLowerCase() == 'localhost') {
-      final phone = unmatchedPhones.isNotEmpty ? unmatchedPhones.removeAt(0) : null;
-      if (neighbour.isPhone || phone != null) matched[i] = (device: phone, mobile: true);
-    }
-  }
+  match((view, device) => view.id == device.id);
+  match((view, device) {
+    final name = view.name.trim();
+    return device.id.isNotEmpty && (name == 'device ${device.id}' || name == 'device-${device.id}');
+  });
+  match(
+    (view, device) => view.name.trim().isNotEmpty && view.name.trim().toLowerCase() == device.name.trim().toLowerCase(),
+  );
+  match((view, device) => view.isPhone);
+  match((view, device) {
+    final name = view.name.trim().toLowerCase();
+    return !device.computer &&
+        (const {'localhost', 'android', 'iphone'}.contains(name) ||
+            name.startsWith('device ') ||
+            name.startsWith('device-'));
+  });
   for (var i = 0; i < rawNeighbours.length; i++) {
     if (matched[i] != null) continue;
-    if (unmatchedComputers.isEmpty && unmatchedPhones.isNotEmpty) {
+    if (rawNeighbours[i].view.isPhone) {
+      matched[i] = (device: null, mobile: true);
+    } else if (unmatchedComputers.isEmpty && unmatchedPhones.isNotEmpty) {
       matched[i] = (device: unmatchedPhones.removeAt(0), mobile: true);
     } else if (unmatchedPhones.isEmpty && unmatchedComputers.isNotEmpty) {
       matched[i] = (device: unmatchedComputers.removeAt(0), mobile: false);

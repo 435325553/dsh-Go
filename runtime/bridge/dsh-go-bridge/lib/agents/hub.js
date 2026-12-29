@@ -207,6 +207,7 @@ export class AgentHub {
       if (id === 'acp:agy') this.#agyOauthStatus = undefined;
       this.#invalidateDetection(id);
       this.#catalogs.delete(id);
+      this.#peers?.rooms.look({ discover: true });
     },
     bundledClaude: () => bundledClaude(this.#dataRoot),
     resolveOverride: id => this.#cliPaths.getSync(id),
@@ -259,7 +260,8 @@ export class AgentHub {
    * `peers`: its sessions may talk to each other, and to those of these further drivers (peers.js).
    */
   constructor({ dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, load, gatewayFactory, mcpServers, mcpLenders, onSessionEvent, peers, cliEnv, wslScanner } = {}) {
-    // Native phone launchers set these paths; an observer's platform cannot identify this host.
+    // Android sets RUNTIME_ROOT; iOS and OHOS share the native library launcher.
+    // An observer's platform cannot identify this host.
     this.#phone = Boolean(process.env.DSH_GO_RUNTIME_ROOT?.trim() || process.env.DSH_GO_OHOS_NATIVE_LIBRARY_DIR?.trim());
     // Phone launchers run inside the OS app sandbox, even when parent Node has a non-root UID
     // (Android Direct mode spawns native CLIs under proot -0 fake root). Claude Code refuses
@@ -635,6 +637,11 @@ export class AgentHub {
     return envSnapshot;
   }
 
+  #visibleBackends(backends, only) {
+    // Keep ACP registered for existing handles and for the next Web disconnect.
+    return [...backends.values()].filter(backend => backend.id !== 'acp:dsh' || !this.#webDsh?.() || only?.includes(backend.id));
+  }
+
   /** Every backend with detection and optional WSL snapshot (`routes.js`, `commands.js`). */
   async listSnapshot({ locale, refresh = false, cwd = process.cwd(), only, mode, wsl } = {}) {
     if (only !== undefined && (!Array.isArray(only) || only.some(id => typeof id !== 'string' || !id || id.length > 128))) {
@@ -673,8 +680,7 @@ export class AgentHub {
       }))
       : Promise.resolve(undefined);
 
-    // Keep ACP registered for existing handles and for the next Web disconnect.
-    const visible = [...backends.values()].filter(backend => backend.id !== 'acp:dsh' || !this.#webDsh?.() || only?.includes(backend.id));
+    const visible = this.#visibleBackends(backends, only);
     const rowsPromise = Promise.all(visible.map(async backend => {
       const host = this.#host(backend.id, cwd, locale, undefined, { envSnapshot });
       const lang = host.locale();
@@ -849,6 +855,7 @@ export class AgentHub {
     const wrapped = this.#wrapCustomSpec(module, spec);
     const backend = module.createAcpBackend(wrapped);
     backends.set(backend.id, backend);
+    this.#peers?.rooms.look({ discover: true });
     return customAgentRow(spec);
   }
 
@@ -861,6 +868,7 @@ export class AgentHub {
     cleanChannelHome(this.#dataRoot, id);
     this.#invalidateDetection(id);
     this.#catalogs.delete(id);
+    this.#peers?.rooms.look();
   }
 
   /** The supported backend's host-managed keys (api-keys.js). */
@@ -886,6 +894,7 @@ export class AgentHub {
     // Detection read the route this change replaced.
     this.#invalidateDetection(backendId);
     this.#catalogs.delete(backendId);
+    this.#peers?.rooms.look({ discover: true });
     return result;
   }
 
@@ -1188,6 +1197,7 @@ export class AgentHub {
         this.#invalidateDetection(id);
         this.#catalogs.delete(id);
       }
+      this.#peers?.rooms.look({ discover: true });
     }
   }
 
@@ -1205,6 +1215,7 @@ export class AgentHub {
         this.#invalidateDetection(backendId);
         this.#catalogs.delete(backendId);
         this.#installing.delete(backendId);
+        this.#peers?.rooms.look({ discover: true });
       });
     }
     if (onProgress) {
@@ -2497,12 +2508,37 @@ export class AgentHub {
   /** This hub's sessions as peers. */
   #driver() {
     const live = key => this.#live.get(key);
+    const missingOrStale = async () => {
+      const { backends } = await this.#backends();
+      const now = Date.now();
+      return this.#visibleBackends(backends).map(({ id }) => id).filter(id => {
+        const cached = this.#detected.get(id);
+        return !cached || now - cached.at >= DETECT_TTL_MS;
+      });
+    };
     const agents = async ({ passive = false } = {}) => {
-      // Detecting an agent may start it, so what was last seen is good enough.
-      // Passive presence refreshes (`rooms.look()` -> `peers.around()`) never trigger a cold scan.
-      let rows = await this.list({ only: [] });
-      if (!passive && rows.every(row => row.installed === undefined)) rows = await this.list();
-      return rows.filter(row => row.installed && row.auth !== 'missing').map(({ id, label }) => ({ id, label }));
+      // Cold presence must not even wait for the vendor module to load.
+      if (this.#disposed || (passive && !this.#detected.size)) return [];
+      const rows = await this.list({ only: passive ? [] : await missingOrStale() });
+      return rows.filter(row => row.installed && (row.auth !== 'missing' || row.activeChannel || row.apiKey))
+        .map(({ id, label }) => ({ id, label }));
+    };
+    let discovering, requested;
+    const discover = () => {
+      if (this.#disposed) return;
+      // A mutation during a probe may invalidate a result or add a new backend.
+      // Coalesce requests, then check the cache again before doing any more work.
+      if (discovering) { requested = true; return; }
+      discovering = missingOrStale().then(only => {
+        if (!this.#disposed && only.length) return this.list({ only });
+      }).catch(error => {
+        if (!this.#disposed) this.#debug(`Hive discovery failed: ${error.message}`);
+      }).finally(() => {
+        this.#detecting.delete(discovering);
+        discovering = undefined;
+        if (requested) { requested = false; discover(); }
+      });
+      this.#detecting.add(discovering);
     };
     const describe = ({ key, backendId, label, title, model, effort, session, asks, desiredMode, syntheticBypass }) => {
       const asked = asks.list();
@@ -2531,6 +2567,7 @@ export class AgentHub {
     return {
       owns: key => !nativeDshKey(key),
       agents,
+      discover,
       open: async (backendId, cwd, sessionId, { mode, model, effort, requesterKey } = {}) => {
         const key = await this.start({
           backendId,
