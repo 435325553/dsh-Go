@@ -642,7 +642,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 !widget.connected
                     ? l10n.chatConnectToSend
                     : !widget.sessionReady
-                    ? l10n.stateChatSynchronizing
+                    ? widget.placeholder ?? themeHint ?? l10n.chatComposerHint
                     : widget.waitHint ??
                           (widget.running && !waiting
                               ? widget.runningHint ?? l10n.chatGeneratingSteerHint

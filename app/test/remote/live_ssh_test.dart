@@ -111,6 +111,8 @@ void main() {
       final created = await client.createSession(cwd: l.resolvedWorkingDirectory);
       expect(l.resolvedWorkingDirectory, '${home.path}/work');
       final after = await client.listSessions();
+      expect(client.backgroundSessionLists, !const bool.fromEnvironment('DSH_OHOS_BUILD'));
+      expect(client.backgroundLists, isFalse);
       expect(after.map((s) => s.sessionId), contains(created.sessionId));
       expect(after.length, before.length + 1);
       // ignore: avoid_print

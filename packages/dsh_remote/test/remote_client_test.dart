@@ -957,6 +957,36 @@ void main() {
       );
     });
 
+    test('control close during capability discovery retains its WebSocket code', () async {
+      final target = await signInAndFindHost();
+      final device = (await account.currentUser())!.deviceId;
+      host.stallDescribe = true;
+      final failed = expectLater(
+        account.connectHost(target, muxOptions: fastMux),
+        throwsA(
+          isA<RemoteConnectException>()
+              .having((e) => e.code, 'code', 'CONNECTION_REPLACED')
+              .having((e) => e.failure.message, 'message', isNot(contains('private-value')))
+              .having((e) => e.failure.closeCode, 'closeCode', 4003),
+        ),
+      );
+      await _eventually(() => host.rpcMethods.contains('harness.transport.describe'));
+      await server.dropControl(device, code: 4003, reason: 'private-value');
+      await failed;
+    });
+
+    test('control close retains its WebSocket code through the active client', () async {
+      final target = await signInAndFindHost();
+      final client = await account.connectHost(target, muxOptions: fastMux);
+      final device = (await account.currentUser())!.deviceId;
+      final failed = client.remoteStates!.firstWhere((s) => s.phase == RemoteConnectionPhase.failed);
+      await server.dropControl(device, code: 4003, reason: 'CONNECTION_REPLACED');
+      final state = await failed.timeout(const Duration(seconds: 5));
+      expect(state.failure?.code, 'CONNECTION_REPLACED');
+      expect(state.failure?.retryable, isFalse);
+      expect(state.failure?.closeCode, 4003);
+    });
+
     test('being replaced by another client of the same device stops the reconnect loop', () async {
       final target = await signInAndFindHost();
       final client = await account.connectHost(target, muxOptions: fastMux);

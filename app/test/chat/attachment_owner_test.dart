@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/state/attachments.dart';
+import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -366,6 +367,46 @@ void main() {
     result.complete(false);
     await pumpFrames(tester);
     expect(composer(), '没发出去的那句');
+  });
+
+  testWidgets('a second draft survives a failed upload and the first stays recoverable on its session', (tester) async {
+    final carrier = _HistoryCarrier();
+    final rig = _Rig(carrier: carrier);
+    await rig.pump(tester);
+    final started = rig.first.client.mux.ready();
+    await tester.pump();
+    carrier.latest!.ready();
+    await tester.pump();
+    await started;
+    await rig.choose(tester);
+    await rig.finish(tester);
+    final result = Completer<bool>();
+    final chat = rig.ui.controllers['A']!..sendResult = result.future;
+    final field = find.byType(TextField).first;
+    await tester.enterText(field, 'first draft');
+    await tester.pump();
+    await tester.tap(find.byIcon(AppIcons.send));
+    await tester.pump();
+    expect(chat.sentAttachments.single.single.name, 'private-selection.txt');
+    await tester.enterText(field, 'second draft');
+    await tester.pump();
+    rig.first.client.mux.reconnect();
+    await tester.pump(const Duration(milliseconds: 1));
+    carrier.latest!.ready();
+    expect(rig.first.client.mux.generation!.number, 2);
+    result.complete(false);
+    await pumpFrames(tester);
+    expect(tester.widget<TextField>(field).controller!.text, 'second draft');
+    final original = rig.container.read(chatProvider('A')).pending.single;
+    expect(original.failed, isTrue);
+    expect(original.text, 'first draft');
+    expect(original.attachments.single, same(chat.sentAttachments.single.single));
+    expect(chat.sent, ['first draft']);
+    await rig.session(tester, 'B');
+    expect(rig.container.read(chatProvider('B')).pending, isEmpty);
+    await rig.session(tester, 'A');
+    expect(tester.widget<TextField>(field).controller!.text, 'second draft');
+    expect(rig.container.read(chatProvider('A')).pending, [original]);
   });
 
   testWidgets('null to ready to null cannot hide a mux generation change', (tester) async {

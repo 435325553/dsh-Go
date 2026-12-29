@@ -325,7 +325,9 @@ _agent_host_alive() {
     final finish = expectedPid == null
         ? '    ours "\$P" && kill -9 "\$P" 2>/dev/null\n'
         : '    if ours "\$P"; then exit 1; fi\n'
-              '    printf \'$_tag stopped %s\\n\' "\$P"\n';
+              '    printf \'$_tag stopped %s\\n\' "\$P"\n'
+              '  else\n'
+              '    exit 1\n';
     return 'if [ -f "\$D/web.pid" ]; then\n'
         '  P=\$(cat "\$D/web.pid" 2>/dev/null)\n'
         '$check  if [ -n "\$P" ] && ours "\$P"; then\n'

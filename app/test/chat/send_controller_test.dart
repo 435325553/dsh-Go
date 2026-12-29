@@ -1398,6 +1398,34 @@ void main() {
       'source': {'kind': 'user', 'rpcId': rpcId},
     };
 
+    test('an in-flight send does not mask a different missing prompt on reconnect', () async {
+      expect(await chat().send('missing'), isTrue);
+      final gate = client.promptResult = Completer<String>();
+      final second = chat().send('still sending');
+      await settle();
+      expect(client.prompts, hasLength(2));
+      client.events.add(
+        SessionSnapshotEvent.fromJson('s1', {
+          'header': {'id': 's1'},
+          'cursor': 0,
+          'records': <Object?>[],
+          'projections': {
+            'asOfSeq': 0,
+            'values': {
+              'inbox': {'next-turn': <Object?>[], 'next-step': <Object?>[]},
+            },
+          },
+        }, isResync: true),
+      );
+      await settle();
+      final pending = state().pending;
+      gate.complete(client.prompts.last.requestId!);
+      expect(await second, isTrue);
+      expect(pending.singleWhere((p) => p.text == 'still sending').failed, isFalse);
+      expect(pending.singleWhere((p) => p.text == 'missing').failed, isTrue);
+      expect(client.prompts, hasLength(2));
+    });
+
     test('a fresh snapshot keeps a claimed prompt on its way until its echo', () async {
       var seq = 0;
       void emit(String type, Map<String, Object?> data) => client.events.add(
@@ -1719,6 +1747,105 @@ void main() {
       expect(client.cancels, 0);
       expect(client.prompts, hasLength(1));
       expect(state().pending, isEmpty);
+    });
+
+    test('a failed draft keeps its key across other sends and a failed manual retry', () async {
+      client.promptError = const DshCarrierLostException('reply lost');
+      expect(await chat().send('first', attachments: [file]), isFalse);
+      final requestId = client.prompts.single.requestId;
+      chat().keepFailedDraft('first', [file]);
+      final original = state().pending.single;
+      expect(original.requestId, requestId);
+      expect(original.failed, isTrue);
+      expect(original.attachments.single, same(file));
+      client.promptError = null;
+      expect(await chat().send('second'), isTrue);
+      expect(client.prompts.last.requestId, isNot(requestId));
+      client.promptError = const DshCarrierLostException('still offline');
+      expect(await chat().retryFailed(original, 'first'), isFalse);
+      expect(client.prompts.last.requestId, requestId);
+      final failed = state().pending.singleWhere((p) => p.failed);
+      expect(failed.text, 'first');
+      expect(failed.attachments.single, same(file));
+      client.promptError = null;
+      expect(await chat().retryFailed(failed, 'first'), isTrue);
+      expect(client.prompts.last.requestId, requestId);
+      expect(state().pending.singleWhere((p) => p.requestId == requestId).failed, isFalse);
+      expect(state().pending.where((p) => p.text == 'second'), hasLength(1));
+    });
+
+    test('editing a retained draft creates a new request and preserves its files', () async {
+      client.promptError = const DshCarrierLostException('reply lost');
+      expect(await chat().send('first', attachments: [file]), isFalse);
+      final id = client.prompts.single.requestId;
+      chat().keepFailedDraft('first', [file]);
+      client.promptError = null;
+      expect(await chat().retryFailed(state().pending.single, 'edited'), isTrue);
+      expect(client.prompts.last.requestId, isNot(id));
+      expect(state().pending.single.text, 'edited');
+      expect(state().pending.single.attachments.single, same(file));
+    });
+
+    test('a lost reply to an edited draft keeps the edited request key after another send', () async {
+      client.promptError = const DshCarrierLostException('reply lost');
+      expect(await chat().send('first', attachments: [file]), isFalse);
+      chat().keepFailedDraft('first', [file]);
+      final original = state().pending.single;
+      expect(await chat().retryFailed(original, 'edited'), isFalse);
+      final editedId = client.prompts.last.requestId!;
+      expect(editedId, isNot(original.requestId));
+      client.promptError = null;
+      expect(await chat().send('second'), isTrue);
+      final failed = state().pending.singleWhere((p) => p.failed);
+      expect(failed.text, 'edited');
+      expect(await chat().retryFailed(failed, 'edited'), isTrue);
+      expect(client.prompts.last.requestId, editedId);
+    });
+
+    testWidgets('a late echo of an edited draft retires only the edited failure', (tester) async {
+      await inTestClock(tester);
+      client.promptError = const DshCarrierLostException('reply lost');
+      expect(await chat().send('first', attachments: [file]), isFalse);
+      chat().keepFailedDraft('first', [file]);
+      final original = state().pending.single;
+      expect(await chat().retryFailed(original, 'edited'), isFalse);
+      final editedId = client.prompts.last.requestId!;
+      expect(editedId, isNot(original.requestId));
+      client.events.add(
+        SessionLogEvent.fromJson({
+          'seq': 1,
+          'time': 1792700000001,
+          'type': 'user/message',
+          'data': msg('accepted', 'edited', editedId),
+        }),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(state().pending, isEmpty);
+      expect(client.prompts, hasLength(2));
+    });
+
+    testWidgets('a later echo retires a retained draft without another upload', (tester) async {
+      await inTestClock(tester);
+      client.promptError = const DshCarrierLostException('reply lost');
+      expect(await chat().send('read', attachments: [file]), isFalse);
+      final id = client.prompts.single.requestId!;
+      chat().keepFailedDraft('read', [file]);
+      final original = state().pending.single;
+      client.events.add(
+        SessionLogEvent.fromJson({
+          'seq': 1,
+          'time': 1792700000001,
+          'type': 'user/message',
+          'data': msg('accepted', 'read', id),
+        }),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 32));
+      expect(state().pending, isEmpty);
+      expect(await chat().retryFailed(original, 'read'), isFalse);
+      expect(client.uploads, ['notes.md']);
+      expect(client.prompts, hasLength(1));
     });
 
     testWidgets('an echoed file retry skips both writes; a new send is still delivered', (tester) async {

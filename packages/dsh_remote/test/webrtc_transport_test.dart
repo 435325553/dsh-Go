@@ -521,6 +521,24 @@ void main() {
       expect(await client.listSessions(), isEmpty);
     });
 
+    test('manual retry during backoff tries LAN immediately on the same client', () async {
+      await account.loginWithPassword(FakeRemoteServer.account, FakeRemoteServer.password);
+      final client = await account.connectHost(
+        (await account.listHosts()).single,
+        muxOptions: const MuxOptions(retryCaps: [Duration(minutes: 1)]),
+      );
+      final carrier = client.remoteCarrier!;
+      host.closeRtc();
+      await _eventually(() => client.mux.waitingToRetry);
+      expect(account.retryTransport(client, duringBackoff: true), isTrue);
+      expect(account.retryTransport(client, duringBackoff: true), isFalse);
+      await _eventually(() => host.handshakes.length == 2 && carrier.state!.transport == 'lan');
+      expect(account.retryTransport(client, duringBackoff: true), isFalse);
+      expect(host.rtcOffers, hasLength(2));
+      expect(account.clientForHost(carrier.hostId), same(client));
+      expect(await client.listSessions(), isEmpty);
+    });
+
     test('a stale manual route retry never disconnects the replacement or bypasses relay only', () async {
       final old = await connect();
       account.preferredTransports = () async => [RemoteTransportMode.relay];

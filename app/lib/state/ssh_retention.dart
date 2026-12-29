@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/l10n.dart';
 import '../remote/link_status.dart';
 import '../remote/ssh/remote_bootstrap.dart';
 import '../remote/ssh/ssh_link.dart';
@@ -52,36 +53,66 @@ final sshPresenceProvider = Provider.autoDispose.family<HostLinkPhase?, String>(
   return snapshot.phase;
 });
 
-/// Hive can observe a host even after it is no longer selected. An explicit
-/// stop retires its client for all observers until the next selection.
-final sshStoppedProvider = NotifierProvider.family<ManagedSshStop, bool, String>(ManagedSshStop.new);
+/// Suspend every observer (including Hive) while the verified process stops.
+/// A null status allows the normal SSH link to open again.
+final sshStoppedProvider = NotifierProvider.family<ManagedSshStop, HostLinkStatus?, String>(ManagedSshStop.new);
 
-class ManagedSshStop extends Notifier<bool> {
+class ManagedSshStop extends Notifier<HostLinkStatus?> {
   ManagedSshStop(this.id);
 
   final String id;
 
   @override
-  bool build() {
-    ref.watch(_snapshot(id));
-    return false;
+  HostLinkStatus? build() {
+    ref.listen(_snapshot(id), (_, _) {
+      // During a restart, changing address must not dial the replacement.
+      if (state?.isBusy != true) ref.invalidateSelf();
+    });
+    return null;
+  }
+
+  void _resumeOnSelection(Ref owner, {required bool immediately}) {
+    owner.listen(activeHostProvider, (_, active) {
+      if (active == HostRef.ssh(id)) owner.invalidateSelf();
+    }, fireImmediately: immediately);
   }
 
   Future<bool> stop(SshHostLink link, RemoteDshEndpoint target) async {
     final owner = ref;
     final stopping = link.stopManaged(target);
     owner.read(activeHostProvider.notifier).select(owner.read(defaultHostProvider));
-    state = true;
+    state = HostLinkStatus.idle;
     try {
       return await stopping;
     } finally {
       // A quick re-selection must not attach to the process being stopped.
-      if (owner.mounted) {
-        owner.listen(activeHostProvider, (_, active) {
-          if (active == HostRef.ssh(id)) owner.invalidateSelf();
-        }, fireImmediately: true);
-      }
+      if (owner.mounted) _resumeOnSelection(owner, immediately: true);
     }
+  }
+
+  /// Keep the selected host and conversation. Only a confirmed stop of this
+  /// instance may release observers to launch a replacement automatically.
+  Future<HostLinkError?> restart(SshHostLink link, RemoteDshEndpoint target) async {
+    final owner = ref;
+    final host = HostRef.ssh(id);
+    final changed = HostLinkError(HostLinkErrorKind.other, appL10n.remoteManagedRestartChanged, retryable: true);
+    if (state != null || owner.read(activeHostProvider) != host || !identical(link.endpoint, target)) return changed;
+    final original = owner.read(_snapshot(id));
+    final stopping = link.stopManaged(target);
+    state = HostLinkStatus(HostLinkPhase.connecting, detail: appL10n.remoteManagedRestarting);
+    final stopped = await stopping.catchError((_) => false);
+    if (!owner.mounted) return changed;
+    final sameTarget = owner.read(activeHostProvider) == host && owner.read(_snapshot(id)) == original;
+    if (!sameTarget || !stopped) {
+      final error = !sameTarget
+          ? changed
+          : HostLinkError(HostLinkErrorKind.other, appL10n.remoteManagedStopFailed, retryable: true);
+      state = HostLinkStatus(HostLinkPhase.failed, error: error);
+      _resumeOnSelection(owner, immediately: false);
+      return error;
+    }
+    state = null;
+    return null;
   }
 }
 

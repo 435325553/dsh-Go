@@ -936,6 +936,7 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
   int? _bytes;
   bool _loaded = false;
   bool _more = false;
+  Object? _pageError;
   Object? _error;
   int _token = 0;
 
@@ -976,6 +977,7 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
         _version = page.version;
         _bytes = page.bytes ?? _bytes;
         _loaded = true;
+        _pageError = null;
         if (wasPaging) _more = false;
         _error = null;
       });
@@ -1007,11 +1009,17 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
   }
 
   Future<void> _loadMore() async {
+    if (_eof || _more || !_loaded || _lines >= previewMaxLines) return;
     final source = _source;
-    if (source == null || _eof || _more || !_loaded) return;
-    if (_lines >= previewMaxLines) return;
+    if (source == null) {
+      setState(() => _pageError = const ArtifactError('offline'));
+      return;
+    }
     final token = _token;
-    setState(() => _more = true);
+    setState(() {
+      _more = true;
+      _pageError = null;
+    });
     try {
       final page = await source.read(
         widget.artifact.path,
@@ -1033,12 +1041,21 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
         _eof = page.eof || page.lines == 0;
         _more = false;
       });
-    } catch (_) {
-      if (mounted && token == _token) setState(() => _more = false);
+    } catch (error) {
+      if (!mounted || token != _token) return;
+      setState(() {
+        _more = false;
+        _pageError = error;
+      });
     }
   }
 
   bool _onScroll(ScrollNotification notification) {
+    // A new drag may retry as before. A fling must not keep requesting the
+    // same failed page while the reader is trying to reach the retry button.
+    if (_pageError != null && !(notification is ScrollStartNotification && notification.dragDetails != null)) {
+      return false;
+    }
     if (notification.depth == 0 &&
         notification.metrics.axis == Axis.vertical &&
         notification.metrics.extentAfter < 900) {
@@ -1088,8 +1105,14 @@ class _TextPreviewState extends ConsumerState<_TextPreview> {
               CodeBlock(code: _text, language: languageForPath(artifact.path), showLineNumbers: true),
             if (_more)
               const _Spinner(padding: EdgeInsets.all(16))
+            else if (_pageError case final error?)
+              _PreviewFooter(text: artifactErrorText(error), action: l10n.commonRetry, onPressed: _loadMore)
             else if (!_eof && _lines >= previewMaxLines)
-              _MoreElsewhere(text: l10n.viewArtifactLines(previewMaxLines), onOpen: widget.onOpen),
+              _PreviewFooter(
+                text: l10n.viewArtifactLines(previewMaxLines),
+                action: l10n.commonOpenWith,
+                onPressed: widget.onOpen,
+              ),
           ],
         ),
       );
@@ -1132,15 +1155,15 @@ class _InlineNotice extends StatelessWidget {
 }
 
 /// The end of what the preview holds: one line and the way to the rest.
-class _MoreElsewhere extends StatelessWidget {
-  const _MoreElsewhere({required this.text, this.onOpen});
+class _PreviewFooter extends StatelessWidget {
+  const _PreviewFooter({required this.text, required this.action, this.onPressed});
 
   final String text;
-  final VoidCallback? onOpen;
+  final String action;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
@@ -1149,7 +1172,7 @@ class _MoreElsewhere extends StatelessWidget {
           Expanded(
             child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary)),
           ),
-          TextButton(onPressed: onOpen, child: Text(l10n.commonOpenWith)),
+          TextButton(onPressed: onPressed, child: Text(action)),
         ],
       ),
     );

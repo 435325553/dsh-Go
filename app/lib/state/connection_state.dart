@@ -280,7 +280,7 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       // Reconnect only for changes that matter to the session (not a rename
       // or a freshly pinned key).
       final key = ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.connectionKey));
-      if (key == null || ref.watch(sshStoppedProvider(host.id))) return null;
+      if (key == null || ref.watch(sshStoppedProvider(host.id)) != null) return null;
       final config = ref.read(hostsProvider).sshById(host.id)!;
       final link = ref.read(sshLinkFactoryProvider)(ref, config);
       observeSshSession(ref, host.id, link);
@@ -434,7 +434,10 @@ void _observeRemoteLink(Ref ref, HostLink link, HostKind kind) {
 /// Status of a host's link for the UI (idle for 本机).
 final hostLinkStatusProvider = StreamProvider.autoDispose.family<HostLinkStatus, HostRef>((ref, host) {
   final link = ref.watch(hostLinkProvider(host));
-  if (link == null) return Stream.value(HostLinkStatus.idle);
+  if (link == null) {
+    final stopped = host.kind == HostKind.ssh ? ref.watch(sshStoppedProvider(host.id)) : null;
+    return Stream.value(stopped ?? HostLinkStatus.idle);
+  }
   return Stream.multi((controller) {
     // Subscribe before sampling so a broadcast cannot slip between them.
     // Deliver asynchronously: opening a link can emit during another provider's build.
@@ -495,10 +498,14 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
   final HostRef host;
 
   @override
-  Future<HostConnection?> build() async {
-    final r = ref;
-    final link = r.watch(hostLinkProvider(host));
-    if (link == null) return null;
+  FutureOr<HostConnection?> build() {
+    final link = ref.watch(hostLinkProvider(host));
+    // A loading future retains the previous client until the next microtask.
+    // Publish disconnection immediately so a send cannot use a retired link.
+    return link == null ? null : _open(ref, link);
+  }
+
+  Future<HostConnection?> _open(Ref r, HostLink link) async {
     var name = r.read(_connectionNameProvider(host));
 
     HostConnection wrap(DshClient client) => HostConnection(
@@ -613,7 +620,12 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
       return;
     }
     final link = ref.read(hostLinkProvider(host));
-    if (link == null) return;
+    if (link == null) {
+      if (host.kind == HostKind.ssh && ref.read(sshStoppedProvider(host.id))?.canRetry == true) {
+        ref.invalidate(sshStoppedProvider(host.id));
+      }
+      return;
+    }
     final phase = link.status.phase;
     // A link still retrying on its own just skips its wait.
     if (phase != HostLinkPhase.reconnecting && (phase == HostLinkPhase.failed || state.hasError)) {
@@ -682,6 +694,13 @@ class ConnectionDiagnostics {
     _dropped = 0;
   }
 
+  static Map<String, Object?> _errorFields(HostLinkError error) => {
+    'errorKind': error.kind.name,
+    'retryable': error.retryable,
+    'reasonCode': ?error.diagnosticCode?.name,
+    'closeCode': ?error.closeCode,
+  };
+
   void _observe(Ref ref, HostRef host, AsyncValue<HostConnection?> connection) {
     // Install only from a normal observation, after activeHost is already in
     // use. Keep ownership changes visible across coalesced rebuilds and gaps;
@@ -701,11 +720,7 @@ class ConnectionDiagnostics {
         _ => 'connecting',
       },
       'observedAtEpochMs': DateTime.now().millisecondsSinceEpoch,
-      if (error is HostLinkError) ...{
-        'errorKind': error.kind.name,
-        'retryable': error.retryable,
-        if (error.diagnosticCode case final code?) 'reasonCode': code.name,
-      },
+      if (error is HostLinkError) ..._errorFields(error),
     };
     _value = value;
     _changed();
@@ -773,11 +788,7 @@ class ConnectionDiagnostics {
         if (network.remoteIpVersion case final version?) 'remoteIpVersion': version.name,
         if (network.iceProtocol case final protocol?) 'iceProtocol': protocol.name,
       },
-      if (status.error case final error?) ...{
-        'errorKind': error.kind.name,
-        'retryable': error.retryable,
-        if (error.diagnosticCode case final code?) 'reasonCode': code.name,
-      },
+      if (status.error case final error?) ..._errorFields(error),
     });
     // Measurements such as RTT can refresh the current snapshot without
     // evicting the transition that explains the last failure.
@@ -790,6 +801,7 @@ class ConnectionDiagnostics {
       status.error?.kind,
       status.error?.retryable,
       status.error?.diagnosticCode,
+      status.error?.closeCode,
     );
     if (_lastEvent != signature) {
       _lastEvent = signature;
@@ -808,11 +820,7 @@ class ConnectionDiagnostics {
           if (status.path case final path?) 'transport': path.name,
           'fallbackReason': ?status.network?.safeFallbackReason,
           'directTiming': ?timing,
-          if (status.error case final error?) ...{
-            'errorKind': error.kind.name,
-            'retryable': error.retryable,
-            if (error.diagnosticCode case final code?) 'reasonCode': code.name,
-          },
+          if (status.error case final error?) ..._errorFields(error),
         }),
       );
     }

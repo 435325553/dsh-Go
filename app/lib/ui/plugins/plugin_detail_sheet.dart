@@ -20,6 +20,7 @@ import '../common/app_sheet.dart';
 import '../common/list_page_row.dart';
 import '../common/sheet_navigator.dart';
 import '../engine_settings/engine_settings_page.dart';
+import '../remote/managed_ssh_restart.dart';
 import '../share_code/plugin_share_sheet.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -216,10 +217,7 @@ class MarketPluginSheet extends ConsumerWidget {
                 const SizedBox(height: 20),
                 MarketScreenshots(urls: listing.screenshots),
               ],
-              if (description != null) ...[
-                const SizedBox(height: 16),
-                PluginDescription(description),
-              ],
+              if (description != null) ...[const SizedBox(height: 16), PluginDescription(description)],
               if (features.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 MarketMetaChips(title: l10n.marketFeaturesTitle, labels: features, tone: PluginBadgeTone.official),
@@ -454,6 +452,10 @@ class BundleSheet extends ConsumerWidget {
     final bundle = bundles?.where((b) => b.name == name).firstOrNull ?? initial;
     final gone = bundles != null && !bundles.any((b) => b.name == name && bundleGroup(b) != BundleGroup.hidden);
     final job = ref.watch(pluginInstallsProvider.select((jobs) => jobs[name]));
+    final restart =
+        !gone && host != null && !host.isLocal && job?.phase == PluginInstallPhase.succeeded && job!.needsRestart
+        ? RemoteDshRestart.capture(context, host.client)
+        : null;
     final locale = ref.watch(nativeLocaleProvider);
     final summary = bundle.summary(locale);
     final error = bundleErrorText(bundle);
@@ -526,10 +528,7 @@ class BundleSheet extends ConsumerWidget {
                 // 卸载 is this sheet's own button.
                 MarketBlockedBox(version: bundle.version!),
               ],
-              if (summary != null) ...[
-                const SizedBox(height: 16),
-                PluginDescription(summary),
-              ],
+              if (summary != null) ...[const SizedBox(height: 16), PluginDescription(summary)],
               if (error.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 PluginFailureBox(
@@ -573,6 +572,17 @@ class BundleSheet extends ConsumerWidget {
               ListPageCard(
                 margin: EdgeInsets.zero,
                 children: [
+                  if (restart != null)
+                    ListPageRow(
+                      icon: AppIcons.restart,
+                      title: l10n.pluginsRestartPending,
+                      value: restart.label,
+                      chevron: true,
+                      onTap: () {
+                        Navigator.pop(context);
+                        unawaited(restart.run());
+                      },
+                    ),
                   if (bundle.version case final version?) ListPageRow(title: l10n.commonVersion, value: version),
                   if (update != null)
                     ListPageRow(

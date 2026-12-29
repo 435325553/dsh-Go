@@ -21,7 +21,7 @@ These require an open conversation; otherwise the page shows **No chat open**:
 - Produced files: deliverables from this conversation, with preview, share and save.
 - Files: browse, search and preview files in the current workspace; see [Workspaces](17-workspaces.md).
 - Terminal: open the workspace terminal; see [Terminal](16-terminal.md).
-- Export chat log: pack the whole conversation into a ZIP.
+- Export chat log: pack the whole conversation into a ZIP. In the embedded DSH web interface for a local or SSH host, `/export` also opens the export page. Check the host and filename, then choose **Save to file** to select a destination or tap **Share**. Check the contents before sharing, as the ZIP includes subagent logs and attachments.
 - Background jobs: view live output and stop running jobs.
 - Plan and goals, skills, subagents, referenced files and chats.
 

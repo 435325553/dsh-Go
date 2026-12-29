@@ -71,6 +71,23 @@ class SpeechChannelContract(unittest.TestCase):
         self.assertIn('case "pasteImage":', native)
         self.assertIn('ShareChannel.pasteImage(from: UIPasteboard.general.itemProviders', native)
 
+    def test_web_export_uses_an_opt_in_files_picker_with_owned_callbacks(self):
+        dart = (ROOT / 'app/lib/state/artifacts.dart').read_text()
+        swift = (ROOT / 'app/ios/Runner/DshPlugin.swift').read_text()
+        native = swift.split('private final class FilesChannel:', 1)[1].split('private final class MediaChannel', 1)[0]
+        save = native.split('case "saveToDownloads":', 1)[1].split('case "pdfInfo":', 1)[0]
+        self.assertIn("if (chooseLocation) 'chooseLocation': true", dart)
+        self.assertIn('if args["chooseLocation"] as? Bool == true', save)
+        self.assertIn('self.chooseDocument(', save)
+        self.assertIn('self.save(', save)
+        self.assertIn('UIDocumentPickerViewController(forExporting:', native)
+        self.assertIn('asCopy: true', native)
+        self.assertIn('documentPickerWasCancelled(picker)', native)
+        for method in ('documentPicker', 'documentPickerWasCancelled'):
+            body = native.split('func ' + method + '(', 1)[1].split('\n  }', 1)[0]
+            self.assertLess(body.index('current.picker === controller'), body.index('saving = nil'))
+            self.assertLess(body.index('saving = nil'), body.index('current.reply('))
+
     def test_gallery_video_save_has_a_native_handler(self):
         dart = (ROOT / 'app/lib/media/gallery.dart').read_text()
         swift = (ROOT / 'app/ios/Runner/DshPlugin.swift').read_text()

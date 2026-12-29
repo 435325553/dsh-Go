@@ -441,6 +441,108 @@ void main() {
     Future<bool> stop(ProviderContainer c, SshHostLink link) =>
         c.read(sshStoppedProvider(host.id).notifier).stop(link, link.endpoint!);
 
+    Future<HostLinkError?> restart(ProviderContainer c, SshHostLink link) =>
+        c.read(sshStoppedProvider(host.id).notifier).restart(link, link.endpoint!);
+
+    test('restart suspends every observer and retry until the exact process exits, keeping the chat', () async {
+      final c = await saved();
+      final link = await selectSsh(c);
+      final transport = server.last;
+      final old = link.currentClient;
+      c.read(currentSessionProvider.notifier).select('active-chat');
+      final observer = c.listen(remoteConnectionProvider(host), (_, _) {});
+      addTearDown(observer.close);
+      final status = c.listen(hostLinkStatusProvider(host), (_, _) {});
+      addTearDown(status.close);
+      final gate = server.remote.pendingStop = Completer<void>();
+      final restarting = restart(c, link);
+      final immediateClient = c.read(activeConnectionProvider).value?.client;
+      await c.pump();
+      c.read(remoteConnectionProvider(host).notifier).retry();
+      await c.pump();
+      expect(status.read().requireValue.isBusy, isTrue);
+      expect(c.read(activeHostProvider), host);
+      expect(c.read(activeConnectionProvider).requireValue, isNull);
+      expect(observer.read().requireValue, isNull);
+      expect(server.connects, hasLength(1));
+      gate.complete();
+      expect(await restarting, isNull);
+      final current = await c.read(remoteConnectionProvider(host).future);
+      expect(current!.client, isNot(same(old)));
+      expect(transport.scripts.last, contains('DSHAPP stopped'));
+      expect(server.transports.expand((ssh) => ssh.scripts), isNot(contains(contains('kill -9'))));
+      expect(immediateClient, isNull, reason: 'a send started in this event must not see the retired client');
+      expect(server.remote.launches, 2);
+      expect(server.connects, hasLength(2));
+      expect(c.read(activeHostProvider), host);
+      expect(c.read(currentSessionProvider), 'active-chat');
+    });
+
+    for (final lost in [false, true]) {
+      test('restart stays suspended after ${lost ? "lost SSH" : "a PID mismatch"} until retry', () async {
+        final c = await saved(retain: false);
+        final link = await selectSsh(c);
+        final gate = server.remote.pendingStop = Completer<void>();
+        final restarting = restart(c, link);
+        if (lost) {
+          gate.completeError(StateError('transport lost'));
+        } else {
+          server.remote.pid = 9999;
+          gate.complete();
+        }
+        expect(await restarting, isNotNull);
+        await c.pump();
+        expect(await c.read(remoteConnectionProvider(host).future), isNull);
+        await until(c, hostLinkStatusProvider(host), (s) => s.value?.canRetry == true, what: 'manual retry offered');
+        expect(server.connects, hasLength(1));
+        expect(server.remote.pid, lost ? 1001 : 9999);
+        c.read(remoteConnectionProvider(host).notifier).retry();
+        await until(c, activeConnectionProvider, (s) => s.value != null, what: 'explicit recovery');
+        expect(server.connects, hasLength(2));
+        expect(server.remote.launches, 1);
+      });
+    }
+
+    for (final switchHost in [false, true]) {
+      test('restart does not dial after changing the ${switchHost ? "selection" : "address"}', () async {
+        final c = await saved();
+        final link = await selectSsh(c);
+        final observer = c.listen(remoteConnectionProvider(host), (_, _) {});
+        addTearDown(observer.close);
+        final gate = server.remote.pendingStop = Completer<void>();
+        final restarting = restart(c, link);
+        if (switchHost) {
+          c.read(activeHostProvider.notifier).select(HostRef.local);
+        } else {
+          await c.read(hostsProvider.notifier).saveSsh(sampleSsh.copyWith(host: 'new.invalid'));
+        }
+        await c.pump();
+        gate.complete();
+        expect(await restarting, isNotNull);
+        await c.pump();
+        expect(c.read(activeHostProvider), switchHost ? HostRef.local : host);
+        expect(observer.read().requireValue, isNull);
+        expect(server.remote.pid, isNull);
+        expect(server.connects, hasLength(1));
+        if (switchHost) {
+          c.read(activeHostProvider.notifier).select(host);
+        } else {
+          c.read(remoteConnectionProvider(host).notifier).retry();
+        }
+        await until(
+          c,
+          activeConnectionProvider,
+          (s) => switchHost ? s.value != null : s.hasError,
+          what: 'explicit selection',
+        );
+        if (!switchHost) {
+          final error = c.read(activeConnectionProvider).error as HostLinkError;
+          expect(error.kind, HostLinkErrorKind.hostKeyUnverified);
+        }
+        expect(server.connects.last.host, switchHost ? sampleSsh.host : 'new.invalid');
+      });
+    }
+
     test('a managed stop retires a client held by another observer until explicit selection', () async {
       final c = await saved();
       final link = await selectSsh(c);

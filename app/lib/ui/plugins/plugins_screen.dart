@@ -12,10 +12,12 @@ import '../../plugins/native/native_state.dart';
 import '../../runtime/runtime_state.dart';
 import '../../share_code/guest_fs.dart';
 import '../../state/android_features.dart';
+import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/market_stats.dart';
 import '../../state/plugins/local_plugin_archive.dart';
 import '../../state/plugins_state.dart';
+import '../../state/ssh_retention.dart';
 import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/brief_notice.dart';
@@ -217,6 +219,8 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
   }
 
   Widget _page(BuildContext context, L10n l10n, PluginHost? host) {
+    final active = ref.watch(activeHostProvider);
+    final suspended = active.kind == HostKind.ssh ? ref.watch(sshStoppedProvider(active.id)) : null;
     final importHost =
         _tab == PluginsTab.installed &&
             ref.watch(operatingSystemProvider) == 'android' &&
@@ -234,9 +238,9 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
           GlassIconButton(
             icon: AppIcons.configure,
             tooltip: l10n.enginePluginIndexesTitle,
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => const EngineSettingsPage(ns: 'plugin-market')),
-            ),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push<void>(MaterialPageRoute(builder: (_) => const EngineSettingsPage(ns: 'plugin-market'))),
           ),
         GlassIconButton(
           icon: AppIcons.refresh,
@@ -279,12 +283,23 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
               ),
             ),
           ),
-        switch (_tab) {
-          PluginsTab.installed when host == null && ref.watch(pluginListViewProvider).value == null =>
-            const SliverToBoxAdapter(child: DshFeatureOffline(fallback: _NotConnected())),
-          PluginsTab.installed => InstalledPluginsSliver(onBrowse: () => unawaited(_selectTab(PluginsTab.market))),
-          PluginsTab.market => const MarketSliver(),
-        },
+        if (suspended?.isBusy == true)
+          SliverToBoxAdapter(child: PluginsLoading(l10n.remoteManagedRestarting))
+        else if (suspended?.error case final error?)
+          SliverToBoxAdapter(
+            child: PluginsErrorCard(
+              title: l10n.commonConnectionFailed,
+              message: error.message,
+              onRetry: () => ref.read(remoteConnectionProvider(active).notifier).retry(),
+            ),
+          )
+        else
+          switch (_tab) {
+            PluginsTab.installed when host == null && ref.watch(pluginListViewProvider).value == null =>
+              const SliverToBoxAdapter(child: DshFeatureOffline(fallback: _NotConnected())),
+            PluginsTab.installed => InstalledPluginsSliver(onBrowse: () => unawaited(_selectTab(PluginsTab.market))),
+            PluginsTab.market => const MarketSliver(),
+          },
       ],
     );
   }

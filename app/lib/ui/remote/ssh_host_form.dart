@@ -852,8 +852,15 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
                     if (_dshMode == SshDshMode.managed)
                       FormFieldBlock(
                         label: l10n.remoteStartCommand,
-                        helper: l10n.remoteStartCommandHelp,
-                        child: TextField(controller: _command, autocorrect: false, style: mono),
+                        helper: RegExp(r'\btmux\b').hasMatch(_command.text)
+                            ? l10n.remoteTmuxStartHelp
+                            : l10n.remoteStartCommandHelp,
+                        child: TextField(
+                          controller: _command,
+                          autocorrect: false,
+                          style: mono,
+                          onChanged: (_) => setState(() => _testStatus = null),
+                        ),
                       )
                     else if (_dshMode == SshDshMode.attachOnly) ...[
                       FormFieldBlock(

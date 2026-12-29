@@ -322,12 +322,13 @@ void main() {
       expect(await client.listSessions().timeout(_guard), isEmpty);
     }
     // The mux publishes ready before the carrier's asynchronous state reaches
-    // the UI. A network kick in this gap must not tear the new tunnel down.
+    // the UI. A network kick or a late tap must not tear the new tunnel down.
     final ready = client.mux.generations.first;
     carrier.reconnect();
     final generation = await ready.timeout(_guard);
     expect(link.status.phase, HostLinkPhase.reconnecting);
     link.kick();
+    link.retry();
     expect(client.mux.generation, same(generation));
     expect(await client.listSessions().timeout(_guard), isEmpty);
     expect(server.protocolErrors, isEmpty);

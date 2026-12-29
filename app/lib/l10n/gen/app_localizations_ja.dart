@@ -1765,6 +1765,16 @@ class L10nJa extends L10n {
   String get activityTokenPriceInvalid => '0 以上の数値を入力してください';
 
   @override
+  String get activityCacheCompare => 'キャッシュ使用量を比較';
+
+  @override
+  String get activityCacheCompareHint =>
+      'この会話に読み込み済みの同じモデルのリクエストを、このステップからさかのぼって最大 5 件比較します。使用量だけではミスの原因は分かりません。新しいリクエストは送信しません。';
+
+  @override
+  String get activityCacheUnreported => '報告なし';
+
+  @override
   String get agentApiKeyUseAccount => 'アカウントでログイン';
 
   @override
@@ -24920,6 +24930,16 @@ class L10nJa extends L10n {
   String get connectorsStateCredentials => '認証情報が不足しています';
 
   @override
+  String get pluginsRestartHelp => '再起動の方法';
+
+  @override
+  String get pluginsRemoteRestartHelp =>
+      'この DSH はアプリの管理対象外のため、自動的には再起動されません。作業を保存し、他の利用者がいないことを確認してください。\n\nデスクトップアプリは完全に終了してから開き直します。端末から起動した場合は元の端末で Ctrl+C を押し、終了後に元のコマンド（例 dsh web）を同じオプションで実行します。システムサービスの場合はサービス管理画面で再起動してください。\n\nホストの準備ができたら再接続します。';
+
+  @override
+  String get pluginsRestartPending => '再起動待ち';
+
+  @override
   String get plugslotsSurfaceComposerTools => 'プラスパネル';
 
   @override
@@ -26555,7 +26575,9 @@ class L10nJa extends L10n {
   String get remoteRelaySignInTitle => 'DSH Remote にログイン';
 
   @override
-  String get remoteRelaySignInHelp => 'パソコンの会話を続けるには DSH Remote がおすすめです。別のネットワークの複数のパソコンにも接続できます。';
+  String remoteRelaySignInHelp(String packageName) {
+    return '別のネットワークから会話を続けるには、パソコンの DSH に $packageName をインストールします。';
+  }
 
   @override
   String get remoteBrowserSignIn => 'ブラウザでログイン';
@@ -27632,6 +27654,25 @@ class L10nJa extends L10n {
 
   @override
   String get remoteManagedStopFailed => '管理対象の DSH の停止を確認できませんでした。ホストでプロセスを確認してください。';
+
+  @override
+  String get remoteTmuxStartHelp => '管理モードではフォアグラウンドで動くコマンドが必要です。ホストの tmux で DSH を起動し、「既存 DSH」を選んで起動リンクを貼り付けてください。';
+
+  @override
+  String get remoteManagedRestartConfirm =>
+      'このアプリがホストで起動した DSH を停止して再起動します。他の端末の会話やファイル転送も中断する可能性があります。利用者がいないことを確認してください。再接続後も今の会話が選択されます。';
+
+  @override
+  String get remoteManagedRestarting => 'リモートの DSH を再起動しています。再接続後にメッセージを送信できます。';
+
+  @override
+  String get remoteManagedRestarted => 'リモートの DSH を再起動し、再接続しました。';
+
+  @override
+  String get remoteManagedRestartFailed => 'リモートの DSH を再起動できませんでした。「リモートホスト」で接続を確認し、再試行してください。';
+
+  @override
+  String get remoteManagedRestartChanged => 'ホストまたは接続が変わったため再起動を中断しました。接続先を確認してから再接続してください。';
 
   @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';

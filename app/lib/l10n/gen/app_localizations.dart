@@ -3361,6 +3361,24 @@ abstract class L10n {
   /// **'请输入非负数'**
   String get activityTokenPriceInvalid;
 
+  /// No description provided for @activityCacheCompare.
+  ///
+  /// In zh, this message translates to:
+  /// **'对比缓存用量'**
+  String get activityCacheCompare;
+
+  /// No description provided for @activityCacheCompareHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅对比本对话已加载的同一模型请求，从本次起往前最多 5 次。用量无法说明未命中的原因。不会发起新请求。'**
+  String get activityCacheCompareHint;
+
+  /// No description provided for @activityCacheUnreported.
+  ///
+  /// In zh, this message translates to:
+  /// **'未上报'**
+  String get activityCacheUnreported;
+
   /// No description provided for @agentApiKeyUseAccount.
   ///
   /// In zh, this message translates to:
@@ -45635,6 +45653,24 @@ abstract class L10n {
   /// **'缺少凭据'**
   String get connectorsStateCredentials;
 
+  /// No description provided for @pluginsRestartHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'如何重启'**
+  String get pluginsRestartHelp;
+
+  /// No description provided for @pluginsRemoteRestartHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'此 DSH 不由本应用托管，应用不会自动重启它。请先保存工作并确认无人使用。\n\n桌面端请完全退出并重新打开。若从终端启动，请在原终端按 Ctrl+C，等进程退出后重新执行原命令（如 dsh web），保留原参数。若由系统服务管理，请在服务管理器中重启对应服务。\n\n主机恢复后再重新连接。'**
+  String get pluginsRemoteRestartHelp;
+
+  /// No description provided for @pluginsRestartPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待重启'**
+  String get pluginsRestartPending;
+
   /// No description provided for @plugslotsSurfaceComposerTools.
   ///
   /// In zh, this message translates to:
@@ -48488,8 +48524,8 @@ abstract class L10n {
   /// No description provided for @remoteRelaySignInHelp.
   ///
   /// In zh, this message translates to:
-  /// **'想接着电脑上的对话聊，推荐用 DSH Remote。可跨网连接多台电脑。'**
-  String get remoteRelaySignInHelp;
+  /// **'在电脑的 DSH 中安装 {packageName}，跨网也能接着聊。'**
+  String remoteRelaySignInHelp(String packageName);
 
   /// No description provided for @remoteBrowserSignIn.
   ///
@@ -50458,6 +50494,42 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'未能确认托管 DSH 已停止，请在远端检查进程。'**
   String get remoteManagedStopFailed;
+
+  /// No description provided for @remoteTmuxStartHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'托管启动需要前台命令。请先在远端用 tmux 启动 DSH，再选「已有 DSH」并粘贴启动链接。'**
+  String get remoteTmuxStartHelp;
+
+  /// No description provided for @remoteManagedRestartConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'即将停止并重新启动这台主机上由本应用启动的 DSH。其他客户端的对话和文件传输也可能中断。请先确认无人使用。重新连接后会保留当前对话。'**
+  String get remoteManagedRestartConfirm;
+
+  /// No description provided for @remoteManagedRestarting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在重启远端 DSH，重新连接后可以继续发送消息。'**
+  String get remoteManagedRestarting;
+
+  /// No description provided for @remoteManagedRestarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'远端 DSH 已重启并重新连接。'**
+  String get remoteManagedRestarted;
+
+  /// No description provided for @remoteManagedRestartFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能重启远端 DSH。请在「远程主机」查看连接状态并重试。'**
+  String get remoteManagedRestartFailed;
+
+  /// No description provided for @remoteManagedRestartChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机或连接已变更，未继续重启。请确认目标后重新连接。'**
+  String get remoteManagedRestartChanged;
 
   /// No description provided for @remotePairEntry.
   ///

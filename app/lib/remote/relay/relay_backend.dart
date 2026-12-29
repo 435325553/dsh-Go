@@ -169,7 +169,7 @@ abstract class RelayBackend {
 
 /// Optional real network observations, without expanding the account/backend contract.
 abstract interface class RelayNetworkBackend {
-  void retryTransport(DshClient client);
+  bool retryTransport(DshClient client, {bool duringBackoff = false});
   RemoteNetworkStatus? networkOf(DshClient client);
   Future<RemoteNetworkStatus?> inspectNetwork(DshClient client);
 }
@@ -480,6 +480,10 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
       return;
     }
     if (_status.phase == HostLinkPhase.reconnecting) {
+      final client = _client;
+      if (backend case final RelayNetworkBackend network when _opening == null && client != null) {
+        if (network.retryTransport(client, duringBackoff: true)) return;
+      }
       kick();
       return;
     }

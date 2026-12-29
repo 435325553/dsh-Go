@@ -178,7 +178,7 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(RemoteScreen)));
 
     // Updated DSH Remote and SSH copy clarity.
-    expect(find.text('想接着电脑上的对话聊，推荐用 DSH Remote。可跨网连接多台电脑。'), findsOneWidget);
+    expect(find.text('在电脑的 DSH 中安装 ds-harness-remote，跨网也能接着聊。'), findsOneWidget);
     expect(find.text('自建服务端 · 邮箱登录'), findsOneWidget);
     final sshFooter = find.text('只需远端开启 SSH；支持仅 Agent（免装 DSH）或完整 DSH');
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -320));

@@ -10,13 +10,16 @@ import 'dart:convert';
 import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/features/session_export_page.dart';
 import 'package:dsh_app/ui/chat/render/mermaid_preview.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_app/ui/web/local_web_screen.dart';
 import 'package:dsh_app/ui/web/web_target.dart';
 import 'package:dsh_app/ui/web/web_view_page.dart';
+import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -70,6 +73,64 @@ void main() {
     IslandPlatform.instance = _islands = FakeIslandPlatform();
   });
   tearDown(() => IslandPlatform.instance = realIslands);
+
+  testWidgets('a same-origin session ZIP opens a confirmation page and never navigates away', (tester) async {
+    usePhoneView(tester);
+    final host = HostConnection(client: DshClient(DshConnection(Uri.parse(_url.origin))), isLocal: true);
+    await tester.pumpWidget(
+      testApp(
+        WebViewPage(url: _url, title: '网页版', dshWeb: true),
+        overrides: [activeConnectionProvider.overrideWithValue(AsyncData(host))],
+      ),
+    );
+    await _settle(tester);
+    final page = _web.controllers.single;
+    page.finish();
+    await _settle(tester);
+    Future<NavigationDecision> visit(String suffix, {bool main = true}) async =>
+        await page.delegate!.navigate!(NavigationRequest(url: _url.resolve(suffix).toString(), isMainFrame: main));
+    const zip = 'api/session.export?sessionId=s%201&includeDescendants=true';
+    expect(await visit(zip, main: false), NavigationDecision.navigate);
+    expect(await visit('api/session.markdown?sessionId=s1'), NavigationDecision.navigate);
+    expect(await visit('api/session.export?sessionId=s1&includeDescendants=false'), NavigationDecision.navigate);
+    expect(await visit(zip), NavigationDecision.prevent);
+    await pumpFrames(tester, 8);
+    expect(tester.widget<SessionExportPage>(find.byType(SessionExportPage)).sessionId, 's 1');
+    expect(find.textContaining('dsh-session-s_1.zip'), findsOneWidget);
+    expect(find.text('选择保存位置'), findsOneWidget);
+    expect(page.loads, [_url]);
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester, 8);
+    expect(find.byType(SessionExportPage), findsNothing);
+    expect(_web.controllers, hasLength(1));
+  });
+
+  testWidgets('a queued ZIP confirmation cannot adopt a replacement client on the same port', (tester) async {
+    usePhoneView(tester);
+    HostConnection host() => HostConnection(client: DshClient(DshConnection(Uri.parse(_url.origin))), isLocal: true);
+    var active = host();
+    final source = Provider<HostConnection>((ref) => active);
+    await tester.pumpWidget(
+      testApp(
+        WebViewPage(url: _url, title: '网页版', dshWeb: true),
+        overrides: [activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(source)))],
+      ),
+    );
+    await _settle(tester);
+    final page = _web.controllers.single;
+    page.finish();
+    await _settle(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(WebViewPage)), listen: false);
+    final zip = _url.resolve('api/session.export?sessionId=s1&includeDescendants=true');
+    final request = NavigationRequest(url: zip.toString(), isMainFrame: true);
+    expect(await page.delegate!.navigate!(request), NavigationDecision.prevent);
+    active = host();
+    container.invalidate(source);
+    await pumpFrames(tester, 8);
+    expect(find.text('主机已切换，未执行'), findsOneWidget);
+    expect(find.text('保存到文件'), findsNothing);
+    expect(find.text('分享'), findsNothing);
+  });
 
   testWidgets('the WebView is guarded once its client is set, before it loads, in the app\'s look', (tester) async {
     await _pumpPage(tester, brightness: Brightness.dark);

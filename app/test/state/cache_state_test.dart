@@ -100,6 +100,39 @@ HostConnection _host(_Client client, String id) =>
 
 Future<void> _tick() => Future<void>.delayed(Duration.zero);
 
+class _CatalogSessions extends SessionsController {
+  _CatalogSessions(this.rows);
+  final List<SessionSummary> rows;
+
+  @override
+  Future<List<SessionSummary>> build() async => rows;
+}
+
+SessionSummary _catalogRow(String id, {String cwd = '/project'}) => _row(id).copyWith(
+  projectionsKind: 'sequenced',
+  projections: SessionProjections(1, {'title': id, 'agentPreset': 'standard', 'workingDirectory': cwd}),
+);
+
+ProviderContainer _catalogContainer({List<SessionSummary>? rows, ReadListIdentity Function()? identity}) =>
+    ProviderContainer(
+      overrides: [
+        activeHostProvider.overrideWith(_Active.new),
+        activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(_connection))),
+        if (rows != null) sessionsProvider.overrideWith(() => _CatalogSessions(rows)),
+        readListIdentityProvider.overrideWith((ref) => identity?.call() ?? const ReadListIdentity('user-a')),
+        workspacePrefsProvider.overrideWith(_Workspace.new),
+        selectedWorkspaceProvider.overrideWith((ref) {
+          final id = ref.watch(workspacePrefsProvider).selected!;
+          return Workspace(workspaceId: id, path: id, title: id, sessionIds: const []);
+        }),
+        hostSessionsProvider.overrideWithValue(const {}),
+        agentTeamBundleProvider.overrideWithValue(const AsyncData(null)),
+        agentPresetsProvider.overrideWith(
+          (ref) async => const [AgentPresetInfo(id: 'standard', isDefault: true), AgentPresetInfo(id: 'other')],
+        ),
+      ],
+    );
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -377,8 +410,70 @@ void main() {
     expect(container.read(p).requireValue!.failure, 'new');
   });
 
+  Future<void> openCatalog(String host, List<SessionSummary> rows) async {
+    container.dispose();
+    container = _catalogContainer(rows: rows);
+    switchTo(a, host);
+    container.listen(sessionsProvider, (_, _) {});
+    container.listen(agentPresetsProvider, (_, _) {});
+    await container.read(sessionsProvider.future);
+    await container.read(agentPresetsProvider.future);
+  }
+
+  test('#316 a retained connection cannot reopen the previous host while switching', () async {
+    final previous = AsyncData<HostConnection?>(_host(a, 'a'));
+    // ignore: invalid_use_of_internal_member
+    final loading = const AsyncLoading<HostConnection?>().copyWithPrevious(previous);
+    final scoped = ProviderContainer(overrides: [activeConnectionProvider.overrideWithValue(loading)]);
+    addTearDown(scoped.dispose);
+    expect(await scoped.read(hostCommandsProvider('S').future), isEmpty);
+    expect(await scoped.read(skillsProvider('S').future), isNull);
+    expect(a.fake.argsOf('commands/list'), isEmpty);
+    expect(a.fake.argsOf('skills/list'), isEmpty);
+  });
+
+  test('#316 a first slash without a confirmed catalog never acquires the last session', () async {
+    await openCatalog('a', [_catalogRow('existing')]);
+    expect(await container.read(hostCommandsProvider(null).future), isEmpty);
+    expect(container.read(skillCommandsProvider(null)), isEmpty);
+    for (final route in ['session/create', 'session/open', 'commands/list', 'skills/list', 'commands/execute']) {
+      expect(a.fake.argsOf(route), isEmpty, reason: route);
+    }
+  });
+
+  test('#316 projects keep separate skills but share preset commands without rechecking sessions', () async {
+    await openCatalog('a', [_catalogRow('one'), _catalogRow('two', cwd: '/other')]);
+    a.fake.handlers['commands/list'] = (args) => [
+      {'name': 'cmd-${args['agentId']}', 'description': 'confirmed'},
+    ];
+    a.fake.handlers['skills/list'] = (args) => {
+      'skills': [
+        {'name': 'skill-${(args['request'] as Map)['sessionId']}'},
+      ],
+    };
+    for (final id in ['one', 'two']) {
+      if (id == 'one') await container.read(hostCommandsProvider(id).future);
+      await container.read(skillsProvider(id).future);
+    }
+    final host = hostCommandsProvider(null);
+    expect(
+      container.read(host).requireValue.single.name,
+      'cmd-one',
+      reason: 'first slash and submit in the same frame',
+    );
+    container.listen(host, (_, _) {});
+    container.listen(skillCommandsProvider(null), (_, _) {});
+    for (final (directory, id) in [('/project', 'one'), ('/other', 'two'), ('/project', 'one')]) {
+      await container.read(workspacePrefsProvider.notifier).select(directory);
+      expect((await container.read(host.future)).single.name, 'cmd-one');
+      expect(container.read(skillCommandsProvider(null)).single.name, 'skill-$id');
+    }
+    expect(a.fake.argsOf('commands/list'), hasLength(1));
+    expect(a.fake.argsOf('skills/list'), hasLength(2));
+  });
+
   test('retired slash refresh cannot replace the new-chat catalog', () async {
-    switchTo(a, 'slash-refresh-owner');
+    await openCatalog('slash-refresh-owner', [_catalogRow('commands-session')]);
     final old = Completer<Object?>();
     var calls = 0;
     a.fake.handlers['commands/list'] = (_) => ++calls == 1
@@ -425,26 +520,10 @@ void main() {
     expect(a.fake.argsOf('skills/list'), hasLength(2));
   });
 
-  for (final change in ['skills/change', 'identity', 'connection', 'cold hints']) {
+  for (final change in ['skills/change', 'commands/change', 'identity', 'connection', 'cold hints']) {
     test('new chat previews only an exact workspace and preset, retired on $change', () async {
       var identity = const ReadListIdentity('user-a');
-      final scoped = ProviderContainer(
-        overrides: [
-          activeHostProvider.overrideWith(_Active.new),
-          activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(_connection))),
-          readListIdentityProvider.overrideWith((ref) => identity),
-          workspacePrefsProvider.overrideWith(_Workspace.new),
-          selectedWorkspaceProvider.overrideWith((ref) {
-            final id = ref.watch(workspacePrefsProvider).selected!;
-            return Workspace(workspaceId: id, path: id, title: id, sessionIds: const []);
-          }),
-          hostSessionsProvider.overrideWithValue(const {}),
-          agentTeamBundleProvider.overrideWithValue(const AsyncData(null)),
-          agentPresetsProvider.overrideWith(
-            (ref) async => const [AgentPresetInfo(id: 'standard', isDefault: true), AgentPresetInfo(id: 'other')],
-          ),
-        ],
-      );
+      final scoped = _catalogContainer(identity: () => identity);
       addTearDown(scoped.dispose);
       scoped.read(_connection.notifier).set(_host(a, 'a'));
       a.rows = [
@@ -464,6 +543,12 @@ void main() {
       };
       scoped.listen(sessionsProvider, (_, _) {});
       await scoped.read(sessionsProvider.future);
+      a.fake.handlers['commands/list'] = (_) => [
+        {'name': 'review-command', 'description': 'Review this project'},
+      ];
+      final commands = scoped.listen(hostCommandsProvider('S'), (_, _) {});
+      await scoped.read(hostCommandsProvider('S').future);
+      commands.close();
       final open = scoped.listen(skillsProvider('S'), (_, _) {});
       await scoped.read(skillsProvider('S').future);
       open.close();
@@ -472,36 +557,51 @@ void main() {
       scoped.listen(palette, (_, _) {});
       scoped.listen(agentPresetsProvider, (_, _) {});
       await scoped.read(agentPresetsProvider.future);
+      final commandPreview = hostCommandsProvider(null);
+      scoped.listen(commandPreview, (_, _) {});
       if (change == 'cold hints') {
+        expect(await scoped.read(commandPreview.future), isEmpty);
         expect(scoped.read(palette), isEmpty);
         return;
       }
       expect(scoped.read(palette).single.name, 'review');
+      expect((await scoped.read(commandPreview.future)).single.name, 'review-command');
       await scoped.read(workspacePrefsProvider.notifier).select('/project/nested');
       expect(scoped.read(palette), isEmpty);
+      expect((await scoped.read(commandPreview.future)).single.name, 'review-command');
       await scoped.read(workspacePrefsProvider.notifier).select('/project');
       final modes = scoped.read(pendingNewChatModesProvider.notifier);
       modes.selectPreset('other');
+      expect(await scoped.read(commandPreview.future), isEmpty);
       expect(scoped.read(palette), isEmpty);
       modes.clear();
       expect(scoped.read(palette).single.name, 'review');
+      expect((await scoped.read(commandPreview.future)).single.name, 'review-command');
       if (change == 'identity') {
         identity = const ReadListIdentity('user-b');
         scoped.invalidate(readListIdentityProvider);
       } else if (change == 'connection') {
         scoped.read(_connection.notifier).set(_host(b, 'a'));
       } else {
-        a.hosts.add(const UnknownHostEvent('skills/change', {}));
+        a.hosts.add(UnknownHostEvent(change, const {}));
       }
       await scoped.pump();
       expect(scoped.read(palette), isEmpty);
+      final preview = await scoped.read(commandPreview.future);
+      if (change == 'skills/change') {
+        expect(preview.single.name, 'review-command', reason: 'editing a skill does not change host commands');
+      } else {
+        expect(preview, isEmpty);
+      }
+      expect(a.fake.argsOf('commands/list'), hasLength(1));
+      expect(b.fake.argsOf('commands/list'), isEmpty);
       expect(a.fake.argsOf('skills/list'), hasLength(1));
       expect(b.fake.argsOf('skills/list'), isEmpty);
     });
   }
 
   test('retired slash client cannot replace the same-host new-chat catalog', () async {
-    switchTo(a, 'slash-client-owner');
+    await openCatalog('slash-client-owner', [_catalogRow('commands-session')]);
     final old = Completer<Object?>();
     a.fake.handlers['commands/list'] = (_) => old.future;
     b.fake.handlers['commands/list'] = (_) => [
@@ -526,20 +626,24 @@ void main() {
     expect((await container.read(newChat.future)).single.name, 'replacement');
   });
 
-  test('slash cache stays with its host and is empty while disconnected', () async {
+  test('slash cache is retired on host switch, including returning to the same host', () async {
+    await openCatalog('a', [_catalogRow('s')]);
     a.fake.handlers['commands/list'] = (_) => [
       {'name': 'foo', 'description': 'only A'},
     ];
-    container.listen(hostCommandsProvider('s'), (_, _) {});
+    final open = container.listen(hostCommandsProvider('s'), (_, _) {});
     expect((await container.read(hostCommandsProvider('s').future)).single.name, 'foo');
+    open.close();
+    await container.pump();
+    expect((await container.read(hostCommandsProvider(null).future)).single.name, 'foo');
     switchTo(b, 'b');
     final newChat = hostCommandsProvider(null);
     container.listen(newChat, (_, _) {});
     expect(await container.read(newChat.future), isEmpty);
     expect(container.read(slashCommandsProvider(null)).any((c) => c.name == 'foo'), isFalse);
     switchTo(a, 'a');
-    expect((await container.read(newChat.future)).single.name, 'foo');
-    expect(container.read(slashCommandsProvider(null)).any((c) => c.name == 'foo'), isTrue);
+    expect(await container.read(newChat.future), isEmpty);
+    expect(container.read(slashCommandsProvider(null)).any((c) => c.name == 'foo'), isFalse);
     container.read(_connection.notifier).set(null);
     expect(await container.read(newChat.future), isEmpty);
   });

@@ -275,9 +275,19 @@ void main() {
     await pumpFrames(tester);
     expectLinkLabel(appL10n.remoteConnected);
     expect(header().sessionStatus?.label, appL10n.stateChatSynchronizing);
+    final composer = find.byType(Composer);
+    expect(tester.widget<Composer>(composer).sessionReady, isFalse);
+    final field = find.descendant(of: composer, matching: find.byType(TextField));
+    expect(tester.widget<TextField>(field).decoration!.hintText, appL10n.chatComposerHint);
+    expect(find.textContaining(appL10n.stateChatSynchronizing), findsOneWidget);
+    expect(find.text(appL10n.stateChatSyncRetry), findsNothing);
+    await tester.pump(const Duration(seconds: 11));
+    await pumpFrames(tester);
+    expect(find.text(appL10n.stateChatSyncRetry), findsOneWidget);
 
     chat.emit(chat.state.copyWith(syncing: false));
     await pumpFrames(tester);
+    expect(find.text(appL10n.stateChatSyncRetry), findsNothing);
     expectLinkLabel(appL10n.remoteConnected);
     expect(header().sessionStatus, isNull);
   });

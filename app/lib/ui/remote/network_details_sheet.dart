@@ -127,7 +127,11 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
                 if (status.error case final error? when !connected)
                   _NetworkValue(
                     label: l10n.remoteNetworkLastError,
-                    value: [error.message, ?error.diagnosticCode?.name].join(' · '),
+                    value: [
+                      error.message,
+                      ?error.diagnosticCode?.name,
+                      if (error.closeCode case final code?) 'WS $code',
+                    ].join(' · '),
                   ),
                 if (status.nextRetryAt?.toLocal() case final time?)
                   _NetworkValue(

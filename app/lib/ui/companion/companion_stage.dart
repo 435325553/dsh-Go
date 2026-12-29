@@ -189,6 +189,8 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
   bool _waitingForReady = false;
   AppLifecycleState? _lifecycle;
   bool _routeVisible = true;
+  bool _coveredByRoute = false;
+  bool _appliedCovered = false;
   bool? _appliedPause;
   bool _nativePaused = false;
   bool? _loadedCustomBackdrop;
@@ -224,6 +226,7 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
     // Off only when a page covers the room whole (the memory page): a sheet or
     // a dialog over her leaves her moving under it, not frozen.
     _routeVisible = TickerMode.valuesOf(context).enabled;
+    _coveredByRoute = ModalRoute.isCurrentOf(context) == false;
     _syncVisibility();
   }
 
@@ -253,6 +256,12 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
     final pause = !visible || _waitingForReady;
     final nativePause = !_routeVisible || _lifecycleHidden;
     if (!nativePause) _setNativePaused(false);
+    // A transparent route changes compositing cost while her WebView still
+    // draws. Restore its sampling policy before resuming a hidden document.
+    if (!pause && _appliedCovered != _coveredByRoute) {
+      _appliedCovered = _coveredByRoute;
+      widget.controller.command('covered', {'on': _coveredByRoute});
+    }
     if (_appliedPause != pause) {
       _appliedPause = pause;
       widget.controller.command(pause ? 'pause' : 'resume');
@@ -474,6 +483,8 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
       case 'ready':
         _stopWaiting();
         widget.controller._ready = true;
+        // WebGL restoration reloads stage.js with a fresh visibility state.
+        _appliedCovered = false;
         _appliedPause = null;
         _syncVisibility();
         if (!widget.bare &&

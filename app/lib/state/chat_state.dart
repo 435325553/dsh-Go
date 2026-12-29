@@ -609,6 +609,9 @@ class ChatController extends Notifier<ChatState> {
   final _earlyAnswers = <({UserQuestionRequest request, int turn, List<QuestionAnswer> answers})>[];
   // Edited or dismissed copies lose this association with the original reply.
   final _timedCopies = Expando<_QuestionReply>();
+  // Locally retained drafts can reuse a request id. A failed Host submission
+  // was already claimed and must receive a new one when explicitly resent.
+  final _retainedDrafts = Expando<bool>();
   late CommandLog _commands = CommandLog();
   _RemoteCompaction? _compaction;
   var _localCommands = 0;
@@ -1529,11 +1532,12 @@ class ChatController extends Notifier<ChatState> {
     // holds. A prompt that is neither there nor echoed, and is not waiting on
     // its own prompt answer, did not make it: stop showing it as on its way.
     // A claimed one left the inbox for the agent; its turn end settles it.
-    if (freshSnapshot && _delivering.isEmpty && _pending.isNotEmpty && _transcript.projections.has('inbox')) {
+    if (freshSnapshot && _pending.isNotEmpty && _transcript.projections.has('inbox')) {
       final inbox = _inboxIds();
       _pending = List.unmodifiable([
         for (final prompt in _pending)
           if (!prompt.failed &&
+              !_delivering.contains(prompt.requestId) &&
               !_isMoving(prompt.requestId) &&
               !inbox.contains(prompt.requestId) &&
               !_claimedAt.containsKey(prompt.requestId))
@@ -1823,8 +1827,14 @@ class ChatController extends Notifier<ChatState> {
       if (ref.mounted && ref.exists(chatAlertsProvider)) {
         ref.read(chatAlertsProvider.notifier).markPromptActivity(host, sessionId);
       }
-      // Delivered: sent, even if the watch moved on meanwhile (its echo comes on the new one).
-      if (!_currentOperation(operation)) return true;
+      // A replacement watch can already have published its snapshot before
+      // this acknowledgement. Check for a silent echo on that same client.
+      if (!_currentOperation(operation)) {
+        if (operation.ref.mounted && identical(client, _client) && _canControl) {
+          _checkEcho(_ChatOperation(ref, client, _syncScope), requestId);
+        }
+        return true;
+      }
       _checkEcho(operation, requestId);
       state = state.copyWith(error: stopFailed, notice: notice);
       return true;
@@ -1898,6 +1908,24 @@ class ChatController extends Notifier<ChatState> {
 
   bool _continuing = false;
 
+  /// The composer has moved on since this send failed. Keep the original
+  /// message editable without merging it into the next draft or sending it.
+  void keepFailedDraft(String text, List<DraftAttachment> attachments) {
+    final body = text.trim();
+    final retry = _unsettled?.content == _contentKey(body, attachments) ? _unsettled : null;
+    final prompt = PendingPrompt(
+      requestId: retry?.requestId ?? _requestId(),
+      text: body,
+      time: DateTime.now(),
+      attachments: List.unmodifiable(attachments),
+      failureSeq: _transcript.cursor,
+    );
+    _retainedDrafts[prompt] = true;
+    if (retry != null) _unsettled = null;
+    _pending = List.unmodifiable([..._pending, prompt]);
+    state = state.copyWith(pending: _placePending());
+  }
+
   /// Only discard the retained local copy, never an inbox entry restored
   /// by the Host while the confirmation was open.
   void discardFailed(PendingPrompt prompt) {
@@ -1926,6 +1954,21 @@ class ChatController extends Notifier<ChatState> {
       }
       final edited = text.trim();
       if (edited.isEmpty && current.attachments.isEmpty) return false;
+      if (_retainedDrafts[current] == true) {
+        // A changed message needs its own key. Move that key to the failed
+        // copy too so a late echo still settles it after intervening sends.
+        final owner = _approvalScope;
+        _pending = List.unmodifiable(_pending.where((p) => !identical(p, current)));
+        final ok = await send(
+          edited,
+          attachments: current.attachments,
+          originalRequestId: edited == current.text ? current.requestId : null,
+        );
+        if (!ok && ref.mounted && identical(owner, _approvalScope)) {
+          keepFailedDraft(edited, current.attachments);
+        }
+        return ok;
+      }
       _pending = List.unmodifiable([
         for (final p in _pending) p.requestId == current.requestId ? p.failedAt(p.failureSeq!, editedText: edited) : p,
       ]);

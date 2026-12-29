@@ -79,42 +79,67 @@ final jobsProvider = StreamProvider.autoDispose.family<List<JobInfo>, String>((r
 
 // ── 技能 ──────────────────────────────────────────────────────────────────────
 
-const _skillEvents = {'skills/change', 'commands/change', 'plugin-manager/changed', 'agent-preset/selected'};
+/// Neither endpoint is a safe discovery probe for an arbitrary past session.
+/// commands/list resolves a live agent, and skills/list can repair a live
+/// agent's working directory. Reuse only a catalog an open chat already read.
+class RecentSlashCatalog<K, T> {
+  RecentSlashCatalog({bool skills = false})
+    : _events = {'commands/change', 'plugin-manager/changed', 'agent-preset/selected', if (skills) 'skills/change'};
 
-// skills/list requires an existing session. Keep only the most recent
-// confirmed read, in memory, for the same connection and account.
-typedef _SkillTarget = ({String cwd, String preset});
+  final Set<String> _events;
+  late final _entries = Provider<Map<K, List<T>>?>((ref) {
+    ref.watch(modelSelectionScopeProvider);
+    final connection = ref.watch(readListLiveConnectionProvider);
+    if (connection == null || ref.watch(readListIdentityProvider) == null) return null;
+    _refreshOn(ref, connection.client, _events);
+    return <K, List<T>>{};
+  });
 
-class _RecentSkills {
-  ({_SkillTarget target, List<SkillInfo> skills})? last;
+  ({DshClient client, Map<K, List<T>>? recent})? forSession(Ref ref) {
+    // AsyncLoading can retain an old client. Don't acquire a writer on it.
+    final active = ref.watch(activeConnectionProvider);
+    final connection = active.isLoading || active.hasError ? null : active.value;
+    if (connection == null || !connection.hasDsh) return null;
+    // A standalone skills page need not start a session list just to seed this.
+    final recent = ref.exists(sessionsProvider) ? ref.watch(_entries) : null;
+    if (recent == null) _refreshOn(ref, connection.client, _events);
+    return (client: connection.client, recent: recent);
+  }
+
+  Map<K, List<T>>? forPreview(Ref ref) => ref.exists(_entries) ? ref.watch(_entries) : null;
 }
 
-final _recentSkills = Provider<_RecentSkills?>((ref) {
-  ref.watch(modelSelectionScopeProvider);
-  final connection = ref.watch(readListLiveConnectionProvider);
-  if (connection == null || ref.watch(readListIdentityProvider) == null) return null;
-  _refreshOn(ref, connection.client, _skillEvents);
-  return _RecentSkills();
-});
+typedef _SkillTarget = ({String cwd, String preset});
 
-_SkillTarget? _skillTarget(Ref ref, String sessionId) {
+final _recentSkills = RecentSlashCatalog<_SkillTarget, SkillInfo>(skills: true);
+
+SessionSummary? confirmedCatalogSession(Ref ref, String sessionId) {
   final rows = ref.read(sessionsProvider).asData?.value;
   final row = rows?.where((s) => s.sessionId == sessionId).firstOrNull;
-  // Session header.cwd is the original directory. A later workspace-root/change
-  // can move it. Do not infer the current directory from that or a cold hint.
   if (row == null || row.isSubagent || row.projectionsKind != 'sequenced') return null;
-  final cwd = row.projections.values['workingDirectory'];
-  final preset = row.projections.agentPreset;
+  return row;
+}
+
+String? newChatCatalogPreset(Ref ref) {
+  final picked = ref.watch(pendingNewChatModesProvider.select((s) => s.preset));
+  final presets = newChatPresets(ref.watch(agentPresetsProvider).asData?.value);
+  final preset = picked == null ? defaultPreset(presets) : presets.where((p) => p.id == picked).firstOrNull;
+  return preset?.broken == null ? preset?.id : null;
+}
+
+_SkillTarget? _skillTarget(Ref ref, String sessionId) {
+  final row = confirmedCatalogSession(ref, sessionId);
+  // A session's original cwd can predate a workspace-root change.
+  final cwd = row?.projections.values['workingDirectory'];
+  final preset = row?.projections.agentPreset;
   if (cwd is! String || cwd.isEmpty || preset == null || preset.isEmpty) return null;
   return (cwd: cwd, preset: preset);
 }
 
-/// Read only what an open chat already confirmed. Never open a session or
-/// use another project's skills to populate a new chat.
+/// Unlike host commands, skills depend on the project's current directory.
 final recentSkillsForNewChatProvider = Provider.autoDispose<List<SkillInfo>>((ref) {
-  if (!ref.exists(_recentSkills)) return const [];
-  final last = ref.watch(_recentSkills)?.last;
-  if (last == null) return const [];
+  final catalogs = _recentSkills.forPreview(ref);
+  if (catalogs == null || catalogs.isEmpty) return const [];
   final connection = ref.watch(readListLiveConnectionProvider);
   final prefs = ref.watch(workspacePrefsProvider);
   if (connection == null || !prefs.loaded) return const [];
@@ -123,26 +148,22 @@ final recentSkillsForNewChatProvider = Provider.autoDispose<List<SkillInfo>>((re
       : connection.isLocal
       ? localWorkspaceDir
       : connection.workingDirectory ?? ref.watch(recentWorkspaceForNewChatProvider)?.path;
-  if (cwd != last.target.cwd) return const [];
-  final picked = ref.watch(pendingNewChatModesProvider.select((s) => s.preset));
-  final presets = newChatPresets(ref.watch(agentPresetsProvider).asData?.value);
-  final preset = picked == null ? defaultPreset(presets) : presets.where((p) => p.id == picked).firstOrNull;
-  return preset?.id == last.target.preset && preset?.broken == null ? last.skills : const [];
+  final preset = newChatCatalogPreset(ref);
+  if (cwd == null || preset == null) return const [];
+  return catalogs[(cwd: cwd, preset: preset)] ?? const [];
 });
 
 /// Skills the user can call with `/name` in [sessionId], refreshed when
 /// skill files or the Host command catalog change.
 final skillsProvider = FutureProvider.autoDispose.family<List<SkillInfo>?, String>((ref, sessionId) async {
-  final client = _client(ref);
-  if (client == null) return null;
-  // The skills page does not need to start a session list to seed a preview.
-  final recent = ref.exists(sessionsProvider) ? ref.watch(_recentSkills) : null;
-  if (recent == null) _refreshOn(ref, client, _skillEvents);
+  final source = _recentSkills.forSession(ref);
+  if (source == null) return null;
+  final (:client, :recent) = source;
   final target = recent == null ? null : _skillTarget(ref, sessionId);
   final skills = await client.listSkills(sessionId);
   skills.sort((a, b) => a.name.compareTo(b.name));
   if (ref.mounted && recent != null && target != null && _skillTarget(ref, sessionId) == target) {
-    recent.last = (target: target, skills: skills);
+    recent[target] = skills;
   }
   return skills;
 });

@@ -22,7 +22,7 @@ import '../theme/theme.dart';
 /// A subscription's monogram letter (a plain letter, no brand mark).
 String subscriptionLetter(Subscription s) => switch (s) {
   Subscription.chatgpt || Subscription.chatgptOfficial => 'G',
-  Subscription.claude => 'C',
+  _ => s.displayName.characters.first.toUpperCase(),
 };
 
 /// Opens the sign-in sheet; true once signed in. Closing it cancels the
@@ -83,6 +83,15 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
       interval: widget.interval,
     )..addListener(_onStep);
     _session = session;
+    // Opening the browser can temporarily suspend the connection. Only
+    // retire the attempt when a different client takes over the sheet.
+    Object? owner(SubscriptionBackend? bridge) => bridge is ClientSubscriptionBackend ? bridge.client : bridge;
+    ref.listenManual(subscriptionBackendProvider.select(owner), (_, next) {
+      if (next == null || identical(owner(backend), next)) return;
+      session.close();
+      _doneTimer?.cancel();
+      scheduleMicrotask(() => _finish(false));
+    });
     unawaited(session.start());
   }
 
@@ -107,17 +116,32 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
       // Signed in through the browser: close its tab and come back here.
       if (_opened != null) unawaited(ref.read(appForegroundProvider)());
       refreshAfterSubscriptionChange(ref);
-      _doneTimer = Timer(SubscriptionLoginSheet.doneDwell, () {
-        if (mounted) Navigator.of(context).pop(true);
-      });
+      _doneTimer = Timer(SubscriptionLoginSheet.doneDwell, () => _finish(true));
     }
     setState(() {});
   }
 
+  void _finish(bool signedIn) {
+    if (!mounted) return;
+    // A dialog may cover the sheet, or Back may already be dismissing it.
+    final sheet = ModalRoute.of<bool>(context);
+    if (sheet == null || !sheet.isActive) return;
+    if (sheet.isCurrent) {
+      sheet.navigator!.pop(signedIn);
+    } else {
+      sheet.navigator!.removeRoute(sheet, signedIn);
+    }
+  }
+
   Future<void> _open(String url) async {
     _opened = url;
-    final ok = await ref.read(accountBrowserProvider).open(Uri.parse(url));
-    if (mounted) setState(() => _browserFailed = !ok);
+    final uri = Uri.tryParse(url);
+    final ok =
+        uri != null &&
+        uri.host.isNotEmpty &&
+        (uri.isScheme('https') || uri.isScheme('http')) &&
+        await ref.read(accountBrowserProvider).open(uri);
+    if (mounted && _opened == url) setState(() => _browserFailed = !ok);
   }
 
   Future<void> _copy(String id, String text) async {

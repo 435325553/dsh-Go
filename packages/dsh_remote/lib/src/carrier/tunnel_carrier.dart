@@ -279,7 +279,10 @@ class RemoteTunnelCarrier extends DshCarrier
       failure = _lastFailure ?? _failureFromError(mux.lastError);
     }
     final previous = _state;
-    if (previous != null && previous.phase == phase && previous.failure?.code == failure?.code) {
+    if (previous != null &&
+        previous.phase == phase &&
+        previous.failure?.code == failure?.code &&
+        previous.failure?.closeCode == failure?.closeCode) {
       return;
     }
     final next = RemoteConnectionState(
@@ -337,7 +340,9 @@ class RemoteTunnelCarrier extends DshCarrier
           _session = null;
           _health?.cancel();
           if (reason.code != 'CLIENT_CLOSED') {
-            _recordFailure(RemoteFailure(reason.code, reason.message, retryable: reason.retryable));
+            _recordFailure(
+              RemoteFailure(reason.code, reason.message, retryable: reason.retryable, closeCode: reason.closeCode),
+            );
           }
         }
       }),

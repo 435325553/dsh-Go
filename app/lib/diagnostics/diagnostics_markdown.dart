@@ -199,6 +199,7 @@ void _connection(StringBuffer b, DiagnosticsSnapshot s) {
         if (event['errorKind'] != null) 'error=${event['errorKind']}',
         if (event['retryable'] != null) 'retryable=${event['retryable']}',
         if (event['reasonCode'] != null) 'reason=${event['reasonCode']}',
+        if (event['closeCode'] case final int code) 'ws=$code',
       ];
       b.writeln('- ${fields.join(' · ')}');
     }

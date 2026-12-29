@@ -1765,6 +1765,16 @@ class L10nKo extends L10n {
   String get activityTokenPriceInvalid => '0 이상의 숫자를 입력하세요';
 
   @override
+  String get activityCacheCompare => '캐시 사용량 비교';
+
+  @override
+  String get activityCacheCompareHint =>
+      '이 단계부터 이전 순서로 이 대화에 불러온 같은 모델의 요청을 최대 5개까지 비교합니다. 사용량만으로 캐시가 적중하지 않은 이유는 알 수 없습니다. 새 요청은 전송하지 않습니다.';
+
+  @override
+  String get activityCacheUnreported => '보고되지 않음';
+
+  @override
   String get agentApiKeyUseAccount => '계정으로 로그인';
 
   @override
@@ -24959,6 +24969,16 @@ class L10nKo extends L10n {
   String get connectorsStateCredentials => '자격 증명 누락';
 
   @override
+  String get pluginsRestartHelp => '다시 시작하는 방법';
+
+  @override
+  String get pluginsRemoteRestartHelp =>
+      '이 앱에서 관리하는 DSH가 아니므로 자동으로 다시 시작되지 않습니다. 작업을 저장하고 다른 사용자가 없는지 확인하세요.\n\n데스크톱 앱은 완전히 종료한 뒤 다시 여세요. 터미널에서 시작했다면 해당 터미널에서 Ctrl+C를 누르고 종료될 때까지 기다린 후 원래 명령(예: dsh web)을 같은 옵션으로 실행하세요. 시스템 서비스라면 서비스 관리자에서 다시 시작하세요.\n\n호스트가 준비되면 다시 연결하세요.';
+
+  @override
+  String get pluginsRestartPending => '재시작 대기 중';
+
+  @override
   String get plugslotsSurfaceComposerTools => '플러스 패널 도구';
 
   @override
@@ -26602,7 +26622,9 @@ class L10nKo extends L10n {
   String get remoteRelaySignInTitle => 'DSH Remote 로그인';
 
   @override
-  String get remoteRelaySignInHelp => '컴퓨터에서 나눈 대화를 이어가려면 DSH Remote를 추천해요. 서로 다른 네트워크에 있는 여러 컴퓨터에 연결할 수 있어요.';
+  String remoteRelaySignInHelp(String packageName) {
+    return '다른 네트워크에서도 대화하려면 컴퓨터의 DSH에 $packageName을 설치하세요.';
+  }
 
   @override
   String get remoteBrowserSignIn => '브라우저에서 로그인';
@@ -27680,6 +27702,25 @@ class L10nKo extends L10n {
 
   @override
   String get remoteManagedStopFailed => '관리형 DSH의 중지를 확인할 수 없습니다. 호스트에서 프로세스를 확인하세요.';
+
+  @override
+  String get remoteTmuxStartHelp => '관리형 시작에는 포그라운드 명령이 필요합니다. 호스트에서 tmux로 DSH를 시작한 다음 ‘기존 DSH’를 선택하고 실행 링크를 붙여 넣으세요.';
+
+  @override
+  String get remoteManagedRestartConfirm =>
+      '이 앱에서 해당 호스트에 실행한 DSH를 중지한 후 다시 시작합니다. 다른 기기의 대화나 파일 전송도 중단될 수 있습니다. 사용자가 없는지 확인하세요. 다시 연결하면 현재 대화가 계속 선택됩니다.';
+
+  @override
+  String get remoteManagedRestarting => '원격 DSH를 다시 시작하고 있습니다. 다시 연결되면 메시지를 보낼 수 있습니다.';
+
+  @override
+  String get remoteManagedRestarted => '원격 DSH를 다시 시작하고 연결했습니다.';
+
+  @override
+  String get remoteManagedRestartFailed => '원격 DSH를 다시 시작하지 못했습니다. 원격 호스트에서 연결 상태를 확인하고 다시 시도하세요.';
+
+  @override
+  String get remoteManagedRestartChanged => '호스트 또는 연결이 변경되어 다시 시작을 중단했습니다. 대상을 확인하고 다시 연결하세요.';
 
   @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';

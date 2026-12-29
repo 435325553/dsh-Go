@@ -190,13 +190,14 @@ class HostSheet extends ConsumerWidget {
                   for (final c in computers)
                     () {
                       final matchedRelay = matchingRelayHost(c, relayHosts);
+                      final target = computerRowTarget(c, relayHosts, active);
                       return _HostRow(
                         host: HostRef.computer(c.id),
                         title: c.name,
                         subtitle: unifiedComputerSubtitle(c, matchingRelay: matchedRelay, l10n: l10n),
-                        active: active == HostRef.computer(c.id),
+                        active: active == target,
                         relay: matchedRelay != null && matchedRelay.online ? matchedRelay : null,
-                        onTap: () => pick(HostRef.computer(c.id)),
+                        onTap: () => pick(target),
                         onLongPress: () => removePairedComputer(context, ref, c),
                       );
                     }(),
@@ -298,7 +299,7 @@ class _HostRow extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     // Inactive hosts use presence only. A status row must not hold a tunnel open.
     final HostStatusView? view = host.isLocal || active
-        ? watchHostStatus(ref, host)
+        ? watchHostStatus(ref, active ? ref.watch(activeHostProvider) : host)
         : host.kind == HostKind.ssh
         ? watchInactiveSsh(ref, host.id)
         : relay != null

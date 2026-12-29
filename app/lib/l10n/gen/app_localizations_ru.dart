@@ -1925,6 +1925,16 @@ class L10nRu extends L10n {
   String get activityTokenPriceInvalid => 'Введите неотрицательное число';
 
   @override
+  String get activityCacheCompare => 'Сравнить расход кеша';
+
+  @override
+  String get activityCacheCompareHint =>
+      'До пяти загруженных запросов к той же модели в этом чате, начиная с этого шага и далее к более ранним. Расход не показывает причину промаха. Новых запросов не будет.';
+
+  @override
+  String get activityCacheUnreported => 'Нет данных';
+
+  @override
   String get agentApiKeyUseAccount => 'Войти через аккаунт';
 
   @override
@@ -27037,6 +27047,16 @@ class L10nRu extends L10n {
   String get connectorsStateCredentials => 'Нет учётных данных';
 
   @override
+  String get pluginsRestartHelp => 'Как перезапустить';
+
+  @override
+  String get pluginsRemoteRestartHelp =>
+      'Приложение не управляет этим сервером DSH и не перезапустит его автоматически. Сохраните работу и убедитесь, что никто не пользуется сервером.\n\nНа компьютере полностью закройте приложение и откройте снова. При запуске из терминала нажмите там Ctrl+C, дождитесь завершения и повторите исходную команду (например, dsh web) с прежними параметрами. Системную службу перезапустите в диспетчере служб.\n\nКогда хост будет готов, подключитесь снова.';
+
+  @override
+  String get pluginsRestartPending => 'Ожидает перезапуска';
+
+  @override
   String get plugslotsSurfaceComposerTools => 'Панель «+»';
 
   @override
@@ -28831,8 +28851,9 @@ class L10nRu extends L10n {
   String get remoteRelaySignInTitle => 'Вход в DSH Remote';
 
   @override
-  String get remoteRelaySignInHelp =>
-      'Чтобы продолжить разговор с компьютера, рекомендуем DSH Remote. Можно подключить несколько компьютеров из разных сетей.';
+  String remoteRelaySignInHelp(String packageName) {
+    return 'Чтобы общаться из другой сети, установите $packageName в DSH на компьютере.';
+  }
 
   @override
   String get remoteBrowserSignIn => 'Войти в браузере';
@@ -30061,6 +30082,29 @@ class L10nRu extends L10n {
 
   @override
   String get remoteManagedStopFailed => 'Не удалось подтвердить остановку DSH. Проверьте процесс на хосте.';
+
+  @override
+  String get remoteTmuxStartHelp =>
+      'Для управляемого запуска нужна команда, работающая на переднем плане. Запустите DSH в tmux на хосте, выберите «Готовый DSH» и вставьте ссылку запуска.';
+
+  @override
+  String get remoteManagedRestartConfirm =>
+      'Приложение остановит и заново запустит свой сервер DSH на этом хосте. Диалоги и передача файлов на других устройствах могут прерваться. Убедитесь, что никто не работает с сервером. После подключения останется выбран текущий диалог.';
+
+  @override
+  String get remoteManagedRestarting =>
+      'Удалённый DSH перезапускается. После подключения можно будет снова отправлять сообщения.';
+
+  @override
+  String get remoteManagedRestarted => 'Удалённый DSH перезапущен, соединение восстановлено.';
+
+  @override
+  String get remoteManagedRestartFailed =>
+      'Не удалось перезапустить удалённый DSH. Проверьте соединение в разделе удалённых хостов и повторите попытку.';
+
+  @override
+  String get remoteManagedRestartChanged =>
+      'Хост или соединение изменились. Перезапуск прерван. Проверьте адрес перед повторным подключением.';
 
   @override
   String get remotePairEntry => 'Сопрячь компьютер по QR';

@@ -43,7 +43,8 @@ import kotlin.concurrent.thread
  * - `open {path, mime, name, chooser}` → ACTION_VIEW through this app's FileProvider.
  * - `saveToDownloads {path, name, mime}` → shown location (`Download/DSH-Go/x.pdf`):
  *   MediaStore Downloads on API 29+, the public Downloads directory before
- *   (asks for the storage permission when needed).
+ *   (asks for the storage permission when needed). With `chooseLocation`
+ *   the system picker supplies a document URI instead, or `cancelled`.
  *
  * - `pdfInfo {path}` → page sizes; `pdfPage {path, page, width}` → PNG bytes;
  *   `pdfClose` (in-app PDF preview, [PdfPages]).
@@ -52,11 +53,15 @@ import kotlin.concurrent.thread
  * type), `permission` (storage write refused), `failed`.
  */
 class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler,
-    PluginRegistry.RequestPermissionsResultListener {
+    PluginRegistry.RequestPermissionsResultListener, PluginRegistry.ActivityResultListener {
 
     private lateinit var methods: MethodChannel
     private lateinit var context: Context
     private var activity: ActivityPluginBinding? = null
+    private class Document(val code: Int, val source: File, val reply: MethodChannel.Result)
+    private var document: Document? = null
+    private var documentSequence = 0
+    private val documentWriter = DocumentWriter()
     private var pendingSave: (() -> Unit)? = null
     private var pendingDenied: (() -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
@@ -70,16 +75,19 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         onDetachedFromActivity()
         methods.setMethodCallHandler(null)
+        documentWriter.close()
         pdfPages.run({ close() }) {}
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding
         binding.addRequestPermissionsResultListener(this)
+        binding.addActivityResultListener(this)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
         activity?.removeRequestPermissionsResultListener(this)
+        activity?.removeActivityResultListener(this)
         activity = null
     }
 
@@ -88,6 +96,9 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
     override fun onDetachedFromActivity() {
         onDetachedFromActivityForConfigChanges()
         finishPermission(granted = false)
+        val abandoned = document
+        document = null
+        abandoned?.reply?.error("cancelled", null, null)
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -166,7 +177,52 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         if (!file.isFile) return result.error("missing", "no such file", null)
         val name = safeName(call.argument<String>("name") ?: file.name)
         val mime = mimeOf(call.argument<String>("mime"), name)
+        if (call.argument<Boolean>("chooseLocation") == true) {
+            return chooseDocument(file, name, mime, result)
+        }
         saveOrAsk(file, name, mime, result, asked = false)
+    }
+
+    // An explicit save location uses only the URI granted by the picker.
+    // Keep the source and reply across a rotation, as for storage permission.
+    private fun chooseDocument(file: File, name: String, mime: String, result: MethodChannel.Result) {
+        val host = activity?.activity ?: return result.error("failed", "no activity", null)
+        if (document != null) return result.error("busy", "save already open", null)
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mime
+            putExtra(Intent.EXTRA_TITLE, name)
+        }
+        // The engine survives its Activity. A late result from a dismissed
+        // picker must never choose a destination for a different archive.
+        val request = Document(DOCUMENT_REQUEST_BASE or (documentSequence++ and 0xff), file, result)
+        document = request
+        try {
+            host.startActivityForResult(intent, request.code)
+        } catch (e: Exception) {
+            document = null
+            fail(result, e)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        val request = document ?: return false
+        if (requestCode != request.code) return false
+        document = null
+        val target = data?.data
+        when {
+            resultCode != Activity.RESULT_OK -> request.reply.error("cancelled", null, null)
+            target == null || target.scheme != "content" -> request.reply.error("failed", "no document", null)
+            else -> documentWriter.copy(request.source, { context.contentResolver.openOutputStream(target, "wt") }) { outcome ->
+                main.post {
+                    outcome.fold(
+                        onSuccess = { request.reply.success(target.toString()) },
+                        onFailure = { fail(request.reply, it) },
+                    )
+                }
+            }
+        }
+        return true
     }
 
     /**
@@ -344,6 +400,7 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         /** The folder before the app was called DSH Go; nothing is written there any more. */
         private const val LEGACY_SUBDIR = "DSH"
         private const val STORAGE_REQUEST = 0x5d6
+        private const val DOCUMENT_REQUEST_BASE = 0x5e00
         private const val MAX_OUTPUTS = 500
 
         /** [given] unless it is missing or generic, else the platform's guess from [name]'s extension. */

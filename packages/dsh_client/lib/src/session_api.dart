@@ -357,7 +357,7 @@ class DshClient {
   /// Offload stock HTTP session/list IO, gzip, JSON and DTO work. Default is
   /// false for SDK compatibility. Custom carriers/connections and record mode
   /// keep their original path; changing tracer retires pending worker reads.
-  /// Opt-in reads enforce 8 MiB/100k rows and bounded queues; they fail rather
+  /// Opt-in reads enforce 64 MiB/100k rows and bounded queues; they fail rather
   /// than truncate. This does not offload remote/mux or App filtering/sorting.
   final bool backgroundSessionLists;
 

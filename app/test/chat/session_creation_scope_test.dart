@@ -14,6 +14,7 @@ import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/hosts_state.dart' show HostRef, activeHostProvider;
 import 'package:dsh_app/state/models_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
+import 'package:dsh_app/ui/chat/chat_header.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/widgets/notice_row.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -267,7 +268,13 @@ void main() {
             await tester.pump();
           }
           expect(c.busy(tester), isTrue);
-          final syncingMessage = next == 'sync' ? tester.widget<ErrorBanner>(find.byType(ErrorBanner)).message : null;
+          if (next == 'sync') {
+            expect(c.h.container.read(chatProvider('T')).syncing, isTrue);
+            expect(find.byType(ErrorBanner), findsNothing, reason: 'Normal sync is already shown in the header');
+            // The send wait has its own 10-second deadline. Complete this
+            // request late but while the newer wait still owns the composer.
+            if (fail) await tester.pump(const Duration(seconds: 8));
+          }
           c.sessions.finish(0, fail: fail);
           await pumpFrames(tester);
           c.trace(tester, 'old-${fail ? 'failure' : 'success'}-new-$next');
@@ -278,8 +285,10 @@ void main() {
           expect(c.drafts['S'], isNull);
           expect(fixture.writes(c.h), isEmpty);
           if (next == 'sync') {
-            // The existing informational synchronizing banner is legitimate.
-            expect(tester.widget<ErrorBanner>(find.byType(ErrorBanner)).message, syncingMessage);
+            expect(c.h.container.read(chatProvider('T')).syncing, isTrue);
+            final header = tester.widget<ChatHeader>(find.byType(ChatHeader));
+            expect((header.sessionStatus ?? header.status).label, appL10n.stateChatSynchronizing);
+            expect(find.byType(ErrorBanner), findsNothing);
             expect(c.h.container.read(chatProvider('T')).error, isNull);
             expect(c.h.container.read(chatProvider('T')).notice, isNull);
           } else {

@@ -19,7 +19,14 @@ const int maxPendingRpc = 128;
 /// `RATE_LIMITED`, `TERMINAL_DISABLED`, ...); local failures use
 /// `RPC_TIMEOUT` ([isLocal]) or `TRANSPORT_CLOSED` / `CLIENT_CLOSED`.
 class RemoteRpcException implements Exception {
-  const RemoteRpcException(this.code, this.message, {this.details, this.retryable = false, this.isLocal = false});
+  const RemoteRpcException(
+    this.code,
+    this.message, {
+    this.details,
+    this.retryable = false,
+    this.isLocal = false,
+    this.closeCode,
+  });
 
   final String code;
   final String message;
@@ -28,6 +35,7 @@ class RemoteRpcException implements Exception {
 
   /// Raised on this side (deadline, channel loss), not by the Host.
   final bool isLocal;
+  final int? closeCode;
 
   bool get isTransportClosed => code == 'TRANSPORT_CLOSED' || code == 'CLIENT_CLOSED';
 
@@ -223,6 +231,7 @@ class RemoteRpcClient {
           'RPC ${pending.method} ended: ${reason.message}',
           retryable: reason.retryable,
           isLocal: true,
+          closeCode: reason.closeCode,
         ),
       );
     }

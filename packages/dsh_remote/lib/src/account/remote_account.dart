@@ -1175,12 +1175,16 @@ class RemoteAccount {
 
   /// An explicit reconnect re-evaluates the configured paths for this host.
   /// Automatic retries and foreground probes keep their failure cooldowns.
-  void retryTransport(DshClient client) {
+  /// Match the state the person acted on, so a late backoff tap cannot
+  /// replace a new ready connection or interrupt negotiation.
+  bool retryTransport(DshClient client, {bool duringBackoff = false}) {
     final carrier = client.remoteCarrier;
-    if (carrier == null || !identical(clientForHost(carrier.hostId), client) || client.mux.state != DshConnectionState.connected) return;
+    if (carrier == null || !identical(clientForHost(carrier.hostId), client)) return false;
+    if (duringBackoff ? !client.mux.waitingToRetry : client.mux.state != DshConnectionState.connected) return false;
     _directCooldown.remove(carrier.hostId);
     _turnCooldown.remove(carrier.hostId);
     carrier.reconnect();
+    return true;
   }
 
   /// Closes the connection to [hostId] (and cancels any in-flight connect for it)
@@ -1548,7 +1552,9 @@ class RemoteAccount {
       final closed = channel.closedReason;
       await rpc.close();
       if (error.isLocal && closed != null) {
-        throw _asConnectException(SecureChannelException(closed.code, closed.message, retryable: closed.retryable));
+        throw _asConnectException(
+          SecureChannelException(closed.code, closed.message, retryable: closed.retryable, closeCode: closed.closeCode),
+        );
       }
       if (probingCapabilities && error.code == 'METHOD_NOT_FOUND') {
         throw const RemoteConnectException(
@@ -1720,7 +1726,12 @@ class RemoteAccount {
         return await accessToken(forceRefresh: forceRefresh);
       } on RemoteConnectException catch (error) {
         final failure = error.failure;
-        throw RemoteTransportException(failure.code, failure.message, retryable: failure.retryable);
+        throw RemoteTransportException(
+          failure.code,
+          failure.message,
+          retryable: failure.retryable,
+          closeCode: failure.closeCode,
+        );
       }
     },
     hostDeviceId: route.hostId,
@@ -1807,15 +1818,21 @@ RemoteConnectException _asConnectException(Object error) => switch (error) {
           (retryable || code == 'CONNECTION_FAILED' || code == 'HOST_OFFLINE'),
     ),
   ),
-  RemoteTransportException(:final code, :final message, :final retryable) => RemoteConnectException(
-    RemoteFailure(code, message, retryable: retryable && !terminalConnectCodes.contains(code)),
+  RemoteTransportException(:final code, :final message, :final retryable, :final closeCode) => RemoteConnectException(
+    RemoteFailure(code, message, retryable: retryable && !terminalConnectCodes.contains(code), closeCode: closeCode),
   ),
-  SecureChannelException(:final code, :final message, :final retryable) => RemoteConnectException(
-    RemoteFailure(code, message, retryable: retryable && !terminalConnectCodes.contains(code)),
+  SecureChannelException(:final code, :final message, :final retryable, :final closeCode) => RemoteConnectException(
+    RemoteFailure(code, message, retryable: retryable && !terminalConnectCodes.contains(code), closeCode: closeCode),
   ),
-  RemoteRpcException(:final code, :final message, :final isLocal, :final retryable) => RemoteConnectException(
-    RemoteFailure(code, message, retryable: (retryable || isLocal) && !terminalConnectCodes.contains(code)),
-  ),
+  RemoteRpcException(:final code, :final message, :final isLocal, :final retryable, :final closeCode) =>
+    RemoteConnectException(
+      RemoteFailure(
+        code,
+        message,
+        retryable: (retryable || isLocal) && !terminalConnectCodes.contains(code),
+        closeCode: closeCode,
+      ),
+    ),
   NoiseSessionError(:final code, :final message) => RemoteConnectException(
     RemoteFailure(code, message, retryable: false),
   ),

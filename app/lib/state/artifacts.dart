@@ -790,9 +790,24 @@ class FilesChannel {
   /// returns where it landed (`Download/DSH-Go/report.pdf`). On HarmonyOS the
   /// system's save window asks where: see [savedInChosenPlace] and
   /// [saveWindowDismissed].
-  Future<String> saveToDownloads(String hostPath, {required String name, required String mime}) async =>
-      await channel.invokeMethod<String>('saveToDownloads', {'path': hostPath, 'name': name, 'mime': mime}) ??
-      'Download/DSH-Go/$name';
+  Future<String> saveToDownloads(String hostPath, {required String name, required String mime}) =>
+      _save(hostPath, name, mime, chooseLocation: false);
+
+  /// The same file, handed to a system destination picker on all three
+  /// mobile platforms. Only the cached path crosses the channel.
+  Future<String> saveToFile(String hostPath, {required String name, required String mime}) =>
+      _save(hostPath, name, mime, chooseLocation: true);
+
+  Future<String> _save(String path, String name, String mime, {required bool chooseLocation}) async {
+    final where = await channel.invokeMethod<String>('saveToDownloads', {
+      'path': path,
+      'name': name,
+      'mime': mime,
+      if (chooseLocation) 'chooseLocation': true,
+    });
+    if (where == null && chooseLocation) throw PlatformException(code: 'cancelled');
+    return where ?? 'Download/DSH-Go/$name';
+  }
 
   /// Page sizes (PDF points) of a PDF on this phone.
   Future<List<({int width, int height})>> pdfInfo(String hostPath) async {
@@ -814,14 +829,11 @@ class FilesChannel {
 
 final filesChannelProvider = Provider<FilesChannel>((ref) => const FilesChannel());
 
-/// Whether [where], from [FilesChannel.saveToDownloads], is the URI the system's
-/// save window answered with (HarmonyOS): the person chose the place, and a
-/// `file://…` means nothing to read, so a note only says it's saved.
+/// When the system picker returns a URI, acknowledge the save without
+/// displaying an opaque document URL.
 bool savedInChosenPlace(String where) => where.contains('://');
 
-/// Whether [error], from [FilesChannel.saveToDownloads], is the person backing
-/// out of the system's save window (HarmonyOS): nothing saved and nothing wrong,
-/// so nothing to say. Android has no such window and never answers this.
+/// Backing out of the system's save window needs no error or success notice.
 bool saveWindowDismissed(Object error) => error is PlatformException && error.code == 'cancelled';
 
 /// The local engine's output folder ([phoneOutputDir]); empty unless the

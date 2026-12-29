@@ -169,6 +169,11 @@ void main() {
         expect(composer.connected, isTrue);
         expect(composer.running, isTrue);
         expect(composer.sessionReady, isFalse);
+        if (scenario.phase == 'new-mux-ready-snapshot-held') {
+          expect(find.text('重新同步'), findsNothing);
+          await tester.pump(const Duration(seconds: 11));
+          await pumpFrames(tester);
+        }
         expect(find.text('重新同步'), findsOneWidget);
         final size = tester.getSize(find.widgetWithText(TextButton, '重新同步'));
         expect(size.width, greaterThanOrEqualTo(48));
@@ -239,7 +244,8 @@ void main() {
         await tester.tap(retryButton);
         await _pumpUntil(tester, () => h.follows.length == 2);
         await pumpFrames(tester);
-        expect(find.widgetWithText(ErrorBanner, appL10n.stateChatSynchronizing), findsOneWidget);
+        expect(find.widgetWithText(ErrorBanner, appL10n.stateChatSynchronizing), findsNothing);
+        expect(find.textContaining(appL10n.stateChatSynchronizing), findsOneWidget);
         expect(find.text(appL10n.stateChatSyncInterrupted), findsNothing);
         expect(find.text(reason), findsNothing, reason: 'a new follow no longer claims the old failure');
         expect(tester.takeException(), isNull, reason: 'waiting for the replacement snapshot remains laid out');

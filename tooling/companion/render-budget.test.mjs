@@ -346,3 +346,67 @@ test("her ball centres on what it shows of her, then on where the person moved h
   assert.ok(Math.abs(moved.scale / own.scale - 2) < 1e-9, 'twice her own framing');
   assert.ok(moved.top < own.top, 'grown, and moved up a quarter of it');
 });
+
+// Feed the real rendering loop a controllable frame clock. Cubism and the GPU
+// are inert, so the only performance changes are those introduced here.
+async function qualityFrames(search = '') {
+  let now = 0;
+  let next;
+  const empty = { parameters: { count: 0 }, drawables: { count: 0 }, parts: { count: 0 } };
+  const model = {
+    async load() {}, adapt() {}, setRenderTargetSize() {}, startExpression() {}, stopMotions() {},
+    getRenderer: () => ({ setModelColor() {} }), core: { getModel: () => empty, getDrawableCount: () => 0 },
+    expressions: new Map(), motions: new Map(), alias: new Map(), ruleAlias: new Map(),
+    tailIds: [], hitZones: [], set() {}, add() {}, tick() {}, draw() {},
+  };
+  const gl = { viewport() {}, clearColor() {}, clear() {}, enable() {}, blendFunc() {}, isContextLost: () => false };
+  const room = await canvasAllocation('?hour=12&reduceMotion=1' + search, 2, {
+    model, gl, scene: { step() {}, clear() {}, busy: () => false },
+    clock: { now: () => now }, schedule(callback) { next = callback; return 1; },
+  });
+  assert.equal(room.ready, '1');
+  return {
+    command: room.stage.command,
+    width: () => room.canvases.stage.width,
+    saved: () => room.messages.filter(m => m.type === 'quality').map(m => m.value),
+    advance(ms, period) {
+      const end = now + ms;
+      while (now < end) {
+        now += period;
+        next(now);
+      }
+    },
+  };
+}
+
+test('#1266 overlay and chat log frames do not lower or persist the room resolution', async () => {
+  const room = await qualityFrames();
+  room.advance(4000, 16);
+  room.command({ type: 'covered', on: true });
+  room.advance(9000, 180);
+  room.command({ type: 'covered', on: false });
+  room.command({ type: 'place', mode: 'top', share: 0.5 });
+  room.advance(9000, 120);
+  room.command({ type: 'place', mode: 'portrait', cx: 195, cy: 82, r: 38 });
+  room.advance(9000, 120);
+  room.command({ type: 'place', mode: 'room' });
+  room.advance(2000, 16);
+  assert.equal(room.width(), 780);
+  assert.deepEqual(room.saved(), []);
+});
+
+test('#1274 a bare stage still adapts to sustained load and recovers at full speed', async () => {
+  const room = await qualityFrames('&bare=1');
+  room.advance(4000, 16);
+  room.advance(2300, 120);
+  room.command({ type: 'pause' });
+  room.command({ type: 'resume' });
+  room.advance(1400, 120);
+  assert.deepEqual(room.saved(), [], 'slow frames on opposite sides of a pause are separate');
+  room.advance(3200, 120);
+  assert.deepEqual(room.saved(), [0.85]);
+  assert.equal(room.width(), 663);
+  room.advance(77000, 16);
+  assert.equal(room.width(), 780);
+  assert.deepEqual(room.saved(), [0.85, 1]);
+});

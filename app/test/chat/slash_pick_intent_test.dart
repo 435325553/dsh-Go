@@ -1,4 +1,5 @@
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/commands_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
@@ -6,6 +7,7 @@ import 'package:dsh_app/ui/chat/slash_palette.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -93,7 +95,10 @@ void main() {
     mockClipboard(tester);
     await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
     await pumpFrames(tester, 8);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)), listen: false);
+    expect(scope.exists(hostCommandsProvider(null)), isFalse);
     await enter(tester, '/');
+    expect(scope.exists(hostCommandsProvider(null)), isTrue);
     expect(find.text(appL10n.activitySlashSkillsAfterCreate), findsOneWidget);
     expect(harness.sessions.creates, 0);
     await enter(tester, '/code-review Review this change');

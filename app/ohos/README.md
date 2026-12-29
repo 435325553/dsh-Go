@@ -30,7 +30,7 @@ DSH_OHOS_RUNTIME=/path/to/dsh-runtime-rawfile.zip \
 
 ## 测试包
 
-Linux 上就能从源码打到装上手机，只有 Dart 产物要借 macOS runner：
+在 Linux 上打测试包时，可从仓库的 macOS 构建任务取得 Dart AOT 产物。
 
 1. 推到 `ohos/**`（或 `claude/harmonyos-ohos`），`.github/workflows/ohos-compile.yml` 编出 `ohos-aot-<sha>`（`arm64-v8a/`、`flutter_assets/`）。
 2. 本机准备原生库（`runtime/ohos/native/build-hap-libs.py`，见 `runtime/ohos/node/BUILD.md`）和运行时（`runtime/ohos/package/compose-runtime.py`，输出 `dsh-runtime-rawfile.zip`）。
@@ -45,13 +45,18 @@ Linux 上就能从源码打到装上手机，只有 Dart 产物要借 macOS runn
 
 ## 宿主
 
-| 步骤 | Linux | macOS arm64 |
-|---|---|---|
-| `flutter create` / `pub get` / `analyze` / `test` | 可以（要先去掉 pub 缓存里 `fluttertpc_dart_native` 对 `Abi.ohos*` 的引用：官方 Dart 没有这些成员，定制 Dart 没发 Linux 版） | 可以 |
-| `flutter build hap` | 不行：3.47 配套的 `gen_snapshot`、`frontend_server` 只发布了 macOS 版，OBS 上的 Linux 版还是 Dart 3.12.2，快照格式对不上 | 可以 |
-| `hdc install`、真机调试 | 可以 | 可以 |
+下面按仓库固定的 `3.47.9-ohos-1.0.0` 区分调试包与 AOT 发布包。Windows 一栏依据 [Windows 11 x64 构建记录](https://github.com/ccch1mneyyy/dsh-Go/issues/731)，没有在 Windows 上跑过的步骤单独标出。
 
-`hvigor`、`ohpm` 来自 HarmonyOS Command Line Tools（要登录华为账号下载），版本跟 DevEco 26.0.0。OpenHarmony 公开 SDK 只够编原生库，打不了能装到华为手机的 HAP。
+| 步骤 | Linux | macOS arm64 | Windows x64 |
+|---|---|---|---|
+| `flutter create` / `pub get` / `analyze` / `test` | 官方 Dart 缺少 `Abi.ohos*`，使用 `fluttertpc_dart_native` 前需处理对应引用 | 可以 | 未逐项验证 |
+| 未签名 debug HAP | 可复用已有 Dart 产物组包，见上方测试包流程 | 可用 oh-flutter 构建 | DevEco Studio 26.0.0.821 下，`flutter build hap --debug --no-codesign` 已生成 `entry-default-unsigned.hap` |
+| release AOT | 仓库流程复用 macOS 生成的 AOT 产物 | [CI 编译任务](../../.github/workflows/ohos-compile.yml)使用此环境 | 上述实测中 `gen_snapshot.exe` 与前端的 Dart 版本不匹配 |
+| 签名和真机调试 | 可用仓库的设备脚本 | 可以 | 上述记录仅验证未签名调试包 |
+
+遇到 `Invalid kernel binary format version` 时，核对对应构建模式下的 `gen_snapshot` 和 Dart 前端版本。该 Windows 环境的生成器使用 Dart 3.12.2（kernel 130），前端使用 3.13.3（kernel 138）。需要匹配版本且支持 OHOS 目标的生成器。换成标准 Flutter 的同版本工具仍可能缺少 OHOS 目标。
+
+可使用 DevEco Studio 自带的 `hvigor`、`ohpm` 和 HarmonyOS SDK，也可使用匹配的 Command Line Tools。真机安装需要匹配应用和设备的签名材料。仅有公开的 OpenHarmony SDK 可以编译原生库，无法完成面向华为手机的完整签名安装流程。
 
 ## ArkTS 检查
 

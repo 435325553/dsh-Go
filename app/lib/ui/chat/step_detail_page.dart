@@ -16,6 +16,7 @@ import '../common/app_sheet.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'cache_usage_comparison.dart';
 import 'diff_page.dart';
 import 'output_page.dart';
 import 'render/ansi_text.dart';
@@ -392,6 +393,9 @@ class _ModelStep extends StatelessWidget {
           ],
         ),
       );
+    }
+    if (CacheUsageComparison.supports(span)) {
+      sections.add(CacheUsageComparison(sessionId: sessionId, span: span));
     }
     final reasoningText = reply?.reasoning.trim() ?? '';
     if (reasoningText.isNotEmpty) {

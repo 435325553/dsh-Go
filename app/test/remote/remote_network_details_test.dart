@@ -304,12 +304,27 @@ void main() {
     expect(sheet, findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text('主机已离线 · remoteHostOffline')), findsOneWidget);
     expect(find.text('07:05:09'), findsOneWidget);
+    link.emit(
+      const HostLinkStatus(
+        HostLinkPhase.reconnecting,
+        error: HostLinkError(
+          HostLinkErrorKind.unreachable,
+          '连接已断开',
+          closeCode: 4009,
+          detail: 'PRIVATE_DETAIL',
+          retryable: true,
+        ),
+      ),
+    );
+    await frames(tester);
+    expect(find.descendant(of: sheet, matching: find.text('连接已断开 · WS 4009')), findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.textContaining('PRIVATE_DETAIL')), findsNothing);
     expect(link.inspections, 0);
     link.emit(const HostLinkStatus(HostLinkPhase.connected, path: RelayPath.lan));
     await frames(tester);
     expect(find.text('07:05:09'), findsNothing);
     expect(find.textContaining('remoteHostOffline'), findsNothing);
+    expect(find.textContaining('WS 4009'), findsNothing);
   });
 
   testWidgets('SSH reuse is searchable and off by default', (tester) async {

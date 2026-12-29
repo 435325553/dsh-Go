@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_remote/dsh_remote.dart' show RemoteTunnelCarrier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +8,6 @@ import '../plugins/native/native_state.dart';
 import 'android_features.dart';
 import 'connection_state.dart';
 import 'features_state.dart';
-import 'hosts_state.dart';
 import 'usage_state.dart';
 
 /// Where a slash command runs.
@@ -301,37 +298,39 @@ bool _isSubsequence(String needle, String haystack) {
   return i == needle.length;
 }
 
-/// Last catalog per host: the new-chat palette never borrows another host's
-/// plugin commands.
-final Map<HostRef, List<SlashCommand>> _lastHostCommands = {};
+// The host merges global and agent-scoped registrations without a cwd lookup.
+// Preview by preset across projects. The new agent resolves the actual command.
+final _recentHostCommands = RecentSlashCatalog<String, SlashCommand>();
 
-/// `commands/list` for [sessionId] (null = new chat: the last known list).
-///
-/// Re-fetched when the Host reports `commands/change` (a plugin registered or
-/// dropped a command) or `agent-preset/selected`. Failures are quiet: the
-/// palette still offers the app commands.
-final hostCommandsProvider = FutureProvider.autoDispose.family<List<SlashCommand>, String?>((ref, sessionId) async {
-  final conn = ref.watch(activeConnectionProvider).value;
-  final host = ref.watch(activeHostProvider);
-  if (conn == null) return const [];
-  if (sessionId == null) return _lastHostCommands[host] ?? const [];
-  final sub = conn.client.hostEvents.listen((event) {
-    if (event is HostReadyEvent ||
-        (event is UnknownHostEvent && (event.event == 'commands/change' || event.event == 'agent-preset/selected'))) {
-      ref.invalidateSelf();
-    }
-  });
-  ref.onDispose(() => unawaited(sub.cancel()));
+/// Read commands for an open session. A new chat only reads the matching
+/// cached catalog, so opening its palette never takes another session's writer.
+final hostCommandsProvider = FutureProvider.autoDispose.family<List<SlashCommand>, String?>((ref, sessionId) {
+  if (sessionId != null) return _loadSessionCommands(ref, sessionId);
+  // A pasted command may be submitted in the same frame as the first slash.
+  final recent = _recentHostCommands.forPreview(ref);
+  if (recent == null || recent.isEmpty) return const [];
+  return recent[newChatCatalogPreset(ref)] ?? const [];
+});
+
+Future<List<SlashCommand>> _loadSessionCommands(Ref ref, String sessionId) async {
+  final source = _recentHostCommands.forSession(ref);
+  if (source == null) return const [];
+  final (:client, :recent) = source;
+  final preset = recent == null ? null : confirmedCatalogSession(ref, sessionId)?.projections.agentPreset;
   try {
-    final value = await conn.client.rpc.call('commands/list', {'agentId': sessionId});
+    final value = await client.rpc.call('commands/list', {'agentId': sessionId});
     final commands = parseCommandList(value);
-    // A retired request must not replace the catalog used by new chats.
-    if (ref.mounted) _lastHostCommands[host] = commands;
+    if (ref.mounted &&
+        recent != null &&
+        preset != null &&
+        confirmedCatalogSession(ref, sessionId)?.projections.agentPreset == preset) {
+      recent[preset] = commands;
+    }
     return commands;
   } catch (_) {
-    return _lastHostCommands[host] ?? const [];
+    return recent?[preset] ?? const [];
   }
-});
+}
 
 /// A new chat can preview a recent catalog from the same directory and preset.
 final skillCommandsProvider = Provider.autoDispose.family<List<SlashCommand>, String?>((ref, sessionId) {
@@ -383,7 +382,7 @@ bool _hasCompactFallback(HostConnection? connection) {
 
 /// Everything the palette offers for [sessionId].
 final slashCommandsProvider = Provider.autoDispose.family<List<SlashCommand>, String?>((ref, sessionId) {
-  final host = ref.watch(hostCommandsProvider(sessionId)).value ?? const [];
+  final host = ref.watch(hostCommandsProvider(sessionId)).asData?.value ?? const [];
   return mergeSlashCommands(
     host,
     contextNearlyFull:

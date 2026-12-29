@@ -225,7 +225,8 @@ class DshRemoteRelayBackend
   bool approves(String hostId, String? fingerprint) => fingerprint != null && _approved[hostId] == fingerprint;
 
   @override
-  void retryTransport(DshClient client) => account.retryTransport(client);
+  bool retryTransport(DshClient client, {bool duringBackoff = false}) =>
+      account.retryTransport(client, duringBackoff: duringBackoff);
 
   @override
   bool reconnect(DshClient client) {
@@ -542,6 +543,7 @@ class DshRemoteRelayBackend
       detail: detail,
       retryable: retryable ?? failure.retryable,
       diagnosticCode: _diagnosticCode(failure.code),
+      closeCode: failure.closeCode,
     );
     return switch (failure.code) {
       'HOST_OFFLINE' => e(HostLinkErrorKind.hostOffline, appL10n.remoteErrHostOffline, retryable: true),

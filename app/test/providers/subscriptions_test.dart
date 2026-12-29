@@ -2,6 +2,8 @@
 // step of the sign-in sheet against a fake bridge, polling that stops with
 // the sheet, and the signed-in page's sign-out.
 
+import 'dart:async';
+
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/account_state.dart' show accountBrowserProvider;
 import 'package:dsh_app/state/android_features.dart';
@@ -16,7 +18,7 @@ import 'package:dsh_app/ui/providers/subscription_sheet.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData, ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -161,6 +163,60 @@ void main() {
       // Plain letters, no brand marks: 「G」 and 「C」.
       expect(find.text('G'), findsOneWidget);
       expect(find.text('C'), findsOneWidget);
+    });
+
+    testWidgets('#284 the host controls names and order without duplicating catalog profiles', (tester) async {
+      final other = Subscription.fromListing({'id': 'future-service', 'displayName': 'Future Service'})!;
+      final grok = Subscription.fromListing({'id': 'xai', 'displayName': 'Grok'})!;
+      final bridge = FakeSubscriptionBackend(
+        statuses: [
+          SubscriptionStatus(subscription: other, signedIn: true),
+          SubscriptionStatus(subscription: grok, signedIn: true),
+        ],
+      );
+      await _pump(
+        tester,
+        const ProvidersPage(),
+        providerOverrides(
+          FakeProviderBackend(
+            profiles: const [
+              ProviderProfile(route: 'future-service', displayName: 'Future API', apiKeyEnv: 'FUTURE_API_KEY'),
+              ProviderProfile(route: 'xai', displayName: 'Grok'),
+            ],
+          ),
+          subscriptions: bridge,
+        ),
+      );
+      final rows = tester.widgetList<ListPageRow>(find.byType(ListPageRow)).map((row) => row.title);
+      expect(rows.whereType<String>(), containsAllInOrder(['Future Service', 'Grok', 'Future API']));
+      expect(find.text('Grok'), findsOneWidget);
+      expect(find.text('ChatGPT'), findsNothing);
+    });
+
+    testWidgets('#461 a Grok row uses the host device flow and cancels it when dismissed', (tester) async {
+      final browser = FakeBrowser();
+      final grok = Subscription.fromListing({'id': 'xai', 'displayName': 'Grok'})!;
+      final bridge = FakeSubscriptionBackend(
+        statuses: [SubscriptionStatus(subscription: grok, signedIn: false)],
+        steps: const [
+          LoginStep(phase: LoginPhase.device, url: 'https://example.invalid/device', userCode: 'TEST-ONLY'),
+        ],
+      );
+      await _pump(tester, const ProvidersPage(), [
+        ...providerOverrides(FakeProviderBackend(), subscriptions: bridge),
+        accountBrowserProvider.overrideWithValue(browser),
+      ]);
+      await tester.tap(find.text('Grok'));
+      await settle(tester);
+      expect(bridge.calls, contains('begin:xai'));
+      expect(find.text('TEST-ONLY'), findsOneWidget);
+      expect(browser.opened, isEmpty);
+      await tester.tap(find.text('打开验证页'));
+      await tester.pump();
+      expect(browser.opened, [Uri.parse('https://example.invalid/device')]);
+      await tester.tap(find.byTooltip('关闭'));
+      await settle(tester);
+      expect(bridge.calls, contains('cancel:att-1'));
     });
 
     testWidgets('no bridge on the engine: no rows, no gap', (tester) async {
@@ -383,6 +439,51 @@ void main() {
   });
 
   group('sheet', () {
+    testWidgets('switching hosts cancels a pending login on the old host only', (tester) async {
+      final first = FakeSubscriptionBackend(steps: const [LoginStep(phase: LoginPhase.prompt)]);
+      final second = FakeSubscriptionBackend();
+      SubscriptionBackend? current = first;
+      await _pump(tester, const _Opener(), [subscriptionBackendProvider.overrideWith((ref) => current)]);
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      final context = tester.element(find.byType(SubscriptionLoginSheet));
+      final scope = ProviderScope.containerOf(context, listen: false);
+      current = null;
+      scope.invalidate(subscriptionBackendProvider);
+      await tester.pump();
+      current = first;
+      scope.invalidate(subscriptionBackendProvider);
+      await tester.pump();
+      expect(find.byType(SubscriptionLoginSheet), findsOneWidget);
+      expect(first.calls, isNot(contains('cancel:att-1')));
+      current = second;
+      scope.invalidate(subscriptionBackendProvider);
+      await settle(tester);
+      expect(find.byType(SubscriptionLoginSheet), findsNothing);
+      expect(find.text('result: false'), findsOneWidget);
+      expect(first.calls.where((c) => c.startsWith('cancel:')), ['cancel:att-1']);
+      expect(second.calls, isEmpty);
+    });
+
+    testWidgets('finishing sign-in closes only its own sheet under a newer dialog', (tester) async {
+      final bridge = FakeSubscriptionBackend(steps: const [LoginStep(phase: LoginPhase.done)]);
+      await _openSheet(tester, bridge);
+      final context = tester.element(find.byType(SubscriptionLoginSheet));
+      final dialog = showDialog<void>(
+        context: context,
+        builder: (_) => const AlertDialog(title: Text('Newer dialog')),
+      );
+      await tester.pump();
+      await tester.pump(SubscriptionLoginSheet.doneDwell);
+      await settle(tester);
+      expect(find.text('Newer dialog'), findsOneWidget);
+      expect(find.byType(SubscriptionLoginSheet), findsNothing);
+      Navigator.pop(tester.element(find.byType(AlertDialog)));
+      await settle(tester);
+      await dialog;
+      expect(find.text('result: true'), findsOneWidget);
+    });
+
     testWidgets('open: the browser opens once, polling every second, reopen and copy', (tester) async {
       final copied = _mockClipboard(tester);
       final bridge = FakeSubscriptionBackend(
@@ -447,6 +548,18 @@ void main() {
       expect(copy.height, 48);
       expect(copy.left - reopen.right, 12);
     });
+
+    for (final url in ['https://[broken', 'custom://app/action']) {
+      testWidgets('a non-browser login URL is not launched: $url', (tester) async {
+        final bridge = FakeSubscriptionBackend(
+          steps: [LoginStep(phase: LoginPhase.open, url: url)],
+        );
+        final browser = await _openSheet(tester, bridge);
+        expect(browser.opened, isEmpty);
+        expect(find.text('没能打开浏览器'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('a browser that cannot open says so in place', (tester) async {
       final bridge = FakeSubscriptionBackend(
@@ -634,7 +747,7 @@ void main() {
       }
     });
 
-    testWidgets('[login-cancel] failed answer is cancelled before the next poll', (tester) async {
+    testWidgets('[login-cancel] failed answer stops polling and is cancelled exactly once', (tester) async {
       final bridge = _CancellationBridge(
         steps: const [LoginStep(phase: LoginPhase.prompt, message: 'Paste the code')],
         failAnswer: true,
@@ -650,7 +763,9 @@ void main() {
         expect(session.answering, isFalse);
         expect(bridge.polls, 1);
 
-        // Do not advance the existing polling timer before this close.
+        await tester.pump(const Duration(seconds: 2));
+        expect(bridge.polls, 1);
+        expect(session.step.phase, LoginPhase.failed);
         session.close();
         session.close();
         await Future.wait(bridge.cancellations);
@@ -661,6 +776,24 @@ void main() {
         session.dispose();
         await Future.wait(bridge.cancellations);
       }
+    });
+
+    testWidgets('a delayed poll cannot undo a later failed answer on the same attempt', (tester) async {
+      final bridge = _CancellationBridge(steps: const [LoginStep(phase: LoginPhase.prompt)], failAnswer: true);
+      final session = LoginSession(bridge, Subscription.claude);
+      addTearDown(session.dispose);
+      await session.start();
+      final delayed = Completer<LoginStep>();
+      bridge.delayedPoll = delayed.future;
+      await tester.pump(const Duration(seconds: 1));
+      expect(bridge.polls, 2);
+      await session.answer('test');
+      expect(session.step.phase, LoginPhase.failed);
+      delayed.complete(const LoginStep(phase: LoginPhase.prompt));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(session.step.phase, LoginPhase.failed);
+      expect(bridge.polls, 2);
     });
 
     for (final phase in [LoginPhase.done, LoginPhase.failed, LoginPhase.cancelled]) {
@@ -877,10 +1010,16 @@ class _CancellationBridge extends FakeSubscriptionBackend {
 
   final bool failPoll;
   final bool failAnswer;
+  Future<LoginStep>? delayedPoll;
   final cancellations = <Future<void>>[];
 
   @override
   Future<LoginStep> poll(String attemptId) async {
+    if (delayedPoll case final pending?) {
+      delayedPoll = null;
+      calls.add('poll:$attemptId');
+      return pending;
+    }
     if (!failPoll) return super.poll(attemptId);
     calls.add('poll:$attemptId');
     throw const DshTransportException('timeout');

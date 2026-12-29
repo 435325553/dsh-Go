@@ -48,7 +48,11 @@ class _Room {
       (jsonDecode(script.substring('stage.command('.length, script.length - 1)) as Map)['type'] as String,
   ];
 
-  Future<void> open(WidgetTester tester, {AppLifecycleState lifecycle = AppLifecycleState.resumed}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    AppLifecycleState lifecycle = AppLifecycleState.resumed,
+    bool bare = false,
+  }) async {
     WebViewPlatform.instance = web;
     IslandPlatform.instance = islands;
     tester.binding.handleAppLifecycleStateChanged(lifecycle);
@@ -59,6 +63,7 @@ class _Room {
           body: CompanionStage(
             store: CompanionPackStore(root),
             controller: controller,
+            bare: bare,
             events: CompanionStageEvents(
               onReady: () => readyCount++,
               onFailed: failures.add,
@@ -257,11 +262,11 @@ void main() {
     room.page.scripts.clear();
     await room.cover(tester);
     await room.uncover(tester);
-    expect(room.commands, ['pause', 'resume']);
+    expect(room.commands.where((type) => type != 'covered'), ['pause', 'resume']);
     await room.close(tester);
   });
 
-  testWidgets('a sheet over the room leaves her moving under it', (tester) async {
+  testWidgets('#1266 a sheet over the room leaves her moving without sampling its frame budget', (tester) async {
     final room = _Room(root);
     await room.open(tester);
     room.ready();
@@ -275,10 +280,43 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('menu'), findsOneWidget);
-    expect(room.commands, isEmpty);
+    expect(room.page.scripts, ['stage.command({"type":"covered","on":true})']);
     room.navigator.currentState!.pop();
     await tester.pumpAndSettle();
-    expect(room.commands, isEmpty);
+    expect(room.commands, ['covered', 'covered']);
+    expect(room.page.scripts.last, 'stage.command({"type":"covered","on":false})');
+    await room.close(tester);
+  });
+
+  testWidgets('#1274 tavern stage ready behind settings stays covered across an app pause', (tester) async {
+    final room = _Room(root, identified: true);
+    await room.open(tester, bare: true);
+    room.islands.calls.clear();
+    unawaited(
+      showDialog<void>(
+        context: room.navigator.currentContext!,
+        builder: (_) => const AlertDialog(title: Text('settings')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    room.ready();
+    expect(room.commands, ['covered', 'resume']);
+    expect(room.islands.calls, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(room.islands.calls, ['pause', 'resume']);
+    expect(room.commands, ['covered', 'resume', 'pause', 'resume']);
+
+    // WebGL restoration reloads the document without changing the dialog.
+    room.page.scripts.clear();
+    room.contextLost();
+    room.ready();
+    expect(room.commands, ['pause', 'covered', 'resume']);
+    expect(room.page.scripts[1], 'stage.command({"type":"covered","on":true})');
+    await room.uncover(tester);
+    expect(room.page.scripts.last, 'stage.command({"type":"covered","on":false})');
+    expect(room.islands.calls, ['pause', 'resume']);
     await room.close(tester);
   });
 

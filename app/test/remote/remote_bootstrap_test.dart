@@ -293,6 +293,12 @@ dsh() {
       expect(await b.stopManaged(current.pid!), isFalse);
       command.writeAsStringSync(original);
       expect((await b.ensureRunning()).pid, current.pid);
+      final stamp = File('${home.path}/.dsh-app-remote/web.st');
+      final originalStamp = stamp.readAsStringSync();
+      stamp.writeAsStringSync('changed');
+      expect(await b.stopManaged(current.pid!), isFalse);
+      stamp.writeAsStringSync(originalStamp);
+      expect((await b.probe()).pid, current.pid, reason: 'a refused stop must not erase the current PID record');
       expect(await b.stopManaged(current.pid!), isTrue);
       expect((await b.probe()).pid, isNull);
       expect(await b.stopManaged(current.pid!), isFalse);

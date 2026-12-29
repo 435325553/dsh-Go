@@ -303,6 +303,9 @@ void main() {
       expect(sameIdentityKey(computerA, otherHost), isFalse);
       expect(sameIdentityKey(computerA, legacyHost), isFalse);
 
+      expect(computerRowTarget(computerA, [otherHost], HostRef.relay(otherHost.id)), HostRef.computer(computerA.id));
+      expect(computerRowTarget(computerA, [onlineSame], HostRef.ssh(onlineSame.id)), HostRef.computer(computerA.id));
+
       // Prefers the online descriptor when multiple share the same key.
       expect(matchingRelayHost(computerA, [offlineSame, onlineSame, otherHost])?.id, 'r-same-on');
       expect(matchingRelayHost(computerA, [offlineSame, otherHost])?.id, 'r-same-off');
@@ -344,6 +347,63 @@ void main() {
   });
 
   group('Same-key deduplication & unified QR in HostSheet and RemoteScreen', () {
+    for (final sheet in [true, false]) {
+      testWidgets('merged computer follows the live relay in ${sheet ? 'HostSheet' : 'RemoteScreen'}', (tester) async {
+        const live = HostRef.relay('active');
+        final relay = _MultiHostFakeRelay(
+          user: sampleRelayUser,
+          hosts: [
+            RelayHost(id: 'other', name: '另一条记录', online: true, identityKey: keyA),
+            RelayHost(id: live.id, name: '活动连接', online: false, identityKey: keyA),
+          ],
+        );
+        SharedPreferences.setMockInitialValues({
+          ComputersController.prefsKey: jsonEncode([computerA.toJson()]),
+        });
+        final statuses = StreamController<HostLinkStatus>.broadcast();
+        addTearDown(statuses.close);
+        usePhoneSurface(tester);
+        await tester.pumpWidget(
+          goldenApp(
+            home: sheet ? const _Launcher() : const RemoteScreen(),
+            brightness: Brightness.light,
+            overrides: [
+              secretStoreProvider.overrideWithValue(MemorySecretStore()),
+              networkKicksProvider.overrideWithValue(const Stream.empty()),
+              relayBackendProvider.overrideWithValue(relay),
+              hostLinkStatusProvider.overrideWith(
+                (ref, host) => host == live ? statuses.stream : Stream.value(HostLinkStatus.idle),
+              ),
+              localRuntimeProvider.overrideWith(
+                () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        final scope = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+        scope.read(activeHostProvider.notifier).select(live);
+        if (sheet) await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        final row = find.byKey(ValueKey('${sheet ? 'host-row-computer' : 'computer'}-${computerA.id}'));
+        expect(row, findsOneWidget);
+        statuses.add(const HostLinkStatus(HostLinkPhase.connected));
+        await tester.pump();
+        await tester.pump();
+        expect(find.descendant(of: row, matching: find.text('已连接')), findsOneWidget);
+        statuses.add(const HostLinkStatus(HostLinkPhase.reconnecting));
+        await tester.pump();
+        await tester.pump();
+        expect(find.descendant(of: row, matching: find.text('重新连接中')), findsOneWidget);
+        if (sheet) {
+          await tester.tap(find.text(computerA.name));
+          await tester.pumpAndSettle();
+          expect(scope.read(activeHostProvider), live);
+          expect(find.byType(HostSheet), findsNothing);
+        }
+      });
+    }
+
     testWidgets('HostSheet merges same-key computer once with combined subtitle and removes switch warning', (
       tester,
     ) async {

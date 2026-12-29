@@ -298,7 +298,14 @@
   "remoteRelaySignOutTitle": "DSH Remote からログアウトしますか？",
   "remoteRelaySignOutBody": "このスマホをアカウントから解除します。ホスト上の DSH とチャットには影響せず、いつでも再ログインできます。",
   "remoteRelaySignInTitle": "DSH Remote にログイン",
-  "remoteRelaySignInHelp": "パソコンの会話を続けるには DSH Remote がおすすめです。別のネットワークの複数のパソコンにも接続できます。",
+  "remoteRelaySignInHelp": "別のネットワークから会話を続けるには、パソコンの DSH に {packageName} をインストールします。",
+  "@remoteRelaySignInHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteBrowserSignIn": "ブラウザでログイン",
   "remoteSignInWithProvider": "{provider} でログイン",
   "remoteComingSoon": "近日対応",
@@ -626,5 +633,11 @@
   "remoteStopManaged": "管理対象の DSH を停止",
   "remoteStopManagedWarning": "SSH を切断し、このホストでアプリが起動した DSH を停止します。他のクライアント、進行中の会話や転送も中断します。再接続すると起動できます。",
   "remoteManagedStopped": "管理対象の DSH を停止しました",
-  "remoteManagedStopFailed": "管理対象の DSH の停止を確認できませんでした。ホストでプロセスを確認してください。"
+  "remoteManagedStopFailed": "管理対象の DSH の停止を確認できませんでした。ホストでプロセスを確認してください。",
+  "remoteTmuxStartHelp": "管理モードではフォアグラウンドで動くコマンドが必要です。ホストの tmux で DSH を起動し、「既存 DSH」を選んで起動リンクを貼り付けてください。",
+  "remoteManagedRestartConfirm": "このアプリがホストで起動した DSH を停止して再起動します。他の端末の会話やファイル転送も中断する可能性があります。利用者がいないことを確認してください。再接続後も今の会話が選択されます。",
+  "remoteManagedRestarting": "リモートの DSH を再起動しています。再接続後にメッセージを送信できます。",
+  "remoteManagedRestarted": "リモートの DSH を再起動し、再接続しました。",
+  "remoteManagedRestartFailed": "リモートの DSH を再起動できませんでした。「リモートホスト」で接続を確認し、再試行してください。",
+  "remoteManagedRestartChanged": "ホストまたは接続が変わったため再起動を中断しました。接続先を確認してから再接続してください。"
 }

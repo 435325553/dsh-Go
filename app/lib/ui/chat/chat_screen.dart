@@ -1047,7 +1047,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // A typed answer stays local to this conversation across a reconnect.
     // An ordinary send may already be committed on the replaced client.
     final sameTarget = answerOwner == null ? _sameHost(client) : ref.read(chatDraftOwnerProvider) == answerOwner;
-    if (!sameTarget || key != _keyFor(sessionId) || !_giveBack(sessionId, typed, drafts, quote: quote)) return;
+    if (!sameTarget || key != _keyFor(sessionId)) return;
+    if (!_giveBack(sessionId, typed, drafts, quote: quote, failedPrompt: question == null ? sendText : null)) return;
     final held = ref.read(chatProvider(sessionId)).writerHeldRequestId;
     if (question == null && held != null && ownsDraft()) {
       final intent = _captureSendIntent(sessionId);
@@ -1068,11 +1069,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   bool _sameHost(DshClient client) => mounted && identical(ref.read(activeConnectionProvider).value?.client, client);
 
   /// 没发出去:把字、附件和引用还给那个对话(用户还没开始打新的才还)。
-  bool _giveBack(String sessionId, String text, List<DraftAttachment> attachments, {String? quote}) {
+  bool _giveBack(
+    String sessionId,
+    String text,
+    List<DraftAttachment> attachments, {
+    String? quote,
+    String? failedPrompt,
+  }) {
     final key = _keyFor(sessionId);
     // Restore the message as a whole. A late reply must not attach its
     // files or quote to something the user has started writing since.
     if (ref.read(draftStoreProvider).drafts.containsKey(key) || ref.read(composerQuoteProvider).containsKey(key)) {
+      // The user has started the next message. Keep the previous one separately
+      // on its conversation, including the quoted passage and local file bytes.
+      if (failedPrompt != null) {
+        ref.read(chatProvider(sessionId).notifier).keepFailedDraft(failedPrompt, attachments);
+      }
       return false;
     }
     if (quote != null) ref.read(composerQuoteProvider.notifier).set(key, quote);
@@ -2244,7 +2256,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Both commands/list and execHostOption/state resolve a live agent,
     // which takes the session's exclusive writer even for a read (#4406).
     final deferAgent = chat != null && (!chat.controlReady || chat.passiveHistory);
-    final commands = deferAgent && _slashDraft.value == null ? null : ref.watch(slashCommandsProvider(sessionId));
+    final commands = (sessionId == null || deferAgent) && _slashDraft.value == null
+        ? null
+        : ref.watch(slashCommandsProvider(sessionId));
     final contextFraction = sessionId == null
         ? null
         : ref.watch(sessionUsageProvider(sessionId).select((u) => u.contextFraction));

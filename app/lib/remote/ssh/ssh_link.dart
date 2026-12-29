@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
 
+import '../../app_platform.dart';
 import '../../l10n/l10n.dart';
 import '../link_status.dart';
 import 'local_forward.dart';
@@ -32,7 +33,14 @@ typedef DshClientConnector = Future<DshClient> Function({
 });
 
 Future<DshClient> _defaultConnector({required Uri baseUri, required String token, required String hostHeader}) =>
-    DshClient.connect(baseUri: baseUri, token: token, hostHeader: hostHeader);
+    DshClient.connect(
+      baseUri: baseUri,
+      token: token,
+      hostHeader: hostHeader,
+      // The worker reads through the same local forward, including the remote
+      // Host header and cookie. Leave all other RPCs on the shared connection.
+      backgroundSessionLists: appOperatingSystem != 'ohos',
+    );
 
 /// Trust-on-first-use check against the pinned fingerprint.
 enum HostKeyVerdict { trusted, unknown, mismatch }

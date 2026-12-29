@@ -490,11 +490,14 @@ private struct LocalEngineFiles {
 }
 
 /// Opening, saving and previewing the files a turn produced.
-private final class FilesChannel: NSObject, QLPreviewControllerDataSource {
+private final class FilesChannel: NSObject, QLPreviewControllerDataSource, UIDocumentPickerDelegate,
+  UIAdaptivePresentationControllerDelegate
+{
   private let channel: FlutterMethodChannel
   private let pdfQueue = DispatchQueue(label: "dsh.pdf")
   private var pdf: (path: String, document: PDFDocument)?
   private var previewing: URL?
+  private var saving: (picker: UIDocumentPickerViewController, reply: FlutterResult)?
 
   init(messenger: any FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: "dsh/files", binaryMessenger: messenger)
@@ -520,7 +523,12 @@ private final class FilesChannel: NSObject, QLPreviewControllerDataSource {
         }
       case "open":
         self.open(path: path, name: args["name"] as? String, chooser: args["chooser"] as? Bool ?? false, result: result)
-      case "saveToDownloads": self.save(path: path, name: args["name"] as? String, result: result)
+      case "saveToDownloads":
+        if args["chooseLocation"] as? Bool == true {
+          self.chooseDocument(path: path, result: result)
+        } else {
+          self.save(path: path, name: args["name"] as? String, result: result)
+        }
       case "pdfInfo": self.pdfInfo(path: path, result: result)
       case "pdfPage":
         self.pdfPage(path: path, page: args["page"] as? Int ?? 0, width: args["width"] as? Int ?? 0, result: result)
@@ -593,6 +601,38 @@ private final class FilesChannel: NSObject, QLPreviewControllerDataSource {
   }
 
   // Save
+
+  /// The exporter has already staged the ZIP under its displayed file name.
+  /// Keep it alive in Dart until the system finishes copying or the user cancels.
+  private func chooseDocument(path: String, result: @escaping FlutterResult) {
+    guard saving == nil, let top = topViewController() else {
+      return result(FlutterError(code: "busy", message: "cannot present save picker", details: nil))
+    }
+    let picker = UIDocumentPickerViewController(forExporting: [URL(fileURLWithPath: path)], asCopy: true)
+    saving = (picker, result)
+    picker.delegate = self
+    picker.presentationController?.delegate = self
+    top.present(picker, animated: true)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    guard let current = saving, current.picker === controller else { return }
+    saving = nil
+    current.reply(urls.first?.absoluteString)
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    guard let current = saving, current.picker === controller else { return }
+    saving = nil
+    current.reply(FlutterError(code: "cancelled", message: nil, details: nil))
+  }
+
+  // Interactive dismissal may bypass the document picker delegate.
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    if let picker = presentationController.presentedViewController as? UIDocumentPickerViewController {
+      documentPickerWasCancelled(picker)
+    }
+  }
 
   /// Into the app's Documents, which the Files app shows under the app's name
   /// (UIFileSharingEnabled, LSSupportsOpeningDocumentsInPlace). No dialog, like the

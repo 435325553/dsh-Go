@@ -46,7 +46,14 @@ enum HostLinkStep {
 
 /// Why a link failed, with a sentence a person can act on.
 class HostLinkError implements Exception {
-  const HostLinkError(this.kind, this.message, {this.detail, this.retryable = false, this.diagnosticCode});
+  const HostLinkError(
+    this.kind,
+    this.message, {
+    this.detail,
+    this.retryable = false,
+    this.diagnosticCode,
+    this.closeCode,
+  });
 
   /// A forwarded DSH can accept the token but refuse the subsequent mux
   /// upgrade. That refusal says nothing about the launch token.
@@ -78,6 +85,9 @@ class HostLinkError implements Exception {
 
   /// A closed diagnostic vocabulary; never a server message or exception text.
   final HostLinkDiagnosticCode? diagnosticCode;
+
+  /// Numeric WebSocket status only. The remote close reason can contain private data.
+  final int? closeCode;
 
   @override
   String toString() => detail == null ? message : appL10n.remoteErrorDetail(message, detail!);

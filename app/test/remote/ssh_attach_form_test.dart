@@ -53,6 +53,24 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(SshHostFormPage)));
   }
 
+  testWidgets('managed startup explains how to attach to a detached tmux process', (tester) async {
+    await pump(tester, sampleSsh, FakeSshServer());
+    final help = find.textContaining('请先在远端用 tmux 启动');
+    expect(help, findsNothing);
+    final command = find.widgetWithText(TextField, 'dsh web');
+    await tester.ensureVisible(command);
+    await tester.enterText(command, "tmux new-session -d -s dsh 'dsh web'");
+    await tester.pumpAndSettle();
+    expect(help, findsOneWidget);
+    final existing = find.text('已有 DSH');
+    await Scrollable.ensureVisible(tester.element(existing), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(existing);
+    await tester.pumpAndSettle();
+    expect(help, findsNothing);
+    expect(find.byTooltip('粘贴启动链接'), findsOneWidget);
+  });
+
   testWidgets('no credentials is explicit, clears saved SSH secrets and still requires the DSH token', (tester) async {
     final server = FakeSshServer();
     final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);

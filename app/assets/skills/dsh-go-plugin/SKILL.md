@@ -189,6 +189,8 @@ ctx.dshGo.on('translate', (scope) => ({
 
 **先选视图版本**：根节点不写 `v` 或写 `v: 1` 时使用 v1 组件和原样式；需要新增控件、结构组件或有界样式时，在根节点写 `v: 2`。清单的 `dshGo.v` 仍为 `1`，与视图版本分开。
 
+**聊天卡片和插件面板**共用部分组件。`plot`、`quiz`、`timer`、`countdown` 和 `checklist` 只能写在聊天 `dsh-ui` 交互卡中。插件面板可使用 `actions`、`image`，以及 v2 的 `avatar`、`emptyState` 和 `gallery`。面板里的 `options` 和 `confirm` 调用插件动作。完整差异见 `docs/plugins/components.md`。
+
 下表只列 v1 的基础组件。v2 的完整组件与字段见自带的 `kit/schema/view.schema.json`；App 仓库的 `docs/plugins/components.md`、`styles.md`、`inputs.md` 说明新增组件、样式和表单。不要因为组件不在下表就拒绝 v2。兼容旧 App 时按 `caps.components` / SDK 的 `adaptView` 降级，文字保留 `text` 等基础字段。
 
 ```json

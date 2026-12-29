@@ -80,6 +80,61 @@ void main() {
       });
     }
 
+    testWidgets('SIWC comparison stops at this step and keeps unreported usage separate from zero', (tester) async {
+      usePhoneView(tester);
+      tester.view.physicalSize = const Size(640, 1280);
+      TraceSpan sample(int n, {String model = 'example', String? provider, bool interrupted = false}) => TraceSpan(
+        kind: TraceKind.model,
+        seq: n,
+        step: n,
+        start: runInfoT0,
+        end: runInfoT0.add(const Duration(seconds: 1)),
+        provider: provider ?? Subscription.chatgptOfficial.wire,
+        model: model,
+        interrupted: interrupted,
+        usage: n == 5
+            ? null
+            : TokenUsage(
+                inputTokens: 100,
+                outputTokens: 5,
+                cacheReadTokens: n == 9 ? 0 : 200,
+                cacheWriteTokens: n == 8 ? 17 : null,
+              ),
+      );
+      TurnTrace turn(int n, List<TraceSpan> spans) =>
+          TurnTrace(turn: n, startSeq: spans.first.seq, start: runInfoT0, end: spans.last.end, spans: spans);
+      final all = [
+        turn(1, [sample(1), sample(2), sample(3, provider: 'other'), sample(4)]),
+        turn(2, [sample(5), sample(6, model: 'other'), sample(7, interrupted: true), sample(8), sample(9), sample(10)]),
+      ];
+      final harness = ChatHarness(states: {'s1': ChatState(loading: false, turns: all)});
+      await tester.pumpWidget(
+        testApp(
+          const StepDetailPage(sessionId: 's1', turn: 2, kind: TraceKind.model, step: 9),
+          overrides: harness.overrides,
+        ),
+      );
+      await pumpFrames(tester, 4);
+      final button = find.text('对比缓存用量');
+      await tester.ensureVisible(button);
+      await pumpFrames(tester, 2);
+      expect(find.text('命中缓存 0'), findsNothing);
+      await tester.tap(button);
+      await pumpFrames(tester, 4);
+      for (var i = 1; i <= 10; i++) {
+        expect(find.byKey(ValueKey('cache-usage-$i')), [2, 4, 5, 8, 9].contains(i) ? findsOneWidget : findsNothing);
+      }
+      expect(find.text('命中缓存 0'), findsOneWidget);
+      expect(find.text('命中缓存 未上报'), findsOneWidget);
+      expect(find.text('输入 317'), findsOneWidget);
+      expect(find.text('写入缓存 17'), findsOneWidget);
+      expect(find.text('写入缓存 未上报'), findsNWidgets(4));
+      expect(tester.takeException(), isNull);
+      await tester.tap(button);
+      await pumpFrames(tester, 2);
+      expect(find.text('命中缓存 0'), findsNothing);
+    });
+
     testWidgets('opening a folded turn opens downward from its header', (tester) async {
       final harness = ChatHarness(session: 's1', states: {'s1': runInfoState(finished: true)});
       await _pumpChat(tester, harness, Brightness.light);

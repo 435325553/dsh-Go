@@ -639,6 +639,26 @@ void main() {
     expect(link.kicks + link.retries, 0);
   });
 
+  test('relay history preserves numeric close statuses without raw messages', () async {
+    final link = _ManualLink();
+    final f = _Fixture(link, host: _relay);
+    await f.container.pump();
+    for (final code in [4001, 4001, 4009]) {
+      final error = DshRemoteRelayBackend.describe(
+        remote.RemoteFailure('CONNECTION_FAILED', 'private-server-detail', retryable: true, closeCode: code),
+        'private-host',
+      );
+      link.emit(HostLinkStatus(HostLinkPhase.reconnecting, error: error));
+    }
+    final report = _report(f.snapshot);
+    final connection = _zipConnection(report);
+    expect((connection['link'] as Map)['closeCode'], 4009);
+    expect(_events(connection).map((e) => e['closeCode']).whereType<int>(), [4001, 4009]);
+    expect(diagnosticsMarkdown(report), contains('ws=4009'));
+    expect(jsonEncode(connection), isNot(contains('private-')));
+    expect(diagnosticsMarkdown(report), isNot(contains('private-')));
+  });
+
   for (final (code, expected, kind, retryable) in [
     ('HARNESS_VERSION_INCOMPATIBLE', 'remoteHarnessVersionIncompatible', HostLinkErrorKind.other, false),
     ('PROTOCOL_MISMATCH', 'remoteProtocolMismatch', HostLinkErrorKind.other, false),

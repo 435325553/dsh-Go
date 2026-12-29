@@ -393,6 +393,25 @@ void main() {
     expect(keys.first.left, moreOrLessEquals(width - keys.last.right, epsilon: 0.01));
   });
 
+  testWidgets('an external import target offers manual restart steps instead of restarting the phone', (tester) async {
+    final engine = FakeEngine()..restartRequired = true;
+    final client = DshClient.withCarrier(engine);
+    addTearDown(client.close);
+    await _pump(
+      tester,
+      (c) => showShareImportSheet(c, const ProfileShare(plugins: [notesPlugin])),
+      shareOverrides(net: sampleNet(), targets: [remoteTarget(client)]),
+    );
+    await tester.tap(find.byKey(const ValueKey('share-import-primary')));
+    await _settle(tester);
+    expect(find.text('如何重启'), findsOneWidget);
+    expect(find.text('重启引擎'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('share-import-restart')));
+    await _settle(tester);
+    expect(find.textContaining('Ctrl+C'), findsOneWidget);
+    expect(find.textContaining('dsh web'), findsOneWidget);
+  });
+
   testWidgets('geometry: the done buttons are equal halves, 12 apart, on the gutters', (tester) async {
     final engine = FakeEngine()..restartRequired = true;
     const profile = ProfileShare(plugins: [notesPlugin]);

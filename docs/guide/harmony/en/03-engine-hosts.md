@@ -107,7 +107,7 @@ On launch, the app reconnects to the host you used last. To start on this phone 
 
 ## Add an SSH host
 
-For a Windows host running the built-in OpenSSH server, PowerShell passes the startup script to Git Bash. Install Git for Windows on the host and check that your SSH user can run `dsh` in Git Bash. The WSL launcher alone does not provide the shell this script uses.
+For a Windows host running the built-in OpenSSH server, PowerShell passes the startup script to Git Bash. Install Git for Windows on the host and check that your SSH user can run `dsh` in Git Bash. If SSH opens WSL by default, check that you can also run `powershell.exe` directly from WSL.
 
 The host needs SSH enabled and DSH installed (`npm i -g @deepseek-ai/dsh`).
 
@@ -117,6 +117,8 @@ The host needs SSH enabled and DSH installed (`npm i -g @deepseek-ai/dsh`).
 4. **Instance management** defaults to **Managed DSH**: **Start command** defaults to `dsh web`; if you installed DSH with nvm, enter its full path. For an instance you manage yourself, select **Existing DSH** and enter its **Remote DSH port** and **DSH launch token** from its launch URL. **Working directory (optional)** is where new chats start; use an absolute path in existing-DSH mode.
 5. Tap **Test connection**. The first time, **Trust this host?** appears: check the fingerprint on the host, and tap **Trust and connect** if it matches.
 6. Tap **Save**, then select the host in the list.
+
+Managed mode reads the launch URL from a foreground command. `tmux new-session -d` returns immediately. Start DSH in tmux on the host first, then select **Existing DSH** and tap **Paste launch URL**.
 
 In managed mode, testing starts or reuses DSH on the host, and it keeps running afterwards. **Existing DSH** opens an SSH tunnel to the specified port on remote `127.0.0.1`. It never discovers instances, starts, stops or restarts DSH, or reads/writes managed state files. Start the instance yourself first and keep it running. If connection fails, check the port and token; the app never restarts it as a repair. The token stays on this phone, like the password and private key.
 

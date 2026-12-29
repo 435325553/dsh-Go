@@ -1025,6 +1025,9 @@
   "activityTokenPricingHint": "每百万 tokens 的固定单价，仅保存在本机。按当前单价估算历史用量，不含搜索等额外费用。实际费用以服务商账单为准。",
   "activityTokenPriceMiss": "未命中缓存的输入",
   "activityTokenPriceInvalid": "请输入非负数",
+  "activityCacheCompare": "对比缓存用量",
+  "activityCacheCompareHint": "仅对比本对话已加载的同一模型请求，从本次起往前最多 5 次。用量无法说明未命中的原因。不会发起新请求。",
+  "activityCacheUnreported": "未上报",
   "agentApiKeyUseAccount": "用账号登录",
   "agentApiKeyAccountSignedIn": "已登录",
   "agentApiKeyAccountBrowser": "用浏览器登录 ChatGPT 账号",
@@ -14795,6 +14798,9 @@
     }
   },
   "connectorsStateCredentials": "缺少凭据",
+  "pluginsRestartHelp": "如何重启",
+  "pluginsRemoteRestartHelp": "此 DSH 不由本应用托管，应用不会自动重启它。请先保存工作并确认无人使用。\n\n桌面端请完全退出并重新打开。若从终端启动，请在原终端按 Ctrl+C，等进程退出后重新执行原命令（如 dsh web），保留原参数。若由系统服务管理，请在服务管理器中重启对应服务。\n\n主机恢复后再重新连接。",
+  "pluginsRestartPending": "待重启",
   "plugslotsSurfaceComposerTools": "加号面板",
   "plugslotsSurfaceSessionActions": "对话操作",
   "plugslotsSurfaceTurnNote": "回合尾注",
@@ -16030,7 +16036,14 @@
   "remoteRelaySignOutTitle": "退出 DSH Remote？",
   "remoteRelaySignOutBody": "将从账号移除这台手机；主机上的 DSH 和对话不受影响，随时可重登。",
   "remoteRelaySignInTitle": "登录 DSH Remote",
-  "remoteRelaySignInHelp": "想接着电脑上的对话聊，推荐用 DSH Remote。可跨网连接多台电脑。",
+  "remoteRelaySignInHelp": "在电脑的 DSH 中安装 {packageName}，跨网也能接着聊。",
+  "@remoteRelaySignInHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteBrowserSignIn": "在浏览器中登录",
   "remoteSignInWithProvider": "使用 {provider} 登录",
   "@remoteSignInWithProvider": {
@@ -16710,6 +16723,12 @@
   "remoteStopManagedWarning": "将断开 SSH，并停止这台主机上由应用启动的 DSH。其他客户端、进行中的对话和传输也会中断。下次连接时可以重新启动。",
   "remoteManagedStopped": "已停止托管 DSH",
   "remoteManagedStopFailed": "未能确认托管 DSH 已停止，请在远端检查进程。",
+  "remoteTmuxStartHelp": "托管启动需要前台命令。请先在远端用 tmux 启动 DSH，再选「已有 DSH」并粘贴启动链接。",
+  "remoteManagedRestartConfirm": "即将停止并重新启动这台主机上由本应用启动的 DSH。其他客户端的对话和文件传输也可能中断。请先确认无人使用。重新连接后会保留当前对话。",
+  "remoteManagedRestarting": "正在重启远端 DSH，重新连接后可以继续发送消息。",
+  "remoteManagedRestarted": "远端 DSH 已重启并重新连接。",
+  "remoteManagedRestartFailed": "未能重启远端 DSH。请在「远程主机」查看连接状态并重试。",
+  "remoteManagedRestartChanged": "主机或连接已变更，未继续重启。请确认目标后重新连接。",
   "remotePairEntry": "扫码配对电脑",
   "remotePairTitle": "扫码配对电脑",
   "remotePairSubtitle": "免注册 Remote 账号，不传 DeepSeek 密码或登录凭据",

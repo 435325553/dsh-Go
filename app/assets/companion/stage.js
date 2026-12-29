@@ -1927,6 +1927,7 @@
     prop: ({ name }) => showProp(name),
     covered: ({ on }) => {
       covered = on === true;
+      skipQualitySample = true;
     },
     backdrop: ({ mode }) => {
       if (mode === 'custom') {
@@ -1988,9 +1989,9 @@
   let slowSeconds = 0;
   let quickSeconds = 0;
   let late = 0;
-  // A second with frames asked at twelve (asleep, under the log) can say she's
-  // slow but not that she keeps up: twelve frames are easy at any resolution.
-  let easySecond = false;
+  // A sheet, chat log or pause changes the WebView's frame budget. Do not
+  // learn a permanent room resolution from a second spent even partly there.
+  let skipQualitySample = false;
   // Ten quiet seconds earn the next step up; a step up that turns slow again
   // before it has held makes the next try wait twice as long (to five minutes),
   // so a phone that only keeps up while she idles doesn't stutter every time she
@@ -2138,7 +2139,7 @@
     // Over half a second is a gap (paused, hidden, waking), not a late frame.
     const gap = ts - last;
     if (gap > 1500 / target && gap < 500) late++;
-    if (target < 30) easySecond = true;
+    if (target < 30 || placeMode !== 'room' || placing()) skipQualitySample = true;
     const dt = clamp((ts - last) / 1000, 0.001, 0.05);
     last = ts;
     life.hop.step(0, dt);
@@ -2168,33 +2169,34 @@
     drawn++;
     if (ts - fpsAt > 1000) {
       // A gap (paused, hidden) says nothing about how fast she draws.
-      if (ts - fpsAt < 2000) {
-        fps = (drawn * 1000) / (ts - fpsAt);
-        if (ts >= settleUntil && drawn > 0) {
-          const share = late / drawn;
-          slowSeconds = share > 0.3 ? slowSeconds + 1 : 0;
-          // A handful of frames can say she's slow (a very slow phone draws only
-          // a few a second) but not that she keeps time.
-          quickSeconds = drawn >= 5 && share < 0.1 && !easySecond ? quickSeconds + 1 : 0;
-          if (slowSeconds >= 3 && quality > 0.5) {
-            quality = Math.max(0.5, quality - 0.15);
-            slowSeconds = 0;
-            // Once per step up that didn't hold, however far it then falls.
-            if (holdSeconds > 0) upAfter = Math.min(upAfter * 2, 300);
-            holdSeconds = 0;
-            settled();
-          } else if (quickSeconds >= upAfter && quality < 1) {
-            quality = Math.min(1, quality + 0.15);
-            quickSeconds = 0;
-            holdSeconds = 60;
-          } else if (holdSeconds > 0 && quickSeconds > 0 && --holdSeconds === 0) {
-            settled();
-          }
+      const active = ts - fpsAt < 2000;
+      if (active) fps = (drawn * 1000) / (ts - fpsAt);
+      if (!active || skipQualitySample || ts < settleUntil) {
+        slowSeconds = quickSeconds = 0;
+      } else {
+        const share = late / drawn;
+        slowSeconds = share > 0.3 ? slowSeconds + 1 : 0;
+        // A handful of frames can say she's slow (a very slow phone draws only
+        // a few a second) but not that she keeps time.
+        quickSeconds = drawn >= 5 && share < 0.1 ? quickSeconds + 1 : 0;
+        if (slowSeconds >= 3 && quality > 0.5) {
+          quality = Math.max(0.5, quality - 0.15);
+          slowSeconds = 0;
+          // Once per step up that didn't hold, however far it then falls.
+          if (holdSeconds > 0) upAfter = Math.min(upAfter * 2, 300);
+          holdSeconds = 0;
+          settled();
+        } else if (quickSeconds >= upAfter && quality < 1) {
+          quality = Math.min(1, quality + 0.15);
+          quickSeconds = 0;
+          holdSeconds = 60;
+        } else if (holdSeconds > 0 && quickSeconds > 0 && --holdSeconds === 0) {
+          settled();
         }
       }
       drawn = 0;
       late = 0;
-      easySecond = false;
+      skipQualitySample = false;
       fpsAt = ts;
     }
   }
@@ -2606,6 +2608,7 @@
   function pause() {
     if (paused) return;
     paused = true;
+    skipQualitySample = true;
     detachSensors();
     cancelAnimationFrame(frame);
     document.documentElement.dataset.paused = '1';

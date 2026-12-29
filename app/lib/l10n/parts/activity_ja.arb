@@ -454,5 +454,8 @@
   "activityTokenPricing": "推定単価を設定",
   "activityTokenPricingHint": "100万トークンあたりの固定単価をこの端末に保存します。過去の利用分にも同じ単価を適用し、検索などの追加料金は含みません。実際の料金はプロバイダーの請求書でご確認ください。",
   "activityTokenPriceMiss": "キャッシュ未使用の入力",
-  "activityTokenPriceInvalid": "0 以上の数値を入力してください"
+  "activityTokenPriceInvalid": "0 以上の数値を入力してください",
+  "activityCacheCompare": "キャッシュ使用量を比較",
+  "activityCacheCompareHint": "この会話に読み込み済みの同じモデルのリクエストを、このステップからさかのぼって最大 5 件比較します。使用量だけではミスの原因は分かりません。新しいリクエストは送信しません。",
+  "activityCacheUnreported": "報告なし"
 }

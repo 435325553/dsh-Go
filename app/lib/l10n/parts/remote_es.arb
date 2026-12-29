@@ -298,7 +298,14 @@
   "remoteRelaySignOutTitle": "¿Cerrar sesión en DSH Remote?",
   "remoteRelaySignOutBody": "Quitará este teléfono de tu cuenta. El DSH y los chats en tus hosts no se ven afectados y puedes volver a iniciar sesión cuando quieras.",
   "remoteRelaySignInTitle": "Iniciar sesión en DSH Remote",
-  "remoteRelaySignInHelp": "Recomendamos DSH Remote para continuar una conversación del ordenador. Puedes conectar varios equipos en redes distintas.",
+  "remoteRelaySignInHelp": "Para chatear entre redes, instala {packageName} en DSH en tu ordenador.",
+  "@remoteRelaySignInHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteBrowserSignIn": "Iniciar sesión en el navegador",
   "remoteSignInWithProvider": "Continuar con {provider}",
   "remoteComingSoon": "Próximamente",
@@ -626,5 +633,11 @@
   "remoteStopManaged": "Detener DSH administrado",
   "remoteStopManagedWarning": "Se desconectará SSH y se detendrá el servidor DSH que inició la aplicación en este equipo. Se interrumpirán otros clientes, conversaciones y transferencias. Puedes volver a iniciarlo al conectarte.",
   "remoteManagedStopped": "DSH administrado detenido",
-  "remoteManagedStopFailed": "No se pudo confirmar que DSH se haya detenido. Comprueba el proceso en el equipo."
+  "remoteManagedStopFailed": "No se pudo confirmar que DSH se haya detenido. Comprueba el proceso en el equipo.",
+  "remoteTmuxStartHelp": "El inicio gestionado requiere un comando en primer plano. Inicia DSH en tmux en el equipo remoto, elige DSH existente y pega el enlace de inicio.",
+  "remoteManagedRestartConfirm": "Se detendrá y volverá a iniciar el servidor DSH que la aplicación abrió en este host. Esto puede interrumpir conversaciones y transferencias en otros dispositivos. Comprueba que nadie lo esté usando. Tu conversación seguirá seleccionada al volver a conectar.",
+  "remoteManagedRestarting": "Reiniciando DSH en el host remoto. Podrás enviar mensajes cuando se restablezca la conexión.",
+  "remoteManagedRestarted": "DSH se reinició en el host remoto y se restableció la conexión.",
+  "remoteManagedRestartFailed": "No se pudo reiniciar DSH. Comprueba la conexión en Hosts remotos y vuelve a intentarlo.",
+  "remoteManagedRestartChanged": "Cambió el host o la conexión y se interrumpió el reinicio. Comprueba el destino antes de volver a conectar."
 }

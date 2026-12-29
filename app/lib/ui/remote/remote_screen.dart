@@ -39,6 +39,7 @@ import 'host_key_dialog.dart';
 import 'host_removal.dart';
 import 'host_status.dart';
 import 'link_progress.dart';
+import 'managed_ssh_restart.dart';
 import 'network_details_sheet.dart';
 import 'pairing_page.dart';
 import 'relay_credit.dart';
@@ -475,6 +476,10 @@ class _ActiveCard extends ConsumerWidget {
     // Errors a retry can't fix go to the host's settings (SSH) or the trust
     // check (relay or merged computer fallback) instead.
     final needsLogin = active.kind == HostKind.relay && error?.kind == HostLinkErrorKind.notLoggedIn;
+    final expiredWhileConnected =
+        active.kind == HostKind.relay &&
+        status.isConnected &&
+        ref.watch(relayAccountProvider.select((account) => account.value?.expiredLogin != null));
     final needsSettings = ssh != null && error != null && !error.retryable;
     final needsRelayTrust =
         active.kind == HostKind.relay &&
@@ -483,6 +488,27 @@ class _ActiveCard extends ConsumerWidget {
         active.kind == HostKind.computer && error?.kind == HostLinkErrorKind.hostKeyMismatch && matchedRelay != null;
     final needsTrust = needsRelayTrust || needsComputerRelayTrust;
     void reconnect() => ref.read(remoteConnectionProvider(active).notifier).retry();
+
+    Future<void> signInAgain() async {
+      final backend = ref.read(relayBackendProvider);
+      final signedIn = ref.read(relayAccountProvider).value?.loginMethod == RelayLoginMethod.password
+          ? await showSelfHostedLogin(context, initialServer: ref.read(relayServerProvider) ?? defaultRelayServer)
+          : await ref.read(relayAccountProvider.notifier).login();
+      if (signedIn != true ||
+          !context.mounted ||
+          ref.read(activeHostProvider) != active ||
+          !identical(backend, ref.read(relayBackendProvider))) {
+        return;
+      }
+      // The live tunnel can outlast the account token or recover while the browser is open.
+      final current = ref.read(hostLinkStatusProvider(active)).value;
+      if (current != null &&
+          current.phase == HostLinkPhase.failed &&
+          current.error?.kind == HostLinkErrorKind.notLoggedIn) {
+        reconnect();
+      }
+    }
+
     final failed = status.phase == HostLinkPhase.failed && error != null;
     final canInspect = active.kind == HostKind.relay && (status.isConnected || error != null);
     // No runtime on this phone: 本机 is nowhere to go back to.
@@ -519,27 +545,7 @@ class _ActiveCard extends ConsumerWidget {
               child: LinkErrorBox(
                 error: error,
                 action: needsLogin
-                    ? (
-                        l10n.remoteSignInAgain,
-                        () async {
-                          if (ref.read(relayAccountProvider).value?.user?.provider == 'password') {
-                            final backend = ref.read(relayBackendProvider);
-                            final signedIn = await showSelfHostedLogin(
-                              context,
-                              initialServer: ref.read(relayServerProvider) ?? defaultRelayServer,
-                            );
-                            if (signedIn == true &&
-                                context.mounted &&
-                                ref.read(activeHostProvider) == active &&
-                                identical(backend, ref.read(relayBackendProvider))) {
-                              reconnect();
-                            }
-                            return;
-                          }
-                          await ref.read(relayAccountProvider.notifier).login();
-                          if (context.mounted && (ref.read(relayAccountProvider).value?.signedIn ?? false)) reconnect();
-                        },
-                      )
+                    ? (l10n.remoteSignInAgain, signInAgain)
                     : direct != null && error.kind == HostLinkErrorKind.loginFailed
                     ? (
                         l10n.remoteSignInAgain,
@@ -589,6 +595,16 @@ class _ActiveCard extends ConsumerWidget {
                     : (active.kind == HostKind.relay ? l10n.remoteReconnect : l10n.commonRetry, reconnect),
               ),
             )
+          : expiredWhileConnected
+          ? Padding(
+              padding: const EdgeInsetsDirectional.only(start: OverviewCard.inset, end: OverviewCard.inset - 12),
+              child: Row(
+                children: [
+                  Expanded(child: Text(l10n.remoteErrRelaySignInExpired)),
+                  TextButton(onPressed: signInAgain, child: Text(l10n.remoteSignInAgain)),
+                ],
+              ),
+            )
           : status.isConnected && ssh?.dshMode == SshDshMode.managed
           ? _managedAction(context, ref)
           : null,
@@ -598,54 +614,22 @@ class _ActiveCard extends ConsumerWidget {
   Widget? _managedAction(BuildContext context, WidgetRef ref) {
     final link = ref.watch(hostLinkProvider(active));
     if (link is! SshHostLink) return null;
-    final target = link.endpoint;
-    if (target == null || !target.managed || target.pid == null) return null;
-    final l10n = context.l10n;
+    final offer = RemoteDshRestart.capture(context, link.currentClient);
+    if (!offer.managed) return null;
     return Align(
       alignment: AlignmentDirectional.centerEnd,
-      child: TextButton(
-        child: Text(l10n.remoteStopManaged),
-        onPressed: () async {
-          final confirmed = await showAppDialog<bool>(
-            context: context,
-            builder: (dialog) => AlertDialog(
-              title: Text(l10n.remoteStopManaged),
-              content: Text(l10n.remoteStopManagedWarning),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: DshColors.of(dialog).danger,
-                    foregroundColor: DshColors.of(dialog).onDanger,
-                  ),
-                  onPressed: () => Navigator.pop(dialog, true),
-                  child: Text(l10n.remoteStopManaged),
-                ),
-              ],
-            ),
-          );
-          if (confirmed != true ||
-              !context.mounted ||
-              ref.read(activeHostProvider) != active ||
-              ref.read(hostLinkProvider(active)) != link ||
-              link.endpoint != target ||
-              !link.status.isConnected) {
-            return;
-          }
-          final messenger = ScaffoldMessenger.of(context);
-          final stopping = ref.read(sshStoppedProvider(active.id).notifier).stop(link, target);
-          final stopped = await stopping.catchError((_) => false);
-          if (messenger.mounted) {
-            messenger.showSnackBar(
-              SnackBar(content: Text(stopped ? l10n.remoteManagedStopped : l10n.remoteManagedStopFailed)),
-            );
-          }
-        },
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        children: [
+          TextButton(onPressed: offer.run, child: Text(context.l10n.remoteRestartManaged)),
+          TextButton(onPressed: () => offer.run(stopOnly: true), child: Text(context.l10n.remoteStopManaged)),
+        ],
       ),
     );
   }
 
   static String _statusLine(HostLinkStatus status, HostStatusView view, String? address) {
+    if (status.phase == HostLinkPhase.connecting && status.step == null) return status.detail ?? view.label;
     if (status.phase == HostLinkPhase.reconnecting) {
       final why = status.error?.message;
       return why == null ? appL10n.remoteReconnectingEllipsis : appL10n.remoteReconnectReason(why);
@@ -755,7 +739,7 @@ class _ComputersSection extends ConsumerWidget {
         for (final computer in computers)
           Builder(
             builder: (context) {
-              final host = HostRef.computer(computer.id);
+              final host = computerRowTarget(computer, relayHosts, active);
               final matchedRelay = matchingRelayHost(computer, relayHosts);
               final view = active == host
                   ? watchHostStatus(ref, host)
@@ -1140,7 +1124,7 @@ class _LoginCard extends ConsumerWidget {
                     Text(l10n.remoteRelaySignInTitle, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 1),
                     Text(
-                      l10n.remoteRelaySignInHelp,
+                      l10n.remoteRelaySignInHelp(AppInfo.remotePluginPackage),
                       style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
                     ),
                   ],

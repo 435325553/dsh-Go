@@ -602,6 +602,36 @@ void main() {
     });
   }
 
+  testWidgets('a prompt accepted after a replacement snapshot still checks for its missing echo', (tester) async {
+    final h = await _Harness.start(tester);
+    final peer = h.peer;
+    final carrier = peer.carrier;
+    final gate = carrier.promptGate = Completer<RpcResult>();
+    final result = h.chat.send(_text);
+    await h.flush(tester);
+    final requestId = carrier.prompts.single['requestId']! as String;
+
+    carrier.autoReady = false;
+    carrier.links.last.lose();
+    await h.flush(tester);
+    carrier.links.last.ready();
+    await peer.client.mux.start();
+    await h.flush(tester);
+    expect(h.state.controlReady, isTrue);
+    expect(carrier.follows, hasLength(2));
+    expect(h.state.pending.single.requestId, requestId);
+
+    carrier.storedPrompt = requestId;
+    gate.complete(const RpcOk(null));
+    expect(await result, isTrue);
+    await tester.pump(const Duration(seconds: 12));
+    await h.flush(tester);
+    expect(h.state.pending, isEmpty);
+    expect(h.state.items.whereType<UserChatItem>().single.requestId, requestId);
+    expect(carrier.follows, hasLength(3));
+    expect(carrier.prompts, hasLength(1));
+  });
+
   testWidgets('a later local echo does not cancel or postpone the earlier missing echo check', (tester) async {
     final h = await _Harness.start(tester, selected: HostRef.local);
     final carrier = h.peer.carrier;

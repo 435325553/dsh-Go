@@ -726,11 +726,14 @@ typedef UrlOpener = Future<bool> Function(Uri url);
 
 final urlOpenerProvider = Provider<UrlOpener>((ref) => openBrowserLink);
 
+enum RelayLoginMethod { password, browser }
+
 class RelayAccountState {
   const RelayAccountState({
     this.available = false,
     this.server = '',
     this.user,
+    this.expiredLogin,
     this.hosts = const [],
     this.providers = const [],
     this.loggingIn = false,
@@ -744,6 +747,15 @@ class RelayAccountState {
   final String server;
   final RelayUser? user;
   final List<RelayHost> hosts;
+
+  /// Only the sign-in method survives a confirmed expiry, never the account
+  /// or its host directory. A server switch or explicit logout drops it.
+  final RelayLoginMethod? expiredLogin;
+  RelayLoginMethod? get loginMethod => switch (user) {
+    null => expiredLogin,
+    RelayUser(provider: 'password') => RelayLoginMethod.password,
+    _ => RelayLoginMethod.browser,
+  };
 
   /// Providers the Server offers for browser sign-in ([RelayAuthProvider.id]
   /// is what [RelayAccountController.login] takes).
@@ -770,6 +782,7 @@ class RelayAccountState {
 
   RelayAccountState copyWith({
     RelayUser? Function()? user,
+    RelayLoginMethod? Function()? expiredLogin,
     List<RelayHost>? hosts,
     List<RelayAuthProvider>? providers,
     bool? loggingIn,
@@ -781,6 +794,7 @@ class RelayAccountState {
     available: available,
     server: server,
     user: user != null ? user() : this.user,
+    expiredLogin: expiredLogin != null ? expiredLogin() : this.expiredLogin,
     hosts: hosts ?? this.hosts,
     providers: providers ?? this.providers,
     loggingIn: loggingIn ?? this.loggingIn,
@@ -833,10 +847,17 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     session?.cancel();
   }
 
-  Future<void> _signedOut(int epoch, RelayBackend backend) async {
+  Future<void> _signedOut(int epoch, RelayBackend backend, {bool expired = false}) async {
     _hostRead++;
     state = AsyncData(
-      _now.copyWith(user: () => null, hosts: const [], loggingIn: false, loginUrl: () => null, refreshing: false),
+      _now.copyWith(
+        user: () => null,
+        expiredLogin: () => expired ? _now.loginMethod : null,
+        hosts: const [],
+        loggingIn: false,
+        loginUrl: () => null,
+        refreshing: false,
+      ),
     );
     final providers = await _loginProviders(backend);
     if (_isCurrent(epoch, backend)) state = AsyncData(_now.copyWith(providers: providers));
@@ -853,9 +874,9 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
   }
 
   /// Opens the sign-in page of [providerId] (default: the Server's first
-  /// provider) and waits for the account to authorize this device.
-  Future<void> login({String? providerId}) async {
-    if (_now.loggingIn) return;
+  /// provider). Only this attempt authorizing this device returns true.
+  Future<bool> login({String? providerId}) async {
+    if (_now.loggingIn) return false;
     final backend = _backend;
     final epoch = ++_epoch;
     ref.read(readListCredentialEpochProvider.notifier).advance();
@@ -867,7 +888,7 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
       session.completed.ignore();
       if (!_isCurrent(epoch, backend)) {
         session.cancel();
-        return;
+        return false;
       }
       _login = session;
       state = AsyncData(_now.copyWith(loginUrl: () => session.loginUrl));
@@ -875,18 +896,26 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
       // Authorization (including a copied link) must still complete independently.
       unawaited(openLoginBrowser());
       final user = await session.completed;
-      if (!_isCurrent(epoch, backend)) return;
+      if (!_isCurrent(epoch, backend)) return false;
       var failed = false;
       final hosts = await backend.listHosts(refresh: true).catchError((Object _) {
         failed = true;
         return const <RelayHost>[];
       });
-      if (!_isCurrent(epoch, backend)) return;
+      if (!_isCurrent(epoch, backend)) return false;
       state = AsyncData(
-        _now.copyWith(user: () => user, hosts: hosts, hostsFailed: failed, loggingIn: false, loginUrl: () => null),
+        _now.copyWith(
+          user: () => user,
+          expiredLogin: () => null,
+          hosts: hosts,
+          hostsFailed: failed,
+          loggingIn: false,
+          loginUrl: () => null,
+        ),
       );
+      return true;
     } catch (e) {
-      if (!_isCurrent(epoch, backend)) return;
+      if (!_isCurrent(epoch, backend)) return false;
       state = AsyncData(
         _now.copyWith(
           loggingIn: false,
@@ -894,6 +923,7 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
           error: () => e is HostLinkError ? e.message : appL10n.stateSignInFailed,
         ),
       );
+      return false;
     } finally {
       if (_isCurrent(epoch, backend)) _login = null;
     }
@@ -944,7 +974,7 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
     } catch (_) {
       return; // unreadable credentials don't prove a sign-out
     }
-    if (_isCurrent(epoch, backend) && user == null) await _signedOut(epoch, backend);
+    if (_isCurrent(epoch, backend) && user == null) await _signedOut(epoch, backend, expired: true);
   }
 
   Future<void> refresh() async {

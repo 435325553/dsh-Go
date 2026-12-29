@@ -1,8 +1,10 @@
 # Models and providers
 
-Use a DeepSeek account or API key, or connect any OpenAI- or Anthropic-compatible service. When the engine supports it, you can also sign in with a ChatGPT or Claude subscription. For models in custom providers, set the context, image input and thinking levels yourself.
+Use a DeepSeek account or API key, or connect any OpenAI- or Anthropic-compatible service. When the engine supports it, you can also sign in with a ChatGPT, Claude or Grok subscription. For models in custom providers, set the context, image input and thinking levels yourself.
 
 Providers are stored in the current host's engine. On a remote host, you manage that host's providers.
+
+The current host supplies the list of subscriptions. If Grok is listed, tap **Sign in** and open the verification page. Authorize with your SuperGrok or X Premium account. If prompted for a device code, copy the code shown in the app. Older hosts and hosts with only xAI API key support do not show this sign-in option.
 
 ## Switch models and thinking effort
 

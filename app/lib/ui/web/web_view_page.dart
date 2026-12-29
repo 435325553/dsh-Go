@@ -15,6 +15,7 @@ import '../../l10n/l10n.dart';
 import '../common/brief_notice.dart';
 import '../common/empty_view.dart';
 import '../common/expand_reveal.dart';
+import '../features/session_export_page.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -786,6 +787,7 @@ class _WebViewPageState extends State<WebViewPage> {
             if (widget._adapt) unawaited(_injectPhoneLayout());
             if (widget.dshWeb) unawaited(_injectBackBridge());
             if (widget.dshWeb) unawaited(_injectOpenBridge());
+            if (widget.dshWeb) unawaited(_injectSessionDownload());
             if (widget.dshWeb) unawaited(_injectSidebarBridge());
             if (widget.dshWeb && widget.onSession != null) {
               unawaited(_injectStateBridge());
@@ -910,6 +912,16 @@ class _WebViewPageState extends State<WebViewPage> {
 
   NavigationDecision _onDshWebNavigation(NavigationRequest request) {
     final decision = dshWebNavigation(widget.url, request.url, request.isMainFrame);
+    if (request.isMainFrame && decision == DshWebNavigation.stay) {
+      final id = dshSessionDownload(Uri.parse(request.url));
+      if (id != null) {
+        if (!_loading && _error == null && ModalRoute.of(context)?.isCurrent == true) {
+          final page = SessionExportPage.web(context, sessionId: id, origin: widget.url.origin);
+          unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)));
+        }
+        return NavigationDecision.prevent;
+      }
+    }
     if (decision == DshWebNavigation.external) {
       unawaited(launchUrl(Uri.parse(request.url), mode: LaunchMode.externalApplication).catchError((_) => false));
     }
@@ -921,6 +933,19 @@ class _WebViewPageState extends State<WebViewPage> {
   static final _sources = <String, String>{};
 
   static Future<String> _source(String key, Future<String> Function() load) async => _sources[key] ??= await load();
+
+  /// The official export clicks a detached download anchor. Some WebViews
+  /// consume those before the navigation delegate sees them.
+  Future<void> _injectSessionDownload() async {
+    final controller = _controller;
+    try {
+      final source = await _source('export', () => rootBundle.loadString('assets/web/dsh_web_export.js', cache: false));
+      if (!mounted || !identical(controller, _controller)) return;
+      await controller.runJavaScript('($source)(${jsonEncode(widget.url.origin)});');
+    } catch (_) {
+      // A document already navigating away gets the hook on the next load.
+    }
+  }
 
   /// "Open this page" bridge.
   static Future<String> _openBridge() =>

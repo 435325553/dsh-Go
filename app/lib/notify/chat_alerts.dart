@@ -584,6 +584,7 @@ class HostAlertTracker {
   /// Pre-existing external cold sessions discovered at initial seed that have
   /// not yet had their baseline `lastTurn` seq recorded in [_turnsSeen].
   final Set<String> _unseededHistoricalExternal = {};
+  final Set<String> _externalRotation = {};
   final Set<String> _awaitingTurn = {};
   final Map<Timer, Completer<bool>> _retryTimers = {};
   final Map<String, MuxGeneration> _companionRunning = {};
@@ -704,6 +705,7 @@ class HostAlertTracker {
       case HostReadyEvent():
         _cancelRetryTimers();
         _generation++;
+        _externalRotation.clear();
         _companionRunning.clear();
         _readyProvenance = provenance;
         _requestScopes.clear();
@@ -777,6 +779,7 @@ class HostAlertTracker {
         _running.remove(sessionId);
         _lastUpdatedAt.remove(sessionId);
         _unseededHistoricalExternal.remove(sessionId);
+        _externalRotation.remove(sessionId);
         _awaitingTurn.remove(sessionId);
         _companionRunning.remove(sessionId);
         _statusRevision[sessionId] = ++_revision;
@@ -957,6 +960,26 @@ class HostAlertTracker {
   static bool _isExternalCold(SessionSummary s) =>
       !s.agentAvailable && s.projectionsKind == null && s.projections.asOfSeq < 0 && s.raw['projections'] == null;
 
+  // A desktop session's updatedAt can stay frozen even across multiple turns.
+  // Keep the hottest four on every poll and rotate the last slot by session ID,
+  // so refreshed summaries or changes in rank don't restart the sweep.
+  Iterable<String> _externalProbes(List<SessionSummary> newestFirst) {
+    if (newestFirst.length <= _maxExternalProbes) {
+      _externalRotation.clear();
+      return newestFirst.map((s) => s.sessionId);
+    }
+    const hot = _maxExternalProbes - 1;
+    final older = {for (final s in newestFirst.skip(hot)) s.sessionId};
+    _externalRotation
+      ..retainAll(older)
+      ..addAll(older);
+    final next = _externalRotation.first;
+    _externalRotation
+      ..remove(next)
+      ..add(next);
+    return [for (final s in newestFirst.take(hot)) s.sessionId, next];
+  }
+
   /// Refreshes the session list; turns that ended while we were disconnected
   /// (running before, idle now) or completed in an external DSH process alert
   /// like a live falling edge.
@@ -989,14 +1012,16 @@ class HostAlertTracker {
         final prevUpdatedAt = _lastUpdatedAt[s.sessionId];
         _lastUpdatedAt[s.sessionId] = s.updatedAt;
         _sessions[s.sessionId] = _alertSession(s);
-        if (!s.running && !s.isSubagent && !s.blank && _isExternalCold(s)) {
-          externalCold.add(s);
-        }
+        final external = !s.running && !s.isSubagent && !s.blank && _isExternalCold(s);
+        if (external) externalCold.add(s);
         final updatedWhileAway =
             !seedOnly &&
             !s.running &&
             !s.isSubagent &&
             !s.blank &&
+            // External timestamps are only a ranking hint. Probe those rows
+            // within the same budget even when a list refresh touches all of them.
+            !external &&
             (prevUpdatedAt != null ? s.updatedAt.isAfter(prevUpdatedAt) : _seeded);
         final awaiting = !seedOnly && !s.running && _awaitingTurn.remove(s.sessionId);
         final becameMissed =
@@ -1007,6 +1032,7 @@ class HostAlertTracker {
                 awaiting ||
                 updatedWhileAway);
         if (becameMissed) {
+          _unseededHistoricalExternal.remove(s.sessionId);
           missed.add(s.sessionId);
         }
         final runningChanged = _running[s.sessionId] != s.running;
@@ -1027,15 +1053,14 @@ class HostAlertTracker {
           _unseededHistoricalExternal.add(s.sessionId);
         }
       }
-      final probedExternal = [for (final s in externalCold.take(_maxExternalProbes)) s.sessionId];
       final toSeed = <String>[];
-      for (final id in probedExternal) {
-        if (missed.contains(id)) {
-          _unseededHistoricalExternal.remove(id);
-        } else if (seedExternal || _unseededHistoricalExternal.contains(id)) {
+      for (final id in _externalProbes(externalCold)) {
+        if (missed.contains(id)) continue;
+        if (seedExternal || _unseededHistoricalExternal.contains(id)) {
           toSeed.add(id);
-        } else if (missed.add(id) && periodic) {
-          _statusRevision[id] = ++_revision;
+        } else {
+          missed.add(id);
+          if (periodic) _statusRevision[id] = ++_revision;
         }
       }
       for (final id in missed) {

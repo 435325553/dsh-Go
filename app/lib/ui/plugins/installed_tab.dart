@@ -245,7 +245,11 @@ class BundleTile extends ConsumerWidget {
         ? job!.phaseLabel
         : error.isNotEmpty
         ? error
-        : [?updateVersion, ?summary].join(' · ');
+        : [
+            if (job?.phase == PluginInstallPhase.succeeded && job!.needsRestart) l10n.pluginsRestartPending,
+            ?updateVersion,
+            ?summary,
+          ].join(' · ');
     final badges = [
       if (bundle.official) PluginBadge(l10n.pluginsOfficial, tone: PluginBadgeTone.official),
       if (blocked)
@@ -287,7 +291,9 @@ class BundleTile extends ConsumerWidget {
     return Semantics(
       button: !readOnly,
       child: ListPageRow(
-        leading: ExcludeSemantics(child: PluginAvatar(name: bundle.name, title: title, icon: bundle.meta?.icon)),
+        leading: ExcludeSemantics(
+          child: PluginAvatar(name: bundle.name, title: title, icon: bundle.meta?.icon),
+        ),
         leadingWidth: 40,
         title: title,
         titleStyle: pluginRowTitle(context),

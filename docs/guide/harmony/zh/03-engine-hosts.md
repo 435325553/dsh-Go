@@ -107,7 +107,7 @@ gitee、华为云等国内源始终直连。代理只保存在这台手机上，
 
 ## 添加 SSH 主机
 
-Windows 主机使用 Windows 自带的 OpenSSH 服务时，启动脚本由 PowerShell 交给 Git Bash 运行。请在主机上安装 Git for Windows，并确认 SSH 登录的用户在 Git Bash 里能运行 `dsh`。仅装 WSL 提供的 `bash.exe` 不满足此条件。
+Windows 主机使用 Windows 自带的 OpenSSH 服务时，启动脚本由 PowerShell 交给 Git Bash 运行。请在主机上安装 Git for Windows，并确认 SSH 登录的用户在 Git Bash 里能运行 `dsh`。如果 SSH 默认进入 WSL，还需确认能在 WSL 中直接运行 `powershell.exe`。
 
 那台主机需要开着 SSH，并装好 DSH（`npm i -g @deepseek-ai/dsh`）。
 
@@ -117,6 +117,8 @@ Windows 主机使用 Windows 自带的 OpenSSH 服务时，启动脚本由 Power
 4. **实例管理**默认**托管 DSH**：**启动命令**默认 `dsh web`；用 nvm 安装的 DSH 可以填完整路径。已有自己管理的实例时选**已有 DSH**，填写**远端 DSH 端口**和该实例启动链接中的 **DSH 登录令牌**。**工作目录（可选）**是新对话的默认目录；已有 DSH 模式请用绝对路径。
 5. 点**测试连接**。首次连接会弹出**信任这台主机？**：在那台主机上核对指纹，一致再点**信任并连接**。
 6. 点**保存**，再在主机列表里选中它。
+
+托管模式需要从前台命令的输出读取启动链接。`tmux new-session -d` 会立即返回。请先在远端用 tmux 启动 DSH，再选择**已有 DSH**，点**粘贴启动链接**。
 
 托管模式的测试连接会启动或复用远端 DSH，测试结束后它继续运行。**已有 DSH**只建立 SSH 隧道到远端 `127.0.0.1` 的指定端口，不自动查找实例，不执行启动、停止或重启，不读写托管状态文件；请先在远端启动实例并保持运行。连接失败时检查端口与令牌，App 不会用重启修复它。令牌和密码、私钥一样，只保存在这台手机上。
 

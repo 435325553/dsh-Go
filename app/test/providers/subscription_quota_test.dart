@@ -55,7 +55,7 @@ void main() {
   }
 
   for (final sub in [Subscription.chatgpt, Subscription.claude]) {
-    testWidgets('${sub.name} shows the active quota and can refresh without opening chat', (tester) async {
+    testWidgets('${sub.wire} shows the active quota and can refresh without opening chat', (tester) async {
       final requests = await open(tester, sub);
       expect(requests(), 1);
       expect(find.text(appL10n.activityQuotaFiveHour), findsOneWidget);

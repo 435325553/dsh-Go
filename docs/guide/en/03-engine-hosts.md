@@ -172,7 +172,7 @@ Open Remote hosts and tap **Add a direct server** under **Direct servers**. Ente
 
 ## Add an SSH host
 
-For a Windows host running the built-in OpenSSH server, PowerShell passes the startup script to Git Bash. Install Git for Windows on the host and check that your SSH user can run `dsh` in Git Bash. The WSL launcher alone does not provide the shell this script uses.
+For a Windows host running the built-in OpenSSH server, PowerShell passes the startup script to Git Bash. Install Git for Windows on the host and check that your SSH user can run `dsh` in Git Bash. If SSH opens WSL by default, check that you can also run `powershell.exe` directly from WSL.
 
 The host needs SSH enabled and DSH installed (`npm i -g @deepseek-ai/dsh`).
 
@@ -182,6 +182,8 @@ The host needs SSH enabled and DSH installed (`npm i -g @deepseek-ai/dsh`).
 4. **Instance management** defaults to **Managed DSH**: **Start command** defaults to `dsh web`; if you installed DSH with nvm, enter its full path. For an instance you manage yourself, select **Existing DSH** and enter its **Remote DSH port** and **DSH launch token** from its launch URL. **Working directory (optional)** is where new chats start; use an absolute path in existing-DSH mode.
 5. Tap **Test connection**. The first time, **Trust this host?** appears: check the fingerprint on the host, and tap **Trust and connect** if it matches.
 6. Tap **Save**, then select the host in the list.
+
+Managed mode reads the launch URL from a foreground command. `tmux new-session -d` returns immediately. If you use tmux, start DSH on the host first.
 
 To reuse an instance that is already running, select **Existing DSH** and tap **Paste launch URL** in the token row. Paste its HTTP launch URL to fill in the host, port and token. Review the destination before testing or saving. Enter the new token if the SSH or DSH endpoint changes.
 
@@ -198,6 +200,8 @@ Managed mode refuses to replace a live instance whose start command differs or l
 If you switch computers often, turn on **Keep SSH connections open** under **Connection settings** on the remote hosts page. It is off by default. When enabled, switching back reuses the SSH connection if it is still available. The host list shows connection states without connecting to saved hosts. After five minutes in the background, the app releases idle connections. Hosts still in use and files being uploaded or downloaded can finish first. Turning the setting off releases idle connections.
 
 Use **Stop managed DSH** on the current host card to disconnect SSH and stop the DSH server the app started. Check that nobody else is using it before you confirm. This can interrupt conversations and transfers on other clients. Hive will not restart DSH automatically for this connection during the current app session. Select the host again to reconnect. The action is hidden for existing DSH servers and shared agent-host instances. Switching hosts or closing the app leaves the remote server running.
+
+**Restart managed DSH** keeps the current host and chat selected. After you confirm, the app checks the process behind your connection, stops it and waits for it to exit before reconnecting. Wait for the connection to return before sending another message. Switching hosts, changing the address or an unconfirmed stop interrupts the restart. Check the process and connection settings, then select the host again or tap **Retry**.
 
 **SSH compression** is on by default, negotiating compression after authentication. Unsupported servers continue uncompressed. Turn it off in the host form if needed; save and establish a new SSH connection to apply.
 

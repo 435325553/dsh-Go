@@ -1845,6 +1845,16 @@ class L10nEn extends L10n {
   String get activityTokenPriceInvalid => 'Enter zero or a positive number';
 
   @override
+  String get activityCacheCompare => 'Compare cache usage';
+
+  @override
+  String get activityCacheCompareHint =>
+      'Up to five loaded requests for this model in this chat, starting with this step and going back. Usage does not explain misses. No new requests are sent.';
+
+  @override
+  String get activityCacheUnreported => 'Not reported';
+
+  @override
   String get agentApiKeyUseAccount => 'Sign in with an account';
 
   @override
@@ -26032,6 +26042,16 @@ class L10nEn extends L10n {
   String get connectorsStateCredentials => 'Missing credentials';
 
   @override
+  String get pluginsRestartHelp => 'How to restart';
+
+  @override
+  String get pluginsRemoteRestartHelp =>
+      'This app does not manage this DSH server and will not restart it automatically. Save your work and check that nobody is using it.\n\nFor the desktop app, quit it completely and reopen it. If you started DSH in a terminal, press Ctrl+C there, wait for it to exit and run the original command again (for example, dsh web) with the same options. For a system service, restart it in the service manager.\n\nReconnect when the host is ready.';
+
+  @override
+  String get pluginsRestartPending => 'Restart pending';
+
+  @override
   String get plugslotsSurfaceComposerTools => 'Plus panel tools';
 
   @override
@@ -27719,8 +27739,9 @@ class L10nEn extends L10n {
   String get remoteRelaySignInTitle => 'Sign in to DSH Remote';
 
   @override
-  String get remoteRelaySignInHelp =>
-      'We recommend DSH Remote to continue a conversation from your computer. Connect multiple computers across networks.';
+  String remoteRelaySignInHelp(String packageName) {
+    return 'To chat across networks, install $packageName in DSH on your computer.';
+  }
 
   @override
   String get remoteBrowserSignIn => 'Sign in in browser';
@@ -28895,6 +28916,28 @@ class L10nEn extends L10n {
 
   @override
   String get remoteManagedStopFailed => 'Could not confirm that managed DSH stopped. Check the process on the host.';
+
+  @override
+  String get remoteTmuxStartHelp =>
+      'Managed startup needs a foreground command. Start DSH in tmux on the host, then select Existing DSH and paste the launch URL.';
+
+  @override
+  String get remoteManagedRestartConfirm =>
+      'This will stop and start the DSH server the app launched on this host. Other clients’ chats and file transfers may be interrupted. Make sure nobody is using it. Your current chat will stay selected when you reconnect.';
+
+  @override
+  String get remoteManagedRestarting => 'Restarting remote DSH. You can send messages again when it reconnects.';
+
+  @override
+  String get remoteManagedRestarted => 'Remote DSH restarted and reconnected.';
+
+  @override
+  String get remoteManagedRestartFailed =>
+      'Could not restart remote DSH. Check the connection in Remote hosts and try again.';
+
+  @override
+  String get remoteManagedRestartChanged =>
+      'The host or connection changed. The restart was interrupted. Check the destination before reconnecting.';
 
   @override
   String get remotePairEntry => 'Pair a computer by scanning';

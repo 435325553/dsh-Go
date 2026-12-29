@@ -1763,6 +1763,15 @@ class L10nZh extends L10n {
   String get activityTokenPriceInvalid => '请输入非负数';
 
   @override
+  String get activityCacheCompare => '对比缓存用量';
+
+  @override
+  String get activityCacheCompareHint => '仅对比本对话已加载的同一模型请求，从本次起往前最多 5 次。用量无法说明未命中的原因。不会发起新请求。';
+
+  @override
+  String get activityCacheUnreported => '未上报';
+
+  @override
   String get agentApiKeyUseAccount => '用账号登录';
 
   @override
@@ -24823,6 +24832,16 @@ class L10nZh extends L10n {
   String get connectorsStateCredentials => '缺少凭据';
 
   @override
+  String get pluginsRestartHelp => '如何重启';
+
+  @override
+  String get pluginsRemoteRestartHelp =>
+      '此 DSH 不由本应用托管，应用不会自动重启它。请先保存工作并确认无人使用。\n\n桌面端请完全退出并重新打开。若从终端启动，请在原终端按 Ctrl+C，等进程退出后重新执行原命令（如 dsh web），保留原参数。若由系统服务管理，请在服务管理器中重启对应服务。\n\n主机恢复后再重新连接。';
+
+  @override
+  String get pluginsRestartPending => '待重启';
+
+  @override
   String get plugslotsSurfaceComposerTools => '加号面板';
 
   @override
@@ -26456,7 +26475,9 @@ class L10nZh extends L10n {
   String get remoteRelaySignInTitle => '登录 DSH Remote';
 
   @override
-  String get remoteRelaySignInHelp => '想接着电脑上的对话聊，推荐用 DSH Remote。可跨网连接多台电脑。';
+  String remoteRelaySignInHelp(String packageName) {
+    return '在电脑的 DSH 中安装 $packageName，跨网也能接着聊。';
+  }
 
   @override
   String get remoteBrowserSignIn => '在浏览器中登录';
@@ -27531,6 +27552,24 @@ class L10nZh extends L10n {
 
   @override
   String get remoteManagedStopFailed => '未能确认托管 DSH 已停止，请在远端检查进程。';
+
+  @override
+  String get remoteTmuxStartHelp => '托管启动需要前台命令。请先在远端用 tmux 启动 DSH，再选「已有 DSH」并粘贴启动链接。';
+
+  @override
+  String get remoteManagedRestartConfirm => '即将停止并重新启动这台主机上由本应用启动的 DSH。其他客户端的对话和文件传输也可能中断。请先确认无人使用。重新连接后会保留当前对话。';
+
+  @override
+  String get remoteManagedRestarting => '正在重启远端 DSH，重新连接后可以继续发送消息。';
+
+  @override
+  String get remoteManagedRestarted => '远端 DSH 已重启并重新连接。';
+
+  @override
+  String get remoteManagedRestartFailed => '未能重启远端 DSH。请在「远程主机」查看连接状态并重试。';
+
+  @override
+  String get remoteManagedRestartChanged => '主机或连接已变更，未继续重启。请确认目标后重新连接。';
 
   @override
   String get remotePairEntry => '扫码配对电脑';

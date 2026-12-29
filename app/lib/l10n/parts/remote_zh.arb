@@ -676,7 +676,14 @@
   "remoteRelaySignOutTitle": "退出 DSH Remote？",
   "remoteRelaySignOutBody": "将从账号移除这台手机；主机上的 DSH 和对话不受影响，随时可重登。",
   "remoteRelaySignInTitle": "登录 DSH Remote",
-  "remoteRelaySignInHelp": "想接着电脑上的对话聊，推荐用 DSH Remote。可跨网连接多台电脑。",
+  "remoteRelaySignInHelp": "在电脑的 DSH 中安装 {packageName}，跨网也能接着聊。",
+  "@remoteRelaySignInHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteBrowserSignIn": "在浏览器中登录",
   "remoteSignInWithProvider": "使用 {provider} 登录",
   "@remoteSignInWithProvider": {
@@ -1355,5 +1362,11 @@
   "remoteStopManaged": "停止托管 DSH",
   "remoteStopManagedWarning": "将断开 SSH，并停止这台主机上由应用启动的 DSH。其他客户端、进行中的对话和传输也会中断。下次连接时可以重新启动。",
   "remoteManagedStopped": "已停止托管 DSH",
-  "remoteManagedStopFailed": "未能确认托管 DSH 已停止，请在远端检查进程。"
+  "remoteManagedStopFailed": "未能确认托管 DSH 已停止，请在远端检查进程。",
+  "remoteTmuxStartHelp": "托管启动需要前台命令。请先在远端用 tmux 启动 DSH，再选「已有 DSH」并粘贴启动链接。",
+  "remoteManagedRestartConfirm": "即将停止并重新启动这台主机上由本应用启动的 DSH。其他客户端的对话和文件传输也可能中断。请先确认无人使用。重新连接后会保留当前对话。",
+  "remoteManagedRestarting": "正在重启远端 DSH，重新连接后可以继续发送消息。",
+  "remoteManagedRestarted": "远端 DSH 已重启并重新连接。",
+  "remoteManagedRestartFailed": "未能重启远端 DSH。请在「远程主机」查看连接状态并重试。",
+  "remoteManagedRestartChanged": "主机或连接已变更，未继续重启。请确认目标后重新连接。"
 }

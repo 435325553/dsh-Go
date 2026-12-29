@@ -142,6 +142,9 @@ void main() {
     await pumpFrames(tester);
     expect(_composer(tester), 'new input');
     expect(container.read(composerQuoteProvider)['same-id'], isNull);
+    final failed = container.read(chatProvider('same-id')).pending.single;
+    expect(failed.failed, isTrue);
+    expect(failed.text, withQuote('old quote', _text));
     await _dispose(tester);
   });
 
@@ -199,6 +202,7 @@ void main() {
       await pumpFrames(tester);
       expect(_composer(tester), replace ? isEmpty : _text);
       if (replace) expect(container.read(draftStoreProvider).drafts['same-id']?.text, isNot(_text));
+      expect(container.read(chatProvider('same-id')).pending, isEmpty);
       await _dispose(tester);
     });
   }

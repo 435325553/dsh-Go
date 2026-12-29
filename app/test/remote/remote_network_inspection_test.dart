@@ -12,9 +12,14 @@ class _Backend extends FakeRelayBackend implements RelayNetworkBackend {
   var pending = Completer<RemoteNetworkStatus?>();
   int inspections = 0;
   final retried = <DshClient>[];
+  final waiting = <bool>[];
 
   @override
-  void retryTransport(DshClient client) => retried.add(client);
+  bool retryTransport(DshClient client, {bool duringBackoff = false}) {
+    retried.add(client);
+    waiting.add(duringBackoff);
+    return true;
+  }
 
   RelayStateCallback? stateChanged;
   @override
@@ -53,6 +58,21 @@ void main() {
     expect(backend.retried, isEmpty);
     link.retry();
     expect(backend.retried, [client]);
+    expect(backend.waiting, [false]);
+  });
+
+  test('only explicit retry reselects a route during relay backoff', () async {
+    final backend = _Backend();
+    final link = await open(backend);
+    final client = link.currentClient!;
+    backend.stateChanged!(RelayConnectionState.reconnecting, null);
+    link.kick();
+    expect(backend.retried, isEmpty);
+    expect(backend.reconnected, [client]);
+    link.retry();
+    expect(backend.retried, [client]);
+    expect(backend.waiting, [true]);
+    expect(backend.reconnected, [client]);
   });
 
   test('network measurements are explicit, deduplicated, and update actual path', () async {

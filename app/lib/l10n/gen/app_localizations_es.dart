@@ -1869,6 +1869,16 @@ class L10nEs extends L10n {
   String get activityTokenPriceInvalid => 'Introduce cero o un número positivo';
 
   @override
+  String get activityCacheCompare => 'Comparar uso de caché';
+
+  @override
+  String get activityCacheCompareHint =>
+      'Hasta cinco solicitudes cargadas del mismo modelo en este chat, desde este paso hacia atrás. El uso no explica la causa de los fallos de caché. No se envían solicitudes nuevas.';
+
+  @override
+  String get activityCacheUnreported => 'Sin datos';
+
+  @override
   String get agentApiKeyUseAccount => 'Iniciar sesión con cuenta';
 
   @override
@@ -26361,6 +26371,16 @@ class L10nEs extends L10n {
   String get connectorsStateCredentials => 'Faltan credenciales';
 
   @override
+  String get pluginsRestartHelp => 'Cómo reiniciar';
+
+  @override
+  String get pluginsRemoteRestartHelp =>
+      'La aplicación no administra este servidor DSH ni lo reiniciará automáticamente. Guarda tu trabajo y comprueba que nadie lo esté usando.\n\nCierra por completo la aplicación de escritorio y ábrela de nuevo. Si iniciaste DSH en una terminal, pulsa Ctrl+C en ella, espera a que termine y repite el comando original (por ejemplo, dsh web) con las mismas opciones. Si es un servicio del sistema, reinícialo desde el administrador de servicios.\n\nVuelve a conectar cuando el host esté listo.';
+
+  @override
+  String get pluginsRestartPending => 'Reinicio pendiente';
+
+  @override
   String get plugslotsSurfaceComposerTools => 'Herramientas del botón +';
 
   @override
@@ -28067,8 +28087,9 @@ class L10nEs extends L10n {
   String get remoteRelaySignInTitle => 'Iniciar sesión en DSH Remote';
 
   @override
-  String get remoteRelaySignInHelp =>
-      'Recomendamos DSH Remote para continuar una conversación del ordenador. Puedes conectar varios equipos en redes distintas.';
+  String remoteRelaySignInHelp(String packageName) {
+    return 'Para chatear entre redes, instala $packageName en DSH en tu ordenador.';
+  }
 
   @override
   String get remoteBrowserSignIn => 'Iniciar sesión en el navegador';
@@ -29267,6 +29288,29 @@ class L10nEs extends L10n {
   @override
   String get remoteManagedStopFailed =>
       'No se pudo confirmar que DSH se haya detenido. Comprueba el proceso en el equipo.';
+
+  @override
+  String get remoteTmuxStartHelp =>
+      'El inicio gestionado requiere un comando en primer plano. Inicia DSH en tmux en el equipo remoto, elige DSH existente y pega el enlace de inicio.';
+
+  @override
+  String get remoteManagedRestartConfirm =>
+      'Se detendrá y volverá a iniciar el servidor DSH que la aplicación abrió en este host. Esto puede interrumpir conversaciones y transferencias en otros dispositivos. Comprueba que nadie lo esté usando. Tu conversación seguirá seleccionada al volver a conectar.';
+
+  @override
+  String get remoteManagedRestarting =>
+      'Reiniciando DSH en el host remoto. Podrás enviar mensajes cuando se restablezca la conexión.';
+
+  @override
+  String get remoteManagedRestarted => 'DSH se reinició en el host remoto y se restableció la conexión.';
+
+  @override
+  String get remoteManagedRestartFailed =>
+      'No se pudo reiniciar DSH. Comprueba la conexión en Hosts remotos y vuelve a intentarlo.';
+
+  @override
+  String get remoteManagedRestartChanged =>
+      'Cambió el host o la conexión y se interrumpió el reinicio. Comprueba el destino antes de volver a conectar.';
 
   @override
   String get remotePairEntry => 'Emparejar equipo con QR';

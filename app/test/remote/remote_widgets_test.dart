@@ -11,6 +11,7 @@ import 'package:dsh_app/remote/direct/direct_host.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/state/app_info.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/direct_hosts_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -157,7 +158,7 @@ void main() {
     relay.user = null;
     await pump(tester, const RemoteScreen());
     await frames(tester, 3);
-    expect(find.textContaining('推荐用 DSH Remote'), findsOneWidget);
+    expect(find.text(appL10n.remoteRelaySignInHelp(AppInfo.remotePluginPackage)), findsOneWidget);
     for (final provider in ['GitHub', '知乎', 'Google']) {
       expect(find.widgetWithText(FilledButton, '使用 $provider 登录'), findsOneWidget);
     }
@@ -345,6 +346,12 @@ void main() {
     final c = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
     c.read(activeHostProvider.notifier).select(host);
     await frames(tester);
+    await tester.tap(find.widgetWithText(TextButton, '重启托管 DSH'));
+    await frames(tester);
+    expect(find.widgetWithText(FilledButton, '立即重启'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await frames(tester);
+    expect(server.remote.pid, 1001);
     final button = find.widgetWithText(TextButton, '停止托管 DSH');
     await tester.tap(button);
     await frames(tester);

@@ -23,6 +23,7 @@ import '../common/scroll_edge_fade.dart';
 import '../common/segmented_pill.dart';
 import '../common/status_chip.dart';
 import '../plugins/plugin_widgets.dart' show PluginAvatar;
+import '../remote/managed_ssh_restart.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'plugin_share_sheet.dart' show pluginSourceText;
@@ -77,6 +78,7 @@ class _ShareImportSheetState extends ConsumerState<ShareImportSheet> {
   final _steps = <String, StepStatus>{};
   ImportResult? _result;
   bool _restarting = false;
+  RemoteDshRestart? _remoteRestart;
 
   bool get _isProfile => widget.payload is ProfileShare;
   bool get _hasWorkshop => widget.payload is ProfileShare && (widget.payload as ProfileShare).workshop.isNotEmpty;
@@ -121,6 +123,7 @@ class _ShareImportSheetState extends ConsumerState<ShareImportSheet> {
     final target = _target;
     if (plan == null || (target == null && !_hasWorkshop) || _phase != _Phase.ready) return;
     final container = ProviderScope.containerOf(context, listen: false);
+    _remoteRestart = target == null || target.isLocal ? null : RemoteDshRestart.capture(context, target.client);
     final runner = target == null ? null : container.read(pluginRunnerFactoryProvider)(container, target);
     final workshopRunner = _hasWorkshop ? container.read(workshopRunnerFactoryProvider)(container) : null;
     final fs = target != null && target.isLocal ? await container.read(guestFsProvider.future) : null;
@@ -150,6 +153,11 @@ class _ShareImportSheetState extends ConsumerState<ShareImportSheet> {
     setState(() => _restarting = true);
     final container = ProviderScope.containerOf(context, listen: false);
     final navigator = Navigator.of(context);
+    if (_remoteRestart case final remote?) {
+      navigator.pop();
+      await remote.run();
+      return;
+    }
     unawaited(EngineControl.restart(container));
     navigator.pop();
   }
@@ -510,7 +518,7 @@ class _ShareImportSheetState extends ConsumerState<ShareImportSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             note(message, danger: failed > 0),
-            if (result.needsRestart && local)
+            if (result.needsRestart)
               Row(
                 children: [
                   Expanded(child: done),
@@ -520,7 +528,7 @@ class _ShareImportSheetState extends ConsumerState<ShareImportSheet> {
                       key: const ValueKey('share-import-restart'),
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                       onPressed: _restarting ? null : _restart,
-                      child: Text(appL10n.pluginsRestartEngine),
+                      child: Text(_remoteRestart?.label ?? appL10n.pluginsRestartEngine),
                     ),
                   ),
                 ],

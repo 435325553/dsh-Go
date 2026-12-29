@@ -312,7 +312,14 @@
   "remoteRelaySignOutTitle": "Sign out of DSH Remote?",
   "remoteRelaySignOutBody": "Removes this phone from your account. DSH and chats on your hosts stay intact, and you can sign in again anytime.",
   "remoteRelaySignInTitle": "Sign in to DSH Remote",
-  "remoteRelaySignInHelp": "We recommend DSH Remote to continue a conversation from your computer. Connect multiple computers across networks.",
+  "remoteRelaySignInHelp": "To chat across networks, install {packageName} in DSH on your computer.",
+  "@remoteRelaySignInHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteBrowserSignIn": "Sign in in browser",
   "remoteSignInWithProvider": "Continue with {provider}",
   "@remoteSignInWithProvider": {
@@ -758,5 +765,11 @@
   "remoteStopManaged": "Stop managed DSH",
   "remoteStopManagedWarning": "Disconnect SSH and stop the DSH server started by the app on this host. Other clients, conversations and transfers will be interrupted. You can start it again by reconnecting.",
   "remoteManagedStopped": "Managed DSH stopped",
-  "remoteManagedStopFailed": "Could not confirm that managed DSH stopped. Check the process on the host."
+  "remoteManagedStopFailed": "Could not confirm that managed DSH stopped. Check the process on the host.",
+  "remoteTmuxStartHelp": "Managed startup needs a foreground command. Start DSH in tmux on the host, then select Existing DSH and paste the launch URL.",
+  "remoteManagedRestartConfirm": "This will stop and start the DSH server the app launched on this host. Other clients’ chats and file transfers may be interrupted. Make sure nobody is using it. Your current chat will stay selected when you reconnect.",
+  "remoteManagedRestarting": "Restarting remote DSH. You can send messages again when it reconnects.",
+  "remoteManagedRestarted": "Remote DSH restarted and reconnected.",
+  "remoteManagedRestartFailed": "Could not restart remote DSH. Check the connection in Remote hosts and try again.",
+  "remoteManagedRestartChanged": "The host or connection changed. The restart was interrupted. Check the destination before reconnecting."
 }
