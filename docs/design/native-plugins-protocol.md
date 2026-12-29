@@ -87,7 +87,7 @@ App                                   dsh-go-bridge（宿主）                 
 |---|---|---|---|---|
 | `composer.actions` | 输入框上方胶囊行（与 ui.json `quickActions` 合并；ui.json 的排序、隐藏优先；总计显示 ≤ 8 个由 App 管） | `id`、`label`（必填）、`icon`、`effect` | 2 | `label` ≤ 10 |
 | `message.actions` | 助手/用户消息菜单与消息选词工具栏，按插件分组，组名 = 插件 `title` | `id`、`label`（必填）、`icon`、`effect` | 2 | `label` ≤ 12 |
-| `composer.strip` | 输入框上方一行（与活动条互斥，生成中让位；多插件轮流，同时 1 条，App 管） | `id`、`icon`、`text`（静态兜底）、`panel` | 1 | `text` ≤ 60 |
+| `composer.strip` | 输入框上方一行（与活动条互斥，生成中让位；多插件轮流，同时 1 条，App 管） | `id`、`icon`、`text`（静态兜底）、`segments`、`panel` | 1 | `text` ≤ 60 |
 | `panels` | 对话详情页「插件」页签、全部功能、聊天页面板 | `id`、`title`（必填）、`icon`、`placement`、`view` | 4 | `title` ≤ 16 |
 
 条目字段说明：
@@ -160,7 +160,7 @@ export function apply(ctx) {
 | 方法 | 签名 | 说明 |
 |---|---|---|
 | `panel` | `panel(id, { view, data?, actions? }) → dispose` | `view`：视图对象，或 `(scope, caps) => 视图 \| Promise<视图>`。`data`：`(scope, emit, caps) => 取消函数 \| void \| Promise<…>`。`actions`：`{ <action>: handler }`，处理视图里按钮 / options / confirm 的点按 |
-| `strip` | `strip(id, { data })` 或 `strip(id, dataFn) → dispose` | `dataFn` 同面板的 `data`：`(scope, emit, caps)`。数据形状固定为 `{ text, icon?, tone? }`（§4.5） |
+| `strip` | `strip(id, { data })` 或 `strip(id, dataFn) → dispose` | `dataFn` 同面板的 `data`：`(scope, emit, caps)`。数据形状为 `{ text?, segments?, icon?, tone? }`（§4.5） |
 | `on` | `on(id, handler) → dispose` | 处理 `composer.actions` / `message.actions` / `composer.tools` / `session.actions` / strip 的点按；面板没给 `actions` 表时，面板里的点按也落到这里（`event.action` 区分） |
 | `refresh` | `refresh(id, scope?)` | 声明视图变了：桥接给订阅了该面板（且 scope 匹配）的连接发 `stale`，App 重新 GET 视图 |
 | `v` / `bridge` | 只读属性 | 协议主版本 `1`；桥接版本字符串 |
@@ -311,10 +311,14 @@ HTTP 错误（守卫的 401/403/503 除外）的正文：
 |---|---|
 | `plugins` | 只含**已启用**且 `package.json` 有 `dshGo` 的包，按包名排序。没有就是 `[]` |
 | `contributes` | 四个键总是齐全（可能是空数组）；`state` 不是 `ok` 时全部为空数组 |
-| 条目 `ready` | actions：有 `effect` 或已 `on(id)`；strip：有 `panel`、已 `strip(id)`、已 `on(id)` 或有静态 `text` 之一；面板：已 `panel(id)` 或有静态 `view` |
+| 条目 `ready` | actions：有 `effect` 或已 `on(id)`；strip：有 `panel`、已 `strip(id)`、已 `on(id)` 或有静态 `text` / `segments` 之一；面板：已 `panel(id)` 或有静态 `view` |
 | 面板 `live` | 已注册 `data`：App 打开面板后应订阅流 |
 | 条目 `effect` | 静态效果（已校验，统一成数组）下发，App 本地执行 |
 | strip `tappable` / `live` | `tappable`：有 `panel` 或 `on(id)`，点按有反应；`live`：已 `strip(id)`，App 应订阅流 |
+
+**让面板显示实时进度**。`panels[].view` 指向的 JSON 只定义布局。把进度字段绑定到 `data.percent`，再以同一面板 id 注册 `ctx.dshGo.panel('download', { view, data })`，在 `data(scope, emit)` 里先 `emit({ percent: 0 })` 或发当前快照，每次进度变化再发完整对象，返回取消监听的函数。状态条需要单独注册 `ctx.dshGo.strip` 并发送 `{ text }`。打开的静态面板在目录更新为 `live: true` 时会重新读取视图并从最新修订订阅。若一直是 `live: false`，请核对加载的插件、清单 id 和 `data` 注册，静态文件不会定时重读。
+
+**网页与原生布局**。网页版继续用插件自己的 HTML 和 CSS。原生 `composer.actions` 的胶囊由 App 按短标签排版，不接收像素宽度或网页样式。余额、进度等动态文字适合 `composer.strip`，详细数据和按钮放进面板。两端可以复用数据源，分别渲染。
 
 **缓存与失效**：桥接按「插件启停代数」缓存解析后的清单（任一插件 fiber 状态变化、启动图 rev 变化、`ctx.dshGo` 注册变化都会让代数 +1），`package.json` 另按 mtime 复查。App 的拉取时机：连上主机一次；收到流的 `changed` 一次；回到前台一次（带 `If-None-Match`，没变化就是 304）。目标：本机冷启动 300 ms 内拿到。
 
@@ -442,11 +446,14 @@ HTTP 错误（守卫的 401/403/503 除外）的正文：
 
 | 字段 | 规则 |
 |---|---|
-| `text` | ≤ 60 字，超长截断；空字符串或 `null` = 这条暂不显示 |
+| `text` | 兼容旧版的单行文字，≤ 60 字。没有可用分段且文字为空时暂不显示 |
+| `segments` | 可选，2–3 段 `{text, tone?, align?}`，分段合计 ≤ 60 字。静态清单支持多语言，实时数据用字符串 |
 | `icon` | IconName，覆盖清单里的 `icon` |
 | `tone` | `good` \| `warn` \| `bad` \| `info` \| `muted`，缺省 `muted` |
 
-桥接在发出前截断 `text`、丢弃其他字段。订阅方式与面板相同（`sub {pkg, id: <strip id>, scope: {sessionId}}`），没有视图，不需要 GET：App 直接画 `icon` + `text`（v1 状态条不走组件树，视图 schema 的 `strip` 预算档留给以后）。
+例如 `{"text":"余额 ¥10 · 22:30","segments":[{"text":"余额 ¥10"},{"text":"22:30","tone":"warn"}]}`。默认依次靠左、居中（仅三段）、靠右，`align` 可指定 `left`、`center`、`right`。分段共享原来的单行高度和点击行为，窄屏优先保留右段，两侧可各自省略。未写 `text` 时，新桥接将各段拼成旧客户端可读的文字。需要兼容旧桥接时请同时写 `text`。
+
+桥接在发出前截断 `text`、丢弃其他字段。订阅方式与面板相同（`sub {pkg, id: <strip id>, scope: {sessionId}}`），没有视图，不需要 GET：App 直接画 `icon` + `segments` 或 `text`（v1 状态条不走组件树，视图 schema 的 `strip` 预算档留给以后）。
 
 ### 4.6 `GET /dsh-go/v1/assets/<pkg>/<path>`（可选）
 
@@ -622,7 +629,8 @@ App 端协商：`contributions` 的查询参数 `features=audio,voice,micro,over
 | `{ type: "overlay", op: "show" \| "hide", instance, id }` | `id` 是本插件的 overlay |
 
 - `instance` 守 Id 规则。同一次返回里同一 `instance` 的几个效果绑定**同一个租约**（桥接加上 `lease` 字段，插件自己写的忽略）；App 把它们当作一个「声音会话」（owner）。
-- 租约绑定连接、插件、`instance`、scope 和媒体 id；每连接 ≤ 8 个、每插件每连接 ≤ 2 个。对一个已经播过的 `instance` 再 `play` 会换新租约（旧的作废）。暂停 / 继续 / 停 / 隐藏只作用于本连接已有的租约。
+- 租约绑定连接、插件、`instance`、scope 和媒体 id；每连接 ≤ 8 个、每插件每连接 ≤ 2 个。下一次调用再对同一 `instance` 返回 `play` 时会换新租约（旧的作废）。暂停 / 继续 / 停 / 隐藏只作用于本连接已有的租约。
+- 同一次即时返回的多条 `audio.play` 使用同一个 `instance` 时，按返回顺序播放。可用同一 `src` 加不同的 `key` 区分片段。上一段自然播完才取下一段，全部播完只发一次 `audio.ended`。停止、出错、用户开口打断或租约撤销会取消后续片段。每段仍受媒体限制，整次返回仍受 `effectsPerInvoke` 限制。旧版桥接或 App 可能只播第一段。
 - 插件**没声明**这种能力却返回了这种效果：按 v1.1 处理（`unknown-effect`，不计违规）。声明了但这台 App 没提出：丢弃，记 `unknown-effect`，不计违规。声明且提出了但格式不对：`bad-effect`，计违规。
 - 角色全部结束、连接断开、插件停用 / 降级 / 重载时租约撤销，`media` 的 `signal` 触发。
 - 租约记录所引用 `media` 的注册代次；该注册被撤销或替换后，整个旧租约失效。绑定后续效果和投递事件时同步检查这一点，不等待注册钩子的延后清扫：旧租约不接收晚到终态，同一 `instance` 的后续 `voice.start` / `overlay.show` 可取新租约。仅替换 `onCapability` 或变更无关资源，不使仍有效的租约退休。

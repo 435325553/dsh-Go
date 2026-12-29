@@ -192,6 +192,53 @@ void main() {
     expect(container.read(surface.notifier).generation, generation, reason: 'healthy views stay put');
   });
 
+  testWidgets('an open static panel starts following data registered after the first view', (tester) async {
+    usePhoneView(tester);
+    final bridge = FakeBridge(
+      contributions([
+        plugin(
+          _pkg,
+          panels: [
+            {'id': 'usage', 'title': 'Usage'},
+          ],
+        ),
+      ]),
+    );
+    const panel = NativePanelView(
+      panel: NativePanel(package: _pkg, id: 'usage', title: 'Usage'),
+    );
+    const view = {'type': 'text', 'text': 'Progress'};
+    bridge.views['$_pkg/usage'] = const DshGoView(pkg: _pkg, id: 'usage', view: view);
+    await tester.pumpWidget(testApp(const Scaffold(body: panel), overrides: nativeOverrides(bridge)));
+    await pumpFrames(tester);
+    expect(find.text('Progress'), findsOneWidget);
+    expect(bridge.socket.subOf('usage'), isNull);
+
+    bridge.raw = contributions([usagePlugin()], rev: 'r2');
+    bridge.views['$_pkg/usage'] = const DshGoView(
+      pkg: _pkg,
+      id: 'usage',
+      view: view,
+      live: true,
+      data: {'percent': 12},
+      rev: 'd1',
+    );
+    bridge.socket.push({'t': 'changed'});
+    await pumpFrames(tester);
+    final sub = bridge.socket.subOf('usage');
+    expect(sub?['rev'], 'd1');
+    bridge.socket.push({
+      't': 'patch',
+      'sub': sub!['sub'],
+      'rev': 'd2',
+      'base': 'd1',
+      'merge': {'percent': 99},
+    });
+    await pumpFrames(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(NativePanelView)));
+    expect(container.read(nativeSurfaceProvider(panel.surfaceKey)).data, {'percent': 99});
+  });
+
   for (final failure in ['no-handler', 'not-found', 'plugin-error']) {
     testWidgets('a silent registration race retries a missing panel once, failure=$failure', (tester) async {
       final bridge = _RecoveringBridge()

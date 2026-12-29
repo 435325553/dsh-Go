@@ -283,7 +283,9 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
             ListPageRow(
               icon: AppIcons.dndMode,
               iconColor: Theme.of(context).colorScheme.primary,
-              title: l10n.phoneDndUsing(using.label(l10n)),
+              title: bg.effectiveReady
+                  ? l10n.phoneDndUsing(using.label(l10n))
+                  : l10n.phoneDndChannelStatus(using.label(l10n), _state(using, bg).$1),
               titleMaxLines: 2,
               subtitle: bg.effectiveReady ? l10n.phoneReady : (waiting ? bg.effectiveReason : null),
               trailing: TextButton(onPressed: _ready ? _close : null, child: Text(l10n.commonClose)),
@@ -613,12 +615,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
         _Next(text: l10n.phoneDndStartShizuku)
       else if (!s.granted)
         _Next(text: l10n.phoneDndGrantShizukuHint, button: _grantButton(PhonePrivilegedMode.shizuku))
-      else
+      else if (bg.effectiveMode != PhonePrivilegedMode.shizuku || !bg.effectiveReady)
         _Next(
-          text: l10n.phoneDndShizukuAllSet,
-          button: bg.effectiveMode == PhonePrivilegedMode.shizuku && bg.effectiveReady
-              ? null
-              : _useButton(PhonePrivilegedMode.shizuku, bg),
+          text: bg.effectiveMode == PhonePrivilegedMode.shizuku ? null : l10n.phoneDndShizukuAllSet,
+          button: _useButton(PhonePrivilegedMode.shizuku, bg),
         ),
       if ((sdk ?? 0) >= 37) _Fine(l10n.phoneDndShizukuCompatibility),
     ];
@@ -633,12 +633,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
         _Next(text: l10n.phoneDndSuiStopped)
       else if (!s.granted)
         _Next(text: l10n.phonePrivilegedSuiDescription, button: _grantButton(PhonePrivilegedMode.sui))
-      else
+      else if (bg.effectiveMode != PhonePrivilegedMode.sui || !bg.effectiveReady)
         _Next(
-          text: l10n.phoneDndSuiAllSet,
-          button: bg.effectiveMode == PhonePrivilegedMode.sui && bg.effectiveReady
-              ? null
-              : _useButton(PhonePrivilegedMode.sui, bg),
+          text: bg.effectiveMode == PhonePrivilegedMode.sui ? null : l10n.phoneDndSuiAllSet,
+          button: _useButton(PhonePrivilegedMode.sui, bg),
         ),
     ];
   }

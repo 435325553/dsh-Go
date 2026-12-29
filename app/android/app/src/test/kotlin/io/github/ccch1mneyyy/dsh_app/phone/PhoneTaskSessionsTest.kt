@@ -116,9 +116,9 @@ class PhoneTaskSessionsTest {
         sessions.run(admit(session, run), tool, emptyMap())
     private fun task(session: String, run: String = "1") = sessions.all().single { it.sessionId == session && it.runId == run }
     private fun end(session: String, run: String = "1") { sessions.admitEnd(session, run)?.let(sessions::settleEnd) }
-    private fun relayCall(relay: Any, caller: PhoneCaller? = null): PhoneCallWork {
+    private fun relayCall(relay: Any, caller: PhoneCaller? = null, tool: String = PhoneToolCatalog.APPS): PhoneCallWork {
         val server = McpServer(emptyList(), { _, _, _ -> error("native tool work owns dispatch") })
-        val call = McpServer.Dispatch.Call(1L, PhoneToolCatalog.APPS, emptyMap(), caller, server)
+        val call = McpServer.Dispatch.Call(1L, tool, emptyMap(), caller, server)
         return sessions.nativeToolWork(call, relay = relay)
     }
 
@@ -140,6 +140,18 @@ class PhoneTaskSessionsTest {
         sessions.relayClosed(first)
         assertTrue(legacy.isActive)
         assertNotEquals(current.taskId, legacy.snapshot().id)
+    }
+
+    @Test(timeout = 5_000) fun closingTheLastPausedRelayReleasesMainForTheNextHostRun() {
+        val relay = Any()
+        relayCall(relay, tool = PhoneToolCatalog.SCREEN).run()
+        assertEquals(1L, reads.get())
+        legacy.setPaused(true)
+        assertTrue(legacy.isPaused)
+        sessions.relayClosed(relay)
+        assertFalse(legacy.isActive)
+        assertFalse(invoke("modern", tool = PhoneToolCatalog.SCREEN).isError)
+        assertEquals(2L, reads.get())
     }
 
     @Test fun relayDisconnectWaitsForAdmittedWorkAndRespectsTheNextClient() {

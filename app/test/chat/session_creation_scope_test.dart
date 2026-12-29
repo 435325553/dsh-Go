@@ -371,7 +371,7 @@ void main() {
       expect(find.byType(ErrorBanner), findsNothing);
       expect(find.textContaining('EACCES'), findsNothing);
 
-      // Another host on the same client (an unknown SSH host falls back to this one).
+      // Use a different host identity with the same client.
       await c.typeAndSend(tester, 'again');
       c.sessions.finish(1, error: const DshRemoteException('gateway/internal', 'EACCES again'));
       await pumpFrames(tester);
@@ -392,7 +392,7 @@ void main() {
       try {
         await c.typeAndSend(tester, 'hello');
         expect(c.busy(tester), isTrue);
-        // Same client: an unknown SSH host falls back to this one.
+        // Keep the fake client unchanged across the host switch.
         c.h.container.read(activeHostProvider.notifier).select(const HostRef.ssh('gone'));
         await pumpFrames(tester);
         expect(c.busy(tester), isFalse);

@@ -101,6 +101,24 @@ test('a throwing handler is a 500 plugin-error and a violation', async () => {
   assert.equal(host.violations.length, 1)
 })
 
+test('subscribe: segmented strips keep the right label, the text budget and old-client fallback', () => {
+  const host = createTestHost({ pkg: pkg(manifest), dir: '/nonexistent' })
+  let push
+  host.ctx.inject(['dshGo'], (ctx) => ctx.dshGo.strip('line', (_s, emit) => {
+    push = emit
+    emit({ text: 'Short', segments: [{ text: '🐳'.repeat(60) }, { text: ' Next\nstep ', tone: 'info' }] })
+  }))
+  const feed = host.subscribe('line')
+  assert.deepEqual(feed.data, {
+    text: 'Short',
+    segments: [{ text: '🐳'.repeat(51) }, { text: 'Next step', tone: 'info' }],
+  })
+  push({ segments: [{ text: 'Used' }, { text: '10 / 12' }] })
+  assert.equal(feed.data.text, 'Used · 10 / 12')
+  push({ text: 'Restored', segments: [{ text: 'Left' }, { text: ' ' }] })
+  assert.deepEqual(feed.data, { text: 'Restored' })
+})
+
 test('subscribe: strip values are cleaned like the bridge does', () => {
   const host = createTestHost({ pkg: pkg(manifest), dir: '/nonexistent' })
   host.ctx.inject(['dshGo'], (ctx) => ctx.dshGo.strip('line', (_s, emit) => {

@@ -162,6 +162,23 @@ test("effects: overflow diagnostics survive unknown and unnegotiated entries", (
 
 // ------------------------------------------------------------------ manifest
 
+test("strip segments: localized values, legacy fallback, and the combined budget", () => {
+  const { dir, pkg } = pkgDir("usage-strip", {
+    v: 1,
+    contributes: { "composer.strip": [{ id: "usage", segments: [
+      { text: { zh: "余额", en: "Balance" } },
+      { text: "22:30", align: "right", tone: "warn" },
+    ] }] },
+  });
+  const parsed = parseManifest(pkg, dir);
+  assert.deepEqual(parsed.issues, []);
+  const strip = (locale) => renderPlugin(parsed, { ...CAPS, locale }, LIVE0).contributes["composer.strip"][0];
+  assert.equal(strip("zh").ready, true);
+  assert.equal(strip("zh").text, "余额 · 22:30");
+  assert.equal(strip("en").segments[0].text, "Balance");
+  assert.deepEqual(strip("en").segments[1], { text: "22:30", align: "right", tone: "warn" });
+});
+
 test("manifest: valid manifest renders with locale and ready flags", () => {
   const { dir, pkg } = pkgDir("ok-plugin", {
     v: 1,

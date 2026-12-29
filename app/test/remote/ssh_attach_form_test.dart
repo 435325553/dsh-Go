@@ -6,6 +6,7 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/ssh_host_form.dart';
 import 'package:dsh_app/ui/remote/link_progress.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,24 +22,32 @@ void main() {
     String? savedToken,
   }) async {
     usePhoneSurface(tester);
-    SharedPreferences.setMockInitialValues({HostsController.prefsKey: jsonEncode([config.toJson()])});
+    SharedPreferences.setMockInitialValues({
+      HostsController.prefsKey: jsonEncode([config.toJson()]),
+    });
     final secrets = MemorySecretStore({
       SshSecrets.passwordKey(config.id): 'synthetic-password',
       SshSecrets.attachTokenKey(config.id): ?savedToken,
     });
-    await tester.pumpWidget(goldenApp(
-      brightness: Brightness.light,
-      overrides: [
-        secretStoreProvider.overrideWithValue(secrets),
-        sshTransportFactoryProvider.overrideWithValue(server.connect),
-      ],
-      home: Builder(builder: (context) => Scaffold(body: TextButton(
-        onPressed: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(builder: (_) => SshHostFormPage(existing: config)),
+    await tester.pumpWidget(
+      goldenApp(
+        brightness: Brightness.light,
+        overrides: [
+          secretStoreProvider.overrideWithValue(secrets),
+          sshTransportFactoryProvider.overrideWithValue(server.connect),
+        ],
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push<void>(MaterialPageRoute(builder: (_) => SshHostFormPage(existing: config))),
+              child: const Text('Open host'),
+            ),
+          ),
         ),
-        child: const Text('Open host'),
-      ))),
-    ));
+      ),
+    );
     await tester.tap(find.text('Open host'));
     await tester.pumpAndSettle();
     return ProviderScope.containerOf(tester.element(find.byType(SshHostFormPage)));
@@ -52,7 +61,10 @@ void main() {
     await tester.ensureVisible(none);
     await tester.tap(none);
     await tester.pumpAndSettle();
-    expect(find.byWidgetPredicate((w) => w is TextField && w.keyboardType == TextInputType.visiblePassword), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is TextField && w.keyboardType == TextInputType.visiblePassword),
+      findsNothing,
+    );
     await tester.tap(find.widgetWithText(FilledButton, '测试连接'));
     await tester.pumpAndSettle();
     expect(server.connects, isEmpty);
@@ -101,7 +113,9 @@ void main() {
     expect(raw, isNot(contains('synthetic-token')));
   });
 
-  testWidgets('changing the DSH destination requires its own token and preserves the old one until save', (tester) async {
+  testWidgets('changing the DSH destination requires its own token and preserves the old one until save', (
+    tester,
+  ) async {
     final server = FakeSshServer();
     final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);
     final container = await pump(tester, config, server, savedToken: 'old-token');
@@ -128,6 +142,122 @@ void main() {
     expect(saved.connectionKey, isNot(config.connectionKey));
     expect((await store.loadSecrets(config.id)).attachToken, 'new-token');
     expect(jsonEncode(saved.toJson()), isNot(contains('new-token')));
+  });
+
+  for (final change in [('4080', '4081'), ('192.168.1.20', 'other.example'), ('22', '2222')]) {
+    testWidgets('changing the SSH or DSH endpoint (${change.$1}) never copies a saved instance token', (tester) async {
+      final server = FakeSshServer();
+      final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);
+      final container = await pump(tester, config, server, savedToken: 'old-token');
+      final field = find.widgetWithText(TextField, change.$1);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, change.$2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+      expect(find.text('请填写有效的远端 DSH 端口和登录令牌'), findsOneWidget);
+      expect(container.read(hostsProvider).ssh.single, config);
+      expect(server.connects, isEmpty);
+    });
+  }
+
+  Future<void> pasteLink(
+    WidgetTester tester, [
+    String clipboard = 'dsh web: http://127.0.0.1:4753/?token=demo%2Btest',
+  ]) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') return {'text': clipboard};
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final paste = find.byTooltip('粘贴启动链接');
+    await Scrollable.ensureVisible(tester.element(paste), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(paste);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('pasting a running DSH URL splits the hidden token from the SSH target without starting another', (
+    tester,
+  ) async {
+    final server = FakeSshServer();
+    final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly);
+    final container = await pump(tester, config, server);
+    await pasteLink(tester, 'https://example.test/path/?token=ignored');
+    expect(find.textContaining('HTTP 启动链接'), findsOneWidget);
+    await pasteLink(tester);
+    expect(find.widgetWithText(TextField, '4753'), findsOneWidget);
+    expect(find.textContaining('HTTP 启动链接'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    final saved = container.read(hostsProvider).ssh.single;
+    expect(saved.remotePort, 4753);
+    expect(saved.dshMode, SshDshMode.attachOnly);
+    expect((await container.read(hostsProvider.notifier).loadSecrets(config.id)).attachToken, 'demo+test');
+    expect(jsonEncode(saved.toJson()), isNot(contains('demo')));
+    expect(server.connects, isEmpty);
+  });
+
+  for (final (from, to) in [
+    ('4753', '4754'),
+    ('127.0.0.1', 'dsh.lan'),
+    (sampleSsh.host, 'other.example'),
+    ('22', '2222'),
+  ]) {
+    testWidgets('a launch link token does not follow an edited destination ($from)', (tester) async {
+      final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly);
+      final server = FakeSshServer();
+      final container = await pump(tester, config, server);
+      await pasteLink(tester);
+      final field = find.byWidgetPredicate((widget) => widget is TextField && widget.controller?.text == from);
+      await tester.ensureVisible(field);
+      await tester.enterText(field, to);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+      expect(find.text('请填写有效的远端 DSH 端口和登录令牌'), findsOneWidget);
+      expect(container.read(hostsProvider).ssh.single, config);
+      expect(server.connects, isEmpty);
+    });
+  }
+
+  testWidgets('a manually replaced token can be entered before its destination', (tester) async {
+    final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly);
+    final container = await pump(tester, config, FakeSshServer());
+    await pasteLink(tester);
+    final token = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.obscureText && widget.keyboardType != TextInputType.visiblePassword,
+    );
+    await tester.ensureVisible(token);
+    await tester.enterText(token, 'manual-replacement');
+    await tester.enterText(find.widgetWithText(TextField, '4753'), '4754');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    expect(container.read(hostsProvider).ssh.single.remotePort, 4754);
+    expect((await container.read(hostsProvider.notifier).loadSecrets(config.id)).attachToken, 'manual-replacement');
+  });
+
+  testWidgets('a launch link can be pasted before entering the SSH host', (tester) async {
+    final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly);
+    final container = await pump(tester, config, FakeSshServer());
+    final address = tester.widget<TextField>(find.widgetWithText(TextField, sampleSsh.host)).controller;
+    final field = find.byWidgetPredicate((widget) => widget is TextField && widget.controller == address);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, '');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await pasteLink(tester);
+    expect(find.widgetWithText(TextField, '4753'), findsOneWidget);
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'l');
+    await tester.enterText(field, 'lab.example');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    expect(container.read(hostsProvider).ssh.single.host, 'lab.example');
+    expect((await container.read(hostsProvider.notifier).loadSecrets(config.id)).attachToken, 'demo+test');
   });
 
   testWidgets('switching to managed DSH ignores an invalid port left in the hidden attach form', (tester) async {

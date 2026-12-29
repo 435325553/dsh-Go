@@ -66,7 +66,7 @@ flowchart TB
 | **宿主入口** | `app/android/app/src/main/kotlin/io/github/ccch1mneyyy/dsh_app/DshFlutterEngine.kt`（单例引擎与插件注册）+ `MainActivity.kt` | `app/ios/Runner/AppDelegate.swift` + `app/ios/Runner/DshPlugin.swift` | `app/ohos/entry/src/main/ets/entryability/EntryAbility.ets` |
 | **本机引擎** | PRoot / direct / tawcroot 运行 Ubuntu rootfs + Node（`runtime/build-runtime.sh`） | 同进程 NodeMobile（`--jitless`）+ `tooling/ios/specialize-runtime.py`；可选 `DshGuest.framework`（iSH Linux） | 同进程 N-API `libdsh_host.so` → `libnode.so`（`--jitless`）+ `runtime/ohos/process/` 虚拟进程；可选 TinyEMU Linux |
 | **手机操控** | `PhoneGuest.kt` 注入 MCP → `PhoneCore`/`SafetyGate` → `a11y/`（无障碍+OCR）/ `background/`（Shizuku/ADB）/ `shell/` | `runtime/ios/phone/` → `IOSPhoneBridge`/`IOSPhoneTaskConsent` → CoreDevice / 签名 `PhoneRunner/`（XCTest）；内置浏览器与系统工具 | `app/ohos/entry/src/main/ets/phone/` 系统操作（应用/系统页/提醒/剪贴板），无跨 App 读屏与悬浮窗 |
-| **系统外设与更新** | 悬浮桌宠、桌面小组件、通知监听、常驻保活、APK 自更新（`dsh/update`） | WidgetKit 伙伴卡/灵动岛、可选宠物 PiP、Siri 快捷指令；无 APK 式自更新 | `CompanionFormAbility` 桌面卡片、HMS 分享、系统流式字幕；Dart AOT 由 macOS Actions 编译，Linux 打 HAP |
+| **系统外设与更新** | 悬浮桌宠、桌面小组件、通知监听、常驻保活、APK 自更新（`dsh/update`） | WidgetKit 伙伴卡/灵动岛、可选宠物 PiP、Siri 快捷指令；无 APK 式自更新 | `CompanionFormAbility` 桌面卡片、HMS 分享、系统流式字幕；Dart AOT 由 macOS Actions 编译，Linux 打 HAP。本地 `tooling/ohos/build-hap.sh` 校验运行时归档，`--skeleton` 仅调试界面与 ArkTS |
 | **权威参考** | `app/android/app/build.gradle.kts` | [`app/ios/README.md`](../app/ios/README.md)、[`tooling/ios/CHANNEL_COVERAGE.md`](../tooling/ios/CHANNEL_COVERAGE.md) | [`app/ohos/README.md`](../app/ohos/README.md)、[`docs/design/harmonyos/README.md`](design/harmonyos/README.md) |
 
 > 工具链版本以事实源为准：Flutter/Node/Gradle 见 `.github/workflows/ci.yml`，Dart SDK 见 `app/pubspec.yaml`，Riverpod 全手写 `Notifier`/`AsyncNotifier`（无 codegen），OHOS Node 版本见 `runtime/ohos/node-version.json`，上游 DSH 版本见 `runtime/build-runtime.sh` 与 `runtime/locks/`。
@@ -144,10 +144,15 @@ flowchart LR
     Conn -->|本机| Local["127.0.0.1 token -> cookie (DshHttpCarrier)"]
     Conn -->|SSH| SSH["dartssh2 本地转发 (DshHttpCarrier)"]
     Conn -->|Relay| Relay["dsh_remote: Relay WS + WebRTC + Noise IK (RemoteTunnelCarrier)"]
-    Local & SSH & Relay --> Carrier["统一 DshCarrier -> DshClient"]
+    Conn -->|DSH Web 直连| Direct["HTTPS / WSS (DshHttpCarrier)"]
+    Local & SSH & Relay & Direct --> Carrier["统一 DshCarrier -> DshClient"]
     Carrier -->|POST /api/session/prompt| RPC["DshRpc (unary)"]
     Carrier -->|WS /api/remote.mux $events| Mux["DshMux -> watch() -> ChatTranscript -> ChatState -> ChatRowsCache"]
 ```
+
+直连主机由 `direct_hosts_state.dart` 和 `remote/direct/` 管理。地址固定到主机 ID 和挂载路径，允许 HTTPS 或本机回环 HTTP。登录令牌只参与一次 `DshConnection.login`，配置列表保存 ID、名称和地址。会话 Cookie 及其完整地址仅写入 `SecretStore`。重开时使用已保存的会话，失效后提示重新登录。`DirectHostLink` 跟随 `DshMux` 的心跳与重连，非本机连接不会同步本机 API Key。直连仅提供原生 DSH 会话，不开放 SSH、AgentHost、WebView 或插件岛的启动凭据。
+
+联网搜索通过 `web/listProviders` 获取当前主机的搜索及抓取服务，收到 `web/providers-changed` 后刷新。两项选择分别写入 `web` 命名空间，旧主机可继续使用双字段开关。
 
 DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 提供：`deepSeekImportLimits()` 探测 `deepseekChatImport/limits`，只有精确接口缺失或不支持 HTTP 流的承载返回 null。账户导入和已知长度归档上传通过现有 `DshHttpCarrier`（本机、SSH）访问 `/api/deepseek-chat-import/account` 与 `/api/deepseek-chat-import/archive`，按 NDJSON 解析进度及终末结果；普通 HTTP/权限/业务错误原样暴露。
 
@@ -164,7 +169,7 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - `packages/dsh_client/lib/src/session_api.dart` 的历史页只属于发起请求的连接。重连后可以立即订阅新快照，旧页迟到不再推进进度。分叉首次落盘由 `runtime/patches/dsh-session-persistence-jsonl.diff` 按完整事件分帧，单条大事件不拆分，文件同步后再发布。
    - DSH Remote 的传输偏好由 `app/lib/remote/relay/dsh_remote_backend.dart` 在连接时应用。可选 `cellularRelay` 仅对蜂窝网络使用服务器中继，Wi-Fi、以太网及网络未知时沿用自动选择。切换偏好不会中断正在使用的连接。
    - OpenAI 兼容渠道可在表单指定 system 角色。`packages/dsh_client/lib/src/providers_api.dart` 只设置 `compat.supportsDeveloperRole=false`，恢复自动时只移除此字段，保留主机其他兼容项。
-2. **原生插件流**：宿主插件按 `sdk/plugin-kit` 契约注册 → `runtime/bridge/dsh-go-bridge/lib/index.js` 暴露 `/dsh-go/v1/{capabilities,inventory,occupancy,contributions,views,invoke,assets,stream,media,files,plugin-config}`（统一错误 `{error:{code,message}}`，未知路由 404 `route-not-found` 作为旧桥降级判据）→ `app/lib/plugins/native/` 与 `app/lib/plugins/seams/`（`cordis` / `dsh_ui_panel` / `pet` / `schema_config` 适配器 + `seat_planner`）→ 渲染于 `app/lib/ui/chat/dsh_ui/` 及 `app/lib/ui/plugins/`（含 `islands/` WebView 沙箱）。聊天工具卡由 `app/lib/ui/chat/tool_view.dart` 读取。没有 `dsh-go/view` 时，`app/lib/ui/chat/dsh_ui/intelligent_ui_card.dart` 可把 Intelligent UI 的静态 `ui_render` 或 `ui_compose` 快照转换为只读原生卡，无需加载插件脚本。
+2. **原生插件流**：宿主插件按 `sdk/plugin-kit` 契约注册 → `runtime/bridge/dsh-go-bridge/lib/index.js` 暴露 `/dsh-go/v1/{capabilities,inventory,occupancy,contributions,views,invoke,assets,stream,media,files,plugin-config}`（统一错误 `{error:{code,message}}`，未知路由 404 `route-not-found` 作为旧桥降级判据）→ `app/lib/plugins/native/` 与 `app/lib/plugins/seams/`（`cordis` / `dsh_ui_panel` / `pet` / `schema_config` 适配器 + `seat_planner`）→ 渲染于 `app/lib/ui/chat/dsh_ui/` 及 `app/lib/ui/plugins/`（含 `islands/` WebView 沙箱）。聊天工具卡由 `app/lib/ui/chat/tool_view.dart` 读取。没有 `dsh-go/view` 时，`app/lib/ui/chat/dsh_ui/intelligent_ui_card.dart` 可把 Intelligent UI 的静态 `ui_render` 或 `ui_compose` 快照转换为只读原生卡，无需加载插件脚本。 状态条 `composer.strip` 的 `segments` 由桥接统一清洗，`DshGoStrip` 与 `app/lib/ui/plugins/native/composer_strip.dart` 负责原生单行排版，保留旧版 `text`。
    - `app/lib/plugins/seams/seat_preferences.dart` 按主机和插件保存对话中的网页入口显隐，不停用主机插件，也不影响独立的原生入口。安装成功后 `installed_plugins.dart` 重新读取主机列表。市场缓存与来源配对，缓存损坏时重新获取索引。
    - `app/lib/state/engine_settings/schema_sections.dart` 统一判断条件可见性。插件可以给同级渠道和模型字段添加选择器，原生页保留手填，写入方式见 [插件配置](design/plugin-config.md)。
    - `app/lib/state/token_prices.dart` 按主机类型、主机 ID、渠道和模型保存本地估算单价。只在可确定单一来源的用量上套用单价。模型列表的隐藏偏好也按主机和渠道保存，搜索仍保留恢复入口。
@@ -172,7 +177,7 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - *`ui.json` 现状*：`app/lib/ui_config/` 解析完整，当前主要消费点为 `theme.mode`、`composer.quickActions`、`hide.pluginCapsule`、`hide.companionRow`（仅隐藏会话侧栏的小屋入口）、`plugins.seats`、`density`（原生 DSH 对话消息间距）（改 parser 前先搜 provider 消费者；`app/assets/skills/dsh-go-ui/schema.json` 须与 `app/lib/ui_config/ui_config_schema.dart` 同步）。支持项说明维护在 `docs/ui-skill/SKILL.md`，通过 `app/tool/guide_sync.py` 同步到 `dsh-go-ui`，保留同目录的校验器、示例和清单。
 3. **手机操控流**：引擎发出 MCP 工具调用 → 三端分叉执行并按任务所有者结算，**失败结果不自动跨路线重放**：
    - Android：`PhoneGuest.kt` 写入 `/opt/dsh-app/phone/{relay.cjs,phone.patch.yml}` 挂载 MCP → `McpServer`/`PhonePlugin`（`dsh/phone`）→ `PhoneCore`/`PhoneTasks` → **`SafetyGate`（最终审批门）** → `a11y/`（无障碍+OCR+浮层）/ `background/`（Shizuku/ADB 虚拟屏）/ `shell/`。`dsh/phone` 的 `status` 通过可选字段 `confirmMode` 提供已配置的屏幕确认方式。诊断只采集 `ask`、`task` 或 `always`，不读取应用名单，也不表示某次操作已获授权。诊断预设按 `/opt/dsh` 中实际安装的包选择原生工具注册器或旧执行器，升级与回退均保留禁用继承工具、完整 persona 和不注入运行时上下文的约束。
-   - iOS：`runtime/ios/phone/`（+ `browser/`、`system/`）→ `IOSPhoneBridge`/`IOSPhoneRunner` + `IOSPhoneTaskConsent`（首次前台授权最长 30 分钟；离屏尝试 iOS 26 `ContinuedRun`）→ CoreDevice 或签名独立 `PhoneRunner/`（XCTest）。
+   - iOS：`runtime/ios/phone/`（+ `browser/`、`system/`）→ `IOSPhoneBridge`/`IOSPhoneRunner` + `IOSPhoneTaskConsent`（首次前台授权最长 30 分钟；离屏尝试 iOS 26 `ContinuedRun`）→ CoreDevice 或签名独立 `PhoneRunner/`（XCTest）。空闲时 `/claim` 最多等 2 秒，有动作就唤醒客户端按最新前后台状态领取。执行中仍每 500 毫秒查一次 `/status`。
    - HarmonyOS：`app/ohos/entry/src/main/ets/phone/` 系统操作（应用/系统页/提醒/剪贴板），无跨 App 读屏。
    - Android caller 扩展按运行时 manifest 的 `dsh-mcp-client.diff`（兼容旧 caller 补丁名）启用，再与 MCP 服务端协商。工具批次捕获 Agent/turn，PTC 嵌套调用保留父目标和取消信号；仅未确认的 run-end 请求可重试，已接纳工具调用不重放。对应 `runtime/tests/phone-caller-context.test.mjs`、`runtime/tests/phone-caller-batch.mjs`。
 4. **伙伴 / 门廊社交 / 鲸屿流**：`app/lib/ui/companion/` + `app/lib/ui/whale_island/` → `app/lib/state/companion_agent_state.dart` + `app/lib/companion/`（代理、记忆/本地 ONNX 向量、通知留意、常驻、提醒、地图、屏幕观察、`social/` 门廊串门）+ `app/lib/whale_island/`（3D 盒庭离线本地服务）↔ Bridge `/dsh-go/v1/companion/*`（状态/事件/记忆/召回/signals/tasks/prompt-context/restore-model/phone-memory/screen-lines/usage/session-tools/auxiliary/lookup）↔ `services/share-worker`（`/api/fish/v1/*` 盲信箱、`/f` 配对页、`/api/ocean/v1/pulse` 海洋脉冲、`/api/island/*` 鲸屿认领）↔ 三端桌面卡片/小组件。

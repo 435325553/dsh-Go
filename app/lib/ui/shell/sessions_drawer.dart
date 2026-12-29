@@ -23,6 +23,7 @@ import '../../state/agent_backend_state.dart';
 import '../../state/android_features.dart' show operatingSystemProvider;
 import '../../state/bots_state.dart';
 import '../../state/connection_state.dart';
+import '../../state/engine_error_text.dart';
 import '../../state/engine_control.dart';
 import '../../state/hosts_state.dart';
 import '../../state/notify_state.dart' show notifyPrefsProvider, resultMuteKey;
@@ -482,9 +483,13 @@ class DrawerSessionList extends ConsumerWidget {
       return AgentSessionDrawerList(onClose: onClose, onProjectChat: onProjectChat);
     }
     ref.watch(drawerWorkspaceFilingProvider);
-    // Folders forget conversations the host no longer has.
+    // During a reconnect, allSessions may still hold the previous host's
+    // roster. Only a current response can remove folder members and pins.
     ref.listen(sessionsProvider, (_, next) {
-      if (!next.hasValue || next.isLoading) return;
+      if (!next.hasValue || next.isLoading || next.hasError) return;
+      final client = ref.read(readListLiveConnectionProvider)?.client;
+      final identity = ref.read(readListIdentityProvider);
+      if (!ref.read(readListCacheProvider).current(next.requireValue, identity, client)) return;
       final known = {for (final s in ref.read(sessionsProvider.notifier).allSessions) s.sessionId};
       if (known.isNotEmpty) unawaited(ref.read(drawerViewProvider.notifier).forgetMissing(known));
     });
@@ -513,6 +518,7 @@ class DrawerSessionList extends ConsumerWidget {
             compact: true,
             icon: AppIcons.offline,
             title: l10n.shellChatsLoadFailed,
+            message: engineErrorReason(sessions.error!),
             actionLabel: l10n.commonRetry,
             onAction: () => ref.read(sessionsProvider.notifier).refresh(),
           ),

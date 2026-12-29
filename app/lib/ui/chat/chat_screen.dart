@@ -328,6 +328,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _updateSlashDraft() {
     final value = _input.value;
     final text = value.text;
+    if (_writerRetry != null && text != _writerRetry!.intent.text) {
+      setState(() => _writerRetry = null);
+    }
     if (_sendToolbar != null && text != _sendToolbar!.text) {
       setState(() => _sendToolbar = null);
     }
@@ -383,6 +386,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Active inline send-mode toolbar intent (when `AppMotion.dynamicToolbar` is on).
   _SendToolbarIntent? _sendToolbar;
+  ({String id, _SendToolbarIntent intent, SendMode mode, GenerateParams? generate})? _writerRetry;
 
   void _dismissSendToolbar() {
     if (_sendToolbar != null) setState(() => _sendToolbar = null);
@@ -485,6 +489,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _mentions.dismiss();
     _dismissedSlashText = null;
     _sendToolbar = null;
+    _writerRetry = null;
     _edges.resetBottom();
     _saveDraft();
     _draftKey = key;
@@ -537,8 +542,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         });
       }
     });
-    // A create, and its failure, belong to their host, and another host may
-    // keep the client (an unknown SSH host falls back to this one).
+    // A create and its failure belong to the selected host even if another
+    // selection shares the same client.
     ref.listenManual(activeHostProvider, (previous, next) {
       if (previous == next || (_creating == null && _localError == null)) return;
       setState(() {
@@ -1036,7 +1041,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // A typed answer stays local to this conversation across a reconnect.
     // An ordinary send may already be committed on the replaced client.
     final sameTarget = answerOwner == null ? _sameHost(client) : ref.read(chatDraftOwnerProvider) == answerOwner;
-    if (sameTarget && key == _keyFor(sessionId)) _giveBack(sessionId, typed, drafts, quote: quote);
+    if (!sameTarget || key != _keyFor(sessionId) || !_giveBack(sessionId, typed, drafts, quote: quote)) return;
+    final held = ref.read(chatProvider(sessionId)).writerHeldRequestId;
+    if (question == null && held != null && ownsDraft()) {
+      final intent = _captureSendIntent(sessionId);
+      setState(() => _writerRetry = (id: held, intent: intent, mode: mode, generate: generate));
+    }
   }
 
   // A failed send belongs to the Host that accepted it. The controller may
@@ -1052,17 +1062,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   bool _sameHost(DshClient client) => mounted && identical(ref.read(activeConnectionProvider).value?.client, client);
 
   /// 没发出去:把字、附件和引用还给那个对话(用户还没开始打新的才还)。
-  void _giveBack(String sessionId, String text, List<DraftAttachment> attachments, {String? quote}) {
+  bool _giveBack(String sessionId, String text, List<DraftAttachment> attachments, {String? quote}) {
     final key = _keyFor(sessionId);
     // Restore the message as a whole. A late reply must not attach its
     // files or quote to something the user has started writing since.
     if (ref.read(draftStoreProvider).drafts.containsKey(key) || ref.read(composerQuoteProvider).containsKey(key)) {
-      return;
+      return false;
     }
     if (quote != null) ref.read(composerQuoteProvider.notifier).set(key, quote);
     if (_draftKey != key) {
       _draftStore.save(key, text, attachments);
-      return;
+      return false;
     }
     if (attachments.isNotEmpty) setState(() => _drafts = attachments);
     _input.value = TextEditingValue(
@@ -1070,6 +1080,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       selection: TextSelection.collapsed(offset: text.length),
     );
     _saveDraft();
+    return true;
   }
 
   Future<bool> _sendVersionPrompt(
@@ -2418,6 +2429,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ? _localError?.error.text
         : chat?.error ?? (modelDefaultWarning ? l10n.engineModelDefaultSaveFailed : null);
     final errorDetail = sessionId == null ? _localError?.error.detail : chat?.errorDetail;
+    final retry = _writerRetry;
+    // Reuse the normal send path for approvals, hooks and ownership checks.
+    // A new question must never receive the text of a failed prompt.
+    SendMode? writerRetryMode() {
+      if (retry == null || !_matchesSendIntent(retry.intent)) return null;
+      if (ref.read(generateModeProvider).byKey[_draftKey] != retry.generate) return null;
+      final current = ref.read(chatProvider(retry.intent.sessionId));
+      return current.writerHeldRequestId == retry.id && current.singleQuestion == null ? retry.mode : null;
+    }
+
     final rejectedPreset = newChat ? _localError?.rejectedPreset : null;
     final canChangePreset =
         rejectedPreset != null &&
@@ -2689,6 +2710,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                             rejectedPreset: rejectedPreset,
                                           );
                                           if (picked && mounted) setState(() => _localError = null);
+                                        },
+                                      )
+                                    : writerRetryMode() != null
+                                    ? (
+                                        label: l10n.commonRetry,
+                                        onPressed: () {
+                                          if (writerRetryMode() case final mode?) unawaited(_send(mode: mode));
                                         },
                                       )
                                     : null,

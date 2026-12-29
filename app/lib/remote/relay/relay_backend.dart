@@ -169,6 +169,7 @@ abstract class RelayBackend {
 
 /// Optional real network observations, without expanding the account/backend contract.
 abstract interface class RelayNetworkBackend {
+  void retryTransport(DshClient client);
   RemoteNetworkStatus? networkOf(DshClient client);
   Future<RemoteNetworkStatus?> inspectNetwork(DshClient client);
 }
@@ -474,6 +475,10 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
   /// fresh connect publishes a new client through [clients].
   @override
   void retry() {
+    if (currentClient case final connected?) {
+      if (backend case final RelayNetworkBackend network) network.retryTransport(connected);
+      return;
+    }
     if (_status.phase == HostLinkPhase.reconnecting) {
       kick();
       return;

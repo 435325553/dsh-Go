@@ -639,7 +639,19 @@ class PluginInventory {
 // Calls
 // -----------------------------------------------------------------------------
 
+/// Registered ids and picker labels. Search and fetch have separate registries.
+typedef WebProviders = ({Map<String, String> search, Map<String, String> fetch});
+
 extension EngineSettingsApi on DshClient {
+  Future<WebProviders> listWebProviders() async {
+    final result = asMapOrEmpty(await rpc.call('web/listProviders'));
+    Map<String, String> labels(String key) => {
+      for (final row in asListOrEmpty(result[key]))
+        if (asMap(row) case {'id': final String id} && final provider) id: asString(provider['title']) ?? id,
+    };
+    return (search: labels('search'), fetch: labels('fetch'));
+  }
+
   /// `settings/describe`: every configurable entry with its schema and layers
   /// (secrets redacted).
   Future<SettingsDescription> describeSettings() async {

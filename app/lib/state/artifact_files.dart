@@ -46,8 +46,16 @@ String? workspaceFileDenial(Object? error) => switch (error) {
   _ => null,
 };
 
+/// A failed session can recover on reconnect. Unlike a denied path, keep
+/// retry available for both workspace reads and direct engine images.
+bool fileAuthenticationFailed(Object error) => switch (error) {
+  DshHttpException(statusCode: 401 || 403) || DshRemoteException(code: 'workspace-file/http-401') => true,
+  _ => false,
+};
+
 /// A sentence for a failed artifact action.
 String artifactErrorText(Object error) {
+  if (fileAuthenticationFailed(error)) return appL10n.stateEngineAuthFailed;
   if (workspaceFileDenial(error) case final message?) return message;
   final code = switch (error) {
     ImageSnapshotMissing() => 'missing',

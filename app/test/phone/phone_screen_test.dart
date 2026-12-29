@@ -318,7 +318,7 @@ void main() {
         native: FakePhoneNative(status: phoneStatus(a11y: true, serviceConnected: false)),
       );
       expect(find.text('可以操作手机'), findsNothing);
-      expect(find.text('未就绪'), findsOneWidget);
+      expect(find.text(appL10n.skydiveAccessDisconnected), findsOneWidget);
       expect(find.text('服务没连上，关掉再打开一次'), findsOneWidget);
       expect(inTile('无障碍服务', find.text('去设置')), findsOneWidget);
 
@@ -326,6 +326,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('可以操作手机'), findsOneWidget);
       expect(find.text('服务没连上，关掉再打开一次'), findsNothing);
+    });
+
+    testWidgets('a connected accessibility service alone does not make engine tools available', (tester) async {
+      final native = FakePhoneNative(status: phoneStatus(a11y: true, bridgeListening: false));
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      expect(find.text(appL10n.phoneControlBridgeUnavailable), findsOneWidget);
+      expect(find.text(appL10n.phoneControlReady), findsNothing);
+
+      native.push(phoneStatus(a11y: true));
+      await settlePhone(tester);
+      expect(find.text(appL10n.phoneControlBridgeUnavailable), findsNothing);
+      expect(find.text(appL10n.phoneControlReady), findsOneWidget);
     });
 
     testWidgets('notifications open App info; background opens the keep-alive guide', (tester) async {

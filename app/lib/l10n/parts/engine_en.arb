@@ -409,5 +409,7 @@
   "engineModelsNotListedHint": "The provider may return a partial list. Check models to remove them when you save the provider.",
   "engineBundledOverlayInvalid": "The bundled DSH web configuration could not be parsed. Try reinstalling only the engine layer to keep your workspaces, settings and plugins. You do not need to reset Linux.",
   "engineProviderVertexHint": "Vertex Express uses an API key. Enter a project ID for the global location or a full base URL with a location. Add models manually.",
-  "engineProotTraceFailed": "PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working."
+  "engineProotTraceFailed": "PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working.",
+  "engineWebPluginKeys": "Configure keys for third-party services in their respective plugins.",
+  "engineWebNotRegistered": "This service is not registered on the host"
 }

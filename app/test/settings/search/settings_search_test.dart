@@ -233,6 +233,12 @@ void main() {
       expect(_ids('自动执行命令').first, permission);
     });
 
+    test('direct servers are discoverable by name and protocol', () {
+      for (final query in [_zh.remoteDirectAdd, _en.remoteDirectAdd, 'HTTPS', 'DSH Web']) {
+        expect(_ids(query), contains(Spots.addDirectHost.id));
+      }
+    });
+
     test('「api key」 finds the account and web search', () {
       final ids = _ids('api key');
       expect(ids, contains(SettingsIndex.entry(SettingsPageId.account).id));

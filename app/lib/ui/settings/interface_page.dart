@@ -177,6 +177,12 @@ class InterfacePage extends ConsumerWidget {
               onChanged: (lines) => unawaited(ref.read(settingsProvider.notifier).setFoldAfterLines(lines)),
             ),
             SettingsSwitchTile(
+              spot: Spots.showMessageTimes,
+              subtitle: l10n.chatShowMessageTimesHint,
+              value: settings.showMessageTimes,
+              onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setShowMessageTimes(v)),
+            ),
+            SettingsSwitchTile(
               spot: Spots.queueDuringTurn,
               subtitle: l10n.hubQueueDuringTurnHint,
               value: settings.queueDuringTurn,

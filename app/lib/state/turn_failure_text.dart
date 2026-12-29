@@ -10,6 +10,16 @@ const modelRefusalCodes = {'CLIENT_UPGRADE_REQUIRED', 'MODEL_UNSUPPORTED', 'UNSU
 /// Older hosts omit the status for AUTH. Only then inspect the message for a 403.
 final _forbidden = RegExp(r'\b403\b|permission[_ ](denied|error)', caseSensitive: false);
 
+// Some bridges group short-term throttling with exhausted credit. A bare
+// 429 in a QUOTA message also occurs for insufficient_quota.
+final _throttled = RegExp(
+  r'\brate[ _-]?limit(?:ed|ing|[ _-]exceeded)?\b|\btoo many requests\b|限流|请求过于频繁',
+  caseSensitive: false,
+);
+
+String? turnFailureCode(String? code, String? message) =>
+    code == 'QUOTA' && message != null && _throttled.hasMatch(message) ? 'RATE_LIMIT' : code;
+
 // Older hosts only supplied the attachment store's fixed error message.
 bool attachmentUnavailable(Object? code, {String? message}) =>
     code == 'FILE_NOT_STAGED' ||
@@ -30,7 +40,7 @@ String? attachmentFailureText(Object? code, {String? message}) => switch (code) 
 };
 
 /// 一轮出错时说明行上的短句,按错误码给;后端原文放在点开的详情里。
-String turnFailureText(String? code, {String? message, int? status}) => switch (code) {
+String turnFailureText(String? code, {String? message, int? status}) => switch (turnFailureCode(code, message)) {
   'AUTH' when status == 403 || (status == null && message != null && _forbidden.hasMatch(message)) =>
     appL10n.chatErrForbidden,
   'AUTH' || 'INVALID_CREDENTIAL' => appL10n.chatErrApiKey,
@@ -38,7 +48,7 @@ String turnFailureText(String? code, {String? message, int? status}) => switch (
   'ACCOUNT_QUOTA' => appL10n.chatErrAccountQuota,
   'SIWC_SIGN_IN_REQUIRED' => appL10n.chatSubscriptionExpired('OpenAI'),
   'subscription_sharing_usage_limit_exceeded' => appL10n.chatErrRateLimit,
-  'RATE_LIMIT' => appL10n.chatErrRateLimit,
+  'RATE_LIMIT' || 'HTTP_429' => appL10n.chatErrRateLimit,
   'CONTEXT_WINDOW_EXCEEDED' => appL10n.chatErrContextLength,
   'HTTP_413' => appL10n.chatErrRequestTooLarge,
   'INVALID_REQUEST' when status == 413 => appL10n.chatErrRequestTooLarge,

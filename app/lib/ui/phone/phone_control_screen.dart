@@ -782,7 +782,8 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     if (runtime.runtimeMissing) return context.l10n.localEnvPhoneNeedsRuntime;
     if (runtime.phase != RuntimePhase.running) return context.l10n.phoneControlAfterEngineStarts;
     if (!s.a11y.enabled) return context.l10n.phoneControlNeedsAccessibility;
-    if (!s.a11y.serviceConnected) return context.l10n.phoneControlNotReady;
+    if (!s.a11y.serviceConnected) return context.l10n.skydiveAccessDisconnected;
+    if (!s.bridgeListening) return context.l10n.phoneControlBridgeUnavailable;
     return context.l10n.phoneControlReady;
   }
 

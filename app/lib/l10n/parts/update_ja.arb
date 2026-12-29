@@ -86,5 +86,6 @@
   "updateDesktopInstallRestart": "インストールして再起動",
   "updateDesktopInstallingNote": "インストーラーを起動しています。更新完了後にアプリは自動で再起動します。",
   "updateDesktopOpenInstaller": "インストーラーを手動で開く",
-  "updateCopyDownloadLink": "インストーラーのリンクをコピー"
+  "updateCopyDownloadLink": "インストーラーのリンクをコピー",
+  "updateCopyApkDetails": "APK の確認情報をコピー"
 }

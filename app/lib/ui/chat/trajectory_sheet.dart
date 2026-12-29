@@ -502,7 +502,16 @@ class SpanTile extends StatelessWidget {
     final duration = end.difference(span.start);
     final waiting = span.waiting;
     final failed = span.failed || (span.cutShort && span.kind == TraceKind.tool);
-    final timeText = span.open ? formatClock(duration) : formatSpan(duration);
+    final elapsed = span.open ? formatClock(duration) : formatSpan(duration);
+    final speed = speedText(span.tokensPerSecond);
+    final timeText = speed == null ? elapsed : '$elapsed · $speed';
+    final timing = Text(
+      timeText,
+      textAlign: TextAlign.end,
+      style: AppType.tabular(
+        theme.textTheme.labelSmall!.copyWith(fontSize: 12, color: waiting ? dsh.warning : colors.onSurfaceVariant),
+      ),
+    );
 
     final barColor = switch (span.kind) {
       TraceKind.model => colors.primary,
@@ -556,15 +565,7 @@ class SpanTile extends StatelessWidget {
                       const Spacer(),
                     const SizedBox(width: 8),
                     if (failed) ...[Icon(AppIcons.failed, size: 14, color: dsh.danger), const SizedBox(width: 2)],
-                    Text(
-                      timeText,
-                      style: AppType.tabular(
-                        theme.textTheme.labelSmall!.copyWith(
-                          fontSize: 12,
-                          color: waiting ? dsh.warning : colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
+                    if (speed == null) timing else Expanded(flex: 2, child: timing),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -596,7 +597,7 @@ class SpanTile extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      label: l10n.activityTraceSpanSemantics(label.title, label.detail, formatSpan(duration)),
+      label: l10n.activityTraceSpanSemantics(label.title, label.detail, speed == null ? formatSpan(duration) : timeText),
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(onTap: onTap, child: content),

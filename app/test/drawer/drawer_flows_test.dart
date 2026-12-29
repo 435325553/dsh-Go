@@ -19,6 +19,7 @@ import 'package:dsh_app/ui/shell/drawer/folder_header.dart';
 import 'package:dsh_app/ui/shell/drawer/selection_bars.dart';
 import 'package:dsh_app/ui/shell/drawer/session_tile.dart';
 import 'package:dsh_app/ui/shell/home_shell.dart';
+import 'package:dsh_client/dsh_client.dart' show DshRemoteException, RpcError, RpcResult;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,15 +36,28 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 450));
 }
 
+class _UnavailableHost extends DrawerHost {
+  bool ready = false;
+
+  @override
+  Future<RpcResult> call(String endpoint, Map<String, Object?> args, {Duration? timeout}) async {
+    if (!ready && endpoint == 'session/list') {
+      return RpcError(const DshRemoteException('gateway/service-unavailable', 'internal diagnostic'));
+    }
+    return super.call(endpoint, args, timeout: timeout);
+  }
+}
+
 Future<(DrawerHost, ProviderContainer)> _start(
   WidgetTester tester, {
   Map<String, Object> prefs = const {},
   Map<String, PendingKind> pending = const {},
   String? os,
+  DrawerHost? server,
   List<String> pins = const ['s3'],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
-  final host = DrawerHost();
+  final host = server ?? DrawerHost();
   final midnight = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   host.seedSession('s1', '修复登录按钮', midnight.add(const Duration(seconds: 3)), running: true);
   host.seedSession('s2', '深色模式', midnight.add(const Duration(seconds: 2)));
@@ -71,6 +85,17 @@ Future<(DrawerHost, ProviderContainer)> _start(
 Finder _tile(String title) => find.widgetWithText(SessionTile, title);
 
 void main() {
+  testWidgets('session list explains a missing host service and retries without exposing raw diagnostics', (tester) async {
+    final host = _UnavailableHost();
+    await _start(tester, server: host);
+    expect(find.text('引擎服务未就绪，请查看日志或导出诊断包'), findsOneWidget);
+    expect(find.textContaining('internal diagnostic'), findsNothing);
+    host.ready = true;
+    await tester.tap(find.text('重试'));
+    await _settle(tester);
+    expect(_tile('深色模式'), findsOneWidget);
+  });
+
   testWidgets('mute and restore results for the pressed conversation without switching chats (#3803)', (tester) async {
     final (_, container) = await _start(tester);
     Future<void> choose(String label) async {

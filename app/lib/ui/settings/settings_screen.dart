@@ -153,9 +153,13 @@ class SettingsScreen extends ConsumerWidget {
     final plugins = ref.watch(installedPluginsProvider.select((s) => s.value?.where((b) => b.installed).length));
     // Read only once the host's settings are at hand: the hub asks for nothing.
     final search = ref.exists(engineSettingsProvider) ? ref.watch(engineSettingsProvider).value : null;
-    final newApi = search == null
-        ? null
-        : search.valueOf(const FieldRef(WebSearchSettingsPage.webNs, ['searchProvider'])) == 'deepseek-search-api';
+    final searchProvider = search?.valueOf(const FieldRef(WebSearchSettingsPage.webNs, ['searchProvider']));
+    final searchLabel = switch (searchProvider) {
+      'deepseek-search-api' => l10n.engineSearchNewApiBadge,
+      'deepseek-official' => l10n.commonDefault,
+      final String id => id,
+      _ => search == null ? null : l10n.commonDefault,
+    };
     // 通用. HarmonyOS has no battery exemption to report.
     final exempt = android ? ref.watch(batteryExemptProvider).value : null;
     // 主机.
@@ -259,7 +263,7 @@ class SettingsScreen extends ConsumerWidget {
               icon: AppIcons.webSearch,
               tint: SettingsHues.abilities,
               spot: SettingsIndex.entry(SettingsPageId.webSearch),
-              value: text(newApi == null ? null : (newApi ? l10n.engineSearchNewApiBadge : l10n.commonDefault)),
+              value: text(searchLabel),
               onTap: () => _push(context, const WebSearchSettingsPage()),
             ),
             SettingsTile(

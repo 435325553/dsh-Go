@@ -402,5 +402,7 @@
   "engineModelsNotListedHint": "一覧は一部のみの場合があります。削除するモデルにチェックを入れ、プロバイダーを保存してください。",
   "engineBundledOverlayInvalid": "内蔵 DSH のウェブ設定を読み取れません。エンジン層のみ再インストールすると、ワークスペース、個人設定、プラグインを保持できます。Linux の初期化は不要です。",
   "engineProviderVertexHint": "Vertex Express は API キーを使用します。global を使う場合はプロジェクト ID、他のリージョンは完全なベース URL を入力してください。モデルは手動で追加します。",
-  "engineProotTraceFailed": "PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。"
+  "engineProotTraceFailed": "PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。",
+  "engineWebPluginKeys": "外部サービスのキーは各プラグインで設定します。",
+  "engineWebNotRegistered": "このサービスはホストに登録されていません"
 }

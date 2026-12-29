@@ -402,5 +402,7 @@
   "engineModelsNotListedHint": "La lista puede estar incompleta. Marca los modelos que quieras quitar al guardar el proveedor.",
   "engineBundledOverlayInvalid": "No se pudo leer la configuración web de DSH incluida. Prueba a reinstalar solo el motor para conservar tus espacios de trabajo, ajustes y complementos. No hace falta restablecer Linux.",
   "engineProviderVertexHint": "Vertex Express usa una clave de API. Introduce un ID de proyecto para la ubicación global o una URL base completa con la ubicación. Añade los modelos manualmente.",
-  "engineProotTraceFailed": "PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando."
+  "engineProotTraceFailed": "PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando.",
+  "engineWebPluginKeys": "Configura las claves de los servicios externos en sus respectivos complementos.",
+  "engineWebNotRegistered": "Este servicio no está registrado en el equipo"
 }

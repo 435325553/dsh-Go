@@ -735,5 +735,6 @@
   "phoneScreenshotLabelsTitle": "Show element numbers on screenshots",
   "phoneScreenshotLabelsSummary": "Turn off to hide boxes and numbers on main screen images. The text list keeps its numbers and privacy masking stays on.",
   "phoneSelfCheckNoReport": "No results yet. Tap Start check before saving a report.",
-  "phoneDirectSyscallFilter": "The system blocked a call needed for Direct launch (SIGSYS). Switched back to compatible launch."
+  "phoneDirectSyscallFilter": "The system blocked a call needed for Direct launch (SIGSYS). Switched back to compatible launch.",
+  "phoneControlBridgeUnavailable": "Phone control isn’t connected to the local engine"
 }

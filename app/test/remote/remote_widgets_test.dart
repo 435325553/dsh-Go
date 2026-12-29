@@ -7,9 +7,11 @@ import 'dart:ui' show Tristate;
 
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/remote/direct/direct_host.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/direct_hosts_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart' show appForegroundProvider;
 import 'package:dsh_app/ui/remote/host_switcher.dart';
@@ -514,7 +516,9 @@ void main() {
     final saved = c.read(hostsProvider).sshById(sampleSsh.id)!;
     expect(saved.host, '10.0.0.99');
     expect(saved.hostKeyFingerprint, isNull);
-    expect(secrets.values[SshSecrets.passwordKey(sampleSsh.id)], 'pw', reason: 'stored secret loaded and kept');
+    final savedSecrets = await c.read(hostsProvider.notifier).loadSecrets(sampleSsh.id);
+    expect(savedSecrets.password, 'pw', reason: 'stored secret loaded and kept');
+    expect(secrets.values.values, ['pw'], reason: 'the previous credential set is retired');
   });
 
   testWidgets('the form keys sit on a solid bar: nothing scrolls through', (tester) async {
@@ -562,6 +566,20 @@ void main() {
     await tester.tap(find.text('切回本机'));
     await tester.pump();
     expect(c.read(activeHostProvider), HostRef.local);
+  });
+
+  testWidgets('a direct-only setup offers host management from the switcher', (tester) async {
+    relay = FakeRelayBackend();
+    final host = DirectHost.create('Lab', Uri.parse('https://example.test/lab'));
+    SharedPreferences.setMockInitialValues({
+      DirectHosts.prefsKey: [jsonEncode(host)],
+    });
+    await pump(tester, const _Launcher());
+    await openSheet(tester);
+    await frames(tester);
+    expect(find.text('Lab'), findsOneWidget);
+    expect(find.text('管理远程主机'), findsOneWidget);
+    expect(find.text('连接电脑或服务器'), findsNothing);
   });
 
   testWidgets('#3810 a relay nickname updates the row, active host and switcher without changing the connection', (

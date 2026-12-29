@@ -316,7 +316,11 @@ class FakePhoneNative {
               ..._background,
               'mode': mode,
               if (_background['privileged'] case final Map privileged)
-                'privileged': {...privileged, 'mode': mode, 'ready': mode != 'off', 'reason': null},
+                'privileged': {...privileged, 'mode': mode, 'ready': mode != 'off', 'reason': null}
+              else ...{
+                'ready': mode != 'off',
+                'reason': null,
+              },
             },
           };
         }

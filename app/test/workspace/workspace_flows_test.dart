@@ -117,6 +117,28 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('drawer', () {
+    testWidgets('phone project view groups and collapses rows, then returns to all chats', (tester) async {
+      final container = await _pump(
+        tester,
+        HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
+        _live(sampleWorkspaceHost()),
+      );
+      await _openSwitcher(tester);
+      await tester.tap(find.text('项目'));
+      await _settle(tester);
+      expect(container.read(workspacePrefsProvider).byProject, isTrue);
+      expect(find.text('其他对话'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('project-header-ws-1')));
+      await _settle(tester);
+      expect(container.read(workspacePrefsProvider).collapsed, {'ws-1'});
+      expect(_titles(tester), contains('写一篇 proot 入门'));
+      await _openSwitcher(tester);
+      await tester.tap(find.text('全部对话'));
+      await _settle(tester);
+      expect(container.read(workspacePrefsProvider).byProject, isFalse);
+      expect(_titles(tester), hasLength(6));
+    });
+
     testWidgets('the switcher filters the list; 全部对话 shows everything again', (tester) async {
       final host = sampleWorkspaceHost();
       final container = await _pump(

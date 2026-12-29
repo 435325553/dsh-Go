@@ -5,7 +5,7 @@
 
 import 'dart:async';
 
-import 'package:dsh_client/dsh_client.dart' show DshGoScope;
+import 'package:dsh_client/dsh_client.dart' show DshGoScope, DshGoStrip, DshGoStripSegment;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -51,6 +51,7 @@ class ComposerStrip extends ConsumerWidget {
     required this.package,
     required this.title,
     required this.text,
+    this.segments = const [],
     this.icon,
     this.avatar,
     this.tone,
@@ -62,6 +63,7 @@ class ComposerStrip extends ConsumerWidget {
   /// The plugin's name (read out, and the mark's letter).
   final String title;
   final String text;
+  final List<DshGoStripSegment> segments;
 
   /// An IconName (the line's, else the plugin's); unknown or none draws the
   /// plugin's own avatar.
@@ -79,7 +81,50 @@ class ComposerStrip extends ConsumerWidget {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     final glyph = nativeIcon(icon);
-    final color = nativeToneColor(dsh, tone) ?? theme.colorScheme.onSurface;
+    final style = AppType.tabular(theme.textTheme.labelMedium!.copyWith(fontWeight: FontWeight.w500));
+    Widget label(String value, {String? partTone, TextAlign? align}) => Text(
+      value,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.ellipsis,
+      textAlign: align,
+      style: style.copyWith(color: nativeToneColor(dsh, partTone ?? tone) ?? theme.colorScheme.onSurface),
+    );
+    Widget segment(int index, TextAlign fallback) {
+      final part = segments[index];
+      return label(
+        part.text,
+        partTone: part.tone,
+        align: switch (part.align) {
+          'left' => TextAlign.left,
+          'center' => TextAlign.center,
+          'right' => TextAlign.right,
+          _ => fallback,
+        },
+      );
+    }
+
+    Widget split(BuildContext context, BoxConstraints size) {
+      final three = segments.length == 3;
+      // Reserve the trailing value's natural width first. Even a very long
+      // value leaves room for a label, without measuring text twice.
+      return Row(
+        children: [
+          Expanded(
+            child: Padding(padding: const EdgeInsets.only(right: 6), child: segment(0, TextAlign.left)),
+          ),
+          if (three)
+            Expanded(
+              child: Padding(padding: const EdgeInsets.only(right: 6), child: segment(1, TextAlign.center)),
+            ),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: size.maxWidth * (three ? 0.45 : 0.6)),
+            child: segment(segments.length - 1, TextAlign.right),
+          ),
+        ],
+      );
+    }
+
     return Semantics(
       button: onTap != null,
       label: '$title $text',
@@ -112,15 +157,7 @@ class ComposerStrip extends ConsumerWidget {
                     message: text,
                     excludeFromSemantics: true,
                     // Refresh live counts in place.
-                    child: Text(
-                      text,
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.tabular(
-                        theme.textTheme.labelMedium!.copyWith(color: color, fontWeight: FontWeight.w500),
-                      ),
-                    ),
+                    child: segments.isEmpty ? label(text) : LayoutBuilder(builder: split),
                   ),
                 ),
               ],
@@ -132,32 +169,41 @@ class ComposerStrip extends ConsumerWidget {
   }
 }
 
-/// What [strip] shows now: the plugin's data (`{text, icon, tone}`), else
-/// its static text; the text cut to 60 characters, empty when there is
-/// nothing to say.
-({String text, String? icon, String? tone}) nativeStripLine(NativeStrip strip, NativeSurfaceState state) {
+typedef NativeStripLine = ({
+  NativeStrip strip,
+  String text,
+  List<DshGoStripSegment> segments,
+  String? icon,
+  String? tone,
+});
+
+/// A live frame replaces the entire static line, even if it switches from
+/// multiple segments to plain text. Keep the combined label accessible.
+NativeStripLine nativeStripLine(NativeStrip strip, NativeSurfaceState state) {
   final data = state.data;
   final map = data is Map ? data : null;
   final raw = map == null ? strip.text : (map['text'] is String ? map['text'] as String : null);
-  final text = (raw ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
-  final runes = text.runes.toList();
-  final cut = runes.length <= NativeLimits.stripTextMax
-      ? text
-      : '${String.fromCharCodes(runes.take(NativeLimits.stripTextMax - 1))}…';
+  final parts = map == null ? strip.segments : DshGoStrip.parseSegments(map['segments']);
+  final split = parts.isNotEmpty && parts.fold<int>(0, (n, p) => n + p.text.runes.length) <= NativeLimits.stripTextMax;
+  final value = split || raw == null ? parts.map((p) => p.text).join(' · ') : raw;
+  var text = value.replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (!split && text.runes.length > NativeLimits.stripTextMax) {
+    text = '${String.fromCharCodes(text.runes.take(NativeLimits.stripTextMax - 1))}…';
+  }
   return (
-    text: cut,
+    strip: strip,
+    text: text,
+    segments: split ? parts : const <DshGoStripSegment>[],
     icon: map?['icon'] is String ? map!['icon'] as String : strip.icon,
     tone: map?['tone'] is String ? map!['tone'] as String : null,
   );
 }
 
-typedef _StripLine = ({NativeStrip strip, String text, String? icon, String? tone});
-
 // The composer and the side panel share the same subscriptions and live limit.
-final _stripLinesProvider = Provider.autoDispose.family<List<_StripLine>, DshGoScope>((ref, scope) {
+final _stripLinesProvider = Provider.autoDispose.family<List<NativeStripLine>, DshGoScope>((ref, scope) {
   final backend = scope.backend;
   final strips = ref.watch(backend == null ? nativeStripsProvider : nativeStripsForBackendProvider(backend));
-  final ready = <_StripLine>[];
+  final ready = <NativeStripLine>[];
   for (final strip in strips.take(StripMetrics.live)) {
     final state = ref.watch(
       nativeSurfaceProvider(
@@ -171,12 +217,12 @@ final _stripLinesProvider = Provider.autoDispose.family<List<_StripLine>, DshGoS
       ),
     );
     final line = nativeStripLine(strip, state);
-    if (line.text.isNotEmpty) ready.add((strip: strip, text: line.text, icon: line.icon, tone: line.tone));
+    if (line.text.isNotEmpty) ready.add(line);
   }
   return ready;
 });
 
-Widget _buildStrip(BuildContext context, WidgetRef ref, DshGoScope scope, _StripLine line) {
+Widget _buildStrip(BuildContext context, WidgetRef ref, DshGoScope scope, NativeStripLine line) {
   final strip = line.strip;
   final package = strip.package;
   final plugin = ref.watch(nativeContributionsProvider.select((c) => c.plugin(package)));
@@ -202,6 +248,7 @@ Widget _buildStrip(BuildContext context, WidgetRef ref, DshGoScope scope, _Strip
     avatar: bundle?.meta?.icon,
     tone: line.tone,
     text: line.text,
+    segments: line.segments,
     onTap: panel != null || strip.tappable ? tap : null,
   );
 }
@@ -246,7 +293,7 @@ class ComposerStripSlot extends ConsumerStatefulWidget {
 class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> {
   // Keep the chosen plugin as live subscriptions arrive in a different order.
   // Its last line also stays in place during the exit animation.
-  _StripLine? _last;
+  NativeStripLine? _last;
 
   @override
   void didUpdateWidget(ComposerStripSlot oldWidget) {

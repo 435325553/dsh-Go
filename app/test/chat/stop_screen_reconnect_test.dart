@@ -145,6 +145,43 @@ void main() {
     await _dispose(tester);
   });
 
+  for (final change in ['none', 'draft', 'host', 'new error']) {
+    testWidgets('writer refusal offers a retry only for the original restored draft: $change', (tester) async {
+      final chat = _LateChat('same-id', const ChatState(loading: false));
+      final result = Completer<bool>();
+      chat.sendResult = result.future;
+      final container = await _screen(tester, chat);
+      await tester.enterText(find.byType(TextField), _text);
+      await tester.pump();
+      await tester.tap(find.byIcon(AppIcons.send));
+      await tester.pump();
+      const refusal = ChatState(loading: false, error: 'writer held', writerHeldRequestId: 'rejected');
+      chat.emit(refusal);
+      result.complete(false);
+      await pumpFrames(tester);
+      expect(chat.sent, [_text]);
+      expect(_composer(tester), _text);
+      final retry = find.text('重试');
+      expect(retry, findsOneWidget);
+      chat.sendResult = Future.value(true);
+      switch (change) {
+        case 'none':
+          await tester.tap(retry);
+        case 'draft':
+          await tester.enterText(find.byType(TextField), 'a different message');
+        case 'host':
+          await _replace(tester, container);
+        case 'new error':
+          chat.emit(refusal.copyWith(error: 'new error'));
+      }
+      await pumpFrames(tester);
+      expect(retry, findsNothing);
+      expect(chat.sent, [_text, if (change == 'none') _text]);
+      if (change == 'draft') expect(_composer(tester), 'a different message');
+      await _dispose(tester);
+    });
+  }
+
   for (final replace in [false, true]) {
     testWidgets('late failed send restores only its connection: replace=$replace', (tester) async {
       final chat = _LateChat('same-id', const ChatState(loading: false));

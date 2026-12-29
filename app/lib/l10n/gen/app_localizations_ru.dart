@@ -8830,6 +8830,13 @@ class L10nRu extends L10n {
       'В нативном чате вручную раскрытые рассуждения отправляются в службу перевода текущего хоста. При автоматическом раскрытии текст не отправляется.';
 
   @override
+  String get chatShowMessageTimes => 'Всегда показывать время сообщений';
+
+  @override
+  String get chatShowMessageTimesHint =>
+      'Время под вашими сообщениями и готовыми ответами. Если выключено, нажмите на сообщение, чтобы увидеть время.';
+
+  @override
   String get chatBranchCurrent => 'Новый чат с текущим контекстом';
 
   @override
@@ -15008,6 +15015,12 @@ class L10nRu extends L10n {
   @override
   String get engineProotTraceFailed =>
       'PRoot остановился при трассировке системных вызовов. Возможно, он несовместим с текущим ядром. Экспортируйте данные диагностики или подключитесь к удалённому хосту, чтобы продолжить работу.';
+
+  @override
+  String get engineWebPluginKeys => 'Ключи сторонних сервисов задаются в соответствующих плагинах.';
+
+  @override
+  String get engineWebNotRegistered => 'Сервис не зарегистрирован на хосте';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
@@ -24205,6 +24218,9 @@ class L10nRu extends L10n {
       'Система заблокировала системный вызов для прямого запуска (SIGSYS). Восстановлен совместимый режим запуска.';
 
   @override
+  String get phoneControlBridgeUnavailable => 'Управление телефоном не подключено к локальному движку';
+
+  @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
 
   @override
@@ -29866,6 +29882,43 @@ class L10nRu extends L10n {
   @override
   String get remoteDshHostHint =>
       'Хост SSH передаст токен входа на этот адрес по HTTP. Подключайтесь к DSH только в доверенной сети.';
+
+  @override
+  String get remoteDirectServers => 'Прямое подключение';
+
+  @override
+  String get remoteDirectAdd => 'Добавить прямое подключение';
+
+  @override
+  String get remoteDirectIntro => 'Подключитесь к DSH Web по адресу и токену входа без SSH и ретранслятора.';
+
+  @override
+  String get remoteDirectAddress =>
+      'Введите HTTPS-адрес без учётных данных, параметров и фрагмента. Для локальной петли допустим HTTP.';
+
+  @override
+  String get remoteDirectTokenHint =>
+      'Токен отправляется по этому адресу. В защищённом хранилище остаётся только сеанс. Используйте доверенный сервер.';
+
+  @override
+  String get remoteDirectExpired => 'Сеанс истёк. В настройках узла введите новый токен входа.';
+
+  @override
+  String get remoteDirectRemove =>
+      'С этого устройства будут удалены подключение и сохранённый сеанс. Данные на сервере останутся.';
+
+  @override
+  String get remoteDirectNative => 'Для прямого подключения используйте нативный режим.';
+
+  @override
+  String get remoteDirectSave => 'Войти и подключиться';
+
+  @override
+  String get remotePasteDshLink => 'Вставить ссылку запуска';
+
+  @override
+  String get remotePasteDshSshError =>
+      'Вставьте HTTP-ссылку запуска DSH Web. Для HTTPS используйте прямое подключение.';
 
   @override
   String get remotePairEntry => 'Сопрячь компьютер по QR';
@@ -40090,6 +40143,9 @@ class L10nRu extends L10n {
 
   @override
   String get updateCopyDownloadLink => 'Скопировать ссылку на установщик';
+
+  @override
+  String get updateCopyApkDetails => 'Скопировать сведения об APK';
 
   @override
   String get usageStatsTitle => 'Отправлять анонимную статистику';

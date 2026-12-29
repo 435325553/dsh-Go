@@ -7991,6 +7991,12 @@ class L10nJa extends L10n {
   String get chatTranslateOnExpandHint => 'ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。';
 
   @override
+  String get chatShowMessageTimes => 'メッセージの時刻を常に表示';
+
+  @override
+  String get chatShowMessageTimesHint => '送信したメッセージと完了した回答の下に時刻を表示します。オフの場合はメッセージをタップすると確認できます。';
+
+  @override
   String get chatBranchCurrent => '今の文脈で新しいチャットを開始';
 
   @override
@@ -13798,6 +13804,12 @@ class L10nJa extends L10n {
   @override
   String get engineProotTraceFailed =>
       'PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。';
+
+  @override
+  String get engineWebPluginKeys => '外部サービスのキーは各プラグインで設定します。';
+
+  @override
+  String get engineWebNotRegistered => 'このサービスはホストに登録されていません';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -22366,6 +22378,9 @@ class L10nJa extends L10n {
   String get phoneDirectSyscallFilter => '直接起動に必要なシステムコールがブロックされたため（SIGSYS）、互換起動に戻しました。';
 
   @override
+  String get phoneControlBridgeUnavailable => 'スマホ操作はローカルエンジンに接続されていません';
+
+  @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
 
   @override
@@ -27453,6 +27468,39 @@ class L10nJa extends L10n {
 
   @override
   String get remoteDshHostHint => 'SSH ホストからこのアドレスに HTTP でログイントークンを送信します。信頼できるネットワーク上の DSH のみ使用してください。';
+
+  @override
+  String get remoteDirectServers => 'サーバーに直接接続';
+
+  @override
+  String get remoteDirectAdd => '直結サーバーを追加';
+
+  @override
+  String get remoteDirectIntro => 'DSH Web のアドレスとログイントークンを使って、SSH や中継なしで接続します。';
+
+  @override
+  String get remoteDirectAddress => '認証情報、クエリ、フラグメントのない HTTPS URL を入力してください。ループバックでは HTTP も使えます。';
+
+  @override
+  String get remoteDirectTokenHint => 'トークンをこのアドレスに送信し、セッションだけを安全に保存します。信頼できるサーバーを指定してください。';
+
+  @override
+  String get remoteDirectExpired => '直結セッションが切れました。ホストの編集でログイントークンを再入力してください。';
+
+  @override
+  String get remoteDirectRemove => 'この端末から接続設定とセッションだけを削除します。サーバーのデータは残ります。';
+
+  @override
+  String get remoteDirectNative => '直結サーバーはネイティブモードで利用できます。';
+
+  @override
+  String get remoteDirectSave => 'ログインして接続';
+
+  @override
+  String get remotePasteDshLink => '起動リンクを貼り付け';
+
+  @override
+  String get remotePasteDshSshError => 'DSH Web の HTTP 起動 URL を貼り付けてください。HTTPS はサーバーへの直接接続で使えます。';
 
   @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
@@ -36955,6 +37003,9 @@ class L10nJa extends L10n {
 
   @override
   String get updateCopyDownloadLink => 'インストーラーのリンクをコピー';
+
+  @override
+  String get updateCopyApkDetails => 'APK の確認情報をコピー';
 
   @override
   String get usageStatsTitle => '匿名の利用統計を送信';

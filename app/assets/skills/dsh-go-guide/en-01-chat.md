@@ -158,6 +158,11 @@ If a reply contains a host snapshot or a timestamped role marker, tap **Show pos
 
 The action row under a reply copies, shares, branches and regenerates in one tap. Tap any message to reveal or hide its timestamp (and model name on AI replies) without interfering with text selection, links, or code actions. When an AI reply contains a complete `html` code block, the card renders an inline interactive web page preview, with one-tap fix if the page hits errors. Hold an AI reply for **Copy**, **Select text**, **Quote**, **Share**, **Regenerate** and **Branch here** (plus any native plugin actions). You can also select any passage in a message and tap **Quote** to quote just that excerpt. See [Sharing and replay](07-sharing.md) for sharing rules. To follow up on a suggestion, select the part you want and tap **Insert into message**. The composer adds the selection at the cursor. Edit it before sending. Inserting it does not run anything.
 
+<!-- nav: commonSettings,hubSettingsInterface,chatShowMessageTimes -->
+`Settings › Interface › Always show message times`
+
+Turn this on to keep the time visible below every message. When it’s off, tap a message to see the time.
+
 <!-- nav: commonSettings,hubSettingsInterface,chatFoldLongMessages -->
 `Settings › Interface › Collapse long messages`
 

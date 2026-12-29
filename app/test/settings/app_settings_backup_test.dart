@@ -45,6 +45,7 @@ const _settings = AppSettings(
   chatTextScale: 1.125,
   assistantAvatarSize: 32,
   chatSuggestions: false,
+  showMessageTimes: true,
   holdEmptyFieldToTalk: false,
   sendVoiceOnRelease: true,
   queueDuringTurn: true,
@@ -294,6 +295,7 @@ void main() {
     await restore();
     expect(find.text(l.hubBackupSaved), findsOneWidget);
     expect((await store.getAll())['flutter.chat_suggestions'], _settings.chatSuggestions);
+    expect((await store.getAll())['flutter.show_message_times'], _settings.showMessageTimes);
     expect(c.read(hostsProvider).ssh.single.address, _host.address);
   });
 

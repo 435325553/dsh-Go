@@ -74,7 +74,8 @@ class SshHostConfig {
   final String remoteHost;
   final int remotePort;
 
-  bool get customDshHost => dshMode == SshDshMode.attachOnly && remoteHost != defaultDshHost;
+  String get _effectiveDshHost => dshMode == SshDshMode.attachOnly ? remoteHost : defaultDshHost;
+  bool get customDshHost => _effectiveDshHost != defaultDshHost;
 
   /// Optional SFTP path on the SSH host, never the contents of that file.
   final String? attachTokenFile;
@@ -105,7 +106,15 @@ class SshHostConfig {
   /// Fields that require a new SSH session when they change (name and the
   /// pinned key don't).
   String get connectionKey => [
-    host, port, user, auth.name, dshMode.name, if (customDshHost) remoteHost, remotePort, compression, launchCommand.trim(),
+    host,
+    port,
+    user,
+    auth.name,
+    dshMode.name,
+    if (customDshHost) remoteHost,
+    remotePort,
+    compression,
+    launchCommand.trim(),
     if (dshMode == SshDshMode.attachOnly && attachTokenFile != null) attachTokenFile,
   ].join('\u0000');
 
@@ -224,6 +233,7 @@ class SshHostConfig {
       other.auth == auth &&
       other.launchCommand == launchCommand &&
       other.dshMode == dshMode &&
+      other._effectiveDshHost == _effectiveDshHost &&
       other.remotePort == remotePort &&
       other.attachTokenFile == attachTokenFile &&
       other.compression == compression &&
@@ -233,9 +243,24 @@ class SshHostConfig {
       other.hostKeyFingerprint == hostKeyFingerprint;
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, host, port, user, auth, launchCommand, dshMode, remotePort, attachTokenFile, compression, joinHive,
-          workingDirectory, hostKeyType, hostKeyFingerprint);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    host,
+    port,
+    user,
+    auth,
+    launchCommand,
+    dshMode,
+    _effectiveDshHost,
+    remotePort,
+    attachTokenFile,
+    compression,
+    joinHive,
+    workingDirectory,
+    hostKeyType,
+    hostKeyFingerprint,
+  );
 }
 
 /// The secret material for one SSH host, loaded from the [SecretStore].

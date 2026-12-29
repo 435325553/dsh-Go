@@ -375,10 +375,11 @@ final turnWorkspaceImageReaderProvider = Provider.autoDispose.family<CachedImage
 
 /// A short sentence for a failed image (shown under its file name).
 String imageErrorText(Object error) {
+  if (fileAuthenticationFailed(error)) return appL10n.stateEngineAuthFailed;
   if (workspaceFileDenial(error) case final message?) return message;
   final code = switch (error) {
     ImageTooLarge() || ImageSnapshotTooLarge() => 'too-large',
-    ImageSnapshotMissing() => 'missing',
+    ImageSnapshotMissing() || DshHttpException(statusCode: 404) => 'missing',
     ArtifactError(:final code) => code,
     PlatformException(:final code) => code,
     DshRemoteException(:final code) => code,

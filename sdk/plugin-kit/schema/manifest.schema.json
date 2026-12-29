@@ -464,7 +464,40 @@
         },
         "text": {
           "$ref": "#/$defs/text",
-          "description": "Static fallback, <= 24 characters."
+          "description": "Static fallback, <= 60 characters."
+        },
+        "segments": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "description": "One line with 2 or 3 labels sharing the 60-character strip budget.",
+          "items": {
+            "type": "object",
+            "required": [
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "$ref": "#/$defs/text"
+              },
+              "tone": {
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad",
+                  "info",
+                  "muted"
+                ]
+              },
+              "align": {
+                "enum": [
+                  "left",
+                  "center",
+                  "right"
+                ]
+              }
+            }
+          }
         },
         "panel": {
           "$ref": "#/$defs/id",

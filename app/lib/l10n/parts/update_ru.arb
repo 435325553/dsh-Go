@@ -86,5 +86,6 @@
   "updateDesktopInstallRestart": "Установить и перезапустить",
   "updateDesktopInstallingNote": "Запускается установщик. Приложение закроется и откроется снова после обновления.",
   "updateDesktopOpenInstaller": "Открыть установщик вручную",
-  "updateCopyDownloadLink": "Скопировать ссылку на установщик"
+  "updateCopyDownloadLink": "Скопировать ссылку на установщик",
+  "updateCopyApkDetails": "Скопировать сведения об APK"
 }

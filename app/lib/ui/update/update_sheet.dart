@@ -180,9 +180,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     );
   }
 
-  Future<void> _copyInstallerLink(BuildContext context, Uri url) async {
+  Future<void> _copyText(BuildContext context, String text) async {
     try {
-      await Clipboard.setData(ClipboardData(text: url.toString()));
+      await Clipboard.setData(ClipboardData(text: text));
       if (context.mounted) showBriefNotice(context, context.l10n.commonCopied);
     } on PlatformException {
       if (context.mounted) showBriefNotice(context, context.l10n.commonFailedTryAgain);
@@ -246,6 +246,10 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     }
     // The patch's size when one applies: what the download really is.
     final size = update.downloadSize;
+    // Some installers report a cancellation even when the only option was to dismiss a warning.
+    final apkReference = update.task == UpdateTaskPhase.failed || _installUnfinished.contains(update.problem)
+        ? update.apkReference
+        : null;
     final facts = [
       l10n.updateCurrentVersion(update.current.name),
       ?(size == null ? null : formatUpdateSize(size)),
@@ -271,7 +275,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                 SheetIconButton(
                   icon: AppIcons.copy,
                   tooltip: l10n.updateCopyDownloadLink,
-                  onPressed: () => _copyInstallerLink(context, installer),
+                  onPressed: () => _copyText(context, installer.toString()),
                 ),
               ],
             ],
@@ -331,6 +335,17 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                   ),
                   const SizedBox(height: 16),
                   if (_status(context, update) case final status?) ...[status, const SizedBox(height: 16)],
+                  if (apkReference != null) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        icon: const Icon(AppIcons.copy),
+                        label: Text(l10n.updateCopyApkDetails),
+                        onPressed: () => _copyText(context, apkReference),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   if (!update.desktopInstaller && !update.busy && (update.task == UpdateTaskPhase.ready ||
                       update.task == UpdateTaskPhase.needsPermission ||
                       update.task == UpdateTaskPhase.failed && _installProblems.contains(update.problem))) ...[
@@ -359,7 +374,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                       ),
                     ],
                   ),
-                  if (!update.noticeOnly)
+                  if (!update.noticeOnly && update.problem != UpdateProblem.signature)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                       child: Text(

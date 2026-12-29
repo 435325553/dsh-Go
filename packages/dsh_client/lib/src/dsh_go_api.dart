@@ -441,12 +441,15 @@ class DshGoAction {
   bool supportsBackend(String backend) => dshGoMatchesBackend(backends, backend);
 }
 
+typedef DshGoStripSegment = ({String text, String? align, String? tone});
+
 /// A status line above the composer (`composer.strip`).
 class DshGoStrip {
   const DshGoStrip({
     required this.id,
     this.icon,
     this.text,
+    this.segments = const [],
     this.panel,
     this.ready = true,
     this.tappable = false,
@@ -454,6 +457,19 @@ class DshGoStrip {
     this.requires = const [],
     this.backends = dshGoDefaultBackends,
   });
+
+  /// The manifest and live feed share the same single-line segment format.
+  static List<DshGoStripSegment> parseSegments(Object? raw) {
+    if (raw is! List || raw.length < 2 || raw.length > 3) return const [];
+    final parts = <DshGoStripSegment>[];
+    for (final value in raw) {
+      final item = asMap(value);
+      final text = asString(item?['text'])?.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (item == null || text == null || text.isEmpty) return const [];
+      parts.add((text: text, align: asString(item['align']), tone: asString(item['tone'])));
+    }
+    return List.unmodifiable(parts);
+  }
 
   static DshGoStrip? fromJson(Object? json) {
     final map = asMap(json);
@@ -464,6 +480,7 @@ class DshGoStrip {
       id: id,
       icon: asString(map['icon']),
       text: asString(map['text']),
+      segments: parseSegments(map['segments']),
       panel: panel,
       ready: asBool(map['ready']) ?? true,
       tappable: asBool(map['tappable']) ?? panel != null,
@@ -478,6 +495,7 @@ class DshGoStrip {
 
   /// Shown until the plugin pushes data.
   final String? text;
+  final List<DshGoStripSegment> segments;
 
   /// The plugin's panel a tap opens.
   final String? panel;

@@ -116,11 +116,12 @@ const _plugin = NativePlugin(
 );
 const _scope = DshGoScope(sessionId: 's1');
 
-NativeCapabilityEffect _effect(String type, String op, {String lease = 'lease-1'}) => NativeCapabilityEffect(
+NativeCapabilityEffect _effect(String type, String op, {String lease = 'lease-1', String? key}) => NativeCapabilityEffect(
   type,
   op,
   'reading',
   lease,
+  key: key,
   resource: type == 'audio' && op == 'play' ? 'clip' : (type == 'overlay' ? 'subtitle' : null),
 );
 
@@ -321,6 +322,7 @@ void main() {
     late NativeCapabilityRuntime runtime;
     late Completer<(File, String)> download;
     late Directory directory;
+    final downloads = <String?>[];
     String? currentSession;
     var consent = true;
     var asked = 0;
@@ -347,6 +349,7 @@ void main() {
       stream = _GateStream(() async => socket);
       await stream.hold();
       download = Completer<(File, String)>();
+      downloads.clear();
       directory = await Directory.systemTemp.createTemp('native-media-test-');
       currentSession = 's1';
       consent = true;
@@ -354,7 +357,10 @@ void main() {
       runtime = NativeCapabilityRuntime(
         platform: platform,
         stream: stream,
-        download: (_, _, _) => download.future,
+        download: (_, effect, _) {
+          downloads.add(effect.key);
+          return download.future;
+        },
         plugin: (_) => _plugin,
         hostIdentity: 'local',
         hostTitle: 'This phone',
@@ -390,6 +396,61 @@ void main() {
       expect(play['contentType'], 'audio/mpeg');
       expect(play['lease'], 'lease-1');
     });
+
+    test('a second clip waits for natural completion and only the last clip ends the lease', () async {
+      expect(await execute(_effect('audio', 'play', key: 'first')), isTrue);
+      expect(await execute(_effect('audio', 'play', key: 'second')), isTrue);
+      await finishDownload();
+      expect(downloads, ['first']);
+      download = Completer<(File, String)>();
+      platform.event('audio.ended');
+      platform.event('audio.ended');
+      await _tick();
+      expect(downloads, ['first', 'second']);
+      expect(socket.events, isEmpty);
+      expect(runtime.active, isTrue);
+      await finishDownload();
+      expect(platform.methods, ['activate', 'play', 'play']);
+      platform.event('audio.ended');
+      await _tick(250);
+      expect(socket.events, ['audio.ended']);
+      expect(runtime.active, isFalse);
+      expect(await directory.exists(), isFalse);
+    });
+
+    test('stopping during the next download discards its late file', () async {
+      await execute(_effect('audio', 'play', key: 'first'));
+      await execute(_effect('audio', 'play', key: 'second'));
+      await finishDownload();
+      download = Completer<(File, String)>();
+      platform.event('audio.ended');
+      await _tick();
+      expect(downloads, ['first', 'second']);
+      await execute(_effect('audio', 'stop'));
+      await finishDownload();
+      await _tick(250);
+      expect(socket.events, ['audio.stopped']);
+      expect(platform.methods.where((m) => m == 'play'), hasLength(1));
+      expect(await directory.exists(), isFalse);
+    });
+
+    for (final action in ['stop', 'audio.error', 'audio.stopped', 'voice.speechStart']) {
+      test('$action cancels the remaining clips', () async {
+        await execute(_effect('audio', 'play', key: 'first'));
+        await execute(_effect('audio', 'play', key: 'second'));
+        if (action == 'voice.speechStart') await execute(_effect('voice', 'start'));
+        await finishDownload();
+        if (action == 'stop') {
+          await execute(_effect('audio', 'stop'));
+        } else {
+          platform.event(action, localStopped: true);
+        }
+        platform.event('audio.ended');
+        await _tick();
+        expect(downloads, ['first']);
+        expect(platform.methods.where((m) => m == 'play'), hasLength(1));
+      });
+    }
 
     test('speech needs proof of a local stop; then notice, and a late download never plays', () async {
       await execute(_effect('audio', 'play'));

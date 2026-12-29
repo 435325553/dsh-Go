@@ -16,11 +16,11 @@ import { AUDIO_TYPES, CAP_LIMITS, FEATURES, microModel } from './bridge/capabili
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { normalize as normalizeEffects, splitPending } from './bridge/effects.js'
-import { ICON, ID, LIFECYCLE_EVENTS, LIMITS, PLACEMENTS, PROTOCOL, SURFACES, TONES } from './bridge/limits.js'
+import { ICON, ID, LIFECYCLE_EVENTS, LIMITS, PLACEMENTS, PROTOCOL, SURFACES } from './bridge/limits.js'
 import { insidePackage, parseManifest, renderPlugin } from './bridge/manifest.js'
 import {
   chars, cleanBlock, cleanLine, isPlainObject, matchesBackend, normalizeScope, sanitizeNotes,
-  sanitizeSessionBadges, sanitizeSettingsState, toJson, truncateChars, utf8Bytes, viewStats, withoutNulls,
+  sanitizeSessionBadges, sanitizeSettingsState, sanitizeStrip, toJson, truncateChars, utf8Bytes, viewStats, withoutNulls,
 } from './bridge/util.js'
 
 const CONTEXT_FOR = {
@@ -85,16 +85,6 @@ export function defaultCaps(overrides = {}) {
     components: JSON.parse(readFileSync(new URL('../schema/view.schema.json', import.meta.url), 'utf8')).$defs.node.properties.type.enum,
     ...overrides,
   }
-}
-
-function stripValue(d) {
-  if (d === null) return { text: null }
-  if (!isPlainObject(d)) return undefined
-  const text = typeof d.text === 'string' ? cleanLine(d.text) : ''
-  const out = { text: text === '' ? null : chars(text) > LIMITS.textChars.stripText ? truncateChars(text, LIMITS.textChars.stripText) : text }
-  if (typeof d.icon === 'string' && ICON.test(d.icon)) out.icon = d.icon
-  if (TONES.includes(d.tone)) out.tone = d.tone
-  return out
 }
 
 const recordFailure = (feed) => (error) => { feed.errors.push(String(error?.message ?? error)) }
@@ -920,7 +910,7 @@ export function createTestHost(options = {}) {
         if (stopped) return
         let value
         if (kind === 'composer.strip') {
-          value = stripValue(d)
+          value = d === null ? { text: null } : sanitizeStrip(d)
           if (value === undefined) return feed.errors.push(`strip(${id}) emitted a non-object`)
         } else if (kind === 'turn.note') {
           value = sanitizeNotes(d)

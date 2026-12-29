@@ -288,6 +288,18 @@ class NativeSurfaceController extends Notifier<NativeSurfaceState> {
       _data = null;
       return const NativeSurfaceState(loading: false, failure: 'not-found');
     }
+    // A pushed panel keeps its original key. Its static view may have
+    // loaded successfully before the plugin registered a data source.
+    if (key.surface == NativeSurface.panel && !key.live) {
+      ref.listen(
+        nativeContributionsProvider.select(
+          (c) => c.plugin(key.package)?.panels.any((p) => p.id == key.id && p.live) ?? false,
+        ),
+        (_, live) {
+          if (live && _sub == null) refresh();
+        },
+      );
+    }
     // Handlers can return after the host reloads a plugin without changing
     // its declarations. A completed catalog refresh (even 304) can also
     // restore an offline view that never got as far as opening a stream.

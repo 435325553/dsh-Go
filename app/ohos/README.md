@@ -6,10 +6,15 @@
 FLUTTER_OHOS=/path/to/flutter-ohos/bin/flutter \
 DSH_OHOS_NATIVE_LIBS=/path/to/hap-libs/arm64-v8a \
 DSH_NODE_HEADERS=/path/to/node-v24.22.1/src \
+DSH_OHOS_RUNTIME=/path/to/dsh-runtime-rawfile.zip \
   tooling/ohos/build-hap.sh
 ```
 
 `DSH_OHOS_NATIVE_LIBS` 是 `runtime/ohos/native/build-hap-libs.py` 的输出（见 `runtime/ohos/node/BUILD.md`），只在本次构建放进 `entry/libs/arm64-v8a`，缺任何一个库都直接失败。
+
+完整包从 `DSH_OHOS_RUNTIME` 传输包提取 `dsh-runtime/runtime.zip`。构建后会核对 HAP 里的原始字节、Stored 存储方式和运行时清单。脚本向 oh-flutter 传 `--no-codesign`，仅在指定 `--distribution` 时另行签名。
+
+只调试界面与 ArkTS 时，运行 `FLUTTER_OHOS=/path/to/flutter-ohos/bin/flutter tooling/ohos/build-hap.sh --skeleton`。不需要上述三个原生输入，产物为 `app/build/hap/dsh-go-skeleton-unsigned.hap`。该调试包不含本机引擎，需要调试签名时加 `--distribution debug`。
 
 ## 现状
 

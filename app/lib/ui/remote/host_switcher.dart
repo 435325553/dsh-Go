@@ -5,11 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
+import '../../remote/direct/direct_host.dart';
 import '../../remote/relay/relay_backend.dart' show RelayHostRemovalBackend;
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/computers_state.dart';
 import '../../state/connection_state.dart';
+import '../../state/direct_hosts_state.dart';
 import '../../state/hosts_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../../state/unified_hosts.dart';
@@ -96,11 +98,13 @@ class HostSheet extends ConsumerWidget {
     final canRetry = watchHostRetry(ref, active);
     watchRelayPresence(context, ref);
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
+    final direct = ref.watch(directHostsProvider).value ?? const <DirectHost>[];
     final computers = ref.watch(computersProvider.select((s) => s.computers));
     final onThisComputer = ref.watch(thisHostPlaceProvider) != null;
     final account = ref.watch(relayAccountProvider).value;
     final relayHosts = account?.signedIn == true ? account!.hosts : const <RelayHost>[];
     final unmergedRelays = unmergedRelayHosts(relayHosts, computers);
+    final noHosts = ssh.isEmpty && direct.isEmpty && unmergedRelays.isEmpty && computers.isEmpty;
     final canRemove = ref.watch(relayBackendProvider) is RelayHostRemovalBackend;
     final companion = ref.watch(slimModeProvider.select((s) => s.shows(SlimFeature.companion)));
 
@@ -205,6 +209,14 @@ class HostSheet extends ConsumerWidget {
                       onTap: () => pick(HostRef.ssh(h.id)),
                       onLongPress: () => deleteSsh(h),
                     ),
+                  for (final h in direct)
+                    _HostRow(
+                      host: HostRef.direct(h.id),
+                      title: h.name,
+                      subtitle: h.url.toString(),
+                      active: active == HostRef.direct(h.id),
+                      onTap: () => pick(HostRef.direct(h.id)),
+                    ),
                   for (final h in unmergedRelays)
                     _HostRow(
                       host: HostRef.relay(h.id, name: h.name),
@@ -242,16 +254,10 @@ class HostSheet extends ConsumerWidget {
                       },
                     ),
                   SettingsTile(
-                    icon: ssh.isEmpty && unmergedRelays.isEmpty && computers.isEmpty
-                        ? AppIcons.add
-                        : AppIcons.configure,
+                    icon: noHosts ? AppIcons.add : AppIcons.configure,
                     tinted: false,
-                    title: ssh.isEmpty && unmergedRelays.isEmpty && computers.isEmpty
-                        ? l10n.remoteConnectComputer
-                        : l10n.remoteManageHosts,
-                    subtitle: ssh.isEmpty && unmergedRelays.isEmpty && computers.isEmpty
-                        ? l10n.remoteConnectionMethods
-                        : null,
+                    title: noHosts ? l10n.remoteConnectComputer : l10n.remoteManageHosts,
+                    subtitle: noHosts ? l10n.remoteConnectionMethods : null,
                     onTap: () {
                       Navigator.of(context).pop();
                       onManage();

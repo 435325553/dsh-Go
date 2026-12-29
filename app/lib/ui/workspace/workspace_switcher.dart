@@ -270,7 +270,7 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
                         meta: '$ungrouped',
                         onTap: () => SheetNavigator.of(context).push((_) => UngroupedChats(onChatShown: onChatShown)),
                       ),
-                    if (isDesktop && workspaces.isNotEmpty)
+                    if (workspaces.isNotEmpty)
                       _ChoiceRow(
                         icon: AppIcons.workspaceGroup,
                         title: l10n.agentScopeProject,

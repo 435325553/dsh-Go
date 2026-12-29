@@ -1173,6 +1173,16 @@ class RemoteAccount {
   /// The open client connected to [hostId], if any.
   DshClient? clientForHost(String hostId) => _connections[hostId]?.client;
 
+  /// An explicit reconnect re-evaluates the configured paths for this host.
+  /// Automatic retries and foreground probes keep their failure cooldowns.
+  void retryTransport(DshClient client) {
+    final carrier = client.remoteCarrier;
+    if (carrier == null || !identical(clientForHost(carrier.hostId), client) || client.mux.state != DshConnectionState.connected) return;
+    _directCooldown.remove(carrier.hostId);
+    _turnCooldown.remove(carrier.hostId);
+    carrier.reconnect();
+  }
+
   /// Closes the connection to [hostId] (and cancels any in-flight connect for it)
   /// without affecting other Hosts.
   Future<void> disconnectHost(String hostId) async {

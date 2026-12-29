@@ -669,6 +669,8 @@
   "chatContextExcerpt": "Show possible context in the original reply",
   "chatTranslateOnExpand": "Translate reasoning when I open it",
   "chatTranslateOnExpandHint": "In native chats, reasoning you open by hand goes to the current host’s translation service. Automatically expanded text stays untranslated.",
+  "chatShowMessageTimes": "Always show message times",
+  "chatShowMessageTimesHint": "Show the time below prompts and finished replies. When off, tap a message to see its time.",
   "chatBranchCurrent": "Start a new chat with this context",
   "chatBranchCurrentHint": "Copies saved history only, excluding text still streaming. The new chat appears in the list and the original keeps running.",
   "chatBranchQueueCheck": "New chat opened. Check for inherited queued messages before sending.",

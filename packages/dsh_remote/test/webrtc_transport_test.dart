@@ -507,6 +507,33 @@ void main() {
       expect(server.controlRelayFrames, greaterThan(0));
     });
 
+    test('manual route retry after relay fallback can return to LAN without a new client', () async {
+      final client = await connect();
+      final carrier = client.remoteCarrier!;
+      host.closeRtc();
+      await _eventually(() => host.handshakes.length == 2 && carrier.state!.transport == 'relay');
+      expect(carrier.session!.networkDiagnostics!.fallbackReason, RemoteNetworkFallbackReason.directRecentlyFailed);
+      expect(host.rtcOffers, hasLength(1));
+      account.retryTransport(client);
+      await _eventually(() => host.handshakes.length == 3 && carrier.state!.transport == 'lan');
+      expect(host.rtcOffers, hasLength(2));
+      expect(account.clientForHost(carrier.hostId), same(client));
+      expect(await client.listSessions(), isEmpty);
+    });
+
+    test('a stale manual route retry never disconnects the replacement or bypasses relay only', () async {
+      final old = await connect();
+      account.preferredTransports = () async => [RemoteTransportMode.relay];
+      final current = await connect();
+      account.retryTransport(old);
+      expect(await current.listSessions(), isEmpty);
+      expect(host.handshakes, hasLength(2));
+      account.retryTransport(current);
+      await _eventually(() => host.handshakes.length == 3 && current.remoteCarrier!.state!.transport == 'relay');
+      expect(host.rtcOffers, hasLength(1));
+      expect(await current.listSessions(), isEmpty);
+    });
+
     test('after an established direct path fails, Relay attach gets a fresh Noise session', () async {
       server.relayAttach = true;
       final client = await connect();

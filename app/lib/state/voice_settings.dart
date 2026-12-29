@@ -11,7 +11,7 @@ import 'hosts_state.dart';
 /// uses DeepSeek's when someone can pay for it, else as before.
 enum VoiceMode { auto, deepseek, system, engine, cloud }
 
-bool usesRemoteSpeech(HostKind? kind) => kind == HostKind.ssh || kind == HostKind.relay;
+bool usesRemoteSpeech(HostKind? kind) => kind == HostKind.ssh || kind == HostKind.relay || kind == HostKind.direct;
 
 /// [mode] as it works on HarmonyOS's own engine, which has no voice model: one
 /// chosen for a remote host's recognizer is automatic here.

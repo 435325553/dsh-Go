@@ -8006,6 +8006,12 @@ class L10nKo extends L10n {
   String get chatTranslateOnExpandHint => '기본 채팅에서 직접 펼친 사고 과정은 현재 호스트에 설정된 번역 서비스로 전송됩니다. 자동으로 펼친 내용은 전송되지 않습니다.';
 
   @override
+  String get chatShowMessageTimes => '메시지 시간 항상 표시';
+
+  @override
+  String get chatShowMessageTimesHint => '보낸 메시지와 완료된 답변 아래에 시간을 표시합니다. 꺼져 있으면 메시지를 눌러 시간을 확인할 수 있습니다.';
+
+  @override
   String get chatBranchCurrent => '현재 맥락으로 새 대화 시작';
 
   @override
@@ -13821,6 +13827,12 @@ class L10nKo extends L10n {
   @override
   String get engineProotTraceFailed =>
       'PRoot가 시스템 호출을 추적하는 중에 중단되었습니다. 현재 커널과 호환되지 않을 수 있습니다. 진단 정보를 내보내거나 원격 호스트에 연결해 작업을 계속하세요.';
+
+  @override
+  String get engineWebPluginKeys => '외부 서비스의 키는 해당 플러그인에서 설정하세요.';
+
+  @override
+  String get engineWebNotRegistered => '호스트에 이 서비스가 등록되어 있지 않습니다';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -22400,6 +22412,9 @@ class L10nKo extends L10n {
   String get phoneDirectSyscallFilter => '시스템에서 직접 시작에 필요한 시스템 호출을 차단하여(SIGSYS) 호환 시작으로 전환했습니다.';
 
   @override
+  String get phoneControlBridgeUnavailable => '휴대폰 제어가 로컬 엔진에 연결되지 않았습니다';
+
+  @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
 
   @override
@@ -27500,6 +27515,39 @@ class L10nKo extends L10n {
 
   @override
   String get remoteDshHostHint => 'SSH 호스트가 HTTP로 이 주소에 로그인 토큰을 보냅니다. 신뢰할 수 있는 네트워크의 DSH에만 연결하세요.';
+
+  @override
+  String get remoteDirectServers => '서버 직접 연결';
+
+  @override
+  String get remoteDirectAdd => '직접 연결 서버 추가';
+
+  @override
+  String get remoteDirectIntro => '기존 DSH Web 주소와 로그인 토큰으로 SSH나 릴레이 없이 연결합니다.';
+
+  @override
+  String get remoteDirectAddress => '계정 정보, 쿼리, 프래그먼트 없이 HTTPS 주소를 입력하세요. 루프백 주소에는 HTTP도 지원합니다.';
+
+  @override
+  String get remoteDirectTokenHint => '토큰은 이 주소로 전송되며 보안 저장소에는 세션만 남습니다. 신뢰할 수 있는 서버를 사용하세요.';
+
+  @override
+  String get remoteDirectExpired => '직접 연결 세션이 만료되었습니다. 호스트 편집에서 로그인 토큰을 다시 입력하세요.';
+
+  @override
+  String get remoteDirectRemove => '이 기기의 연결 설정과 로그인 세션만 삭제합니다. 서버 데이터는 그대로 유지됩니다.';
+
+  @override
+  String get remoteDirectNative => '직접 연결 서버는 네이티브 모드에서 사용할 수 있습니다.';
+
+  @override
+  String get remoteDirectSave => '로그인 및 연결';
+
+  @override
+  String get remotePasteDshLink => '실행 링크 붙여넣기';
+
+  @override
+  String get remotePasteDshSshError => 'DSH Web에서 출력한 HTTP 실행 링크를 붙여넣으세요. HTTPS 주소는 직접 연결을 사용하세요.';
 
   @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
@@ -37014,6 +37062,9 @@ class L10nKo extends L10n {
 
   @override
   String get updateCopyDownloadLink => '설치 파일 링크 복사';
+
+  @override
+  String get updateCopyApkDetails => 'APK 확인 정보 복사';
 
   @override
   String get usageStatsTitle => '익명 사용 통계 보내기';

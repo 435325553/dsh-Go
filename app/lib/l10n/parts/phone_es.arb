@@ -597,5 +597,6 @@
   "phoneScreenshotLabelsTitle": "Mostrar números de elementos en capturas",
   "phoneScreenshotLabelsSummary": "Desactiva para ocultar los recuadros y números en capturas de la pantalla principal. La lista de texto conserva los números y se siguen ocultando los datos privados.",
   "phoneSelfCheckNoReport": "Todavía no hay resultados. Inicia la comprobación antes de guardar el informe.",
-  "phoneDirectSyscallFilter": "El sistema bloqueó una llamada necesaria para el inicio directo (SIGSYS). Se volvió al inicio compatible."
+  "phoneDirectSyscallFilter": "El sistema bloqueó una llamada necesaria para el inicio directo (SIGSYS). Se volvió al inicio compatible.",
+  "phoneControlBridgeUnavailable": "El control del teléfono no está conectado al motor local"
 }

@@ -466,6 +466,73 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
+  testWidgets('static and live status segments keep the trailing value readable at narrow widths', (tester) async {
+    usePhoneView(tester);
+    tester.view.physicalSize = const Size(480, 1688);
+    final label = '很长的用量标签' * 5;
+    final bridge = FakeBridge(
+      contributions([
+        plugin(
+          'balance',
+          title: '余额',
+          strip: [
+            {
+              'id': 'cost',
+              'text': '旧版兜底',
+              'live': true,
+              'segments': [
+                {'text': label},
+                {'text': '22:30', 'tone': 'warn'},
+              ],
+            },
+          ],
+        ),
+      ]),
+    );
+    await tester.pumpWidget(bar(bridge));
+    await pumpFrames(tester);
+    final line = find.byType(ComposerStrip);
+    final rect = tester.getRect(line);
+    expect(rect.height, StripMetrics.height);
+    expect(find.byTooltip('$label · 22:30'), findsOneWidget);
+    expect(find.text('旧版兜底'), findsNothing);
+    final time = tester.getRect(find.text('22:30'));
+    expect(time.right, closeTo(rect.right - StripMetrics.end, 0.1));
+    expect(tester.getRect(find.text(label)).right, lessThan(time.left));
+    expect(tester.widget<Text>(find.text(label)).overflow, TextOverflow.ellipsis);
+    expect(
+      tester.widget<Text>(find.text(label)).style!.color,
+      isNot(tester.widget<Text>(find.text('22:30')).style!.color),
+    );
+
+    final sub = bridge.socket.subOf('cost')!;
+    Future<void> update(String rev, Map<String, Object?> data) async {
+      bridge.socket.push({'t': 'data', 'sub': sub['sub'], 'rev': rev, 'data': data});
+      await pumpFrames(tester);
+      expect(tester.getRect(line), rect);
+      expect(tester.takeException(), isNull);
+    }
+
+    await update('1', {
+      'segments': [
+        {'text': '本对话'},
+        {'text': '¥0.42', 'align': 'right'},
+        {'text': '今日\n¥3.1'},
+      ],
+    });
+    expect(find.text('22:30'), findsNothing);
+    expect(tester.widget<Text>(find.text('¥0.42')).textAlign, TextAlign.right);
+    expect(find.byTooltip('本对话 · ¥0.42 · 今日 ¥3.1'), findsOneWidget);
+    await update('2', {
+      'text': '纯文字',
+      'segments': [
+        {'text': '非法单段'},
+      ],
+    });
+    expect(find.text('本对话'), findsNothing);
+    expect(find.text('纯文字'), findsOneWidget);
+  });
+
   testWidgets('the status line shows the plugin data in its tone, and opens its panel', (tester) async {
     usePhoneView(tester);
     final bridge = FakeBridge(contributions([usagePlugin()]));

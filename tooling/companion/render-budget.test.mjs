@@ -37,11 +37,12 @@ async function canvasAllocation(search, pixelRatio = 3, recording) {
         CubismUserModel: class { constructor() { if (recording) return recording.model; } },
         CubismMatrix44: class { setMatrix(m) { this.m = Array.from(m); } },
         Option: class {}, CubismFramework: { startUp() {}, initialize() {} },
+        ...recording?.framework,
       },
     },
     // Stop at the external model boundary, after the real context and resize
     // paths run. This fixture does not claim to render Cubism or emulate a GPU.
-    fetch: async () => ({ ok: true, json: async () => ({}) }),
+    fetch: recording?.fetch ?? (async () => ({ ok: true, json: async () => ({}) })),
   });
   vm.runInContext(float, context);
   vm.runInContext(scene, context);
@@ -50,6 +51,53 @@ async function canvasAllocation(search, pixelRatio = 3, recording) {
   await new Promise(resolve => setImmediate(resolve));
   return { canvases, options, messages, stage: context.window.stage, ready: context.document.documentElement.dataset.ready };
 }
+
+test('a dense moc3 requests enough mask textures, sharing repeated and reordered sets', async () => {
+  for (const [sets, textures, precise] of [[36, 1, false], [37, 2, false], [51, 2, false], [129, 4, true]]) {
+    const masks = Array.from({ length: sets }, (_, i) => [i, i + 1]);
+    masks.push([1, 0], [0, 1], []);
+    const allocation = {};
+    const renderer = {
+      useHighPrecisionMask(value) { allocation.precise = value; },
+      isUsingHighPrecisionMask: () => allocation.precise === true,
+      setClippingMaskBufferSize(size) { allocation.size = size; },
+      startUp() { throw new Error('fixture stops before drawing'); },
+    };
+    const framework = {
+      CubismUserModel: class {
+        loadModel() {
+          this._model = {
+            getDrawableMaskCounts: () => masks.map(m => m.length),
+            getDrawableMasks: () => masks,
+            getDrawableCount: () => masks.length,
+            isUsingMasking: () => true,
+          };
+        }
+        loadExpression() {}
+        createRenderer(w, h, count) { allocation.textures = count; }
+        getRenderer() { return renderer; }
+      },
+      CubismModelSettingJson: class {
+        getModelFileName() { return 'fixture.moc3'; }
+        getExpressionCount() { return 0; }
+        getMotionGroupCount() { return 0; }
+        getEyeBlinkParameterCount() { return 0; }
+        getLipSyncParameterCount() { return 0; }
+        getPhysicsFileName() {}
+        getPoseFileName() {}
+      },
+    };
+    const fetch = async () => ({
+      ok: true, json: async () => ({ model: 'fixture.model3.json' }),
+      arrayBuffer: async () => new Uint8Array([77, 79, 67, 51, 5]).buffer,
+    });
+    const room = await canvasAllocation('', 2, { framework, fetch });
+    assert.equal(room.messages.at(-1).message, 'fixture stops before drawing');
+    assert.equal(allocation.textures, textures);
+    assert.equal(renderer.isUsingHighPrecisionMask(), precise);
+    assert.equal(allocation.size, precise ? undefined : 1024);
+  }
+});
 
 test('#2189 a low GPU room reports real startup progress and failures reach the app immediately', async () => {
   const model = { async load() { throw new Error('fixture model failed'); } };

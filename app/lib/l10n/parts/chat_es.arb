@@ -489,6 +489,8 @@
   "chatContextExcerpt": "Ver posible fragmento de contexto en la respuesta",
   "chatTranslateOnExpand": "Traducir el razonamiento al abrirlo",
   "chatTranslateOnExpandHint": "En el chat nativo, el razonamiento que abras se enviará al servicio de traducción configurado en el host actual. Si se despliega automáticamente, no se enviará.",
+  "chatShowMessageTimes": "Mostrar siempre la hora de los mensajes",
+  "chatShowMessageTimesHint": "Muestra la hora bajo tus mensajes y las respuestas completas. Si lo desactivas, toca un mensaje para ver la hora.",
   "chatBranchCurrent": "Abrir un chat con este contexto",
   "chatBranchCurrentHint": "Copia solo el historial guardado, sin el texto que se está generando. El nuevo chat aparece en la lista y el original sigue activo.",
   "chatBranchQueueCheck": "Nuevo chat abierto. Comprueba si hay mensajes en cola del original antes de enviar.",

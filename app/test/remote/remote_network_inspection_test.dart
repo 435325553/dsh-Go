@@ -11,6 +11,11 @@ class _Backend extends FakeRelayBackend implements RelayNetworkBackend {
   _Backend() : super(user: sampleRelayUser);
   var pending = Completer<RemoteNetworkStatus?>();
   int inspections = 0;
+  final retried = <DshClient>[];
+
+  @override
+  void retryTransport(DshClient client) => retried.add(client);
+
   RelayStateCallback? stateChanged;
   @override
   Future<DshClient> connectHost(RelayHost host, {RelayStateCallback? onState}) {
@@ -39,6 +44,16 @@ void main() {
     await link.open();
     return link;
   }
+
+  test('resume probes only, an explicit retry reselects the connected route', () async {
+    final backend = _Backend();
+    final link = await open(backend);
+    final client = link.currentClient!;
+    link.kick();
+    expect(backend.retried, isEmpty);
+    link.retry();
+    expect(backend.retried, [client]);
+  });
 
   test('network measurements are explicit, deduplicated, and update actual path', () async {
     final backend = _Backend();

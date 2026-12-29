@@ -694,6 +694,25 @@ void main() {
     expect(l.status.isConnected, isTrue);
   });
 
+  test('overlapping resume and network checks share one probe on the live SSH link', () async {
+    final l = link();
+    await l.open();
+    final transport = server.last;
+    final calls = transport.pingCount;
+    final ping = Completer<void>();
+    transport.pendingPing = ping;
+    l.kick();
+    l.kick();
+    expect(transport.pingCount, calls + 1);
+    ping.complete();
+    await pumpEventQueue();
+    final before = transport.pingCount;
+    l.kick();
+    expect(transport.pingCount, before + 1);
+    expect(server.transports, hasLength(1));
+    expect(l.status.isConnected, isTrue);
+  });
+
   test('a late foreground ping failure cannot take down the replacement SSH transport', () async {
     final l = link();
     await l.open();

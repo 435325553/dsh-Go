@@ -729,5 +729,16 @@
   "remoteSshNoCredentialsHelp": "Only for servers that accept a username alone. Saving removes the SSH password and private key stored for this host.",
   "remoteSshCredentialsRequired": "This server requires SSH credentials. Choose a password or private key.",
   "remoteDshHost": "Remote DSH address",
-  "remoteDshHostHint": "The SSH host sends the login token to this address over HTTP. Only use DSH on a trusted network."
+  "remoteDshHostHint": "The SSH host sends the login token to this address over HTTP. Only use DSH on a trusted network.",
+  "remoteDirectServers": "Direct servers",
+  "remoteDirectAdd": "Add a direct server",
+  "remoteDirectIntro": "Use an existing DSH Web address and login token without SSH or a relay.",
+  "remoteDirectAddress": "Enter an HTTPS URL without credentials, query or fragment. HTTP is also supported on loopback.",
+  "remoteDirectTokenHint": "The token goes to this address. Only the session is kept in secure storage. Use a trusted server.",
+  "remoteDirectExpired": "Direct session expired. Edit the host and enter a new login token.",
+  "remoteDirectRemove": "Remove this connection and its saved session from this device. Server data stays intact.",
+  "remoteDirectNative": "Use native mode for direct servers.",
+  "remoteDirectSave": "Sign in and connect",
+  "remotePasteDshLink": "Paste launch URL",
+  "remotePasteDshSshError": "Paste the HTTP launch URL from DSH Web. Use a direct server for HTTPS."
 }

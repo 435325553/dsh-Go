@@ -285,7 +285,9 @@ class _ActivityStripState extends State<ActivityStrip> {
     final glass = GlassSurface(
       tier: GlassTier.chrome,
       stadium: true,
-      // One backdrop sample with the deck's other bars (chat page).
+      // As on the plugin strip, avoid resampling moving text under the
+      // capsule on Android while retaining the wallpaper and border.
+      style: widget.operatingSystem == 'android' ? DshSurfaces.of(context).chrome.copyWith(blurSigma: 0) : null,
       grouped: true,
       onTap: widget.onTap,
       onLongPress: _showStats,

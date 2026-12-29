@@ -152,6 +152,15 @@ On launch, the app reconnects to the host you used last. To start on this phone 
 
 On **This computer**, external agents can work while DSH is stopped. In **Settings**, open **Engine parameters** ([Open](dshgo://open/engine-settings)) and choose **Start DSH** or **Reconnect** as prompted. If DSH is missing, install it and tap **Retry** to check again. Retrying never installs DSH.
 
+## Connect directly to an existing DSH Web server
+
+Open Remote hosts and tap **Add a direct server** under **Direct servers**. Enter the HTTPS address, for example `https://example.com/dsh`. You can also use **Paste launch URL** to fill both fields. For manual entry, paste the value of the `token` parameter from the launch URL into the separate token field. Check the destination and tap **Sign in and connect**.
+
+- A reverse proxy must forward the page, API requests and WebSocket upgrades under the same base path and preserve a consistent host name. Redact login queries from proxy logs. The certificate must be trusted by the device.
+- For a port forwarded locally on the device running this app, a loopback address such as `http://127.0.0.1:3080` also works.
+- The app saves only the session obtained at login. If it expires, edit the host and enter a new token. Add a separate host for a new address to keep conversation and draft ownership intact.
+- Use direct servers in native mode. Removing a connection clears its saved session on this device and leaves the server's conversations intact.
+
 ## Add an SSH host
 
 For a Windows host running the built-in OpenSSH server, PowerShell passes the startup script to Git Bash. Install Git for Windows on the host and check that your SSH user can run `dsh` in Git Bash. The WSL launcher alone does not provide the shell this script uses.
@@ -164,6 +173,8 @@ The host needs SSH enabled and DSH installed (`npm i -g @deepseek-ai/dsh`).
 4. **Instance management** defaults to **Managed DSH**: **Start command** defaults to `dsh web`; if you installed DSH with nvm, enter its full path. For an instance you manage yourself, select **Existing DSH** and enter its **Remote DSH port** and **DSH launch token** from its launch URL. **Working directory (optional)** is where new chats start; use an absolute path in existing-DSH mode.
 5. Tap **Test connection**. The first time, **Trust this host?** appears: check the fingerprint on the host, and tap **Trust and connect** if it matches.
 6. Tap **Save**, then select the host in the list.
+
+To reuse an instance that is already running, select **Existing DSH** and tap **Paste launch URL** in the token row. Paste its HTTP launch URL to fill in the host, port and token. Review the destination before testing or saving. Enter the new token if the SSH or DSH endpoint changes.
 
 In managed mode, testing starts or reuses DSH on the host, and it keeps running afterwards. **Existing DSH** opens an SSH tunnel to the chosen address and port. The address defaults to `127.0.0.1` on the SSH host. It never discovers instances, starts, stops or restarts DSH, or reads/writes managed state files. Start the instance yourself first and keep it running. If connection fails, check the port and token; the app never restarts it as a repair. A manually entered token stays in secure storage on this phone along with the SSH password and private key.
 
@@ -197,6 +208,8 @@ When the server supports it, you can also choose **Pair a computer by scanning**
 `Settings › Remote host › DSH Remote transport`
 
 **Auto** tries LAN / P2P, then TURN, and finally Relay. Select **Skip TURN** to go straight to Relay after a failed direct connection. If direct attempts regularly time out, **TURN first** skips them and falls back to Relay if TURN is unavailable. **Relay only** uses the server relay for every connection. The change applies on the next connection or automatic reconnect without interrupting the current conversation. Each path requires compatible server and Host support.
+
+After returning to Wi-Fi, tap the host’s network label and select **Reconnect** to try the current route preferences immediately. This briefly interrupts traffic.
 
 If mobile connections often stall, turn on **Relay only on mobile data**. The next connection over mobile data skips direct and TURN attempts. Wi-Fi and Ethernet use automatic routing. Choosing Skip TURN, TURN first or Relay only replaces this combination. Changing the setting leaves an active session running.
 

@@ -100,6 +100,7 @@ class SshHostLink implements HostLink {
   HostLinkStatus _status = HostLinkStatus.idle;
 
   SshTransport? _transport;
+  SshTransport? _foregroundProbe;
   Completer<SshTransport> _ready = Completer<SshTransport>();
   LocalForwarder? _forwarder;
   RemoteDshEndpoint? _endpoint;
@@ -555,7 +556,10 @@ class SshHostLink implements HostLink {
 
   Future<bool> _ping(Duration timeout, {bool kicked = false}) async {
     final transport = _transport;
-    if (transport == null || _closed) return false;
+    // Resume and connectivity callbacks often arrive together. One probe
+    // per transport suffices, even if an old link's ping is still pending.
+    if (transport == null || _closed || identical(_foregroundProbe, transport)) return false;
+    if (kicked) _foregroundProbe = transport;
     try {
       await transport.ping(timeout: timeout);
       if (!identical(transport, _transport)) return false;
@@ -586,6 +590,8 @@ class SshHostLink implements HostLink {
         );
       }
       return false;
+    } finally {
+      if (kicked && identical(_foregroundProbe, transport)) _foregroundProbe = null;
     }
   }
 

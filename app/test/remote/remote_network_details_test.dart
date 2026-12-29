@@ -38,6 +38,7 @@ class _InspectableLink extends HostLink implements NetworkInspectableHostLink {
 
   final changes = StreamController<HostLinkStatus>.broadcast(sync: true);
   int inspections = 0;
+  int retries = 0;
   Future<RemoteNetworkStatus?> Function()? inspect;
 
   void emit(HostLinkStatus next) {
@@ -66,7 +67,7 @@ class _InspectableLink extends HostLink implements NetworkInspectableHostLink {
   @override
   void kick() {}
   @override
-  void retry() {}
+  void retry() => retries++;
   @override
   Future<void> close() async {}
 }
@@ -207,6 +208,12 @@ void main() {
       expect(find.text(path.label), findsWidgets);
       expect(find.text('未测量'), findsNWidgets(2));
       expect(link.inspections, 0, reason: 'opening details does not continuously probe the connection');
+      expect(link.retries, 0);
+      final reconnect = find.descendant(of: sheet, matching: find.text('重新连接'));
+      await tester.ensureVisible(reconnect);
+      await tester.tap(reconnect);
+      await frames(tester);
+      expect(link.retries, 1);
     });
   }
 

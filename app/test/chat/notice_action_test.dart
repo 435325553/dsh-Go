@@ -262,6 +262,23 @@ void main() {
     });
   }
 
+  testWidgets('a throttled bridge reply offers retry and keeps the original error behind the summary', (tester) async {
+    const message = 'Rate limit exceeded for provider, try again in 30s';
+    await mount(
+      tester,
+      ChatState(
+        loading: false,
+        items: [user(1, '原文'), notice(code: 'QUOTA', message: message)],
+        turns: [turn()],
+      ),
+    );
+    expect(find.textContaining(message), findsNothing);
+    expect(find.widgetWithText(TextButton, '重试'), findsOneWidget);
+    await tester.tap(find.text('请求太频繁，稍后再试'));
+    await pumpFrames(tester);
+    expect(find.textContaining(message), findsOneWidget);
+  });
+
   testWidgets('a turn with attachments continues without resending attachments', (tester) async {
     final prompt = UserChatItem(
       seq: 1,

@@ -231,6 +231,7 @@ void main() {
       await _openSheet(tester);
       expect(find.text('发现新版本'), findsOneWidget);
       expect(find.text('DSH 1.2.0'), findsOneWidget);
+      expect(find.textContaining('对话和设置都会保留'), findsOneWidget);
       expect(find.textContaining('171.8 MB'), findsOneWidget);
       expect(find.byKey(const ValueKey('update-star')), findsNothing);
       await tester.tap(find.text('立即更新'));
@@ -345,6 +346,8 @@ void main() {
       await pump(tester, FakeUpdate(_offer(task: UpdateTaskPhase.failed, problem: UpdateProblem.signature)));
       await _openSheet(tester);
       expect(find.text('签名不一致，不能直接覆盖'), findsOneWidget);
+      expect(find.textContaining('卸载会清空'), findsOneWidget);
+      expect(find.textContaining('对话和设置都会保留'), findsNothing);
       expect(find.text('打开发布页'), findsOneWidget);
       expect(find.text('重试'), findsNothing);
     });

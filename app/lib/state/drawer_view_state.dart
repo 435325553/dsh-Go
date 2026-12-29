@@ -188,7 +188,7 @@ class DrawerView {
 
 /// [DrawerView] of the active host, in shared preferences.
 class DrawerViewController extends Notifier<DrawerView> {
-  String _key = '';
+  FutureOr<String> _key = '';
   Future<void> _loading = Future.value();
   int _seq = 0;
 
@@ -200,7 +200,7 @@ class DrawerViewController extends Notifier<DrawerView> {
 
   @override
   DrawerView build() {
-    final key = keyFor(ref.watch(activeHostProvider));
+    final key = hostViewKey(ref, keyFor);
     _key = key;
     _loading = _load(key);
     return const DrawerView();
@@ -209,10 +209,10 @@ class DrawerViewController extends Notifier<DrawerView> {
   /// Completes once the stored view has loaded.
   Future<void> ready() => _loading;
 
-  Future<void> _load(String key) async {
+  Future<void> _load(Future<String> key) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(key);
+      final raw = prefs.getString(await key);
       if (_key != key || state.loaded) return;
       state = raw == null ? const DrawerView(loaded: true) : DrawerView.fromJson(jsonDecode(raw));
     } catch (_) {
@@ -233,7 +233,7 @@ class DrawerViewController extends Notifier<DrawerView> {
     state = next;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, jsonEncode(next.toJson()));
+      await prefs.setString(await key, jsonEncode(next.toJson()));
     } catch (_) {
       // Kept in memory for this run.
     }

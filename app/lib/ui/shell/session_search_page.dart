@@ -11,6 +11,7 @@ import '../../desktop/ui/desktop_bits.dart' show desktopFocusRing, desktopHoverF
 import '../../l10n/l10n.dart';
 import '../../state/chat_reveal.dart';
 import '../../state/connection_state.dart';
+import '../../state/engine_error_text.dart';
 import '../../state/hosts_state.dart';
 import '../../state/session_deletion_state.dart';
 import '../../state/session_list_refresh.dart';
@@ -476,6 +477,7 @@ class _SearchBody extends ConsumerWidget {
       return _Notice(
         icon: AppIcons.offline,
         title: l10n.shellChatsLoadFailed,
+        body: engineErrorReason(sessions.error!),
         action: (l10n.commonRetry, () => ref.read(sessionsProvider.notifier).refresh()),
       );
     }

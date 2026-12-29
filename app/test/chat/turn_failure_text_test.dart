@@ -28,6 +28,17 @@ void main() {
     test('${entry.key}', () => expect(turnFailureText(entry.key), entry.value));
   }
 
+  test('a provider can report throttling as QUOTA without exhausting the balance', () {
+    for (final message in ['rate_limit_exceeded', '429 Too Many Requests', 'Rate limit reached', '接口被限流']) {
+      expect(turnFailureText('QUOTA', message: message), turnFailureText('RATE_LIMIT'));
+    }
+    for (final message in ['429 insufficient_quota', '用户余额不足', 'HTTP 402']) {
+      expect(turnFailureText('QUOTA', message: message), '余额不足');
+    }
+    expect(turnFailureText('HTTP_429'), turnFailureText('RATE_LIMIT'));
+    expect(turnFailureText('ACCOUNT_QUOTA', message: 'rate limit reached'), '账号额度已用完');
+  });
+
   test('typed status distinguishes otherwise generic request and permission failures', () {
     expect(turnFailureText('INVALID_REQUEST', status: 413), turnFailureText('HTTP_413'));
     expect(turnFailureText('INVALID_REQUEST', status: 400), turnFailureText(null));

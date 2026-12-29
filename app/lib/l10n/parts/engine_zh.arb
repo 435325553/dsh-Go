@@ -754,5 +754,7 @@
   "engineModelsNotListedHint": "渠道可能只返回部分模型。勾选要移除的模型，保存渠道后生效。",
   "engineBundledOverlayInvalid": "内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。",
   "engineProviderVertexHint": "Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。",
-  "engineProotTraceFailed": "PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。"
+  "engineProotTraceFailed": "PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。",
+  "engineWebPluginKeys": "第三方服务的密钥请在对应插件中配置。",
+  "engineWebNotRegistered": "主机未注册此服务"
 }

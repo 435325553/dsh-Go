@@ -251,7 +251,7 @@ void main() {
     }
   });
 
-  test('unknown SSH local fallback and AsyncLoading previous client are not live proof', () async {
+  test('a mismatched local client or previous AsyncLoading value cannot prove SSH identity', () async {
     final client = DshClient.withCarrier(FakePluginCarrier());
     addTearDown(client.close);
     final local = HostConnection(client: client, isLocal: true);

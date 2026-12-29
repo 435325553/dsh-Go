@@ -421,6 +421,23 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     XCTAssertFalse(value.owner.maySwitchBackend)
   }
 
+  func testRevocationCancelsTheExactRequestEvenWithoutANativeCallback() async throws {
+    let value = try await readyFixture()
+    var current = true
+    let pending = Task { await value.owner.request(["op": "tap"], ownerID: "owner-a", current: { current }) }
+    defer { pending.cancel() }
+    try await wait { value.native.requests.count == 1 }
+    let call = value.native.requests[0]
+    current = false
+    let result = await bounded(pending)
+    assertFailure(result, code: "ERR_PHONE_ACTION_UNCONFIRMED", acted: true)
+    XCTAssertEqual(value.native.cancellations.map(\.0), [call.handle])
+    XCTAssertEqual(value.native.cancellations.map(\.1), [call.id])
+    XCTAssertEqual(value.native.stops, [call.handle])
+    call.dispatched()
+    XCTAssertFalse(value.owner.isReady)
+  }
+
   func testTaskCancellationWinsOverResultBeforeThePollResumes() async throws {
     let value = try await readyFixture()
     let pending = Task { await value.owner.request(["op": "tap"], ownerID: "owner-a", current: { true }) }

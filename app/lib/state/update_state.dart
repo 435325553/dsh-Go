@@ -142,6 +142,19 @@ class AppUpdateState {
   /// Always share the complete installer, even if the updater uses a delta.
   Uri? get installerLink => _webLink(asset?.url);
 
+  /// The published full APK, never a delta, the installed file or a private download URL.
+  String? get apkReference {
+    final release = latest;
+    final abi = flavor;
+    final apk = asset;
+    final digest = normalizeSha256(apk?.sha256);
+    if (release == null || abi == null || apk == null || digest == null) return null;
+    final name = apkAssetName(release.version, abi);
+    final publicUrl = githubReleaseAsset('v${release.version.name}', name);
+    if (apk.name != name || apk.url != publicUrl) return null;
+    return 'DSH Go ${release.version}\n$name\nSHA-256 $digest\n$publicUrl';
+  }
+
   static Uri? _webLink(Uri? page) {
     if (page == null || (page.scheme != 'https' && page.scheme != 'http') ||
         page.host.isEmpty || page.userInfo.isNotEmpty) {

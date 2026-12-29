@@ -75,14 +75,19 @@ class DshLaunchUrl {
   static DshLaunchUrl? tryParse(String text) {
     final match = RegExp(r'https?://\S+').firstMatch(text);
     if (match == null) return null;
-    final uri = Uri.tryParse(match.group(0)!);
-    final token = uri?.queryParameters['token'];
-    if (uri == null || token == null || token.isEmpty) return null;
-    final base = uri.replace(query: '', fragment: '');
-    return DshLaunchUrl(
-      Uri(scheme: base.scheme, host: base.host, port: base.port, path: base.path == '/' ? '' : base.path),
-      token,
-    );
+    try {
+      final uri = Uri.parse(match.group(0)!);
+      if (uri.host.isEmpty || uri.userInfo.isNotEmpty || uri.port < 1 || uri.port > 65535) return null;
+      final token = uri.queryParameters['token'];
+      if (token == null || token.isEmpty) return null;
+      return DshLaunchUrl(
+        Uri(scheme: uri.scheme, host: uri.host, port: uri.port, path: uri.path == '/' ? '' : uri.path),
+        token,
+      );
+    } on FormatException {
+      // Both port parsing and UTF-8 query decoding can be deferred by Uri.
+      return null;
+    }
   }
 }
 

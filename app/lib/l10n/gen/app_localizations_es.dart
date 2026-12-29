@@ -8484,6 +8484,13 @@ class L10nEs extends L10n {
       'En el chat nativo, el razonamiento que abras se enviará al servicio de traducción configurado en el host actual. Si se despliega automáticamente, no se enviará.';
 
   @override
+  String get chatShowMessageTimes => 'Mostrar siempre la hora de los mensajes';
+
+  @override
+  String get chatShowMessageTimesHint =>
+      'Muestra la hora bajo tus mensajes y las respuestas completas. Si lo desactivas, toca un mensaje para ver la hora.';
+
+  @override
   String get chatBranchCurrent => 'Abrir un chat con este contexto';
 
   @override
@@ -14594,6 +14601,12 @@ class L10nEs extends L10n {
   @override
   String get engineProotTraceFailed =>
       'PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando.';
+
+  @override
+  String get engineWebPluginKeys => 'Configura las claves de los servicios externos en sus respectivos complementos.';
+
+  @override
+  String get engineWebNotRegistered => 'Este servicio no está registrado en el equipo';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -23658,6 +23671,9 @@ class L10nEs extends L10n {
       'El sistema bloqueó una llamada necesaria para el inicio directo (SIGSYS). Se volvió al inicio compatible.';
 
   @override
+  String get phoneControlBridgeUnavailable => 'El control del teléfono no está conectado al motor local';
+
+  @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
 
   @override
@@ -29071,6 +29087,42 @@ class L10nEs extends L10n {
   @override
   String get remoteDshHostHint =>
       'El servidor SSH envía el token de acceso a esta dirección por HTTP. Usa DSH solo en una red de confianza.';
+
+  @override
+  String get remoteDirectServers => 'Conexión directa';
+
+  @override
+  String get remoteDirectAdd => 'Añadir servidor directo';
+
+  @override
+  String get remoteDirectIntro => 'Usa la dirección y el token de acceso de DSH Web sin SSH ni retransmisor.';
+
+  @override
+  String get remoteDirectAddress =>
+      'Escribe una URL HTTPS sin credenciales, parámetros ni fragmento. En bucle local también se admite HTTP.';
+
+  @override
+  String get remoteDirectTokenHint =>
+      'El token se envía a esta dirección. Solo se guarda la sesión en el almacenamiento seguro. Usa un servidor de confianza.';
+
+  @override
+  String get remoteDirectExpired => 'La sesión directa ha caducado. Edita el equipo y vuelve a introducir el token.';
+
+  @override
+  String get remoteDirectRemove =>
+      'Se eliminarán la conexión y la sesión guardada en este dispositivo. Los datos del servidor se conservarán.';
+
+  @override
+  String get remoteDirectNative => 'Usa el modo nativo para los servidores directos.';
+
+  @override
+  String get remoteDirectSave => 'Iniciar sesión y conectar';
+
+  @override
+  String get remotePasteDshLink => 'Pegar enlace de inicio';
+
+  @override
+  String get remotePasteDshSshError => 'Pega la URL HTTP de inicio de DSH Web. Para HTTPS, usa una conexión directa.';
 
   @override
   String get remotePairEntry => 'Emparejar equipo con QR';
@@ -39243,6 +39295,9 @@ class L10nEs extends L10n {
 
   @override
   String get updateCopyDownloadLink => 'Copiar enlace del instalador';
+
+  @override
+  String get updateCopyApkDetails => 'Copiar datos del APK';
 
   @override
   String get usageStatsTitle => 'Enviar estadísticas anónimas de uso';

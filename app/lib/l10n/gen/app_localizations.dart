@@ -14617,6 +14617,18 @@ abstract class L10n {
   /// **'在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。'**
   String get chatTranslateOnExpandHint;
 
+  /// No description provided for @chatShowMessageTimes.
+  ///
+  /// In zh, this message translates to:
+  /// **'始终显示消息时间'**
+  String get chatShowMessageTimes;
+
+  /// No description provided for @chatShowMessageTimesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在提问和已完成的回答下方显示时间。关闭时点按消息即可查看。'**
+  String get chatShowMessageTimesHint;
+
   /// No description provided for @chatBranchCurrent.
   ///
   /// In zh, this message translates to:
@@ -25438,6 +25450,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。'**
   String get engineProotTraceFailed;
+
+  /// No description provided for @engineWebPluginKeys.
+  ///
+  /// In zh, this message translates to:
+  /// **'第三方服务的密钥请在对应插件中配置。'**
+  String get engineWebPluginKeys;
+
+  /// No description provided for @engineWebNotRegistered.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机未注册此服务'**
+  String get engineWebNotRegistered;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -41021,6 +41045,12 @@ abstract class L10n {
   /// **'系统拦截了直接启动所需的系统调用（SIGSYS），已切回兼容启动。'**
   String get phoneDirectSyscallFilter;
 
+  /// No description provided for @phoneControlBridgeUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机操控未连接本机引擎'**
+  String get phoneControlBridgeUnavailable;
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:
@@ -50110,6 +50140,72 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'从 SSH 主机到此地址的连接使用 HTTP，登录令牌会发到该地址。仅连接可信网络中的 DSH。'**
   String get remoteDshHostHint;
+
+  /// No description provided for @remoteDirectServers.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连服务器'**
+  String get remoteDirectServers;
+
+  /// No description provided for @remoteDirectAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加直连服务器'**
+  String get remoteDirectAdd;
+
+  /// No description provided for @remoteDirectIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用已有 DSH Web 的地址和登录令牌，无需 SSH 或中继。'**
+  String get remoteDirectIntro;
+
+  /// No description provided for @remoteDirectAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入 HTTPS 地址，不要包含账号、参数或片段。本机回环也可使用 HTTP。'**
+  String get remoteDirectAddress;
+
+  /// No description provided for @remoteDirectTokenHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只向此地址发送登录令牌，设备仅在安全存储中保留会话。请确认服务器可信。'**
+  String get remoteDirectTokenHint;
+
+  /// No description provided for @remoteDirectExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连会话已失效，请在编辑主机里重新输入登录令牌。'**
+  String get remoteDirectExpired;
+
+  /// No description provided for @remoteDirectRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅删除此设备上的直连配置和登录会话，服务器上的数据不受影响。'**
+  String get remoteDirectRemove;
+
+  /// No description provided for @remoteDirectNative.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连服务器可在原生模式下使用。'**
+  String get remoteDirectNative;
+
+  /// No description provided for @remoteDirectSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录并连接'**
+  String get remoteDirectSave;
+
+  /// No description provided for @remotePasteDshLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴启动链接'**
+  String get remotePasteDshLink;
+
+  /// No description provided for @remotePasteDshSshError.
+  ///
+  /// In zh, this message translates to:
+  /// **'请粘贴 DSH Web 输出的 HTTP 启动链接。HTTPS 地址可使用直连服务器。'**
+  String get remotePasteDshSshError;
 
   /// No description provided for @remotePairEntry.
   ///
@@ -67474,6 +67570,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'复制安装包链接'**
   String get updateCopyDownloadLink;
+
+  /// No description provided for @updateCopyApkDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制安装包核对信息'**
+  String get updateCopyApkDetails;
 
   /// No description provided for @usageStatsTitle.
   ///

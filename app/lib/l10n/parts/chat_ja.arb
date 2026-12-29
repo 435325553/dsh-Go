@@ -489,6 +489,8 @@
   "chatContextExcerpt": "返信に含まれる可能性のあるコンテキストを表示",
   "chatTranslateOnExpand": "手動で開いた思考を翻訳",
   "chatTranslateOnExpandHint": "ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。",
+  "chatShowMessageTimes": "メッセージの時刻を常に表示",
+  "chatShowMessageTimesHint": "送信したメッセージと完了した回答の下に時刻を表示します。オフの場合はメッセージをタップすると確認できます。",
   "chatBranchCurrent": "今の文脈で新しいチャットを開始",
   "chatBranchCurrentHint": "保存済みの履歴だけをコピーし、生成中のテキストは含めません。新しいチャットは一覧に追加され、元のチャットは続行します。",
   "chatBranchQueueCheck": "新しいチャットを開きました。送信前に元のチャットの送信待ちメッセージが残っていないか確認してください。",

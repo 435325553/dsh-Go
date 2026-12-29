@@ -86,6 +86,12 @@ Plugins with a native UI can appear in these places:
 - **Chat actions**: actions on this chat in the side panel's **Info**, with the plugin's name on the right.
 - **Turn notes**: a few words at the end of a reply's footnote.
 
+A plugin can show a balance or download progress in the status line and open a panel with details. The app sizes each button to its label. Live updates require a data source from the plugin. Static text and layouts stay unchanged.
+
+Read-aloud plugins can submit several clips together. The app plays them in order. Stopping playback, interrupting with speech, or encountering a playback error cancels the remaining clips.
+
+Tap a chat error to see the original message from the host. Check it for account details and service addresses before sharing.
+
 Turn off any of these places in the plugin's details. To turn off the whole plugin, use **Enable**. Tap **Native UI** to see how it's running and any problems.
 
 “Running” describes a component loaded on the host. If a capsule, status line or panel is missing, check the active host and plugin version, then open **Native UI** in the plugin details. Check the switch for that location and any issues listed. A web-only plugin cannot add native controls through the web visibility switch.

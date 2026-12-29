@@ -330,6 +330,7 @@ class NativeStrip {
     required this.id,
     this.icon,
     this.text,
+    this.segments = const [],
     this.panel,
     this.tappable = false,
     this.live = false,
@@ -344,6 +345,7 @@ class NativeStrip {
 
   /// Shown until the plugin pushes data.
   final String? text;
+  final List<DshGoStripSegment> segments;
 
   /// The plugin's panel a tap opens.
   final String? panel;
@@ -364,13 +366,15 @@ class NativeStrip {
       other.id == id &&
       other.icon == icon &&
       other.text == text &&
+      listEquals(other.segments, segments) &&
       other.panel == panel &&
       other.tappable == tappable &&
       other.live == live &&
       listEquals(other.backends, backends);
 
   @override
-  int get hashCode => Object.hash(package, id, icon, text, panel, tappable, live, Object.hashAll(backends));
+  int get hashCode =>
+      Object.hash(package, id, icon, text, Object.hashAll(segments), panel, tappable, live, Object.hashAll(backends));
 }
 
 /// A native panel and where it may appear.
@@ -1188,6 +1192,7 @@ NativePlugin _plugin(DshGoPlugin p, Set<String> features) {
         id: s.id,
         icon: s.icon,
         text: s.text,
+        segments: s.segments,
         panel: s.panel,
         tappable: s.tappable || s.panel != null,
         live: s.live,

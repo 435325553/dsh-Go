@@ -264,6 +264,36 @@ void main() {
     expect(find.widgetWithText(PhoneNote, reason), findsNothing);
   });
 
+  for (final (mode, label) in [('shizuku', 'Shizuku'), ('sui', 'Sui'), ('adb', '自连 ADB')]) {
+    testWidgets('an authorized $label transport cannot imply a ready background display', (tester) async {
+      Map<String, Object?> status(bool ready) => privilegedStatus(
+        mode: mode,
+        provider: mode == 'adb' ? null : mode,
+        running: true,
+        granted: true,
+        paired: true,
+        adbConnected: true,
+        ready: ready,
+        reason: ready ? null : '等待后台屏服务响应超时',
+      );
+      final native = FakePhoneNative(status: status(false));
+      await pumpPhone(tester, const PhoneDndPage(), native: native);
+      expect(find.text(appL10n.phoneDndUsing(label)), findsNothing);
+      expect(find.text(appL10n.phoneDndChannelStatus(label, appL10n.phoneDndStateNotReady)), findsOneWidget);
+      expect(find.text(appL10n.phoneGateRetest), findsOneWidget);
+      expect(find.text('等待后台屏服务响应超时'), findsOneWidget);
+      expect(find.textContaining('接下来连接后台屏'), findsNothing);
+
+      native.push(status(true));
+      await settlePhone(tester);
+      expect(find.text(appL10n.phoneDndUsing(label)), findsOneWidget);
+      await open(tester, label);
+      expect(find.textContaining('接下来连接后台屏'), findsNothing);
+      expect(find.text(appL10n.phoneGateRetest), findsNothing);
+      expect(acting(native), isEmpty);
+    });
+  }
+
   testWidgets('a Shizuku timeout does not reappear after the same channel recovers', (tester) async {
     const timeout = '等待后台屏服务响应超时。若所选服务已运行并授权，反复超时可能与系统兼容性有关。';
     Map<String, Object?> status(bool ready) => privilegedStatus(
@@ -345,7 +375,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('正在使用：Root'), findsOneWidget);
+    expect(find.text('Root · 未就绪'), findsOneWidget);
     expect(find.widgetWithText(PhoneNote, reason), findsOneWidget);
     expect(inRow('Root', '未就绪'), findsOneWidget);
     // Unfolded on its own to the one fix, which is asked for, not taken.

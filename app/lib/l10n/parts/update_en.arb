@@ -86,5 +86,6 @@
   "updateDesktopInstallRestart": "Install & restart",
   "updateDesktopInstallingNote": "Launching the installer. The app will close and reopen automatically once updated.",
   "updateDesktopOpenInstaller": "Open installer manually",
-  "updateCopyDownloadLink": "Copy installer link"
+  "updateCopyDownloadLink": "Copy installer link",
+  "updateCopyApkDetails": "Copy APK details"
 }

@@ -75,7 +75,7 @@ import 'widgets/peer_message.dart';
 import 'widgets/question_card.dart';
 import 'widgets/stream_motion.dart';
 import 'widgets/tool_row.dart';
-import 'widgets/turn_failure_text.dart' show attachmentUnavailable, modelRefusalCodes;
+import 'widgets/turn_failure_text.dart' show attachmentUnavailable, modelRefusalCodes, turnFailureCode;
 import 'widgets/turn_footnote.dart';
 import 'widgets/turn_process.dart';
 import 'widgets/user_bubble.dart';
@@ -1655,7 +1655,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   NoticeAction? _noticeAction(NoticeChatItem notice) {
     final s = ref.read(chatProvider(widget.sessionId));
     if (s.running) return null;
-    final code = notice.failure?.code ?? '';
+    final code = turnFailureCode(notice.failure?.code, notice.failure?.message) ?? '';
     if (notice.kind == 'error' && attachmentUnavailable(code, message: notice.failure?.message)) return null;
     final refused = notice.kind == 'error' && (modelRefusalCodes.contains(code) || code == 'CONTEXT_WINDOW_EXCEEDED');
     final repeatable = switch (notice.kind) {

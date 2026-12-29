@@ -1087,6 +1087,12 @@ abstract final class Spots {
     title: (l) => l.chatTranslateOnExpand,
     keywords: (l) => l.chatTranslateOnExpandHint,
   );
+  static final showMessageTimes = SettingSpot(
+    'show-message-times',
+    page: SettingsPageId.interface,
+    title: (l) => l.chatShowMessageTimes,
+    keywords: (l) => l.chatShowMessageTimesHint,
+  );
   static final queueDuringTurn = SettingSpot(
     'queue-during-turn',
     page: SettingsPageId.interface,
@@ -1492,6 +1498,12 @@ abstract final class Spots {
     title: (l) => l.remoteAddSshHost,
     keywords: (l) => l.searchKwAddSshHost,
   );
+  static final addDirectHost = SettingSpot(
+    'add-direct-host',
+    page: SettingsPageId.remote,
+    title: (l) => l.remoteDirectAdd,
+    keywords: (l) => 'HTTPS,DSH Web,${l.remoteDirectAddress}',
+  );
   static final remoteAutoConnect = SettingSpot(
     'remote-auto-connect',
     page: SettingsPageId.remote,
@@ -1652,6 +1664,7 @@ final _rows = <SettingSpot>[
   Spots.uiMode,
   Spots.startNewChat,
   Spots.foldAfterLines,
+  Spots.showMessageTimes,
   Spots.queueDuringTurn,
   Spots.chooseShareChat,
   Spots.hardwareEnterSends,
@@ -1712,6 +1725,7 @@ final _rows = <SettingSpot>[
   Spots.engineUninstall,
   Spots.pairComputer,
   Spots.addSshHost,
+  Spots.addDirectHost,
   Spots.remoteAutoConnect,
   Spots.remoteTransport,
   Spots.remoteCellularRelay,

@@ -544,8 +544,14 @@ export interface ManifestAction {
 export interface ManifestStrip {
   id: ManifestId
   icon?: ManifestIconName
-  /** Static fallback, <= 24 characters. */
+  /** Static fallback, <= 60 characters. */
   text?: ManifestText
+  /** One line with 2 or 3 labels sharing the 60-character strip budget. */
+  segments?: Array<{
+    text: ManifestText
+    tone?: "good" | "warn" | "bad" | "info" | "muted"
+    align?: "left" | "center" | "right"
+  }>
   /** Own panel opened on tap. */
   panel?: ManifestId
   backends?: ManifestBackends
@@ -1316,6 +1322,12 @@ export interface ContributionsStrip {
   id: ContributionsId
   icon?: ContributionsIconName
   text?: string | null
+  /** One line with 2 or 3 labels sharing the 60-character strip budget. */
+  segments?: Array<{
+    text: string
+    tone?: "good" | "warn" | "bad" | "info" | "muted"
+    align?: "left" | "center" | "right"
+  }>
   panel?: ContributionsId
   /** Has a panel or an on(id) handler */
   tappable?: boolean
@@ -1827,6 +1839,12 @@ export type StreamDown = {
 /** Data model of a composer.strip subscription (§4.5). */
 export type StreamStripData = {
   text?: string | null
+  /** One line with 2 or 3 labels sharing the 60-character strip budget. */
+  segments?: Array<{
+    text: string
+    tone?: "good" | "warn" | "bad" | "info" | "muted"
+    align?: "left" | "center" | "right"
+  }>
   icon?: string
   tone?: "good" | "warn" | "bad" | "info" | "muted"
 } | null

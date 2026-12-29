@@ -399,6 +399,9 @@ void main() {
       expect(h.peer.carrier.prompts, hasLength(1));
       expect(h.state.pending, isEmpty);
       expect(h.state.error, appL10n.stateActionReason(appL10n.stateSendFailed, appL10n.stateChatWriterHeld));
+      expect(h.state.writerHeldRequestId, h.peer.carrier.prompts.single['requestId']);
+      expect(h.state.copyWith(clearError: true).writerHeldRequestId, isNull);
+      expect(h.state.copyWith(error: 'another error').writerHeldRequestId, isNull);
       expect(h.counts, isEmpty);
       final record = _failure(before, host: host.kind.name, category: 'session_writer_held');
 

@@ -87,6 +87,7 @@ class FakeTransport implements SshTokenFileTransport {
   final FakeRemote remote;
   bool pingOk;
   Completer<void>? pendingPing;
+  int pingCount = 0;
   Completer<TunnelChannel>? nextTunnel;
   final _done = Completer<void>();
   final List<String> scripts = [];
@@ -125,6 +126,7 @@ class FakeTransport implements SshTokenFileTransport {
 
   @override
   Future<void> ping({Duration timeout = const Duration(seconds: 10)}) async {
+    pingCount++;
     if (pendingPing case final ping?) await ping.future;
     if (!pingOk || _done.isCompleted) throw TimeoutException('ping');
   }

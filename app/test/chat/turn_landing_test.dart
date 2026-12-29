@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:dsh_app/state/chat_reveal.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
+import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/widgets/message_stamp.dart';
 import 'package:dsh_app/ui/features/feature_format.dart' show formatWhen;
@@ -42,10 +43,19 @@ List<ChatItem> _turns(int from, int to) => [
 
 ProviderContainer _container(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
 
-Future<ProviderContainer> _pump(WidgetTester tester, ChatState state, {List<Override> overrides = const []}) async {
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  ChatState state, {
+  List<Override> overrides = const [],
+  bool showMessageTimes = false,
+}) async {
   usePhoneView(tester);
   mockClipboard(tester);
-  final harness = ChatHarness(session: 's1', states: {'s1': state});
+  final harness = ChatHarness(
+    session: 's1',
+    states: {'s1': state},
+    settings: AppSettings(loaded: true, apiKey: testKey, showMessageTimes: showMessageTimes),
+  );
   await tester.pumpWidget(testApp(const ChatScreen(), overrides: [...harness.overrides, ...overrides]));
   await pumpFrames(tester);
   return _container(tester);
@@ -350,6 +360,17 @@ void main() {
   });
 
   group('点消息看时间', () {
+    testWidgets('always visible shows both stamps and keeps them open after a tap', (tester) async {
+      await _pump(tester, ChatState(items: _turns(1, 2), loading: false), showMessageTimes: true);
+      final sent = formatWhen(_prompt(1).time);
+      final answered = '${formatWhen(_reply(1).time!)} · V4 Pro';
+      expect(find.text(sent).hitTestable(), findsOneWidget);
+      expect(find.text(answered).hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Prompt 1'));
+      await pumpFrames(tester, 4);
+      expect(find.text(answered).hitTestable(), findsOneWidget);
+    });
+
     testWidgets('a tap opens the line, the next tap folds it; one message at a time', (tester) async {
       await _pump(tester, ChatState(items: _turns(0, 2), loading: false));
       final sent = formatWhen(_prompt(1).time);

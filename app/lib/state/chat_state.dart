@@ -319,6 +319,7 @@ class ChatState {
     this.loadingOlder = false,
     this.error,
     this.errorDetail,
+    this.writerHeldRequestId,
     this.syncError,
     this.defaultModelSaveFailed = false,
     this.notice,
@@ -366,6 +367,9 @@ class ChatState {
   /// The raw error behind [error], folded under its banner for a person to
   /// read or copy into a report; null when the wording says it all.
   final String? errorDetail;
+
+  /// Only an explicit writer refusal on a direct send can offer a draft retry.
+  final String? writerHeldRequestId;
 
   /// The current history follow failure, separate from action errors.
   final String? syncError;
@@ -443,6 +447,7 @@ class ChatState {
     bool? loadingOlder,
     String? error,
     String? errorDetail,
+    String? writerHeldRequestId,
     bool clearError = false,
     String? syncError,
     bool clearSyncError = false,
@@ -475,6 +480,7 @@ class ChatState {
     error: clearError ? null : (error ?? this.error),
     // A new error brings its own detail, or none.
     errorDetail: clearError ? null : (error != null ? errorDetail : this.errorDetail),
+    writerHeldRequestId: clearError ? null : (error != null ? writerHeldRequestId : this.writerHeldRequestId),
     syncError: clearSyncError ? null : (syncError ?? this.syncError),
     defaultModelSaveFailed: defaultModelSaveFailed ?? this.defaultModelSaveFailed,
     notice: clearNotice ? null : (notice ?? this.notice),
@@ -620,9 +626,12 @@ class ChatController extends Notifier<ChatState> {
 
   static DshClient? _liveClient(AsyncValue<HostConnection?> connection) {
     final conn = connection.value;
-    // While a changed SSH target connects, Riverpod can retain the previous
+    // While a changed SSH or direct host connects, Riverpod can retain the previous
     // client. Do not replay its pending cards or answer through it.
-    if (conn?.kind == HostKind.ssh && (connection.isLoading || connection.hasError)) return null;
+    if ((conn?.kind == HostKind.ssh || conn?.kind == HostKind.direct) &&
+        (connection.isLoading || connection.hasError)) {
+      return null;
+    }
     return conn != null && conn.hasDsh ? conn.client : null;
   }
 
@@ -1558,6 +1567,7 @@ class ChatController extends Notifier<ChatState> {
       loadingOlder: state.loadingOlder,
       error: freshSnapshot ? null : state.error,
       errorDetail: freshSnapshot ? null : state.errorDetail,
+      writerHeldRequestId: freshSnapshot ? null : state.writerHeldRequestId,
       syncError: freshSnapshot ? null : state.syncError,
       defaultModelSaveFailed: _defaultModelSaveFailed,
       notice: freshSnapshot ? null : state.notice,
@@ -1842,7 +1852,12 @@ class ChatController extends Notifier<ChatState> {
       }
       _pending = List.unmodifiable(_pending.where((p) => p.requestId != requestId));
       final failure = _sendFailure(e);
-      state = state.copyWith(pending: _placePending(), error: failure.text, errorDetail: failure.detail);
+      state = state.copyWith(
+        pending: _placePending(),
+        error: failure.text,
+        errorDetail: failure.detail,
+        writerHeldRequestId: e is DshRemoteException && e.code == 'session/writer-held' ? requestId : null,
+      );
       if (ref.exists(chatAlertsProvider)) {
         ref
             .read(chatAlertsProvider.notifier)
@@ -2509,7 +2524,11 @@ class ChatController extends Notifier<ChatState> {
         lost.add(prompt);
         failure = e;
         if (_outcomeUnknown(e, prompt.attachments)) {
-          _unsettled = (content: _contentKey(prompt.text, prompt.attachments), requestId: prompt.requestId, unknown: true);
+          _unsettled = (
+            content: _contentKey(prompt.text, prompt.attachments),
+            requestId: prompt.requestId,
+            unknown: true,
+          );
         }
       } finally {
         if (_currentOperation(operation)) _finishMoving(operation, prompt.requestId);
@@ -2879,13 +2898,8 @@ class ChatController extends Notifier<ChatState> {
       // Same window as the official web client: back to a turn start (at
       // least 50 messages, two turns), so the oldest loaded turn keeps its
       // `turn/start` (footnote, fold); 500 caps one giant turn.
-      final page = await HistoryWindow(turnWindow: const TurnWindow(50, 2)).read(
-        client,
-        sessionId,
-        throughSeq: _transcript.newestSeq ?? oldest,
-        beforeSeq: oldest,
-        current: current,
-      );
+      final page = await HistoryWindow(turnWindow: const TurnWindow(50, 2))
+          .read(client, sessionId, throughSeq: _transcript.newestSeq ?? oldest, beforeSeq: oldest, current: current);
       if (!current()) return;
       _transcript.prependHistory(page);
       _dropEchoed(page.events);

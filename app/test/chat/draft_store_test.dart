@@ -85,6 +85,18 @@ void main() {
     await configs.saveSsh(a.copyWith(user: 'bob'));
     await pumpFrames(tester);
     expect(input.text, 'Bob only');
+
+    final attached = a.copyWith(dshMode: SshDshMode.attachOnly, remoteHost: 'first.invalid');
+    await configs.saveSsh(attached);
+    await pumpFrames(tester);
+    expect(input.text, isEmpty);
+    input.text = 'Only on first';
+    await configs.saveSsh(attached.copyWith(remoteHost: 'second.invalid'));
+    await pumpFrames(tester);
+    expect(input.text, isEmpty);
+    await configs.saveSsh(attached);
+    await pumpFrames(tester);
+    expect(input.text, 'Only on first');
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 500));
   });

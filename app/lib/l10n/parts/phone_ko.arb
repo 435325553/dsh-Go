@@ -597,5 +597,6 @@
   "phoneScreenshotLabelsTitle": "스크린샷에 요소 번호 표시",
   "phoneScreenshotLabelsSummary": "끄면 기본 화면 스크린샷의 테두리와 번호를 숨깁니다. 텍스트 목록 번호와 개인정보 가리기는 유지됩니다.",
   "phoneSelfCheckNoReport": "아직 결과가 없습니다. 검사를 시작한 후 보고서를 저장하세요.",
-  "phoneDirectSyscallFilter": "시스템에서 직접 시작에 필요한 시스템 호출을 차단하여(SIGSYS) 호환 시작으로 전환했습니다."
+  "phoneDirectSyscallFilter": "시스템에서 직접 시작에 필요한 시스템 호출을 차단하여(SIGSYS) 호환 시작으로 전환했습니다.",
+  "phoneControlBridgeUnavailable": "휴대폰 제어가 로컬 엔진에 연결되지 않았습니다"
 }

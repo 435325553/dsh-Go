@@ -131,6 +131,17 @@ void main() {
       expect(SshHostConfig.fromJson({...config.toJson(), 'remotePort': 0}), isNull);
     });
 
+    test('only attach mode uses the DSH destination to distinguish saved hosts', () {
+      final attached = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly);
+      final moved = attached.copyWith(remoteHost: 'another.invalid');
+      expect(moved, isNot(attached));
+      expect(moved, isNot(moved.copyWith(remoteHost: 'other.invalid')));
+      expect({attached, moved}, contains(SshHostConfig.fromJson(moved.toJson())));
+      final managed = sampleSsh.copyWith(remoteHost: 'unused.invalid');
+      expect(managed, sampleSsh);
+      expect(managed.hashCode, sampleSsh.hashCode);
+    });
+
     test('agents-only mode round-trips without requiring remotePort or attachToken', () {
       final config = sampleSsh.copyWith(dshMode: SshDshMode.none, remotePort: 0);
       expect(SshHostConfig.fromJson(config.toJson())?.dshMode, SshDshMode.none);
@@ -315,10 +326,12 @@ void main() {
       final hosts = c.read(hostsProvider.notifier);
       await hosts.saveSsh(sampleSsh, secrets: const SshSecrets(password: 'pw'));
       c.read(activeHostProvider.notifier).select(HostRef.ssh(sampleSsh.id));
+      c.read(currentSessionProvider.notifier).select('old-ssh-chat');
       await hosts.removeSsh(sampleSsh.id);
       expect(c.read(hostsProvider).ssh, isEmpty);
       expect(secrets.values, isEmpty);
       expect(c.read(activeHostProvider), HostRef.local);
+      expect(c.read(currentSessionProvider), isNull);
     });
   });
 
@@ -458,15 +471,15 @@ void main() {
       expect(c.read(activeConnectionProvider).value?.label, '电脑 · SSH');
     });
 
-    test('an SSH host that no longer exists falls back to 本机', () async {
+    test('an unknown SSH host waits for the saved list and never opens 本机', () async {
       final c = container();
-      await loaded(c);
       c.read(activeHostProvider.notifier).select(const HostRef.ssh('ssh-gone'));
-      final sub = c.listen(activeConnectionProvider, (_, _) {});
-      addTearDown(sub.close);
-      await until(c, activeConnectionProvider, (s) => !s.isLoading, what: '未知主机回到本机');
-      // Same as 本机 (whose fake engine isn't running).
-      expect(c.read(activeConnectionProvider), const AsyncData<HostConnection?>(null));
+      expect(c.read(activeConnectionProvider).isLoading, isTrue);
+      await loaded(c);
+      final connection = c.read(activeConnectionProvider);
+      expect(connection.error, isA<HostLinkError>().having((e) => e.kind, 'kind', HostLinkErrorKind.unavailable));
+      expect(c.exists(localConnectionProvider), isFalse);
+      expect(server.transports, isEmpty);
     });
 
     test('relay host → connects through the backend', () async {

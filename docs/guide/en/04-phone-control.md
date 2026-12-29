@@ -37,6 +37,8 @@ The accessibility, floating bar, non-disruptive mode, phone skills and lifted-li
 3. Tap **Turn on** next to **Notifications** and allow notifications in App info. Approvals and the stop button need them.
 4. Tap **Read current screen** to see what DSH can read. This reading stays on your device. If accessibility is on and confirmation notifications are available but the service still appears disconnected, tap here to recheck the connection.
 
+If Accessibility is on but the service hasn’t connected, tap **Open settings** and switch “DSH Phone Control” off and back on. If Phone control isn’t connected to the local engine, check the engine’s startup logs.
+
 During a task, text on the screen is sent to the model you chose; with a vision model, a screenshot may be included. Bank card and ID numbers are masked first.
 
 Turning **Phone control** off removes phone actions from the tools available to regular chats. Calls to cached tools are also rejected. Diagnostics and separate Companion permissions are unaffected.
@@ -79,7 +81,7 @@ Go back to a chat and say what you want done. While a task runs:
 
 - Keep the screen on and unlocked. Turning the screen off stops the task.
 - Passwords, verification codes, payments and system settings are up to you (unless you turn them on under Lift limits below). When a step needs you, **Your turn** appears; tap **Continue** when you're done. When one of these rules is the reason, the card's title says so, like **Passwords and codes are yours to enter** or **System settings are yours to change**.
-- A task ends on its own when DSH makes no new move for 3 minutes.
+- A phone task in chat ends with the turn. For legacy tools, the task ends when the last client using it disconnects. The screen is released after any ongoing operation finishes. An unpaused legacy task also ends after 30 idle minutes with no operation in progress.
 
 Alarms, events, maps and sharing don't need the accessibility service.
 
@@ -121,7 +123,7 @@ A stop affects this turn only: the rest of this turn's phone actions don't run, 
 `Settings › Phone control › Confirmation` · [Open](dshgo://open/phone-confirm)
 
 - **Always ask** (default): asks before entering a new app or performing real outgoing sends, deletions or payments (ordinary search submissions don't prompt repeatedly).
-- With **This task**, choose **Allow this turn** on the card to skip prompts for the remaining ordinary actions this turn. Approval expires after 30 idle minutes.
+- With **This task**, choose **Allow this turn** on the card to skip prompts for the remaining ordinary actions this turn. Approval expires when the turn ends or you stop the task.
 - **Always skip** skips prompts for ordinary actions. You will be asked to confirm before enabling it.
 
 On Android, a screenshot may be visible even when the system cannot read the controls on the page. In that case, each available coordinate tap, long press or swipe needs separate approval, even with **This task** or **Always skip**. If the only approval option is **Allow once**, it covers just that step.
@@ -227,6 +229,8 @@ If blue boxes and numbers obscure part of the main screen, open **More settings*
 **Non-disruptive mode**:
 
 “Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display.
+
+The background display can still be **Not ready** after authorization in Shizuku or Sui, or after Root or Direct ADB connects. Check the reason at the top, then tap **Check this channel again**. Raising the task limit won’t start a background display while available capacity is zero.
 
 Requires Android 14 or later. Only Shizuku and Direct ADB appear initially; Root / Sui are under **More connections (Root / Sui)**. Open one connection to see only the next setup step. Opening the page or expanding an option never authorizes or switches a connection. Direct ADB instructions and manual pairing are under **Pairing help / manual entry**; after pairing, **Cannot connect?** offers manual connection-port entry. Once enabled, only the current connection is shown; expand **Change connection** to switch. Root still requires the risk notice and root-manager authorization; su never runs before that. Connection errors remain visible when options are collapsed.
 

@@ -169,6 +169,11 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
                       label: Text(_measuring ? l10n.remoteNetworkMeasuring : l10n.remoteNetworkMeasure),
                     ),
                     if (connected) ...[
+                      TextButton.icon(
+                        onPressed: () => ref.read(hostLinkProvider(widget.host))?.retry(),
+                        icon: const Icon(AppIcons.reconnecting, size: 18),
+                        label: Text(l10n.remoteReconnect),
+                      ),
                       const SizedBox(height: 12),
                       Text(l10n.pluginsRemoteNativeHint, style: TextStyle(color: colors.textTertiary)),
                     ],

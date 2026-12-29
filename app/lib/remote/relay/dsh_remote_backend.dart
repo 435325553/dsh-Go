@@ -225,6 +225,9 @@ class DshRemoteRelayBackend
   bool approves(String hostId, String? fingerprint) => fingerprint != null && _approved[hostId] == fingerprint;
 
   @override
+  void retryTransport(DshClient client) => account.retryTransport(client);
+
+  @override
   bool reconnect(DshClient client) {
     final carrier = client.remoteCarrier;
     if (carrier == null || carrier.isClosed) return false;

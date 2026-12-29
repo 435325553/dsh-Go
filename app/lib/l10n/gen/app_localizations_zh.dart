@@ -7973,6 +7973,12 @@ class L10nZh extends L10n {
   String get chatTranslateOnExpandHint => '在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。';
 
   @override
+  String get chatShowMessageTimes => '始终显示消息时间';
+
+  @override
+  String get chatShowMessageTimesHint => '在提问和已完成的回答下方显示时间。关闭时点按消息即可查看。';
+
+  @override
   String get chatBranchCurrent => '带当前上下文另开对话';
 
   @override
@@ -13751,6 +13757,12 @@ class L10nZh extends L10n {
 
   @override
   String get engineProotTraceFailed => 'PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。';
+
+  @override
+  String get engineWebPluginKeys => '第三方服务的密钥请在对应插件中配置。';
+
+  @override
+  String get engineWebNotRegistered => '主机未注册此服务';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -22278,6 +22290,9 @@ class L10nZh extends L10n {
   String get phoneDirectSyscallFilter => '系统拦截了直接启动所需的系统调用（SIGSYS），已切回兼容启动。';
 
   @override
+  String get phoneControlBridgeUnavailable => '手机操控未连接本机引擎';
+
+  @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
 
   @override
@@ -27355,6 +27370,39 @@ class L10nZh extends L10n {
 
   @override
   String get remoteDshHostHint => '从 SSH 主机到此地址的连接使用 HTTP，登录令牌会发到该地址。仅连接可信网络中的 DSH。';
+
+  @override
+  String get remoteDirectServers => '直连服务器';
+
+  @override
+  String get remoteDirectAdd => '添加直连服务器';
+
+  @override
+  String get remoteDirectIntro => '使用已有 DSH Web 的地址和登录令牌，无需 SSH 或中继。';
+
+  @override
+  String get remoteDirectAddress => '输入 HTTPS 地址，不要包含账号、参数或片段。本机回环也可使用 HTTP。';
+
+  @override
+  String get remoteDirectTokenHint => '只向此地址发送登录令牌，设备仅在安全存储中保留会话。请确认服务器可信。';
+
+  @override
+  String get remoteDirectExpired => '直连会话已失效，请在编辑主机里重新输入登录令牌。';
+
+  @override
+  String get remoteDirectRemove => '仅删除此设备上的直连配置和登录会话，服务器上的数据不受影响。';
+
+  @override
+  String get remoteDirectNative => '直连服务器可在原生模式下使用。';
+
+  @override
+  String get remoteDirectSave => '登录并连接';
+
+  @override
+  String get remotePasteDshLink => '粘贴启动链接';
+
+  @override
+  String get remotePasteDshSshError => '请粘贴 DSH Web 输出的 HTTP 启动链接。HTTPS 地址可使用直连服务器。';
 
   @override
   String get remotePairEntry => '扫码配对电脑';
@@ -36813,6 +36861,9 @@ class L10nZh extends L10n {
 
   @override
   String get updateCopyDownloadLink => '复制安装包链接';
+
+  @override
+  String get updateCopyApkDetails => '复制安装包核对信息';
 
   @override
   String get usageStatsTitle => '发送匿名使用统计';

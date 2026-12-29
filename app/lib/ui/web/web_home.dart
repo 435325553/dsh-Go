@@ -76,7 +76,7 @@ class _WebHomeState extends ConsumerState<WebHome> {
 
   bool get _scripted {
     final host = ref.read(activeHostProvider);
-    return host.kind != HostKind.relay && !host.isThisComputer;
+    return host.kind != HostKind.relay && host.kind != HostKind.direct && !host.isThisComputer;
   }
 
   DshWebTarget? _computerTarget;

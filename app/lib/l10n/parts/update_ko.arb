@@ -86,5 +86,6 @@
   "updateDesktopInstallRestart": "설치 후 재시작",
   "updateDesktopInstallingNote": "설치 프로그램을 시작하고 있습니다. 업데이트가 끝나면 앱이 자동으로 다시 열립니다.",
   "updateDesktopOpenInstaller": "설치 프로그램 직접 열기",
-  "updateCopyDownloadLink": "설치 파일 링크 복사"
+  "updateCopyDownloadLink": "설치 파일 링크 복사",
+  "updateCopyApkDetails": "APK 확인 정보 복사"
 }

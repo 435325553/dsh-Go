@@ -8378,6 +8378,13 @@ class L10nEn extends L10n {
       'In native chats, reasoning you open by hand goes to the current host’s translation service. Automatically expanded text stays untranslated.';
 
   @override
+  String get chatShowMessageTimes => 'Always show message times';
+
+  @override
+  String get chatShowMessageTimesHint =>
+      'Show the time below prompts and finished replies. When off, tap a message to see its time.';
+
+  @override
   String get chatBranchCurrent => 'Start a new chat with this context';
 
   @override
@@ -14426,6 +14433,12 @@ class L10nEn extends L10n {
   @override
   String get engineProotTraceFailed =>
       'PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working.';
+
+  @override
+  String get engineWebPluginKeys => 'Configure keys for third-party services in their respective plugins.';
+
+  @override
+  String get engineWebNotRegistered => 'This service is not registered on the host';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -23355,6 +23368,9 @@ class L10nEn extends L10n {
       'The system blocked a call needed for Direct launch (SIGSYS). Switched back to compatible launch.';
 
   @override
+  String get phoneControlBridgeUnavailable => 'Phone control isn’t connected to the local engine';
+
+  @override
   String get phoneTaskResultReady => 'Task complete · View result';
 
   @override
@@ -28700,6 +28716,42 @@ class L10nEn extends L10n {
   @override
   String get remoteDshHostHint =>
       'The SSH host sends the login token to this address over HTTP. Only use DSH on a trusted network.';
+
+  @override
+  String get remoteDirectServers => 'Direct servers';
+
+  @override
+  String get remoteDirectAdd => 'Add a direct server';
+
+  @override
+  String get remoteDirectIntro => 'Use an existing DSH Web address and login token without SSH or a relay.';
+
+  @override
+  String get remoteDirectAddress =>
+      'Enter an HTTPS URL without credentials, query or fragment. HTTP is also supported on loopback.';
+
+  @override
+  String get remoteDirectTokenHint =>
+      'The token goes to this address. Only the session is kept in secure storage. Use a trusted server.';
+
+  @override
+  String get remoteDirectExpired => 'Direct session expired. Edit the host and enter a new login token.';
+
+  @override
+  String get remoteDirectRemove =>
+      'Remove this connection and its saved session from this device. Server data stays intact.';
+
+  @override
+  String get remoteDirectNative => 'Use native mode for direct servers.';
+
+  @override
+  String get remoteDirectSave => 'Sign in and connect';
+
+  @override
+  String get remotePasteDshLink => 'Paste launch URL';
+
+  @override
+  String get remotePasteDshSshError => 'Paste the HTTP launch URL from DSH Web. Use a direct server for HTTPS.';
 
   @override
   String get remotePairEntry => 'Pair a computer by scanning';
@@ -38640,6 +38692,9 @@ class L10nEn extends L10n {
 
   @override
   String get updateCopyDownloadLink => 'Copy installer link';
+
+  @override
+  String get updateCopyApkDetails => 'Copy APK details';
 
   @override
   String get usageStatsTitle => 'Send anonymous usage stats';

@@ -597,5 +597,16 @@
   "remoteSshNoCredentialsHelp": "Solo para servidores que aceptan el nombre de usuario sin credenciales. Al guardar, se eliminan la contraseña y la clave privada SSH guardadas para este equipo.",
   "remoteSshCredentialsRequired": "Este servidor requiere credenciales SSH. Elige una contraseña o una clave privada.",
   "remoteDshHost": "Dirección de DSH remoto",
-  "remoteDshHostHint": "El servidor SSH envía el token de acceso a esta dirección por HTTP. Usa DSH solo en una red de confianza."
+  "remoteDshHostHint": "El servidor SSH envía el token de acceso a esta dirección por HTTP. Usa DSH solo en una red de confianza.",
+  "remoteDirectServers": "Conexión directa",
+  "remoteDirectAdd": "Añadir servidor directo",
+  "remoteDirectIntro": "Usa la dirección y el token de acceso de DSH Web sin SSH ni retransmisor.",
+  "remoteDirectAddress": "Escribe una URL HTTPS sin credenciales, parámetros ni fragmento. En bucle local también se admite HTTP.",
+  "remoteDirectTokenHint": "El token se envía a esta dirección. Solo se guarda la sesión en el almacenamiento seguro. Usa un servidor de confianza.",
+  "remoteDirectExpired": "La sesión directa ha caducado. Edita el equipo y vuelve a introducir el token.",
+  "remoteDirectRemove": "Se eliminarán la conexión y la sesión guardada en este dispositivo. Los datos del servidor se conservarán.",
+  "remoteDirectNative": "Usa el modo nativo para los servidores directos.",
+  "remoteDirectSave": "Iniciar sesión y conectar",
+  "remotePasteDshLink": "Pegar enlace de inicio",
+  "remotePasteDshSshError": "Pega la URL HTTP de inicio de DSH Web. Para HTTPS, usa una conexión directa."
 }

@@ -163,6 +163,8 @@ class _Owner {
 
   /// Bumped by stop / speech: a download that finishes later must not play.
   int audioGeneration = 0;
+  final clips = <NativeCapabilityEffect>[];
+  bool downloading = false;
   bool granted = false, denied = false, speaking = false;
   File? file;
   StreamSubscription<DshGoEvent>? captions;
@@ -313,13 +315,19 @@ class NativeCapabilityRuntime {
       switch (effect.type) {
         case 'audio':
           if (effect.op == 'play') {
-            // One clip per owner: another play is a new tap, a new lease.
-            if (o.roles.contains('audio') || o.ended.contains('audio')) return false;
-            o.roles.add('audio');
-            unawaited(_prepare(o, effect, ++o.audioGeneration));
+            if (o.ended.contains('audio')) return false;
+            // Only plays in the same immediate answer share a lease.
+            if (o.roles.add('audio')) {
+              unawaited(_prepare(o, effect, ++o.audioGeneration));
+            } else {
+              o.clips.add(effect);
+            }
           } else {
             if (!o.roles.contains('audio')) return false;
-            if (effect.op == 'stop') ++o.audioGeneration;
+            if (effect.op == 'stop') {
+              o.clips.clear();
+              ++o.audioGeneration;
+            }
             await platform.call(effect.op, o.args);
             if (!_current(o)) return false;
             if (effect.op == 'stop') _terminal(o, 'audio.stopped');
@@ -416,6 +424,7 @@ class NativeCapabilityRuntime {
   Future<void> _prepare(_Owner o, NativeCapabilityEffect effect, int audioGeneration) async {
     File? file;
     var handedToNative = false;
+    o.downloading = true;
     try {
       final media = await download(o.pkg, effect, o.token);
       file = media.$1;
@@ -424,6 +433,7 @@ class NativeCapabilityRuntime {
         return;
       }
       o.file = file;
+      o.downloading = false;
       handedToNative = true;
       await platform.call('play', {...o.args, 'privatePath': file.path, 'contentType': media.$2});
     } catch (_) {
@@ -454,11 +464,20 @@ class NativeCapabilityRuntime {
       unawaited(_revokeOwner(o));
       return;
     }
+    if (kind == 'audio.ended' && o.roles.contains('audio')) {
+      if (o.downloading) return;
+      if (o.clips.isNotEmpty) {
+        // Native has released the old clip. Reuse its one private cache file.
+        unawaited(_prepare(o, o.clips.removeAt(0), ++o.audioGeneration));
+        return;
+      }
+    }
     if (kind == 'voice.speechStart') {
       // Only with proof that this owner's playback is already stopped.
       if (!o.granted || !o.roles.contains('voice') || o.speaking || value['localStopped'] != true) return;
       o.speaking = true;
       ++o.audioGeneration;
+      o.clips.clear();
       // The bridge ends the audio role on speechStart; no audio.stopped follows.
       if (o.roles.remove('audio')) o.ended.add('audio');
       _queue(o, 'voice.speechStart');
@@ -482,7 +501,10 @@ class NativeCapabilityRuntime {
       o.captions = null;
     }
     _queue(o, event, reason);
-    if (role == 'audio') _afterAudio(o);
+    if (role == 'audio') {
+      o.clips.clear();
+      _afterAudio(o);
+    }
   }
 
   /// Listening and the caption go with the owner's clip: once it is over

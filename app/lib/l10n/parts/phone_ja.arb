@@ -597,5 +597,6 @@
   "phoneScreenshotLabelsTitle": "スクリーンショットに要素番号を表示",
   "phoneScreenshotLabelsSummary": "オフにするとメイン画面の画像に枠や番号を表示しません。テキスト一覧の番号と個人情報のマスクは維持されます。",
   "phoneSelfCheckNoReport": "まだ結果がありません。「チェック開始」をタップしてからレポートを保存してください。",
-  "phoneDirectSyscallFilter": "直接起動に必要なシステムコールがブロックされたため（SIGSYS）、互換起動に戻しました。"
+  "phoneDirectSyscallFilter": "直接起動に必要なシステムコールがブロックされたため（SIGSYS）、互換起動に戻しました。",
+  "phoneControlBridgeUnavailable": "スマホ操作はローカルエンジンに接続されていません"
 }

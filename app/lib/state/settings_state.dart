@@ -27,6 +27,7 @@ class AppSettings {
     this.webHybridComposition = false,
     this.chooseShareChat = false,
     this.chatSuggestions = true,
+    this.showMessageTimes = false,
     this.hardwareEnterSends = false,
     this.queueDuringTurn = false,
     this.startNewChat = false,
@@ -80,6 +81,7 @@ class AppSettings {
 
   /// Show the fixed suggestion cards on the native chat's start page.
   final bool chatSuggestions;
+  final bool showMessageTimes;
 
   /// Hardware Enter sends; Shift+Enter and the software keyboard still insert newlines.
   final bool hardwareEnterSends;
@@ -164,6 +166,7 @@ class AppSettings {
     bool? webHybridComposition,
     bool? chooseShareChat,
     bool? chatSuggestions,
+    bool? showMessageTimes,
     bool? hardwareEnterSends,
     bool? queueDuringTurn,
     bool? startNewChat,
@@ -198,6 +201,7 @@ class AppSettings {
     webHybridComposition: webHybridComposition ?? this.webHybridComposition,
     chooseShareChat: chooseShareChat ?? this.chooseShareChat,
     chatSuggestions: chatSuggestions ?? this.chatSuggestions,
+    showMessageTimes: showMessageTimes ?? this.showMessageTimes,
     hardwareEnterSends: hardwareEnterSends ?? this.hardwareEnterSends,
     queueDuringTurn: queueDuringTurn ?? this.queueDuringTurn,
     startNewChat: startNewChat ?? this.startNewChat,
@@ -251,6 +255,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _webHybridKey = 'web_hybrid_composition';
   static const _chooseShareChatKey = 'choose_share_chat';
   static const _chatSuggestionsKey = 'chat_suggestions';
+  static const _showMessageTimesKey = 'show_message_times';
   static const _holdEmptyFieldKey = 'hold_empty_field_to_talk';
   static const _sendVoiceOnReleaseKey = 'send_voice_on_release';
   static const _queueDuringTurnKey = 'queue_during_turn';
@@ -361,6 +366,7 @@ class SettingsController extends Notifier<AppSettings> {
       webHybridComposition: prefs?.getBool(_webHybridKey) ?? false,
       chooseShareChat: prefs?.getBool(_chooseShareChatKey) ?? false,
       chatSuggestions: prefs?.getBool(_chatSuggestionsKey) ?? true,
+      showMessageTimes: prefs?.getBool(_showMessageTimesKey) ?? false,
       startNewChat: prefs?.getBool(startNewChatKey) ?? false,
       queueDuringTurn: prefs?.getBool(_queueDuringTurnKey) ?? false,
       // A computer's keyboard: Enter sends, Shift+Enter breaks the line.
@@ -662,6 +668,14 @@ class SettingsController extends Notifier<AppSettings> {
     state = state.copyWith(sendVoiceOnRelease: value);
     final prefs = await SharedPreferences.getInstance();
     return prefs.setBool(_sendVoiceOnReleaseKey, value);
+  }
+
+  Future<bool> setShowMessageTimes(bool value) async {
+    await _loaded;
+    if (!ref.mounted) return false;
+    state = state.copyWith(showMessageTimes: value);
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.setBool(_showMessageTimesKey, value);
   }
 
   Future<bool> setChatSuggestions(bool value) async {

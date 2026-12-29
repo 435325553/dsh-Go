@@ -597,5 +597,16 @@
   "remoteSshNoCredentialsHelp": "ユーザー名だけでログインできるサーバー専用です。保存すると、このホストの SSH パスワードと秘密鍵が削除されます。",
   "remoteSshCredentialsRequired": "このサーバーには SSH 認証が必要です。パスワードか秘密鍵を選んでください。",
   "remoteDshHost": "リモート DSH アドレス",
-  "remoteDshHostHint": "SSH ホストからこのアドレスに HTTP でログイントークンを送信します。信頼できるネットワーク上の DSH のみ使用してください。"
+  "remoteDshHostHint": "SSH ホストからこのアドレスに HTTP でログイントークンを送信します。信頼できるネットワーク上の DSH のみ使用してください。",
+  "remoteDirectServers": "サーバーに直接接続",
+  "remoteDirectAdd": "直結サーバーを追加",
+  "remoteDirectIntro": "DSH Web のアドレスとログイントークンを使って、SSH や中継なしで接続します。",
+  "remoteDirectAddress": "認証情報、クエリ、フラグメントのない HTTPS URL を入力してください。ループバックでは HTTP も使えます。",
+  "remoteDirectTokenHint": "トークンをこのアドレスに送信し、セッションだけを安全に保存します。信頼できるサーバーを指定してください。",
+  "remoteDirectExpired": "直結セッションが切れました。ホストの編集でログイントークンを再入力してください。",
+  "remoteDirectRemove": "この端末から接続設定とセッションだけを削除します。サーバーのデータは残ります。",
+  "remoteDirectNative": "直結サーバーはネイティブモードで利用できます。",
+  "remoteDirectSave": "ログインして接続",
+  "remotePasteDshLink": "起動リンクを貼り付け",
+  "remotePasteDshSshError": "DSH Web の HTTP 起動 URL を貼り付けてください。HTTPS はサーバーへの直接接続で使えます。"
 }

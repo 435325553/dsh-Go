@@ -313,7 +313,7 @@ final agentHistoryScopeProvider = Provider((ref) {
   final backend = ref.watch(activeAgentBackendProvider);
   final connection = ref.watch(agentBackendsConnectionProvider);
   final changing =
-      (host.kind == HostKind.ssh || host.kind == HostKind.relay) &&
+      (host.kind == HostKind.ssh || host.kind == HostKind.relay || host.kind == HostKind.direct) &&
       (connection?.kind != host.kind ||
           connection?.hostId != host.id ||
           ref.watch(activeConnectionProvider.select((c) => c.isLoading || c.hasError)));

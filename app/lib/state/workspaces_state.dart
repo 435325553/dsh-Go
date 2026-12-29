@@ -309,7 +309,7 @@ class WorkspacePrefs {
 /// [WorkspacePrefs] of the active host, in shared preferences.
 class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
   var _pending = <WorkspacePrefs Function(WorkspacePrefs)>[];
-  String _key = '';
+  FutureOr<String> _key = '';
   Future<void> _loading = Future.value();
 
   /// Preferences key of [host]'s view.
@@ -317,7 +317,7 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
 
   @override
   WorkspacePrefs build() {
-    final key = keyFor(ref.watch(activeHostProvider));
+    final key = hostViewKey(ref, keyFor);
     _key = key;
     _pending = [];
     _loading = _load(key, ref.read(activeHostProvider).isLocal, _pending);
@@ -330,12 +330,12 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
     return state.selected;
   }
 
-  Future<void> _load(String key, bool local, List<WorkspacePrefs Function(WorkspacePrefs)> pending) async {
+  Future<void> _load(Future<String> key, bool local, List<WorkspacePrefs Function(WorkspacePrefs)> pending) async {
     var restored = const WorkspacePrefs(loaded: true);
     String? raw;
     try {
       final prefs = await SharedPreferences.getInstance();
-      raw = prefs.getString(key);
+      raw = prefs.getString(await key);
       if (raw != null) restored = WorkspacePrefs.fromJson(jsonDecode(raw));
       if (local && ContainerPaths.enabled) restored = _relocated(restored, await ContainerPaths.load());
     } catch (_) {
@@ -394,10 +394,10 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
     return _save(key, next);
   }
 
-  Future<void> _save(String key, WorkspacePrefs next) async {
+  Future<void> _save(FutureOr<String> key, WorkspacePrefs next) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, jsonEncode(next.toJson()));
+      await prefs.setString(await key, jsonEncode(next.toJson()));
     } catch (_) {
       // Kept in memory for this run.
     }

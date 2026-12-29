@@ -91,6 +91,8 @@ Tap DeepSeek under **Official**, or the account card at the top of Settings ([Op
 - **Sign in with DeepSeek**: sign in with your browser. Needs DSH installed on this phone.
 - **DeepSeek API key**: enter one if you haven't; otherwise **Replace key** or **Clear**. Clearing while this phone's engine is running deletes the engine's key too. If the engine isn't running, the engine keeps its key; remove it in DSH Web's model settings.
 
+If you see “Can’t reach DeepSeek”, first check that the local engine is running. If your browser works but sign-in still fails, check whether a firewall, domain filter or VPN restricts network access for DSH Go. The message means the request received no response. It cannot tell you whether your account details or key are valid.
+
 ## Custom model windows for the external Codex agent
 
 When Codex starts on a custom channel, the host checks the provider's context and input limits for the models you added. It uses the smaller limit if both are available. If the provider only gives a total context length, Codex reserves some space for output and tools.

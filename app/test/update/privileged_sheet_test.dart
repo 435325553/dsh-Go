@@ -10,6 +10,7 @@ import 'package:dsh_app/update/privileged_installer.dart';
 import 'package:dsh_app/update/release.dart';
 import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -140,6 +141,64 @@ void main() {
     expect(find.widgetWithText(FilledButton, '去开启'), findsOneWidget);
     expect(find.textContaining('风险警告'), findsNothing);
   });
+
+  const file = 'dsh-go-1.2.0-arm64.apk';
+  const official = 'https://github.com/ccch1mneyyy/dsh-go/releases/download/v1.2.0/$file';
+  AppUpdateState blockedOffer({String? url, String? digest, String name = file}) => _ready().copyWith(
+    task: UpdateTaskPhase.failed,
+    problem: () => UpdateProblem.blocked,
+    installedSha256: '0' * 64,
+    latest: () => parseUpdateManifest({
+      'version': '1.2.0+2',
+      'assets': {
+        'arm64': {'name': name, 'sha256': ?digest, 'url': ?url},
+        'x64': {'name': 'dsh-go-1.2.0-x64.apk', 'sha256': '1' * 64},
+      },
+    }),
+  );
+
+  testWidgets('#812 the user can copy the offered APK details without retrying or reporting', (tester) async {
+    final update = await pump(tester, blockedOffer(digest: 'A' * 64));
+    final copied = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final button = find.text('复制安装包核对信息');
+    expect(button, findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump();
+    expect(copied, ['DSH Go 1.2.0+2\n$file\nSHA-256 ${'a' * 64}\n$official']);
+    expect(update.calls, isEmpty);
+  });
+
+  for (final problem in [UpdateProblem.installCancelled, UpdateProblem.installUnconfirmed]) {
+    testWidgets('#838 an unfinished install still offers APK details for $problem', (tester) async {
+      final update = await pump(tester, blockedOffer(digest: 'a' * 64).copyWith(
+        task: UpdateTaskPhase.ready,
+        problem: () => problem,
+      ));
+      expect(find.text('复制安装包核对信息'), findsOneWidget);
+      expect(find.textContaining('风险警告'), findsNothing);
+      expect(update.calls, isEmpty);
+    });
+  }
+
+  for (final offer in {
+    'missing digest': blockedOffer(),
+    'invalid digest': blockedOffer(digest: 'malformed'),
+    'private channel': blockedOffer(url: 'https://example.invalid/beta/$file', digest: 'a' * 64),
+    'temporary query': blockedOffer(url: '$official?temporary=1', digest: 'a' * 64),
+    'other architecture': blockedOffer(name: 'dsh-go-1.2.0-x64.apk', digest: 'a' * 64),
+  }.entries) {
+    testWidgets('#812 no APK details for ${offer.key}', (tester) async {
+      await pump(tester, offer.value);
+      expect(find.text('复制安装包核对信息'), findsNothing);
+    });
+  }
 
   for (final phase in [UpdateTaskPhase.ready, UpdateTaskPhase.needsPermission, UpdateTaskPhase.failed]) {
     testWidgets('queued $phase submit rejects the current invalid ADB port before dispatch', (tester) async {

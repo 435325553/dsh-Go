@@ -84,8 +84,11 @@ Future<({DshClient client, VoidCallback? onApplied})?> confirmPermissionWrite(
   final sessionId = currentSession();
   DshClient? liveClient() {
     final active = ref.read(activeConnectionProvider);
-    // An edited SSH endpoint may still expose the old connection while loading.
-    if (owner.host.kind == HostKind.ssh && (active.isLoading || active.hasError)) return null;
+    // An edited SSH or direct endpoint may still expose the old connection while loading.
+    if ((owner.host.kind == HostKind.ssh || owner.host.kind == HostKind.direct) &&
+        (active.isLoading || active.hasError)) {
+      return null;
+    }
     return active.value?.client;
   }
 

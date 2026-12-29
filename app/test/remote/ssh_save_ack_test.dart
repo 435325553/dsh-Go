@@ -169,6 +169,42 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final reply in [_Reply.refused, _Reply.exception]) {
+    testWidgets('failed endpoint edit ($reply) keeps the persisted SSH credentials with their route', (tester) async {
+      final rig = _Rig();
+      await rig.open(tester, editName: false);
+      final hosts = rig.container.read(hostsProvider.notifier);
+      final before = _host.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4101);
+      const original = SshSecrets(password: _password, attachToken: 'first-placeholder');
+      const edited = SshSecrets(password: 'changed', attachToken: 'other-placeholder');
+      expect(await hosts.saveSsh(before, secrets: original), isTrue);
+      rig.reply = reply;
+      for (final port in [4202, 4203]) {
+        expect(await hosts.saveSsh(before.copyWith(remotePort: port), secrets: edited), isFalse);
+        expect(rig.platformHost.remotePort, 4101);
+        expect(rig.container.read(hostsProvider).ssh.single.remotePort, port);
+        expect((await hosts.loadSecrets(_host.id)).attachToken, edited.attachToken);
+      }
+
+      Future<void> afterRestart(int port, SshSecrets expected) async {
+        SharedPreferences.resetStatic();
+        final fresh = ProviderContainer.test(overrides: [secretStoreProvider.overrideWithValue(rig.secrets)]);
+        final reloaded = fresh.read(hostsProvider.notifier);
+        await reloaded.ready;
+        expect(fresh.read(hostsProvider).ssh.single.remotePort, port);
+        final saved = await reloaded.loadSecrets(_host.id);
+        expect(saved.password, expected.password);
+        expect(saved.attachToken, expected.attachToken);
+      }
+
+      await afterRestart(4101, original);
+      rig.reply = _Reply.success;
+      expect(await hosts.retrySshListSave(), isTrue);
+      await afterRestart(4203, edited);
+      expect(rig.secrets.values.values, unorderedEquals([edited.password, edited.attachToken]));
+      expect(await hosts.removeSsh(_host.id), isTrue);
+      expect(rig.secrets.values, isEmpty);
+    });
+
     testWidgets('deletion ${reply.name} keeps the form open for a later retry', (tester) async {
       final rig = _Rig()..reply = reply;
       await rig.open(tester, editName: false);
