@@ -687,5 +687,6 @@
   "chatErrModelRoute": "This host's network can't reach the model service.",
   "chatErrModelDisconnected": "The connection to the model service was interrupted.",
   "chatErrModelCertificate": "Couldn't verify the model service certificate. Check the hostname and the host clock.",
-  "chatTawcCommandStartHint": "Check the command, working directory and execute permissions. If no command starts even in a known directory, let current tasks finish, stop the local engine, turn off tawcroot in Diagnostics under Developer options, then start the engine and compare."
+  "chatTawcCommandStartHint": "Check the command, working directory and execute permissions. If no command starts even in a known directory, let current tasks finish, stop the local engine, turn off tawcroot in Diagnostics under Developer options, then start the engine and compare.",
+  "chatCodeSandboxHint": "The host could not start the code sandbox. run_code did not run. Start a new chat with a preset that calls tools directly, or switch to a host that supports the code sandbox."
 }

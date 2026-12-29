@@ -806,16 +806,16 @@ class ChatController extends Notifier<ChatState> {
       }
 
       _onScreen(liveNeeded(), building: true);
-      ref.listen(appForegroundProvider, (_, foreground) {
-        _onScreen(liveNeeded());
-        // A background follow can exhaust its retries while the tunnel
-        // stays ready. No new mux generation will wake that watch.
-        if (foreground && _watchEnd == _WatchEnd.retryable && client.mux.state == DshConnectionState.connected) {
-          _relisten();
-        }
-      });
+      ref.listen(appForegroundProvider, (_, _) => _onScreen(liveNeeded()));
       ref.listen(callChatProvider, (_, _) => _onScreen(liveNeeded()));
     }
+    // Even a local session can exhaust its retries while the mux stays
+    // connected in the background. No new generation will wake that watch.
+    ref.listen(appForegroundProvider, (_, foreground) {
+      if (foreground && _watchEnd == _WatchEnd.retryable && client.mux.state == DshConnectionState.connected) {
+        _relisten();
+      }
+    });
     // Token speed and compaction for the activity pill (see run_pulse.dart).
     final pulse = ref.watch(runPulseProvider(sessionId));
     _listen(client, pulse, building: true);
@@ -2422,6 +2422,9 @@ class ChatController extends Notifier<ChatState> {
   Future<List<PendingPrompt>> cancel() async {
     final client = _client;
     if (client == null || !_canControl || !state.running || state.stopping) return const [];
+    // A sent prompt can receive its inbox slot while cancel is in flight. A new
+    // prompt queued after the tap must not be restarted by this acknowledgement.
+    final atStop = {for (final p in state.pending) p.requestId};
     final operation = _ChatOperation(ref, client, _syncScope);
     if (!await _stop(operation, failure: appL10n.stateChatStopFailed) || !_currentOperation(operation)) {
       return const [];
@@ -2429,8 +2432,11 @@ class ChatController extends Notifier<ChatState> {
     // A cancel acknowledgement can arrive before the Host has stopped.
     // A prompt put back during that window would not wake the next turn.
     final last = _waiting().lastOrNull;
-    if (last == null || !last.resendable || !await _waitForIdleAfterStop(operation)) return const [];
-    if (!_currentOperation(operation) || _waiting().lastOrNull?.inboxId != last.inboxId) return const [];
+    if (last == null || !last.resendable || !atStop.contains(last.requestId)) return const [];
+    if (!await _waitForIdleAfterStop(operation)) return const [];
+    if (!_currentOperation(operation) || _transcript.running || _waiting().lastOrNull?.inboxId != last.inboxId) {
+      return const [];
+    }
     if (!await _takeOut(operation, last)) return const [];
     if (!_currentOperation(operation)) return _retireTaken([last]);
     return _putBack(operation, [last]);

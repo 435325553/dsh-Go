@@ -80,23 +80,27 @@ const _probeTypes = {
   'BadTokenException', 'TimeoutException', 'InterruptedException', 'OtherException',
 };
 
-String? _probeFailure(Object? value) {
+typedef _ProbeFailure = ({String stage, String detail});
+
+_ProbeFailure? _probeFailure(Object? value) {
   if (value case {'stage': final String stage, 'type': final String type, 'elapsedMs': final int ms}) {
     if (_probeStages.contains(stage) && _probeTypes.contains(type) && ms >= 0 && ms <= 60000) {
-      return '$stage, $type, $ms ms';
+      return (stage: stage, detail: '$stage, $type, $ms ms');
     }
   }
   return null;
 }
 
 class PhoneSelfCheckStep {
-  const PhoneSelfCheckStep._(this.stage, this.state, this.observed, this.reason, this.durationMs, [this.probeFailure]);
+  const PhoneSelfCheckStep._(this.stage, this.state, this.observed, this.reason, this.durationMs, [this._probe]);
   final String stage;
   final String state;
   final bool observed;
   final String? reason;
   final int? durationMs;
-  final String? probeFailure;
+  final _ProbeFailure? _probe;
+  String? get probeFailure => _probe?.detail;
+  String? get probeStage => _probe?.stage;
 
   static PhoneSelfCheckStep parse(String stage, Map? value, {String profile = 'probe_b'}) {
     final c2 = profile == 'target_c2';

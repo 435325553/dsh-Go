@@ -253,7 +253,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     )..addListener(_changed);
     // Changed in 通话设置 (or anywhere) during the call: from the next sentence on.
     ref.listenManual(activeHostProvider, (previous, next) {
-      if (previous != next) _call.hangUp();
+      if (previous != next) _call.hangUp(CallHangUp.hostChanged);
     });
     ref.listenManual(speechVoiceSettingsProvider, (_, _) => unawaited(_settleVoice()));
     ref.listenManual(voiceSettingsProvider, (_, _) => unawaited(_call.refreshRecognizer()));

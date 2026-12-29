@@ -1152,5 +1152,6 @@
   "chatErrModelRoute": "当前主机的网络无法到达模型服务",
   "chatErrModelDisconnected": "与模型服务的连接中断了",
   "chatErrModelCertificate": "无法验证模型服务的证书，请检查域名和主机时间",
-  "chatTawcCommandStartHint": "先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。"
+  "chatTawcCommandStartHint": "先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。",
+  "chatCodeSandboxHint": "主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。"
 }

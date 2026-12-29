@@ -60,11 +60,12 @@ final class CallBackgroundEvent extends SpeechAudioEvent {
   final bool active;
 }
 
-/// User tapped a control on the ongoing call notification (mute / hang up).
+/// Ongoing notification controls or removal of the app from recents.
 final class CallActionEvent extends SpeechAudioEvent {
-  const CallActionEvent(this.action, {this.muted});
+  const CallActionEvent(this.action, {this.muted, this.taskRemoved = false});
   final String action;
   final bool? muted;
+  final bool taskRemoved;
 }
 
 /// How long the person may pause before what they said counts as finished
@@ -123,6 +124,7 @@ class SpeechAudio {
       'callAction' when args['action'] is String => CallActionEvent(
         args['action'] as String,
         muted: args['muted'] is bool ? args['muted'] as bool : null,
+        taskRemoved: args['taskRemoved'] == true,
       ),
       _ => null,
     };
@@ -220,8 +222,8 @@ class SpeechAudio {
   Future<void> playing(bool on) => _invoke<void>('callPlaying', {'on': on});
 
   /// Loudspeaker or not; the answer is what is in effect.
-  Future<bool> speaker(bool on) async {
-    if (!requiresSpeakerAck) return await _invoke<bool>('callSpeaker', {'on': on}) ?? on;
+  Future<bool> speaker(bool on, {bool manual = false}) async {
+    if (!requiresSpeakerAck) return await _invoke<bool>('callSpeaker', {'on': on, if (manual) 'manual': true}) ?? on;
     final accepted = await _channel.invokeMethod<bool>('callSpeaker', {'on': on});
     if (accepted == null) {
       throw PlatformException(code: 'speech-output', message: 'speaker acknowledgement missing');

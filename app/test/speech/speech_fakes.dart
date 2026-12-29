@@ -93,8 +93,11 @@ class FakeAudio extends SpeechAudio {
   @override
   Future<void> mute(bool on) async => calls.add('mute:$on');
 
+  final speakerOverrides = <bool>[];
+
   @override
-  Future<bool> speaker(bool on) async {
+  Future<bool> speaker(bool on, {bool manual = false}) async {
+    speakerOverrides.add(manual);
     calls.add('speaker:$on');
     if (speakerWait case final wait?) await wait;
     return on;

@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/composer_quote.dart';
+import 'package:dsh_app/ui/chat/chat_list.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/empty_actions.dart';
@@ -57,6 +58,43 @@ void main() {
     await loadTestFonts();
     await WhaleSprites.load();
     chatClock = () => DateTime(2026, 10, 23, 15, 20);
+  });
+
+  testWidgets('portrait keyboard motion updates the editor without rebuilding chat history', (tester) async {
+    final harness = ChatHarness(
+      session: 's1',
+      states: {
+        's1': ChatState(items: [user(1, '历史')], loading: false),
+      },
+    );
+    await _pump(tester, harness, size: const Size(390, 844));
+    final editor = find.descendant(of: find.byType(Composer), matching: find.byType(EditableText));
+    await tester.showKeyboard(editor);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 160);
+    await pumpFrames(tester, 12);
+    expect(find.byType(ChatList), findsOneWidget);
+    final initialBottom = tester.getBottomLeft(find.byType(Composer)).dy;
+    final lines = tester.widget<EditableText>(editor).maxLines!;
+    final page = tester.element(find.byType(ChatScreen));
+    final list = tester.element(find.byType(ChatList));
+    final builds = [0, 0];
+    final previous = debugOnRebuildDirtyWidget;
+    debugOnRebuildDirtyWidget = (element, builtOnce) {
+      previous?.call(element, builtOnce);
+      if (element == page) builds[0]++;
+      if (element == list) builds[1]++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = previous);
+    for (var inset = 100.0; inset <= 320; inset += 20) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset * 2);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.getBottomLeft(find.byType(Composer)).dy, closeTo(initialBottom - (inset - 80), 1));
+    }
+    expect(builds, [0, 0], reason: 'Only the editor needs the keyboard height on every frame.');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 1200);
+    await tester.pump();
+    expect(tester.widget<EditableText>(editor).maxLines, lessThan(lines));
+    expect(editor.hitTestable(), findsOneWidget);
   });
 
   testWidgets('running chat remains visible after switching to a narrow freeform window', (tester) async {

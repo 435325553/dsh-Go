@@ -26,6 +26,12 @@ import io.github.ccch1mneyyy.dsh_app.nativemedia.TurnPause
 internal fun voiceUsage(forCall: Boolean, active: Boolean, speaker: Boolean): Int =
     if (forCall && active && !speaker) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA
 
+// A saved loudspeaker preference must not override a connected headset on
+// entry. An explicit tap during the call lets the user switch away from it.
+internal fun callOutputType(loud: Boolean, manual: Boolean, headset: Int?): Int =
+    if (loud && (manual || headset == null)) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+    else headset ?: AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+
 // Android may still report the old device while a successful request takes
 // effect. Only consult it when the target was absent or the request failed.
 internal fun speakerAfterRoute(previous: Boolean, acceptedType: Int?, currentType: () -> Int?): Boolean {
@@ -42,7 +48,7 @@ internal fun speakerAfterRoute(previous: Boolean, acceptedType: Int?, currentTyp
  *
  * Calls — `callStart` {bargeIn, pause, volumeGate?} answers "ok", "permission" or "microphone"; `callStop`; `callMute`
  * {on}; `callBargeIn` {on}; `callPause` {pause: quick|normal|patient}; `callPlaying` {on} (another player of the app's voice, such as the phone's
- * own text-to-speech, started or stopped); `callSpeaker` {on}. A call holds the app's one microphone
+ * own text-to-speech, started or stopped); `callSpeaker` {on, manual?}. A call holds the app's one microphone
  * ([MicArbiter]) and puts audio in communication mode, on the loudspeaker unless a headset is there;
  * the screen stays on meanwhile (a backgrounded app gets no microphone).
  *
@@ -64,7 +70,6 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
     private var capture: CallCapture? = null
     private var callTitle: String? = null
     private var mic = 0
-    private var previousMode: Int? = null
     private var speaker = true
     private var externalPlaying = false
     private var activity: ActivityPluginBinding? = null
@@ -172,7 +177,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                 result.success(null)
             }
             "callSpeaker" -> {
-                if (capture != null) route(call.argument<Boolean>("on") != false)
+                if (capture != null) route(call.argument<Boolean>("on") != false, call.argument<Boolean>("manual") == true)
                 result.success(speaker)
             }
             else -> result.notImplemented()
@@ -260,11 +265,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         }
         c.bargeIn = bargeIn
         c.pause = pause
-        val am = audio
-        if (am != null) {
-            previousMode = am.mode
-            runCatching { am.mode = AudioManager.MODE_IN_COMMUNICATION }
-        }
+        runCatching { audio?.mode = AudioManager.MODE_IN_COMMUNICATION }
         requestCallFocus()
         route()
         if (!c.start()) {
@@ -305,10 +306,10 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
             send("callAction", "action" to "mute", "muted" to next)
         }
 
-        override fun onHangUp() {
+        override fun onHangUp(taskRemoved: Boolean) {
             if (capture == null) return
             endCall()
-            send("callAction", "action" to "hangUp")
+            send("callAction", "action" to "hangUp", "taskRemoved" to taskRemoved)
         }
 
         override fun onBackgroundChanged(active: Boolean) {
@@ -361,25 +362,22 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         capture?.setPlaying(playing)
     }
 
-    /** Keep headset priority. Report the selected output rather than echoing the toggle. */
+    /** Report the selected output rather than echoing the toggle. */
     @Suppress("DEPRECATION")
-    private fun route(loud: Boolean = speaker) {
+    private fun route(loud: Boolean = speaker, manual: Boolean = false) {
         val am = audio ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val devices = runCatching { am.availableCommunicationDevices }.getOrDefault(emptyList())
             val headset = devices.firstOrNull { it.type in HEADSETS }
-            val target = if (loud && headset == null) {
-                devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-            } else {
-                headset ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
-            }
+            val type = callOutputType(loud, manual, headset?.type)
+            val target = devices.firstOrNull { it.type == type }
             val accepted = target?.takeIf { runCatching { am.setCommunicationDevice(it) }.getOrDefault(false) }
             speaker = speakerAfterRoute(speaker, accepted?.type) { runCatching { am.communicationDevice?.type }.getOrNull() }
         } else {
             val wired = runCatching {
                 am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADSETS }
             }.getOrDefault(false)
-            val requested = loud && !wired
+            val requested = loud && (manual || !wired)
             if (runCatching { am.isSpeakerphoneOn = requested }.isSuccess) speaker = requested
         }
     }
@@ -394,22 +392,19 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         c?.stop()
         if (c != null) keepScreenOn(false)
         stream?.takeIf { it.call }?.stop()
-        if (mic != 0) {
-            MicArbiter.endDictation(mic)
-            mic = 0
-        }
-        val am = audio
-        val mode = previousMode
-        previousMode = null
         externalPlaying = false
-        if (am != null && mode != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                runCatching { am.clearCommunicationDevice() }
-            } else {
-                runCatching { am.isSpeakerphoneOn = false }
-            }
-            runCatching { am.mode = mode }
+        if (mic == 0) return
+        MicArbiter.endDictation(mic)
+        mic = 0
+        val am = audio ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { am.clearCommunicationDevice() }
+        } else {
+            runCatching { am.isSpeakerphoneOn = false }
         }
+        // The old system mode may belong to a different process. MODE_NORMAL
+        // releases our own request, letting Android choose the next owner.
+        runCatching { am.mode = AudioManager.MODE_NORMAL }
     }
 
     private fun send(type: String, vararg fields: Pair<String, Any?>) {

@@ -721,6 +721,38 @@ void main() {
     expect(find.byKey(const ValueKey('phone-resume-12')), findsOneWidget);
   });
 
+  testWidgets('rapid resume taps wait only for that task and an old page cannot retry', (tester) async {
+    final response = Completer<bool>();
+    final native = FakePhoneNative(
+      status: {
+        ...phoneStatus(a11y: true),
+        'taskProtocol': 1,
+        'tasks': [
+          for (final id in [11, 12]) {'id': id, 'sessionId': 's$id', 'stopped': true},
+        ],
+      },
+    )..onResumeTask = (id) async => id == 11 ? await response.future : true;
+    await pumpPhone(tester, const PhoneControlScreen(), native: native);
+    FixButton button(int id) => tester.widget<FixButton>(find.byKey(ValueKey('phone-resume-$id')));
+    final resume = button(11).onPressed!;
+    resume();
+    resume();
+    await tester.pump();
+    expect(native.callsOf('resumeTask').single.arguments, {'taskId': 11});
+    expect(button(11).onPressed, isNull);
+    button(12).onPressed!();
+    await tester.pump();
+    expect(native.callsOf('resumeTask').last.arguments, {'taskId': 12});
+    response.complete(false);
+    await settlePhone(tester);
+    expect(button(11).onPressed, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+    resume();
+    await tester.pump();
+    expect(native.callsOf('resumeTask'), hasLength(2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('retiring or draining tasks cannot be resumed before physical cleanup', (tester) async {
     final h = await pumpPhone(
       tester,

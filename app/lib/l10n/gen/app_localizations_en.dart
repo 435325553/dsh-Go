@@ -8485,6 +8485,10 @@ class L10nEn extends L10n {
       'Check the command, working directory and execute permissions. If no command starts even in a known directory, let current tasks finish, stop the local engine, turn off tawcroot in Diagnostics under Developer options, then start the engine and compare.';
 
   @override
+  String get chatCodeSandboxHint =>
+      'The host could not start the code sandbox. run_code did not run. Start a new chat with a preset that calls tools directly, or switch to a host that supports the code sandbox.';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -14551,6 +14555,19 @@ class L10nEn extends L10n {
       'PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again.';
 
   @override
+  String get engineGuestDns => 'Local engine DNS';
+
+  @override
+  String get engineGuestDnsAuto => 'Use the current network';
+
+  @override
+  String get engineGuestDnsHelp =>
+      'Enter up to 3 trusted DNS server IPs, separated by spaces or commas. They stay in use across networks and may affect private names. Clear the field to restore automatic DNS.';
+
+  @override
+  String get engineGuestDnsInvalid => 'Enter 1 to 3 IPv4 or IPv6 addresses';
+
+  @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
 
   @override
@@ -18735,10 +18752,12 @@ class L10nEn extends L10n {
   String get iosPhoneLinkCheck => 'Check';
 
   @override
-  String get iosPhoneLinkChecked => 'Last connection check passed. Screen reading and app launch were untested.';
+  String get iosPhoneLinkChecked =>
+      'The last connection check passed. It did not test listing apps, reading the screen or launching apps.';
 
   @override
-  String get iosPhoneLinkReadOnly => 'Connection check passed. Tap, scroll and type require XCTest.';
+  String get iosPhoneLinkReadOnly =>
+      'The connection check passed. It did not test listing apps. Tapping, scrolling and typing require XCTest.';
 
   @override
   String get iosPhoneLinkErrorServices =>
@@ -23587,6 +23606,14 @@ class L10nEn extends L10n {
 
   @override
   String get phoneControlCheckNotifications => 'Check phone control confirmation notifications';
+
+  @override
+  String get phoneSelfCheckProbeSendFailed =>
+      'The test tap failed to send. An app may open on the background display even when taps fail.';
+
+  @override
+  String get phoneSelfCheckProbeNoReceipt =>
+      'The test tap was sent, but no receipt arrived. Check the result of the action before tapping again.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -34416,6 +34443,21 @@ class L10nEn extends L10n {
       'Disable the plugin in its details, restart the engine on this host, then try again.';
 
   @override
+  String get statePluginPackageMismatch => 'Incompatible plugin dependencies';
+
+  @override
+  String get statePluginPackageEngine =>
+      'The host’s Node.js or pnpm version does not meet the requirements. Check the required versions in Details or choose a compatible plugin version.';
+
+  @override
+  String get statePluginPackagePlatform =>
+      'This package does not support the host’s operating system or processor architecture. Choose a compatible version or another host.';
+
+  @override
+  String get statePluginPackagePeers =>
+      'The host is missing a peer dependency or has an incompatible version. Check Details for the packages and versions required.';
+
+  @override
   String get systemActionsTitle => 'System actions';
 
   @override
@@ -36997,11 +37039,11 @@ class L10nEn extends L10n {
 
   @override
   String tavernInspectCacheMiss(int tokens) {
-    return 'Cache miss from here (~$tokens tokens; earlier parts matched). Usually a top lorebook entry changed.';
+    return 'About $tokens tokens from the first difference to the end. See reported usage for actual cache hits.';
   }
 
   @override
-  String get tavernInspectCacheBreak => 'The cache breaks here';
+  String get tavernInspectCacheBreak => 'First difference from the last turn';
 
   @override
   String get tavernPaletteSt => 'ST';
@@ -38303,6 +38345,19 @@ class L10nEn extends L10n {
 
   @override
   String get tavernBackgroundBlur => 'Blur background image';
+
+  @override
+  String get tavernInspectHistoryLost =>
+      'The previous turn included chat history. This one has none. Check the history settings in your preset and the context budget.';
+
+  @override
+  String get tavernInspectCacheShorter => 'Only the start of the last turn remains';
+
+  @override
+  String get tavernExcludeCacheWindow => 'Reused the last turn’s cache window';
+
+  @override
+  String get tavernExcludeCacheTrim => 'Made room in the cache window';
 
   @override
   String get tavernPacks => 'Gameplay packs';
@@ -42117,6 +42172,12 @@ class L10nEn extends L10n {
   @override
   String get webPluginImportFailed =>
       'A web plugin failed to load. Retry or check for plugin updates in the native app.';
+
+  @override
+  String get webReopenPage => 'Reopen web page';
+
+  @override
+  String get webReopenConfirm => 'Unsent text and attachments may be lost. Reopen this page?';
 
   @override
   String get workshopTitle => 'Workshop';

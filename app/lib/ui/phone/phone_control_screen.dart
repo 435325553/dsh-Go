@@ -391,8 +391,9 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   }
 
   Future<void> _resumeTask(int taskId) async {
+    if (!mounted) return;
     final ok = await _phone.resumeTask(taskId);
-    if (!ok && mounted) _toast(context.l10n.phoneResumeTaskFailed);
+    if (ok == false && mounted) _toast(context.l10n.phoneResumeTaskFailed);
   }
 
   @override
@@ -585,7 +586,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 trailing: FixButton(
                   key: ValueKey('phone-resume-${stopped.id}'),
                   label: stopped.cleanupFailed ? l10n.phoneCleanupRetry : l10n.phoneResumeTask,
-                  onPressed: !ready || state.retryingCleanup.contains(stopped.id)
+                  onPressed: !ready || state.pendingTaskActions.contains(stopped.id)
                       ? null
                       : stopped.cleanupFailed
                       ? stopped.draining || stopped.settling || stopped.pendingCalls > 0

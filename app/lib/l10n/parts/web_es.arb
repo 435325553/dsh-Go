@@ -50,5 +50,7 @@
   "webPageBlank": "La página sigue en blanco. Vuelve a intentarlo o usa la interfaz nativa.",
   "webMicrophoneUnsupported": "Esta página no puede usar el micrófono directamente. Usa la entrada de voz en el chat nativo de la aplicación.",
   "webLocalAuthRejected": "El motor local rechazó el inicio de sesión en la versión web. Reinicia el motor local y vuelve a intentarlo. Si el problema persiste, comprueba si algún complemento modifica el proceso de inicio de sesión.",
-  "webPluginImportFailed": "No se pudo cargar un complemento web. Vuelve a intentarlo o busca actualizaciones del complemento en la aplicación nativa."
+  "webPluginImportFailed": "No se pudo cargar un complemento web. Vuelve a intentarlo o busca actualizaciones del complemento en la aplicación nativa.",
+  "webReopenPage": "Volver a abrir la página web",
+  "webReopenConfirm": "Es posible que se pierdan el texto y los archivos adjuntos sin enviar. ¿Volver a abrir esta página?"
 }

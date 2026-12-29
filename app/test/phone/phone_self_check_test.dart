@@ -555,6 +555,7 @@ void main() {
           'done',
           profile: 'probe_b',
           steps: [
+            for (final stage in ['device', 'channel', 'display']) _step(stage, 'pass', true),
             probe,
             _step('cleanup', 'unknown', true, reason: 'releaseUnconfirmed'),
           ],
@@ -568,6 +569,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l10n = tester.element(find.byType(PhoneSelfCheckPanel)).l10n;
+      expect(find.text(l10n.phoneSelfCheckProbeSendFailed), denied ? findsOneWidget : findsNothing);
+      expect(find.text(l10n.phoneSelfCheckProbeNoReceipt), stage == 'receipt_wait' ? findsOneWidget : findsNothing);
+      expect(find.textContaining('TimeoutException'), findsNothing);
+      expect(find.textContaining('SecurityException'), findsNothing);
       await openPhoneFold(tester, 'self-check-details');
       expect(find.textContaining('private-device-content'), findsNothing);
       expect(find.textContaining('unrecognized'), findsNothing);

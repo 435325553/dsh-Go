@@ -759,5 +759,9 @@
   "engineProotTraceFailed": "PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。",
   "engineWebPluginKeys": "第三方服务的密钥请在对应插件中配置。",
   "engineWebNotRegistered": "主机未注册此服务",
-  "engineExitSignalHint": "PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。"
+  "engineExitSignalHint": "PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。",
+  "engineGuestDns": "本机引擎 DNS",
+  "engineGuestDnsAuto": "跟随当前网络",
+  "engineGuestDnsHelp": "填入最多 3 个可信的 DNS 服务器 IP，用空格或逗号分隔。切换网络后仍会使用，可能影响内网解析。留空可恢复自动设置。",
+  "engineGuestDnsInvalid": "请填入 1 至 3 个 IPv4 或 IPv6 地址"
 }

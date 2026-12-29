@@ -6,6 +6,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VoiceUsageTest {
+    @Test fun aManualSpeakerSwitchOverridesTheHeadsetOnlyWhenRequested() {
+        val speaker = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        val earpiece = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+        val headset = AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+        assertEquals(headset, callOutputType(loud = true, manual = false, headset = headset))
+        assertEquals(speaker, callOutputType(loud = true, manual = true, headset = headset))
+        assertEquals(headset, callOutputType(loud = false, manual = true, headset = headset))
+        assertEquals(earpiece, callOutputType(loud = false, manual = true, headset = null))
+        assertEquals(speaker, callOutputType(loud = true, manual = false, headset = null))
+    }
+
     @Test fun onlySuccessfulRoutesChangeTheOutputBeforeTheDeviceCallback() {
         val speaker = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         val ear = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE

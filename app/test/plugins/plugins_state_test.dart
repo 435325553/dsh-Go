@@ -118,6 +118,36 @@ void main() {
       expect(unknown.detail, contains('more'));
     });
 
+    for (final (code, hint) in [
+      ('ERR_PNPM_UNSUPPORTED_ENGINE', 'Node.js'),
+      ('ERR_PNPM_UNSUPPORTED_PLATFORM', '处理器架构'),
+      ('ERR_PNPM_PEER_DEP_ISSUES', '配套依赖'),
+    ]) {
+      test('unclassified pnpm output explains $code without promoting arbitrary log text', () {
+        final result = _result({
+          ...installResult(application: 'failed', error: {'code': 'operation-error'}),
+          'packageResult': {
+            'kind': 'unknown',
+            'exitCode': 1,
+            'output': 'Progress: resolved 1\n[$code] /home/local/profile',
+          },
+        });
+        final failure = describeOperationFailure(result, isLocal: true);
+        expect(failure.kind, PluginFailureKind.incompatible);
+        expect(failure.message, contains(hint));
+        expect(failure.message, isNot(contains('/home/local')));
+        expect(failure.detail, contains(code));
+      });
+    }
+
+    test('a recognized host failure takes precedence over package output', () {
+      final result = _result({
+        ...installResult(application: 'failed'),
+        'packageResult': {'kind': 'network', 'exitCode': 1, 'output': 'ERR_PNPM_UNSUPPORTED_ENGINE'},
+      });
+      expect(describeOperationFailure(result, isLocal: true).kind, PluginFailureKind.network);
+    });
+
     test('exceptions', () {
       expect(
         describePluginError(const DshRemoteException('METHOD_NOT_ALLOWED', 'x')).kind,

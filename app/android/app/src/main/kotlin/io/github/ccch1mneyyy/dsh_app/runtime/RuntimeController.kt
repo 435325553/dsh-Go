@@ -237,6 +237,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "networkBlocked" to networkAccess.isBlocked,
             "networkBlockedAt" to networkAccess.blockedAt,
             "startupTimeoutMinutes" to startupTimeoutMinutes,
+            "guestDns" to guestDns,
             "directEngineEnabled" to direct.enabled,
             "directEngineAvailable" to direct.available,
             "directEngineActive" to (process?.executionMode == "direct"),
@@ -282,6 +283,26 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     // Captured when a new process is created. Never change an in-flight deadline.
     private val startupTimeoutMinutes: Int
         get() = prefs.getInt(K_STARTUP_TIMEOUT, DshProcess.DEFAULT_STARTUP_TIMEOUT_MINUTES)
+
+    private val guestDns: List<String>
+        get() = prefs.getString(K_GUEST_DNS, null)?.split(',').orEmpty()
+
+    /** Apply and persist on the same worker that writes resolver updates from network callbacks. */
+    fun setGuestDns(servers: List<String>, onDone: (Boolean) -> Unit) {
+        worker.execute {
+            if (phase == Phase.RUNNING || phase == Phase.STARTING) {
+                val report = GuestSetup.writeResolvConf(app, installer.rootfs, servers)
+                noteDns(report, DnsConfigSource.SETTINGS)
+                if (report.outcome == DnsConfigOutcome.FAILED) {
+                    main.post { onDone(false) }
+                    return@execute
+                }
+            }
+            prefs.edit().putString(K_GUEST_DNS, servers.joinToString(",").ifEmpty { null }).apply()
+            emitStatus()
+            main.post { onDone(true) }
+        }
+    }
 
     fun setStartupTimeoutMinutes(minutes: Int) {
         prefs.edit().putInt(K_STARTUP_TIMEOUT, minutes).apply()
@@ -785,7 +806,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                     // The new engine is ready; a later start can retry only the retired payload.
                     log("[dsh-app] completed engine cleanup failed: ${e.message}", "system")
                 }
-                noteDns(GuestSetup.writeResolvConf(app, installer.rootfs), DnsConfigSource.START)
+                noteDns(GuestSetup.writeResolvConf(app, installer.rootfs, guestDns), DnsConfigSource.START)
                 val storage = pendingPhoneStorage && PhoneStorage.isGranted(app) && PhoneStorage.binds().isNotEmpty()
                 PhoneStorage.syncShortcut(installer.rootfs, storage)
                 // Phone control: bridge up and guest files written before DSH starts; off in safe mode.
@@ -960,6 +981,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 // Check ownership where this queued write executes, not only in the callback.
                 // If a stop/start follows this check, its startup DNS write is later on this worker.
                 if (gen != runGen || stopGen >= gen || !networkAccess.isCurrent(watch)) return@execute
+                if (guestDns.isNotEmpty()) return@execute
                 noteDns(GuestSetup.writeResolvConf(installer.rootfs, servers), DnsConfigSource.NETWORK)
             }
         }
@@ -1569,6 +1591,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_FAILURE = "failure"
         private const val K_MAIN_FAILURE = "mainFailure"
         private const val K_MOVED = "movedAside"
+        private const val K_GUEST_DNS = "guestDns"
         private const val K_STARTUP_TIMEOUT = "startupTimeoutMinutes"
         private const val K_AUTO_SAFE = "autoSafe"
         private const val K_WORKSPACE_RECOVERY = "workspaceRecovery"

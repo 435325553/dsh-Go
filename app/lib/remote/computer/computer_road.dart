@@ -84,17 +84,19 @@ class LoopbackRoad implements ComputerRoad {
 /// A paired computer: a gateway session, and a local port for each service that ends in a stream
 /// of it. The ports outlive sessions, so what is built on them stays across a reconnect.
 class GatewayRoad implements ComputerRoad {
-  GatewayRoad(this._dial, {this.upgradeToP2p, this.onPath});
+  GatewayRoad(this._dial, {this.upgradeToLan, this.upgradeToP2p, this.onPath});
 
   final Future<GatewaySession> Function() _dial;
+
+  final Future<GatewaySession?> Function(GatewaySession relaySession)? upgradeToLan;
 
   /// Optional in-band WebRTC P2P upgrade launched in the background after a relay session opens.
   final Future<GatewaySession?> Function(GatewaySession relaySession)? upgradeToP2p;
 
-  /// Notified with the initial path (when known) and when an in-band upgrade promotes to `p2p`.
+  /// Notified with the initial path (when known) and after switching transport.
   final void Function(GatewayPath path)? onPath;
 
-  /// Lets the link retire relay keep-alives synchronously before announcing P2P.
+  /// Lets the link retire relay keep-alives synchronously before announcing the new path.
   void Function()? onHandover;
   void Function()? onPathMeasured;
 
@@ -105,7 +107,7 @@ class GatewayRoad implements ComputerRoad {
   GatewayPath? _path;
   GatewaySession? _pendingUpgrade;
   GatewaySession? _upgradingFrom;
-  Future<void>? _upgradeInFlight;
+  Future<void>? _p2pUpgrade;
   GatewayException? _deferredBreak;
   Completer<GatewaySession> _ready = Completer<GatewaySession>();
   LocalForwarder? _agents, _dsh;
@@ -132,7 +134,7 @@ class GatewayRoad implements ComputerRoad {
     _path = session.initialPath;
     _pendingUpgrade = null;
     _upgradingFrom = null;
-    _upgradeInFlight = null;
+    _p2pUpgrade = null;
     _deferredBreak = null;
     if (_path case final path?) onPath?.call(path);
     if (!_ready.isCompleted) _ready.complete(session);
@@ -161,7 +163,7 @@ class GatewayRoad implements ComputerRoad {
     if (session == null) return;
     _pendingUpgrade = null;
     if (_closed || !identical(_session, session) || session.closed) return;
-    unawaited(_runUpgradeToP2p(session));
+    _p2pUpgrade = _performUpgrade(session, GatewayPath.p2p, upgradeToP2p!);
   }
 
   @override
@@ -199,48 +201,52 @@ class GatewayRoad implements ComputerRoad {
     );
   }
 
-  Future<void> _runUpgradeToP2p(GatewaySession relaySession) {
-    final upgrade = upgradeToP2p;
-    if (upgrade == null) return Future<void>.value();
-    _upgradingFrom = relaySession;
-    _deferredBreak = null;
-    final run = _performUpgrade(relaySession, upgrade);
-    _upgradeInFlight = run;
-    return run;
+  /// A foreground or network change may put this computer back on the LAN.
+  /// Let initial P2P negotiation finish first: the host keeps only one session.
+  Future<void> recheckLan() async {
+    final upgrade = upgradeToLan;
+    final session = _session;
+    if (upgrade == null || session == null || _path != GatewayPath.relay) return;
+    if (_p2pUpgrade case final pending?) await pending;
+    if (!identical(_session, session) || session.closed || _upgradingFrom != null) return;
+    await _performUpgrade(session, GatewayPath.lan, upgrade);
   }
 
   Future<void> _performUpgrade(
     GatewaySession relaySession,
+    GatewayPath destination,
     Future<GatewaySession?> Function(GatewaySession relaySession) upgrade,
   ) async {
-    GatewaySession? p2pSession;
+    _upgradingFrom = relaySession;
+    _deferredBreak = null;
+    GatewaySession? next;
     try {
-      p2pSession = await upgrade(relaySession);
+      next = await upgrade(relaySession);
     } on Object {
-      p2pSession = null;
+      // An optional path was unavailable. The relay can still carry traffic.
     }
     final deferred = identical(_upgradingFrom, relaySession) ? _deferredBreak : null;
     if (identical(_upgradingFrom, relaySession)) {
       _upgradingFrom = null;
-      _upgradeInFlight = null;
+      _p2pUpgrade = null;
       _deferredBreak = null;
     }
-    if (p2pSession != null && !_closed && identical(_session, relaySession) && !p2pSession.closed) {
-      _session = p2pSession;
-      _path = GatewayPath.p2p;
-      _watchSession(p2pSession);
+    if (next != null && !_closed && identical(_session, relaySession) && !next.closed) {
+      _session = next;
+      _path = destination;
+      _watchSession(next);
       onHandover?.call();
       // Drop relay-backed forwarded sockets right after swapping so long-lived streams
-      // (mux / hive) reconnect over the same local port onto p2pSession immediately.
+      // (mux / hive) reconnect over the same local port on the new transport immediately.
       dropAgents();
       dropDsh();
       onPathMeasured?.call();
-      onPath?.call(GatewayPath.p2p);
+      onPath?.call(destination);
       unawaited(relaySession.close().catchError((Object _) {}));
       return;
     }
-    if (p2pSession != null) {
-      unawaited(p2pSession.close().catchError((Object _) {}));
+    if (next != null) {
+      unawaited(next.close().catchError((Object _) {}));
     }
     if (deferred != null) {
       _finishEnded(relaySession, deferred);
@@ -249,9 +255,9 @@ class GatewayRoad implements ComputerRoad {
 
   void _ended(GatewaySession session, GatewayException reason) {
     if (!identical(_session, session) || _closed) return;
-    // The host closes the old relay wire as soon as it adopts our new P2P session; hold the
+    // The host closes the old relay wire as soon as it adopts our new session; hold the
     // break until the in-flight upgrade resolves so handover never trips onBroken.
-    if (identical(_upgradingFrom, session) && _upgradeInFlight != null) {
+    if (identical(_upgradingFrom, session)) {
       _deferredBreak ??= reason;
       return;
     }
@@ -292,7 +298,7 @@ class GatewayRoad implements ComputerRoad {
     _path = null;
     _pendingUpgrade = null;
     _upgradingFrom = null;
-    _upgradeInFlight = null;
+    _p2pUpgrade = null;
     _deferredBreak = null;
     await session?.close();
     await _agents?.close();

@@ -234,6 +234,80 @@ void main() {
       await httpHost.close(force: true);
     });
 
+    test('resume finds LAN after a relay-only connection and tolerates the host retiring relay first', () async {
+      final relay = _TunnelHostPeer.create(
+        httpPort: httpHost.port,
+        keys: hostKeys,
+        deviceKey: identity.publicKey,
+        caps: const [],
+      );
+      final lan = _TunnelHostPeer.create(httpPort: httpHost.port, keys: hostKeys, deviceKey: identity.publicKey);
+      final found = Completer<void>();
+      final ready = Completer<void>();
+      final started = Completer<void>();
+      var checks = 0;
+      final road = GatewayRoad(
+        () => relay.connectClient(identity, tagPath: GatewayPath.relay),
+        upgradeToLan: (old) async {
+          checks++;
+          if (!started.isCompleted) started.complete();
+          await ready.future;
+          final next = await lan.connectClient(identity, tagPath: GatewayPath.lan);
+          relay.closeFromHost();
+          await old.done.catchError((Object _) {});
+          return next;
+        },
+        onPath: (path) {
+          if (path == GatewayPath.lan) found.complete();
+        },
+      );
+      final link = ComputerLink(road: road, name: 'Desk');
+      addTearDown(link.close);
+      final phases = <HostLinkPhase>[];
+      link.statuses.listen((s) => phases.add(s.phase));
+      await link.open();
+      final agents = link.agents!;
+      expect(link.status.path, RelayPath.relay);
+      expect(checks, 0);
+      link.kick();
+      await started.future.timeout(const Duration(seconds: 3));
+      await road.recheckLan();
+      await agents.agentHostPing();
+      expect(checks, 1);
+      ready.complete();
+      await found.future.timeout(const Duration(seconds: 3));
+      expect(link.status.path, RelayPath.lan);
+      await agents.agentHostPing();
+      expect(lan.openedStreams, greaterThan(0));
+      expect(phases, isNot(contains(HostLinkPhase.reconnecting)));
+      await road.recheckLan();
+      expect(checks, 1);
+    });
+
+    test('a network change during a P2P attempt waits, then keeps relay if LAN is still absent', () async {
+      final relay = _TunnelHostPeer.create(httpPort: httpHost.port, keys: hostKeys, deviceKey: identity.publicKey);
+      final p2p = Completer<GatewaySession?>();
+      var checks = 0;
+      final road = GatewayRoad(
+        () => relay.connectClient(identity, tagPath: GatewayPath.relay),
+        upgradeToP2p: (_) => p2p.future,
+        upgradeToLan: (_) async {
+          checks++;
+          throw const GatewayException('unreachable');
+        },
+      );
+      final link = ComputerLink(road: road, name: 'Desk');
+      addTearDown(link.close);
+      await link.open();
+      final pending = road.recheckLan();
+      expect(checks, 0);
+      p2p.complete(null);
+      await pending;
+      expect(checks, 1);
+      expect(link.status.path, RelayPath.relay);
+      await link.agents!.agentHostPing();
+    });
+
     test('promotes relay to p2p without dropping ComputerLink status and routes subsequent traffic via p2p', () async {
       final relayPeer = _TunnelHostPeer.create(httpPort: httpHost.port, keys: hostKeys, deviceKey: identity.publicKey);
       final p2pPeer = _TunnelHostPeer.create(httpPort: httpHost.port, keys: hostKeys, deviceKey: identity.publicKey);
@@ -739,6 +813,7 @@ void main() {
       final road = container.read(computerRoadProvider(HostRef.computer(hostId)));
       expect(road, isA<GatewayRoad>());
       expect((road! as GatewayRoad).upgradeToP2p, isNotNull);
+      expect((road as GatewayRoad).upgradeToLan, isNotNull);
     });
   });
 }

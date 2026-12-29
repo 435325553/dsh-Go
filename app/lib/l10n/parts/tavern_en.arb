@@ -1414,7 +1414,7 @@
       }
     }
   },
-  "tavernInspectCacheMiss": "Cache miss from here (~{tokens} tokens; earlier parts matched). Usually a top lorebook entry changed.",
+  "tavernInspectCacheMiss": "About {tokens} tokens from the first difference to the end. See reported usage for actual cache hits.",
   "@tavernInspectCacheMiss": {
     "placeholders": {
       "tokens": {
@@ -1422,7 +1422,7 @@
       }
     }
   },
-  "tavernInspectCacheBreak": "The cache breaks here",
+  "tavernInspectCacheBreak": "First difference from the last turn",
   "tavernPaletteSt": "ST",
   "tavernStTheme": "ST theme: {name}",
   "@tavernStTheme": {
@@ -2277,5 +2277,9 @@
     }
   },
   "tavernEditReasoning": "Edit reasoning",
-  "tavernBackgroundBlur": "Blur background image"
+  "tavernBackgroundBlur": "Blur background image",
+  "tavernInspectHistoryLost": "The previous turn included chat history. This one has none. Check the history settings in your preset and the context budget.",
+  "tavernInspectCacheShorter": "Only the start of the last turn remains",
+  "tavernExcludeCacheWindow": "Reused the last turn’s cache window",
+  "tavernExcludeCacheTrim": "Made room in the cache window"
 }

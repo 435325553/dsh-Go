@@ -617,5 +617,7 @@
   "phonePreviewBlackFrame": "画面がほぼ真っ暗です。新しい映像を待っています。",
   "phonePreviewFrameTooLarge": "画像が大きすぎるため、このフレームをスキップしました。",
   "phonePreviewCaptureFailed": "バックグラウンド画面を取得できません。端末でタスクの進行状況を確認してください。",
-  "phoneControlCheckNotifications": "スマホ操作の確認通知を確認してください"
+  "phoneControlCheckNotifications": "スマホ操作の確認通知を確認してください",
+  "phoneSelfCheckProbeSendFailed": "テスト用のタップを送信できませんでした。バックグラウンド画面でアプリが開いても、タップできるとは限りません。",
+  "phoneSelfCheckProbeNoReceipt": "テスト用のタップを送信しましたが、受信を確認できませんでした。重複を避けるため、もう一度タップする前に操作結果を確認してください。"
 }

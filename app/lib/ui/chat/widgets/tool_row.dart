@@ -595,14 +595,16 @@ class ToolDetail extends StatelessWidget {
     // —— 结果 ——
     var imagesShown = false;
     final resultTitle = view.isTerminal ? l10n.chatOutput : l10n.chatResult;
+    void sandboxHint(String hint) => section(
+      l10n.chatResult,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        child: Text(hint, style: theme.textTheme.bodySmall),
+      ),
+    );
+
     if (view.sandboxBlocked) {
-      section(
-        l10n.chatResult,
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: Text(l10n.chatSandboxUnavailableHint, style: theme.textTheme.bodySmall),
-        ),
-      );
+      sandboxHint(l10n.chatSandboxUnavailableHint);
     } else if (view.phoneResult case final phone?) {
       section(
         resultTitle,
@@ -615,6 +617,7 @@ class ToolDetail extends StatelessWidget {
         ),
       );
     } else if (view.failureText case final failure?) {
+      if (view.codeSandboxUnavailable) sandboxHint(l10n.chatCodeSandboxHint);
       section(
         l10n.chatError,
         textWell(l10n.chatError, failure, ansi: true, style: monoStyle.copyWith(color: dsh.danger)),

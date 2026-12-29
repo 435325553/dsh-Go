@@ -162,7 +162,7 @@ void main() {
       _status(paired: true, enabled: true, lastCheckCode: 'OK', capabilities: {'screenshot': true, 'touch': false}),
     );
     await show(tester);
-    expect(find.text('上次连接检查通过。点按、滚动和输入需 XCTest 增强'), findsOneWidget);
+    expect(find.text('上次连接检查通过，未测试应用列表查询。点按、滚动和输入需 XCTest 增强'), findsOneWidget);
   }, variant: ios);
 
   testWidgets('an older iOS says what it needs and offers nothing else', (tester) async {
@@ -219,7 +219,7 @@ void main() {
     expect(find.textContaining('若刚切换 Wi-Fi 或蜂窝网络'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('检查'));
-    expect(find.text('上次连接检查通过，未测试读屏或打开应用'), findsOneWidget);
+    expect(find.text('上次连接检查通过，未测试应用列表查询、读屏或打开应用'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('准备'));
     expect(link.calls.last, 'mountDDI');
@@ -242,7 +242,7 @@ void main() {
     );
     await tapAndSettle(tester, find.text('检查'));
     expect(link.calls.last, 'checkConnection');
-    expect(find.text('上次连接检查通过，未测试读屏或打开应用'), findsOneWidget);
+    expect(find.text('上次连接检查通过，未测试应用列表查询、读屏或打开应用'), findsOneWidget);
     expect(find.text('已挂载'), findsOneWidget);
     expect(find.text('已检测到本机开发者镜像，无需重复下载。'), findsOneWidget);
     expect(find.text('准备'), findsNothing);
@@ -326,7 +326,7 @@ void main() {
     await show(tester);
     expect(find.text('上一次连接没能确认已经关掉'), findsOneWidget);
     expect(find.textContaining('从后台划掉 App'), findsOneWidget);
-    expect(find.text('上次连接检查通过，未测试读屏或打开应用'), findsNothing);
+    expect(find.text('上次连接检查通过，未测试应用列表查询、读屏或打开应用'), findsNothing);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '检查')).onPressed, isNull);
     expect(tester.widget<Switch>(find.byType(Switch).first).onChanged, isNotNull, reason: 'turning it off still works');
   }, variant: ios);

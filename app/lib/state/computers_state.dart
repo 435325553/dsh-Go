@@ -283,6 +283,15 @@ class ComputersController extends Notifier<ComputersState> {
     return session;
   }
 
+  Future<GatewaySession?> upgradeToLan(PairedComputer computer, GatewaySession session) async =>
+      (await _dialer()).tryUpgradeToLan(
+        session,
+        GatewayTarget(key: computer.key, addresses: computer.addresses),
+        onAddress: (address) {
+          if (ref.mounted) _seenAt(computer.id, address).ignore();
+        },
+      );
+
   /// Attempts an encrypted in-band WebRTC P2P upgrade for an active relay [session] with [computer].
   /// Returns `null` when WebRTC is unavailable or negotiation fails, leaving [session] untouched.
   Future<GatewaySession?> upgradeToP2p(PairedComputer computer, GatewaySession session) async =>

@@ -8592,6 +8592,10 @@ class L10nEs extends L10n {
       'Revisa el comando, el directorio de trabajo y los permisos de ejecución. Si ningún comando arranca ni siquiera en un directorio que existe, espera a que terminen las tareas, detén el motor local, desactiva tawcroot en las opciones de desarrollador de Diagnóstico y vuelve a iniciar el motor para comparar.';
 
   @override
+  String get chatCodeSandboxHint =>
+      'El host no pudo iniciar el entorno aislado de código. No se ejecutó run_code. Inicia un chat con un ajuste que permita llamar a las herramientas directamente o cambia a un host que admita el entorno aislado.';
+
+  @override
   String get commonCancel => 'Cancelar';
 
   @override
@@ -14719,6 +14723,19 @@ class L10nEs extends L10n {
       'PRoot registró una señal que detuvo el motor. La señal por sí sola no identifica al emisor. Vuelve a intentarlo y, si se repite, exporta los registros desde Diagnóstico.';
 
   @override
+  String get engineGuestDns => 'DNS del motor local';
+
+  @override
+  String get engineGuestDnsAuto => 'Usar la red actual';
+
+  @override
+  String get engineGuestDnsHelp =>
+      'Indica hasta 3 IP de servidores DNS de confianza, separadas por espacios o comas. Se mantendrán al cambiar de red y podrían afectar a los nombres internos. Deja el campo vacío para volver al modo automático.';
+
+  @override
+  String get engineGuestDnsInvalid => 'Introduce de 1 a 3 direcciones IPv4 o IPv6';
+
+  @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
 
   @override
@@ -18962,10 +18979,11 @@ class L10nEs extends L10n {
 
   @override
   String get iosPhoneLinkChecked =>
-      'Última conexión verificada. Sin probar la lectura de pantalla ni la apertura de apps.';
+      'La última comprobación de conexión fue correcta. No se probó la consulta de la lista de aplicaciones, la lectura de la pantalla ni la apertura de aplicaciones.';
 
   @override
-  String get iosPhoneLinkReadOnly => 'Conexión verificada. Tocar, desplazar y escribir requieren XCTest.';
+  String get iosPhoneLinkReadOnly =>
+      'Conexión verificada. No se probó la consulta de la lista de aplicaciones. Tocar, desplazar y escribir requieren XCTest.';
 
   @override
   String get iosPhoneLinkErrorServices =>
@@ -23898,6 +23916,14 @@ class L10nEs extends L10n {
 
   @override
   String get phoneControlCheckNotifications => 'Revisa las notificaciones de confirmación del control del teléfono';
+
+  @override
+  String get phoneSelfCheckProbeSendFailed =>
+      'No se pudo enviar el toque de prueba. Una app puede abrirse en la pantalla en segundo plano aunque fallen los toques.';
+
+  @override
+  String get phoneSelfCheckProbeNoReceipt =>
+      'Se envió el toque de prueba, pero no llegó la confirmación. Comprueba el resultado de la acción antes de volver a tocar.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -34856,6 +34882,21 @@ class L10nEs extends L10n {
       'Desactiva el complemento en sus detalles, reinicia el motor en este host y vuelve a intentarlo.';
 
   @override
+  String get statePluginPackageMismatch => 'Dependencias del complemento incompatibles';
+
+  @override
+  String get statePluginPackageEngine =>
+      'La versión de Node.js o pnpm del servidor no cumple los requisitos. Consulta las versiones necesarias en los detalles o elige una versión compatible del complemento.';
+
+  @override
+  String get statePluginPackagePlatform =>
+      'Este paquete no admite el sistema operativo o la arquitectura del procesador del servidor. Elige una versión compatible u otro servidor.';
+
+  @override
+  String get statePluginPackagePeers =>
+      'Falta una dependencia par en el servidor o su versión es incompatible. Consulta los paquetes y las versiones necesarios en los detalles.';
+
+  @override
   String get systemActionsTitle => 'Acciones del sistema';
 
   @override
@@ -37507,11 +37548,11 @@ class L10nEs extends L10n {
 
   @override
   String tavernInspectCacheMiss(int tokens) {
-    return 'Fallo de caché desde aquí (~$tokens tokens; los segmentos anteriores coincidieron). Suele deberse a un cambio en una entrada superior del libro de mundo.';
+    return 'Hay unos $tokens tokens desde la primera diferencia hasta el final. Consulta el uso indicado por el servicio para ver los aciertos reales de caché.';
   }
 
   @override
-  String get tavernInspectCacheBreak => 'La caché se rompe aquí';
+  String get tavernInspectCacheBreak => 'Primera diferencia con el turno anterior';
 
   @override
   String get tavernPaletteSt => 'ST';
@@ -38882,6 +38923,19 @@ class L10nEs extends L10n {
 
   @override
   String get tavernBackgroundBlur => 'Desenfocar la imagen de fondo';
+
+  @override
+  String get tavernInspectHistoryLost =>
+      'El turno anterior incluía el historial del chat y este no. Revisa los ajustes de historial del preajuste y el presupuesto de contexto.';
+
+  @override
+  String get tavernInspectCacheShorter => 'Solo queda el inicio del turno anterior';
+
+  @override
+  String get tavernExcludeCacheWindow => 'Se reutilizó la ventana de caché del turno anterior';
+
+  @override
+  String get tavernExcludeCacheTrim => 'Se reservó espacio en la ventana de caché';
 
   @override
   String get tavernPacks => 'Paquetes de juego';
@@ -42840,6 +42894,13 @@ class L10nEs extends L10n {
   @override
   String get webPluginImportFailed =>
       'No se pudo cargar un complemento web. Vuelve a intentarlo o busca actualizaciones del complemento en la aplicación nativa.';
+
+  @override
+  String get webReopenPage => 'Volver a abrir la página web';
+
+  @override
+  String get webReopenConfirm =>
+      'Es posible que se pierdan el texto y los archivos adjuntos sin enviar. ¿Volver a abrir esta página?';
 
   @override
   String get workshopTitle => 'Taller';

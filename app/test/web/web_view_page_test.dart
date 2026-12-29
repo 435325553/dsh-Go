@@ -363,6 +363,46 @@ void main() {
       expect(_platform.controller, same(web));
     });
 
+    testWidgets('a started load can stall, resume, and finish in the same view', (tester) async {
+      await _pump(tester, _phonePortrait, finish: false);
+      final web = _platform.controller;
+      web.start();
+      await tester.pump(const Duration(seconds: 10));
+      web.delegate!.onProgress!(30);
+      await tester.pump(const Duration(seconds: 10));
+      expect(find.text('重试'), findsNothing);
+      web.delegate!.onProgress!(30); // A repeated value is not progress.
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.textContaining('网页仍未显示内容'), findsOneWidget);
+      expect(find.textContaining(_url.toString()), findsNothing);
+      web.delegate!.onProgress!(50);
+      await tester.pump();
+      expect(find.text('重试'), findsNothing);
+      web.finish();
+      await tester.pump(const Duration(seconds: 15));
+      expect(find.text('重试'), findsNothing);
+      expect(web.loads, [_url]);
+      expect(_platform.controllers, [web]);
+    });
+
+    testWidgets('a manual retry can stall before the page starts', (tester) async {
+      await _pump(tester, _phonePortrait, finish: false);
+      final web = _platform.controller;
+      web.fail();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('重试'));
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      await tester.pump(const Duration(seconds: 13));
+      expect(web.loads, [_url, _url]);
+      expect(find.textContaining('网页仍未显示内容'), findsOneWidget);
+      web.start();
+      web.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('重试'), findsNothing);
+      expect(find.text('页面没有打开'), findsNothing);
+    });
+
     testWidgets('retrying a silent DSH Web start replaces only the unresponsive view', (tester) async {
       await _pump(tester, _phonePortrait, finish: false);
       final old = _platform.controller;
@@ -391,6 +431,7 @@ void main() {
         expect(find.textContaining(_url.toString()), findsNothing);
         expect(web.loads, [_url]);
         await tester.tap(find.text('重试'));
+        web.finish();
         await tester.pumpAndSettle();
         expect(web.loads, [_url, _url]);
       }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.iOS, TargetPlatform.android}));
@@ -407,6 +448,7 @@ void main() {
       expect(web.loads, [_url]);
       expect(web.reloads, 0);
       await tester.tap(find.text('重试'));
+      web.finish();
       await tester.pumpAndSettle();
       expect(web.loads, [_url, _url]);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));

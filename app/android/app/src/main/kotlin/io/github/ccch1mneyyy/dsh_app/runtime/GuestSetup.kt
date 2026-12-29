@@ -259,18 +259,31 @@ object GuestSetup {
         throw IOException("Too many instructions links")
     }
 
-    /** glibc in the guest reads /etc/resolv.conf; Android has none, so mirror the active network's DNS. */
-    fun writeResolvConf(context: Context, rootfs: File): DnsConfigReport =
+    /** The channel carries raw addresses. Never resolve an input host name or copy free text into resolv.conf. */
+    internal fun decodeDnsServers(servers: List<*>): List<String>? {
+        if (servers.size > 3) return null
+        return servers.map { value ->
+            if (value !is ByteArray || (value.size != 4 && value.size != 16)) return null
+            InetAddress.getByAddress(value).hostAddress ?: return null
+        }.distinct()
+    }
+
+    /** The guest uses Android's default network unless the user pinned its own DNS list. */
+    fun writeResolvConf(context: Context, rootfs: File, custom: List<String> = emptyList()): DnsConfigReport =
         writeResolvConfFromNetwork(rootfs, {
             val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             cm.getLinkProperties(cm.activeNetwork)?.dnsServers.orEmpty()
-        }, Os::rename)
+        }, Os::rename, custom)
 
     internal fun writeResolvConfFromNetwork(
         rootfs: File,
         readNetwork: () -> List<InetAddress>,
         replace: (String, String) -> Unit,
+        custom: List<String> = emptyList(),
     ): DnsConfigReport {
+        if (custom.isNotEmpty()) {
+            return writeResolvConf(rootfs, custom, replace, manual = true).copy(networkRead = DnsNetworkRead.CUSTOM)
+        }
         var networkRead = DnsNetworkRead.READ
         val addresses = try {
             readNetwork().also { if (it.isEmpty()) networkRead = DnsNetworkRead.EMPTY }
@@ -296,10 +309,17 @@ object GuestSetup {
         rootfs: File,
         servers: List<String>,
         replace: (String, String) -> Unit,
+    ): DnsConfigReport = writeResolvConf(rootfs, servers, replace, manual = false)
+
+    private fun writeResolvConf(
+        rootfs: File,
+        servers: List<String>,
+        replace: (String, String) -> Unit,
+        manual: Boolean,
     ): DnsConfigReport {
         val requested = servers.take(3).toList()
         val text = buildString {
-            appendLine("# written by dsh-app from the device's active network")
+            appendLine(if (manual) "# written by dsh-app from engine settings" else "# written by dsh-app from the device's active network")
             servers.forEach { appendLine("nameserver $it") }
             appendLine("options ${DnsConfigReport.OPTIONS}")
         }

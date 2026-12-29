@@ -24,6 +24,8 @@
 
 - **单活朗读（`read_aloud.dart`）**：同一时刻仅朗读一条回复；发新消息、切对话或进入通话均立刻停止。送 TTS 前先经 `speakable()` 剔除代码块、表格、图片与 URL（并开启服务端 `filter_markdown`）。首片到首个句末且 ≥8 字即发（降首字延迟），后续 ~120 字一片（≤300 字），最多预取 2 片。
 - **语音通话**：复用能量判停（`quick`/`normal`/`patient`）与播放电平（`playLevel`）支持打断（barge-in duck）；不凭墙钟估算已听进度。
+- **Android 通话路由**在接通时优先耳机。点外放时 `callSpeaker` 随请求发送 `manual: true`，关闭外放时优先切回耳机。结束通话用 `MODE_NORMAL` 释放本进程的音频模式。
+- **挂断诊断**保留 `call_ended` 的既有原因码 1–6。页面手动挂断为 0，通知栏挂断为 10，移除最近任务为 11，切换主机为 12，通话页面销毁为 13。旧版的 0 包含上述全部来源。Android 的 `callAction` 可带 `taskRemoved` 标识系统移除任务。
 
 ## 3. 端上流式识别后端（Android Sherpa-ONNX）
 

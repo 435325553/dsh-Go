@@ -752,6 +752,19 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     XCTAssertEqual(value.native.stops, [101])
   }
 
+  func testAppListTimeoutAdvicePreservesTheCodeAndUncertainActionWarning() {
+    let code = "ERR_PHONE_REQUEST_TIMEOUT"
+    let message = IOSPhoneCoreActions.failureText(code, method: .apps, mayHaveActed: false)
+    XCTAssertTrue(message.hasPrefix(code))
+    XCTAssertTrue(message.contains("应用列表") && message.contains("VPN"))
+    XCTAssertTrue(message.contains("不要自动重试"))
+    let unknown = IOSPhoneCoreActions.failureText(code, method: .apps, mayHaveActed: true)
+    XCTAssertTrue(unknown.contains("结果不明"))
+    XCTAssertFalse(IOSPhoneCoreActions.failureText(code, method: .open, mayHaveActed: false).contains("应用列表"))
+    let other = IOSPhoneCoreActions.failureText("ERR_PHONE_TUNNEL", method: .apps, mayHaveActed: false)
+    XCTAssertFalse(other.contains("应用列表"))
+  }
+
   func testReadTimeoutRetiresOnlyItsOwnConnectionWithoutReplayingInputs() async throws {
     for op in ["apps", "screenshot"] {
       let value = try await readyFixture()

@@ -8092,6 +8092,10 @@ class L10nJa extends L10n {
       'コマンド、作業ディレクトリ、実行権限を確認してください。存在するディレクトリでもすべてのコマンドが失敗する場合は、タスクの完了後にローカルエンジンを停止し、「診断」の開発者向けオプションで tawcroot をオフにしてから、エンジンを起動して比較できます。';
 
   @override
+  String get chatCodeSandboxHint =>
+      'ホストでコード用サンドボックスを起動できず、run_code は実行されませんでした。新しい会話でツールを直接呼び出せるプリセットを選ぶか、コード用サンドボックスに対応したホストに切り替えてください。';
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override
@@ -13915,6 +13919,19 @@ class L10nJa extends L10n {
   String get engineExitSignalHint => 'PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。';
 
   @override
+  String get engineGuestDns => 'ローカルエンジンの DNS';
+
+  @override
+  String get engineGuestDnsAuto => '現在のネットワークに従う';
+
+  @override
+  String get engineGuestDnsHelp =>
+      '信頼できる DNS サーバーの IP を空白かカンマで区切り、3 件まで入力します。ネットワークを切り替えても使われ、内部の名前解決に影響する場合があります。空欄で自動に戻ります。';
+
+  @override
+  String get engineGuestDnsInvalid => 'IPv4 または IPv6 アドレスを 1～3 件入力してください';
+
+  @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
 
   @override
@@ -17917,10 +17934,10 @@ class L10nJa extends L10n {
   String get iosPhoneLinkCheck => '確認';
 
   @override
-  String get iosPhoneLinkChecked => '前回の接続確認に成功。画面読み取りとアプリ起動は未確認です';
+  String get iosPhoneLinkChecked => '前回の接続確認に成功しました。アプリ一覧の取得、画面の読み取り、アプリの起動は未確認です。';
 
   @override
-  String get iosPhoneLinkReadOnly => '接続確認に成功。タップ、スクロール、入力にはXCTest拡張が必要です';
+  String get iosPhoneLinkReadOnly => '前回の接続確認に成功しました。アプリ一覧の取得は未確認です。タップ、スクロール、入力には XCTest 拡張が必要です。';
 
   @override
   String get iosPhoneLinkErrorServices =>
@@ -22583,6 +22600,12 @@ class L10nJa extends L10n {
 
   @override
   String get phoneControlCheckNotifications => 'スマホ操作の確認通知を確認してください';
+
+  @override
+  String get phoneSelfCheckProbeSendFailed => 'テスト用のタップを送信できませんでした。バックグラウンド画面でアプリが開いても、タップできるとは限りません。';
+
+  @override
+  String get phoneSelfCheckProbeNoReceipt => 'テスト用のタップを送信しましたが、受信を確認できませんでした。重複を避けるため、もう一度タップする前に操作結果を確認してください。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -32869,6 +32892,18 @@ class L10nJa extends L10n {
   String get statePluginStopProfile => '詳細画面でプラグインを無効にし、このホストのエンジンを再起動してから、もう一度お試しください。';
 
   @override
+  String get statePluginPackageMismatch => 'プラグインの依存関係が非互換です';
+
+  @override
+  String get statePluginPackageEngine => 'ホストの Node.js または pnpm が要件を満たしていません。詳細で必要なバージョンを確認するか、互換性のあるプラグインを選んでください。';
+
+  @override
+  String get statePluginPackagePlatform => 'このパッケージはホストの OS または CPU アーキテクチャに対応していません。互換性のあるバージョンか別のホストを選んでください。';
+
+  @override
+  String get statePluginPackagePeers => 'ホストのピア依存関係が不足しているか、バージョンが一致しません。詳細で必要なパッケージとバージョンを確認してください。';
+
+  @override
   String get systemActionsTitle => 'システム操作';
 
   @override
@@ -35335,11 +35370,11 @@ class L10nJa extends L10n {
 
   @override
   String tavernInspectCacheMiss(int tokens) {
-    return 'このパート以降、約$tokensトークンがキャッシュミスしました（それ以前は前回と一致）。多くの場合、前方のロアブックが変化したことが原因です。';
+    return '前回と異なる最初の箇所から末尾まで約 $tokens トークンです。実際のキャッシュヒット数はサービスが返す使用量で確認できます。';
   }
 
   @override
-  String get tavernInspectCacheBreak => 'ここからキャッシュが途切れています';
+  String get tavernInspectCacheBreak => 'ここから前回と異なります';
 
   @override
   String get tavernPaletteSt => 'ST';
@@ -36619,6 +36654,18 @@ class L10nJa extends L10n {
 
   @override
   String get tavernBackgroundBlur => '背景画像をぼかす';
+
+  @override
+  String get tavernInspectHistoryLost => '前回は会話履歴が含まれていましたが、今回は含まれていません。プリセットの履歴設定とコンテキスト予算を確認してください。';
+
+  @override
+  String get tavernInspectCacheShorter => '前回の冒頭部分だけが残っています';
+
+  @override
+  String get tavernExcludeCacheWindow => '前回のキャッシュ範囲を再利用';
+
+  @override
+  String get tavernExcludeCacheTrim => 'キャッシュの空き容量を確保';
 
   @override
   String get tavernPacks => 'ゲームプレイパック';
@@ -40237,6 +40284,12 @@ class L10nJa extends L10n {
 
   @override
   String get webPluginImportFailed => 'ウェブ版のプラグインを読み込めませんでした。再試行するか、ネイティブ画面でプラグインの更新を確認してください。';
+
+  @override
+  String get webReopenPage => 'ウェブページを開き直す';
+
+  @override
+  String get webReopenConfirm => '未送信のテキストや添付ファイルが失われる可能性があります。このページを開き直しますか？';
 
   @override
   String get workshopTitle => 'ワークショップ';

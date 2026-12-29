@@ -991,5 +991,7 @@
   "phonePreviewBlackFrame": "收到的画面接近全黑，正在等待新画面。",
   "phonePreviewFrameTooLarge": "这帧画面过大，已跳过预览。",
   "phonePreviewCaptureFailed": "未能获取后台屏画面，请在手机上核对任务进度。",
-  "phoneControlCheckNotifications": "请检查手机操控确认通知"
+  "phoneControlCheckNotifications": "请检查手机操控确认通知",
+  "phoneSelfCheckProbeSendFailed": "发送测试触摸时失败。能在后台屏打开应用，不代表能在里面点按。",
+  "phoneSelfCheckProbeNoReceipt": "发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。"
 }

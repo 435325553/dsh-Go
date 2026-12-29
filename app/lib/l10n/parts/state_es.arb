@@ -405,5 +405,9 @@
   "stateProviderLanUnreachable": "No se puede acceder al servicio de la red local. Revisa la URL base, la dirección de escucha del servicio, el acceso a la red local y la configuración de VPN del dispositivo que ejecuta el motor.",
   "stateProviderWriteRejected": "El host rechazó la configuración del proveedor. Comprueba la compatibilidad del modelo con el protocolo y los permisos de escritura del directorio de configuración del host.",
   "stateProviderKeyServiceAccount": "Introduce una clave de API. Configura el JSON de la cuenta de servicio en el host.",
-  "statePluginStopProfile": "Desactiva el complemento en sus detalles, reinicia el motor en este host y vuelve a intentarlo."
+  "statePluginStopProfile": "Desactiva el complemento en sus detalles, reinicia el motor en este host y vuelve a intentarlo.",
+  "statePluginPackageMismatch": "Dependencias del complemento incompatibles",
+  "statePluginPackageEngine": "La versión de Node.js o pnpm del servidor no cumple los requisitos. Consulta las versiones necesarias en los detalles o elige una versión compatible del complemento.",
+  "statePluginPackagePlatform": "Este paquete no admite el sistema operativo o la arquitectura del procesador del servidor. Elige una versión compatible u otro servidor.",
+  "statePluginPackagePeers": "Falta una dependencia par en el servidor o su versión es incompatible. Consulta los paquetes y las versiones necesarios en los detalles."
 }

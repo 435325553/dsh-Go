@@ -1364,8 +1364,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                       _ => isDesktop ? l10n.desktopAgentRunningHintBusy : l10n.agentRunningHintBusy,
                     },
                     placeholder: l10n.agentBackendPlaceholder(label),
-                    // The page's context: Scaffold drops the keyboard inset below.
-                    maxLines: Composer.linesFor(context),
                     onSend: () => unawaited(_send()),
                     onSendOptions: _sendOptions,
                     onStop: () => unawaited(controller.stop()),
@@ -1389,7 +1387,6 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                         contextFraction: fraction,
                       ),
                     ),
-                    keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
                     footer: composerOpens ? const AgentComposerModelPill() : null,
                     tray: ComposerTrayStack.maybe(
                       quote: switch (quote) {
@@ -1413,12 +1410,11 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
       ),
     );
 
+    final page = Composer.withPageInsets(scaffold);
     final droppable = DesktopDropOverlay(
       enabled: connected,
       onDrop: (paths) => unawaited(_dropFiles(paths)),
-      child: ref.watch(operatingSystemProvider) == 'android'
-          ? EasedKeyboardInset(composer: _input, child: scaffold)
-          : scaffold,
+      child: ref.watch(operatingSystemProvider) == 'android' ? EasedKeyboardInset(composer: _input, child: page) : page,
     );
 
     // 「分享」 in here shares this conversation, not the DSH chat behind it.

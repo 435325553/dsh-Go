@@ -645,7 +645,7 @@ class _WebViewPageState extends State<WebViewPage> {
   late final WebViewGuard _guard = WebViewGuard(onGone: _onRendererGone);
   final _files = WebFileChooser();
   int _progress = 0;
-  Timer? _firstNavigation;
+  Timer? _navigationWait;
   bool _stalled = false;
   bool _loading = true;
   bool _replayedLogin = false;
@@ -688,9 +688,26 @@ class _WebViewPageState extends State<WebViewPage> {
     _syncPause();
   }
 
-  void _clearStartWait() {
-    _firstNavigation?.cancel();
-    _firstNavigation = null;
+  void _beginNavigation() {
+    _loading = true;
+    _bridgeReady = false;
+    _progress = 0;
+    _watchNavigation();
+  }
+
+  // A page can stall before the first callback or partway through loading.
+  // Offer a manual retry without abandoning a slow but working connection.
+  void _watchNavigation() {
+    if (!widget.dshWeb) return;
+    _navigationWait?.cancel();
+    _stalled = false;
+    _navigationWait = Timer(const Duration(seconds: 12), () => _set(() => _stalled = true));
+  }
+
+  void _finishNavigation() {
+    _loading = false;
+    _navigationWait?.cancel();
+    _navigationWait = null;
     _stalled = false;
   }
 
@@ -711,20 +728,10 @@ class _WebViewPageState extends State<WebViewPage> {
             }
           : null,
     );
-    _loading = true;
-    _bridgeReady = false;
-    _progress = 0;
     _error = null;
+    _beginNavigation();
     _appliedInsets = null;
     _sidebarOpen = false;
-    _clearStartWait();
-    // A WebView may neither start nor fail its first navigation. Keep the
-    // original request alive and offer a manual restart if it stays silent.
-    if (widget.dshWeb) {
-      _firstNavigation = Timer(const Duration(seconds: 12), () {
-        if (_loading) _set(() => _stalled = true);
-      });
-    }
     unawaited(
       _setUp(controller).catchError((_) {
         // Without the delegate the page has no navigation policy or load
@@ -764,23 +771,18 @@ class _WebViewPageState extends State<WebViewPage> {
               : null,
           onPageStarted: (_) {
             if (!current()) return;
-            _clearStartWait();
             _files.invalidate();
-            _set(() {
-              _loading = true;
-              _bridgeReady = false;
-              _error = null;
-            });
+            _error = null;
+            _set(_beginNavigation);
           },
           onProgress: (p) {
-            if (!current()) return;
-            if (p > 0) _clearStartWait();
+            if (!current() || !_loading || p <= _progress) return;
+            _watchNavigation();
             _set(() => _progress = p);
           },
           onPageFinished: (_) {
             if (!current()) return;
-            _clearStartWait();
-            _set(() => _loading = false);
+            _set(_finishNavigation);
             if (_error != null) return;
             _appliedInsets = null;
             _applyInsets();
@@ -823,7 +825,7 @@ class _WebViewPageState extends State<WebViewPage> {
             }
             appErrorLog.record(AppErrorSource.platform, 'DSH Web HTTP $status', StackTrace.empty);
             _set(() {
-              _loading = false;
+              _finishNavigation();
               _error = (
                 detail: 'HTTP $status',
                 loginRejected: widget.localEngine ? uri != null && (status == 401 || status == 403) : status == 401,
@@ -841,7 +843,7 @@ class _WebViewPageState extends State<WebViewPage> {
             }
             if (error.isForMainFrame ?? true) {
               _set(() {
-                _loading = false;
+                _finishNavigation();
                 _error = (
                   detail: widget.dshWeb
                       ? '${error.errorType?.name ?? 'WebView'} (${error.errorCode})'
@@ -867,6 +869,9 @@ class _WebViewPageState extends State<WebViewPage> {
   }
 
   Future<void> _load(WebViewController controller) async {
+    // Keep the previous error until this page actually starts, but let
+    // a silent retry offer a fresh controller too.
+    if (widget.dshWeb && !_loading) _set(_beginNavigation);
     try {
       await controller.loadRequest(widget.url);
     } catch (_) {
@@ -874,7 +879,7 @@ class _WebViewPageState extends State<WebViewPage> {
       // will arrive. The exception may include the complete launch URL.
       if (!mounted || _gone || controller != _controller) return;
       setState(() {
-        _loading = false;
+        _finishNavigation();
         _error = (detail: '', loginRejected: false);
       });
     }
@@ -884,7 +889,7 @@ class _WebViewPageState extends State<WebViewPage> {
     _files.invalidate();
     setState(() {
       _gone = true;
-      _loading = false;
+      _finishNavigation();
     });
   }
 
@@ -1221,7 +1226,7 @@ class _WebViewPageState extends State<WebViewPage> {
   void dispose() {
     widget.link?._detach(this);
     _keyboardRest?.cancel();
-    _firstNavigation?.cancel();
+    _navigationWait?.cancel();
     _webFocus.dispose();
     _files.dispose();
     _guard.dispose();
@@ -1714,6 +1719,19 @@ class DshWebLink {
   final _queued = <String>[];
 
   bool get attached => _page != null;
+
+  /// A confirmation belongs to the page that opened the menu. A host change,
+  /// reconnect, or renderer replacement invalidates it.
+  VoidCallback? captureReopen() {
+    final page = _page;
+    if (page == null || page._gone) return null;
+    final controller = page._controller;
+    return () {
+      if (_page != page || page._gone || page._controller != controller) return;
+      WebViewGuard.release(controller);
+      page._reopen();
+    };
+  }
 
   /// The web home switched hosts. Nothing still waiting for the old page can
   /// run on its replacement, and an unacknowledged paste uses its fallback.

@@ -21,6 +21,31 @@ class _ActiveRuntime extends StaticRuntime {
 }
 
 void main() {
+  for (final reason in ['Permission denied', 'Exec format error']) {
+    testWidgets('a failed run_code sandbox preserves the error and offers diagnostics: $reason', (tester) async {
+      usePhoneView(tester);
+      final message =
+          'Error: code run failed (sandbox-unavailable): Node process exited (125, signal null): landlock-run: exec failed: $reason';
+      final item = tool('c-test', 'run_code', {'code': 'return 1'}, status: ToolStatus.failed, result: message);
+      final h = ChatHarness(
+        runtime: _ActiveRuntime.new,
+        states: {
+          's1': ChatState(loading: false, turns: runInfoState(finished: true).turns, items: [item]),
+        },
+      );
+      await tester.pumpWidget(
+        testApp(
+          const StepDetailPage(sessionId: 's1', turn: 1, kind: TraceKind.tool, callId: 'c-test'),
+          overrides: [...h.overrides, activeHostProvider.overrideWithBuild((_, _) => HostRef.local)],
+        ),
+      );
+      await pumpFrames(tester, 4);
+      expect(find.textContaining('代码沙箱'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, '诊断'), findsOneWidget);
+      expect(find.textContaining(reason, findRichText: true), findsWidgets);
+    });
+  }
+
   const missing = 'Error: cannot start "bash": the program or the working directory does not exist (spawn bash ENOENT)';
   for (final (isLocal, active, state, message, showHint) in [
     (true, true, ToolStatus.failed, missing, true),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dsh_app/companion/companion_voice_source.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
@@ -24,6 +23,7 @@ import 'package:dsh_app/voice/streaming_asr.dart';
 import 'package:dsh_app/voice/streaming_pcm.dart';
 import 'package:dsh_client/dsh_client.dart' show ApprovalDecision, ApprovalRequest;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -286,6 +286,16 @@ void main() {
   });
 
   testWidgets('switching hosts under a minimized call releases the microphone', (tester) async {
+    const channel = MethodChannel('dsh/diagnostics');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final ends = <int>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != 'recordVoiceStage') return null;
+      final data = call.arguments as Map<Object?, Object?>;
+      if (data['stage'] == 'call_ended') ends.add(data['code'] as int);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     final (container, audio) = await openCallRoute(tester);
     for (var i = 0; i < 25 && find.text('在听').evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 60));
@@ -297,6 +307,7 @@ void main() {
     container.read(activeHostProvider.notifier).select(const HostRef.ssh('other'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
+    expect(ends, [12]);
     expect(audio.calls, contains('callStop'));
     expect(container.read(voiceCallOpenProvider), isFalse);
   });

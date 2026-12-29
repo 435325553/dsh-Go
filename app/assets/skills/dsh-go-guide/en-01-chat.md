@@ -135,9 +135,11 @@ In a DSH chat, sending a message during a reply defaults to **Steer**. Turn this
 - **Interrupt and send**: stops the current task and handles this first
 - **Queue**: sends after this turn finishes
 
-Steered and queued messages sit at the bottom of the chat where you can **Send now**, **Steer instead** or **Undo** back into the composer. When the composer is empty during a reply, Send becomes Stop; stopping lets queued messages start the next turn. If a turn fails, tap **Continue** or **Retry** when available. If the original attachment is unavailable, attach it again before sending. When a file search cannot read some folders, the step notes that results may be **Incomplete**.
+Steered and queued messages sit at the bottom of the chat where you can **Send now**, **Steer instead** or **Undo** back into the composer. When the composer is empty during a reply, Send becomes Stop. Stopping the current turn can start the next queued message. To stop both, undo queued messages first. If a turn fails, tap **Continue** or **Retry** when available. If the original attachment is unavailable, attach it again before sending. When a file search cannot read some folders, the step notes that results may be **Incomplete**.
 
 If the host cancels your interjection as a turn stops and neither echoes it nor puts it back in the queue, the app keeps your message and attachments for you to review. For a retained message, choose **Edit and resend** or **Discard**. Discard removes that local copy only. It leaves the current draft and any message the host already received intact.
+
+Native chats show recent messages first and load earlier ones as you scroll up. If the next page contains only internal records such as compaction copies, tap **Load earlier turns** at the top to keep reading.
 
 In a native chat, if progress stalls for 10 seconds while receiving or preparing a large chat, tap **Sync again** to restart the download. After a network change the app resumes syncing once it reconnects.
 

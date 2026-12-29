@@ -14809,6 +14809,12 @@ abstract class L10n {
   /// **'先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。'**
   String get chatTawcCommandStartHint;
 
+  /// No description provided for @chatCodeSandboxHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。'**
+  String get chatCodeSandboxHint;
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:
@@ -25655,6 +25661,30 @@ abstract class L10n {
   /// **'PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。'**
   String get engineExitSignalHint;
 
+  /// No description provided for @engineGuestDns.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机引擎 DNS'**
+  String get engineGuestDns;
+
+  /// No description provided for @engineGuestDnsAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随当前网络'**
+  String get engineGuestDnsAuto;
+
+  /// No description provided for @engineGuestDnsHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'填入最多 3 个可信的 DNS 服务器 IP，用空格或逗号分隔。切换网络后仍会使用，可能影响内网解析。留空可恢复自动设置。'**
+  String get engineGuestDnsHelp;
+
+  /// No description provided for @engineGuestDnsInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填入 1 至 3 个 IPv4 或 IPv6 地址'**
+  String get engineGuestDnsInvalid;
+
   /// No description provided for @featuresCordisSubtitle.
   ///
   /// In zh, this message translates to:
@@ -32864,13 +32894,13 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkChecked.
   ///
   /// In zh, this message translates to:
-  /// **'上次连接检查通过，未测试读屏或打开应用'**
+  /// **'上次连接检查通过，未测试应用列表查询、读屏或打开应用'**
   String get iosPhoneLinkChecked;
 
   /// No description provided for @iosPhoneLinkReadOnly.
   ///
   /// In zh, this message translates to:
-  /// **'上次连接检查通过。点按、滚动和输入需 XCTest 增强'**
+  /// **'上次连接检查通过，未测试应用列表查询。点按、滚动和输入需 XCTest 增强'**
   String get iosPhoneLinkReadOnly;
 
   /// No description provided for @iosPhoneLinkErrorServices.
@@ -41440,6 +41470,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'请检查手机操控确认通知'**
   String get phoneControlCheckNotifications;
+
+  /// No description provided for @phoneSelfCheckProbeSendFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送测试触摸时失败。能在后台屏打开应用，不代表能在里面点按。'**
+  String get phoneSelfCheckProbeSendFailed;
+
+  /// No description provided for @phoneSelfCheckProbeNoReceipt.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。'**
+  String get phoneSelfCheckProbeNoReceipt;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -60089,6 +60131,30 @@ abstract class L10n {
   /// **'请在详情中停用插件，重启这台主机的引擎后再试。'**
   String get statePluginStopProfile;
 
+  /// No description provided for @statePluginPackageMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件依赖不兼容'**
+  String get statePluginPackageMismatch;
+
+  /// No description provided for @statePluginPackageEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机的 Node.js 或 pnpm 版本不符合要求。请查看详情中的版本要求，或选择兼容的插件版本。'**
+  String get statePluginPackageEngine;
+
+  /// No description provided for @statePluginPackagePlatform.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个软件包不支持当前主机的系统或处理器架构。请选择兼容的版本或换一台主机。'**
+  String get statePluginPackagePlatform;
+
+  /// No description provided for @statePluginPackagePeers.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机缺少配套依赖，或版本不匹配。请在详情里查看缺少的软件包和所需版本。'**
+  String get statePluginPackagePeers;
+
   /// No description provided for @systemActionsTitle.
   ///
   /// In zh, this message translates to:
@@ -64580,13 +64646,13 @@ abstract class L10n {
   /// No description provided for @tavernInspectCacheMiss.
   ///
   /// In zh, this message translates to:
-  /// **'从这段起约 {tokens} tokens 未命中缓存（前面与上轮相同），多半是靠前的世界书变了。'**
+  /// **'本地对比显示，从首个差异处到末尾约 {tokens} tokens。实际缓存命中量以服务返回的用量为准。'**
   String tavernInspectCacheMiss(int tokens);
 
   /// No description provided for @tavernInspectCacheBreak.
   ///
   /// In zh, this message translates to:
-  /// **'缓存从这里断开'**
+  /// **'从这里起与上一回合不同'**
   String get tavernInspectCacheBreak;
 
   /// No description provided for @tavernPaletteSt.
@@ -66886,6 +66952,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'模糊背景图'**
   String get tavernBackgroundBlur;
+
+  /// No description provided for @tavernInspectHistoryLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一回合包含对话历史，本回合没有。可以检查预设中的历史设置和上下文预算。'**
+  String get tavernInspectHistoryLost;
+
+  /// No description provided for @tavernInspectCacheShorter.
+  ///
+  /// In zh, this message translates to:
+  /// **'只保留了上一回合的开头'**
+  String get tavernInspectCacheShorter;
+
+  /// No description provided for @tavernExcludeCacheWindow.
+  ///
+  /// In zh, this message translates to:
+  /// **'沿用上一回合的缓存窗口'**
+  String get tavernExcludeCacheWindow;
+
+  /// No description provided for @tavernExcludeCacheTrim.
+  ///
+  /// In zh, this message translates to:
+  /// **'为缓存窗口预留空间'**
+  String get tavernExcludeCacheTrim;
 
   /// No description provided for @tavernPacks.
   ///
@@ -73098,6 +73188,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'网页插件加载失败。请重试，或在原生界面检查插件是否有更新。'**
   String get webPluginImportFailed;
+
+  /// No description provided for @webReopenPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新打开网页'**
+  String get webReopenPage;
+
+  /// No description provided for @webReopenConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'未发送的文字和附件可能会丢失。确定要重新打开当前网页吗？'**
+  String get webReopenConfirm;
 
   /// No description provided for @workshopTitle.
   ///

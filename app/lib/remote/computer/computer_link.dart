@@ -458,6 +458,7 @@ class ComputerLink implements HostLink {
       await agents.agentHostPing(timeout: timeout);
       if (!current()) return false;
       _missed = 0;
+      if (resume && gateway != null) unawaited(gateway.recheckLan());
       return true;
     } catch (_) {
       if (!current()) return false;
@@ -480,9 +481,12 @@ class ComputerLink implements HostLink {
       final agents = _agents;
       try {
         final seen = await agents!.dshOnComputer().timeout(const Duration(seconds: 8));
-        if (!seen.running && identical(agents, _agents) && !_closed) {
+        if (!identical(agents, _agents) || _closed) return;
+        if (!seen.running) {
           _needsRelogin = true;
           unawaited(_recoverDsh());
+        } else if (_road is GatewayRoad) {
+          unawaited(_road.recheckLan());
         }
       } catch (_) {}
     }

@@ -2929,8 +2929,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           sendSound: false,
                           controller: _input,
                           groupId: _composerGroup,
-                          // The page's context: Scaffold drops the keyboard inset below.
-                          maxLines: Composer.linesFor(context),
                           focusNode: _focus,
                           connected: connected,
                           running: chat?.running ?? false,
@@ -2992,7 +2990,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               contextFraction: contextFraction,
                             ),
                           ),
-                          keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
                           footer: !viewport.composerOpens
                               ? null
                               : isChild
@@ -3032,13 +3029,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ),
       ),
     );
+    final page = Composer.withPageInsets(screen);
     final droppable = DesktopDropOverlay(
       enabled: connected && !readOnly,
       imagesOnly: !canStageFiles(ref.read(activeConnectionProvider).value, host),
       onDrop: (paths) => unawaited(_dropFiles(paths)),
-      child: ref.watch(operatingSystemProvider) == 'android'
-          ? EasedKeyboardInset(composer: _input, child: screen)
-          : screen,
+      child: ref.watch(operatingSystemProvider) == 'android' ? EasedKeyboardInset(composer: _input, child: page) : page,
     );
     return UiTrace(scope: 'chat', child: droppable);
   }

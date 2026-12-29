@@ -203,10 +203,11 @@ class _ToolStep extends ConsumerWidget {
       FactsCard(facts: facts),
       if (childApprovalUnavailable) Text(l10n.chatSubagentApprovalHint, style: theme.textTheme.bodySmall),
       if (view.sandboxBlocked) Text(l10n.chatSandboxUnavailableHint, style: theme.textTheme.bodySmall),
-      if (view.shellSpawnFailed &&
+      if (view.codeSandboxUnavailable) Text(l10n.chatCodeSandboxHint, style: theme.textTheme.bodySmall),
+      if ((view.shellSpawnFailed || view.codeSandboxUnavailable) &&
           ref.watch(activeHostProvider).isLocal &&
           ref.watch(localRuntimeProvider.select((runtime) => runtime.status.tawcEngineActive))) ...[
-        Text(l10n.chatTawcCommandStartHint, style: theme.textTheme.bodySmall),
+        if (view.shellSpawnFailed) Text(l10n.chatTawcCommandStartHint, style: theme.textTheme.bodySmall),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(

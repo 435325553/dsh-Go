@@ -8938,6 +8938,10 @@ class L10nRu extends L10n {
       'Проверьте команду, рабочую папку и права на выполнение. Если даже в существующей папке не запускается ни одна команда, дождитесь завершения задач, остановите локальный движок, отключите tawcroot в параметрах разработчика на экране диагностики и запустите движок для сравнения.';
 
   @override
+  String get chatCodeSandboxHint =>
+      'Хост не смог запустить песочницу для кода. Вызов run_code не выполнен. В новом чате выберите профиль с прямым вызовом инструментов или переключитесь на хост с поддержкой песочницы для кода.';
+
+  @override
   String get commonCancel => 'Отмена';
 
   @override
@@ -15133,6 +15137,19 @@ class L10nRu extends L10n {
       'PRoot зарегистрировал сигнал завершения. По одному сигналу нельзя определить отправителя. Повторите попытку. Если проблема повторится, экспортируйте журналы на экране диагностики.';
 
   @override
+  String get engineGuestDns => 'DNS локального движка';
+
+  @override
+  String get engineGuestDnsAuto => 'Использовать текущую сеть';
+
+  @override
+  String get engineGuestDnsHelp =>
+      'Укажите до 3 IP-адресов доверенных DNS-серверов через пробел или запятую. Они сохранятся при смене сети и могут повлиять на разрешение внутренних имён. Для автоматического выбора очистите поле.';
+
+  @override
+  String get engineGuestDnsInvalid => 'Укажите от 1 до 3 адресов IPv4 или IPv6';
+
+  @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
 
   @override
@@ -19501,10 +19518,12 @@ class L10nRu extends L10n {
   String get iosPhoneLinkCheck => 'Проверить';
 
   @override
-  String get iosPhoneLinkChecked => 'Связь проверена. Чтение экрана и запуск приложений не проверялись.';
+  String get iosPhoneLinkChecked =>
+      'Проверка связи прошла успешно. Получение списка приложений, чтение экрана и запуск приложений не проверялись.';
 
   @override
-  String get iosPhoneLinkReadOnly => 'Связь проверена. Касания, прокрутка и ввод требуют XCTest.';
+  String get iosPhoneLinkReadOnly =>
+      'Проверка связи прошла успешно. Получение списка приложений не проверялось. Для касаний, прокрутки и ввода нужен XCTest.';
 
   @override
   String get iosPhoneLinkErrorServices =>
@@ -24439,6 +24458,14 @@ class L10nRu extends L10n {
 
   @override
   String get phoneControlCheckNotifications => 'Проверьте уведомления о подтверждении действий на телефоне';
+
+  @override
+  String get phoneSelfCheckProbeSendFailed =>
+      'Не удалось отправить тестовое касание. Приложение может открыться на фоновом экране, даже если касания не работают.';
+
+  @override
+  String get phoneSelfCheckProbeNoReceipt =>
+      'Тестовое касание отправлено, но подтверждение не получено. Перед повторным касанием проверьте результат действия.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -35757,6 +35784,21 @@ class L10nRu extends L10n {
       'Отключите плагин в его карточке, перезапустите движок на этом хосте и повторите попытку.';
 
   @override
+  String get statePluginPackageMismatch => 'Несовместимые зависимости плагина';
+
+  @override
+  String get statePluginPackageEngine =>
+      'Версия Node.js или pnpm на хосте не соответствует требованиям. Проверьте версии в сведениях или выберите совместимую версию плагина.';
+
+  @override
+  String get statePluginPackagePlatform =>
+      'Пакет не поддерживает ОС или архитектуру процессора хоста. Выберите совместимую версию или другой хост.';
+
+  @override
+  String get statePluginPackagePeers =>
+      'На хосте отсутствует требуемый пакет или установлена несовместимая версия. Список пакетов и версий указан в сведениях.';
+
+  @override
   String get systemActionsTitle => 'Системные действия';
 
   @override
@@ -38429,11 +38471,11 @@ class L10nRu extends L10n {
 
   @override
   String tavernInspectCacheMiss(int tokens) {
-    return 'Промах кэша отсюда (~$tokens токенов; предыдущие блоки совпали). Обычно из-за изменения верхней записи книги мира.';
+    return 'От первого отличия до конца примерно $tokens токенов. Фактическое число попаданий в кэш смотрите в отчёте сервиса об использовании.';
   }
 
   @override
-  String get tavernInspectCacheBreak => 'Кэш обрывается здесь';
+  String get tavernInspectCacheBreak => 'Первое отличие от прошлого хода';
 
   @override
   String get tavernPaletteSt => 'ST';
@@ -39744,6 +39786,19 @@ class L10nRu extends L10n {
 
   @override
   String get tavernBackgroundBlur => 'Размыть фоновое изображение';
+
+  @override
+  String get tavernInspectHistoryLost =>
+      'В прошлом ходе была история чата, а в этом её нет. Проверьте настройки истории в пресете и бюджет контекста.';
+
+  @override
+  String get tavernInspectCacheShorter => 'Осталось лишь начало прошлого хода';
+
+  @override
+  String get tavernExcludeCacheWindow => 'Сохранено окно кэша прошлого хода';
+
+  @override
+  String get tavernExcludeCacheTrim => 'Освобождено место в окне кэша';
 
   @override
   String get tavernPacks => 'Игровые пакеты';
@@ -44123,6 +44178,12 @@ class L10nRu extends L10n {
   @override
   String get webPluginImportFailed =>
       'Не удалось загрузить веб-плагин. Повторите попытку или проверьте обновления плагинов в приложении.';
+
+  @override
+  String get webReopenPage => 'Открыть страницу заново';
+
+  @override
+  String get webReopenConfirm => 'Неотправленный текст и вложения могут пропасть. Открыть эту страницу заново?';
 
   @override
   String get workshopTitle => 'Мастерская';

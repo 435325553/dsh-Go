@@ -617,5 +617,7 @@
   "phonePreviewBlackFrame": "La última imagen era casi negra. Esperando otra imagen.",
   "phonePreviewFrameTooLarge": "Se omitió esta imagen porque era demasiado grande para la vista previa.",
   "phonePreviewCaptureFailed": "No se pudo capturar la pantalla en segundo plano. Revisa la tarea en el teléfono.",
-  "phoneControlCheckNotifications": "Revisa las notificaciones de confirmación del control del teléfono"
+  "phoneControlCheckNotifications": "Revisa las notificaciones de confirmación del control del teléfono",
+  "phoneSelfCheckProbeSendFailed": "No se pudo enviar el toque de prueba. Una app puede abrirse en la pantalla en segundo plano aunque fallen los toques.",
+  "phoneSelfCheckProbeNoReceipt": "Se envió el toque de prueba, pero no llegó la confirmación. Comprueba el resultado de la acción antes de volver a tocar."
 }

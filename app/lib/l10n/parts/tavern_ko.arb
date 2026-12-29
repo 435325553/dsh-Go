@@ -676,8 +676,8 @@
   "tavernInspectCache": "캐시",
   "tavernInspectCacheKept": "이전 턴과 앞부분이 같아요",
   "tavernInspectCacheBroken": "{index}번째 구간부터 달라졌어요",
-  "tavernInspectCacheMiss": "이 구간부터 약 {tokens} 토큰이 캐시에 적중하지 않았어요(앞부분은 이전 턴과 동일). 앞쪽 로어북 항목이 바뀌었을 가능성이 커요.",
-  "tavernInspectCacheBreak": "여기서 캐시가 끊겼어요",
+  "tavernInspectCacheMiss": "처음 달라진 부분부터 끝까지 약 {tokens} 토큰이에요. 실제 캐시 적중량은 서비스에서 반환한 사용량을 확인하세요.",
+  "tavernInspectCacheBreak": "여기부터 이전 턴과 달라요",
   "tavernPaletteSt": "ST",
   "tavernStTheme": "ST 테마: {name}",
   "tavernStThemeNote": "색상 테마에서 'ST'를 선택하면 대사 따옴표와 *행동*에 이 테마의 색상을 써요. 대비가 너무 낮으면 자동으로 조정해요.",
@@ -1060,5 +1060,9 @@
   "tavernIslandStoryWaiting": "이 메시지의 데이터를 불러오는 중…",
   "tavernIslandStoryFailed": "이 메시지의 데이터를 읽지 못했어요: {reason}",
   "tavernEditReasoning": "추론 수정",
-  "tavernBackgroundBlur": "배경 이미지 흐리게"
+  "tavernBackgroundBlur": "배경 이미지 흐리게",
+  "tavernInspectHistoryLost": "이전 턴에는 대화 기록이 포함됐지만 이번 턴에는 없어요. 프리셋의 기록 설정과 컨텍스트 예산을 확인하세요.",
+  "tavernInspectCacheShorter": "이전 턴의 앞부분만 남았어요",
+  "tavernExcludeCacheWindow": "이전 턴의 캐시 범위 재사용",
+  "tavernExcludeCacheTrim": "캐시 범위에 여유 공간 확보"
 }

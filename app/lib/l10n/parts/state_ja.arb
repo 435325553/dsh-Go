@@ -405,5 +405,9 @@
   "stateProviderLanUnreachable": "LAN 内のサービスに接続できません。Base URL、サービスの待ち受けアドレス、エンジンを実行する端末の LAN アクセス権限と VPN 設定を確認してください。",
   "stateProviderWriteRejected": "ホストがプロバイダー設定の保存を拒否しました。モデルとプロトコルの互換性、ホストの設定ディレクトリへの書き込み権限を確認してください。",
   "stateProviderKeyServiceAccount": "API キーを入力してください。サービス アカウントの JSON はホストで設定してください。",
-  "statePluginStopProfile": "詳細画面でプラグインを無効にし、このホストのエンジンを再起動してから、もう一度お試しください。"
+  "statePluginStopProfile": "詳細画面でプラグインを無効にし、このホストのエンジンを再起動してから、もう一度お試しください。",
+  "statePluginPackageMismatch": "プラグインの依存関係が非互換です",
+  "statePluginPackageEngine": "ホストの Node.js または pnpm が要件を満たしていません。詳細で必要なバージョンを確認するか、互換性のあるプラグインを選んでください。",
+  "statePluginPackagePlatform": "このパッケージはホストの OS または CPU アーキテクチャに対応していません。互換性のあるバージョンか別のホストを選んでください。",
+  "statePluginPackagePeers": "ホストのピア依存関係が不足しているか、バージョンが一致しません。詳細で必要なパッケージとバージョンを確認してください。"
 }

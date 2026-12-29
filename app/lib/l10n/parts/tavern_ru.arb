@@ -676,8 +676,8 @@
   "tavernInspectCache": "Кэш",
   "tavernInspectCacheKept": "Тот же префикс, что в прошлом ходе",
   "tavernInspectCacheBroken": "Изменилось начиная с блока {index}",
-  "tavernInspectCacheMiss": "Промах кэша отсюда (~{tokens} токенов; предыдущие блоки совпали). Обычно из-за изменения верхней записи книги мира.",
-  "tavernInspectCacheBreak": "Кэш обрывается здесь",
+  "tavernInspectCacheMiss": "От первого отличия до конца примерно {tokens} токенов. Фактическое число попаданий в кэш смотрите в отчёте сервиса об использовании.",
+  "tavernInspectCacheBreak": "Первое отличие от прошлого хода",
   "tavernPaletteSt": "ST",
   "tavernStTheme": "Тема ST: {name}",
   "tavernStThemeNote": "В палитре «ST» цитаты и *действия* используют её цвета (контраст подстраивается автоматически).",
@@ -1060,5 +1060,9 @@
   "tavernIslandStoryWaiting": "Загрузка данных этого сообщения…",
   "tavernIslandStoryFailed": "Не удалось загрузить данные сообщения: {reason}",
   "tavernEditReasoning": "Изменить рассуждение",
-  "tavernBackgroundBlur": "Размыть фоновое изображение"
+  "tavernBackgroundBlur": "Размыть фоновое изображение",
+  "tavernInspectHistoryLost": "В прошлом ходе была история чата, а в этом её нет. Проверьте настройки истории в пресете и бюджет контекста.",
+  "tavernInspectCacheShorter": "Осталось лишь начало прошлого хода",
+  "tavernExcludeCacheWindow": "Сохранено окно кэша прошлого хода",
+  "tavernExcludeCacheTrim": "Освобождено место в окне кэша"
 }

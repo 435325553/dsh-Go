@@ -204,6 +204,7 @@ class FakePhoneNative {
   Future<bool> Function(String)? onAcknowledgeInterruption;
   Future<bool> Function()? onRetryInterruption;
   Future<bool> Function(int)? onRetryCleanup;
+  Future<bool> Function(int)? onResumeTask;
 
   /// The 悬浮条 settings as the native side keeps them.
   Map<String, Object?> overlay = {'idleOpacity': 0.7, 'autoCollapse': false};
@@ -279,8 +280,10 @@ class FakePhoneNative {
       case 'setEnabled':
         if (accept) status = {...status, 'enabled': args['enabled']};
         return accept;
-      case 'openAccessibilitySettings' || 'openAppDetails' || 'stopTask' || 'resumeTask':
+      case 'openAccessibilitySettings' || 'openAppDetails' || 'stopTask':
         return true;
+      case 'resumeTask':
+        return onResumeTask?.call(args['taskId'] as int) ?? true;
       case 'retryTaskCleanup':
         return onRetryCleanup?.call(args['taskId'] as int) ?? true;
       case 'acknowledgeTaskInterruption':

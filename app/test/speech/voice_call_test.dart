@@ -248,6 +248,36 @@ void main() {
     ]);
   });
 
+  test('call end diagnostics distinguish user actions, task removal and page disposal', () async {
+    const channel = MethodChannel('dsh/diagnostics');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final codes = <int>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final data = call.arguments as Map<Object?, Object?>;
+      if (data['stage'] == 'call_ended') codes.add(data['code'] as int);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    for (final event in [null, const CallActionEvent('hangUp'), const CallActionEvent('hangUp', taskRemoved: true)]) {
+      final rig = _Rig(background: true);
+      await rig.call.start();
+      rig.call.backgrounded();
+      if (event == null) {
+        rig.call.hangUp();
+      } else {
+        rig.audio.emit(event);
+        await pumpEventQueue();
+      }
+      expect(rig.call.ended, CallEnd.hungUp);
+      rig.call.dispose();
+    }
+    final closing = _Rig();
+    await closing.call.start();
+    closing.call.dispose();
+    await pumpEventQueue();
+    expect(codes, [0, 10, 11, 13]);
+  });
+
   test('persistent call stages contain no transcript, reply or audio content', () async {
     const channel = MethodChannel('dsh/diagnostics');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -894,6 +924,7 @@ void main() {
     expect(rig.call.muted, isTrue);
     await rig.call.setSpeaker(false);
     expect(rig.call.speaker, isFalse);
+    expect(rig.audio.speakerOverrides, [false, true]);
     rig.call.hangUp();
     expect(rig.call.phase, CallPhase.ended);
     expect(rig.audio.calls, containsAllInOrder(['mute:true', 'speaker:false', 'callStop']));
@@ -1054,6 +1085,34 @@ void main() {
     rig.audio.emit(const CallError('background'));
     expect(rig.call.phase, CallPhase.ended);
     expect(rig.call.ended, CallEnd.background);
+  });
+
+  test('a speaker choice before capture starts is applied as a manual selection', () async {
+    final rig = _Rig();
+    final starting = rig.call.start();
+    await rig.call.setSpeaker(false);
+    await starting;
+    expect(rig.audio.calls.where((call) => call.startsWith('speaker:')), ['speaker:false']);
+    expect(rig.audio.speakerOverrides, [true]);
+    expect(rig.call.speaker, isFalse);
+    rig.call.hangUp();
+  });
+
+  test('a delayed initial route reply cannot undo a newer speaker tap', () async {
+    final gate = Completer<void>();
+    final rig = _Rig();
+    rig.audio.speakerWait = gate.future;
+    final starting = rig.call.start();
+    await pumpEventQueue();
+    expect(rig.audio.calls, contains('speaker:true'));
+
+    rig.audio.speakerWait = null;
+    await rig.call.setSpeaker(false);
+    gate.complete();
+    await starting;
+    expect(rig.call.phase, CallPhase.listening);
+    expect(rig.call.speaker, isFalse);
+    rig.call.hangUp();
   });
 
   test('turning off background while start waits for speaker still drops native keepalive', () async {

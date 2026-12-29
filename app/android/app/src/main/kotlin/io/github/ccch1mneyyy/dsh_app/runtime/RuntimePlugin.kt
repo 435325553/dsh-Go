@@ -275,6 +275,13 @@ class RuntimePlugin :
                     result.error("saf_share_invalid", "unknown document scope", null)
                 } else result.success(SafDocumentsUi.open(appContext, activity?.activity, scope as String))
             }
+            "setGuestDns" -> {
+                val servers = call.argument<List<*>>("servers")?.let(GuestSetup::decodeDnsServers)
+                if (servers == null) result.error("invalid_dns", null, null)
+                else ensureController().setGuestDns(servers) { saved ->
+                    if (saved) result.success(null) else result.error("dns_write_failed", null, null)
+                }
+            }
             "setStartupTimeoutMinutes" -> {
                 val minutes = call.argument<Int>("minutes")
                 if (minutes == null || minutes <= 0) result.error("invalid_timeout", "Expected positive minutes", null)

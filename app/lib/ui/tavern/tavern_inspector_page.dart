@@ -141,9 +141,10 @@ class _Body extends StatelessWidget {
     final prompt = record.prompt;
     final segments = prompt?.afterPostProcessing ?? const <PromptSegment>[];
     final before = previous?.prompt?.afterPostProcessing;
-    // The first part that differs from the turn before: it and all after it
-    // miss DeepSeek's prefix cache.
+    // Compare the recorded messages. Only reported usage can tell us
+    // how many tokens the provider actually served from its cache.
     final breakAt = before == null ? null : tavernCacheBreak(before, segments);
+    final historyLost = before != null && segments.isNotEmpty && _hasHistory(before) && !_hasHistory(segments);
     final excluded = prompt?.excluded ?? const <PromptExclusion>[];
     final omitted = excluded.where((e) => e.reason == 'history-budget').length;
     final hits = [
@@ -178,15 +179,18 @@ class _Body extends StatelessWidget {
                   title: l10n.tavernInspectBudget,
                   value: Text('${prompt.remainingBudget} / ${prompt.budget}'),
                 ),
-                if (omitted > 0)
+                if (omitted > 0 || historyLost)
                   Consumer(
                     builder: (context, ref, _) {
                       final selection = ref.watch(tavernPresetSelectionProvider(record.chatId)).value;
                       return SettingsTile(
-                        key: const ValueKey('tavern-inspect-trimmed'),
-                        title: l10n.tavernExcludeHistoryBudget,
-                        subtitle: l10n.tavernInspectExcluded(omitted),
-                        value: Text(l10n.tavernMaxContext),
+                        key: ValueKey(historyLost ? 'tavern-inspect-history-lost' : 'tavern-inspect-trimmed'),
+                        title: omitted > 0 ? l10n.tavernExcludeHistoryBudget : l10n.tavernSourceHistory,
+                        subtitle: [
+                          if (omitted > 0) l10n.tavernInspectExcluded(omitted),
+                          if (historyLost) l10n.tavernInspectHistoryLost,
+                        ].join('\n'),
+                        value: historyLost ? null : Text(l10n.tavernMaxContext),
                         onTap: selection == null
                             ? null
                             : () => Navigator.of(context).push(switch (selection.effectivePresetId) {
@@ -242,11 +246,13 @@ class _Body extends StatelessWidget {
                 SettingsTile(
                   key: const ValueKey('tavern-inspect-cache'),
                   title: l10n.tavernInspectCache,
-                  subtitle: breakAt == null ? null : l10n.tavernInspectCacheMiss(tavernTokensFrom(segments, breakAt)),
-                  value: Text(
-                    breakAt == null ? l10n.tavernInspectCacheKept : l10n.tavernInspectCacheBroken(breakAt + 1),
-                    style: breakAt == null ? null : TextStyle(color: DshColors.of(context).warning),
-                  ),
+                  subtitle: switch (breakAt) {
+                    null when segments.length < before.length => l10n.tavernInspectCacheShorter,
+                    null => l10n.tavernInspectCacheKept,
+                    final first =>
+                      '${l10n.tavernInspectCacheBroken(first + 1)}\n'
+                          '${l10n.tavernInspectCacheMiss(tavernTokensFrom(segments, first))}',
+                  },
                 ),
             ],
           ),
@@ -326,8 +332,7 @@ class TavernPromptSegmentTile extends StatefulWidget {
 
   final PromptSegment segment;
 
-  /// The first part that differs from the turn before: marked, since the
-  /// cache stops here.
+  /// The first part that differs from the turn before.
   final bool breaksCache;
 
   @override
@@ -509,12 +514,18 @@ String _status(L10n l10n, TavernInspectionStatus status) => switch (status) {
   TavernInspectionStatus.failed => l10n.tavernInspectFailed,
 };
 
+// Post-processing can combine history, controls and injected text in a single message.
+bool _hasHistory(List<PromptSegment> segments) =>
+    segments.any((segment) => segment.sources.any((source) => source.kind == 'history'));
+
 String _reason(L10n l10n, String reason) => switch (reason) {
   'disabled' => l10n.tavernExcludeDisabled,
   'generation-trigger' => l10n.tavernExcludeTrigger,
   'hidden' => l10n.tavernExcludeHidden,
   'is_system' => l10n.tavernExcludeSystem,
   'history-budget' => l10n.tavernExcludeHistoryBudget,
+  'cache-friendly-window' => l10n.tavernExcludeCacheWindow,
+  'cache-friendly-trim' => l10n.tavernExcludeCacheTrim,
   'whole-example-budget' => l10n.tavernExcludeExampleBudget,
   _ => reason,
 };

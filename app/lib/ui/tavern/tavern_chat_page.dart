@@ -1356,6 +1356,12 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
   void _takeDraft() {
     _input.clear();
     _focus.unfocus();
+    _showLatest();
+  }
+
+  /// Follow a turn sent from here, even while reading older messages.
+  void _showLatest() {
+    if (_transcript.hasClients && _transcript.offset != 0) _transcript.jumpTo(0);
   }
 
   void _sendDraft(String text) {
@@ -1508,6 +1514,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
   void _sendQuick(String text) {
     if (_running) return;
     Feel.tick();
+    _showLatest();
     _sendDraft(text);
   }
 
@@ -2355,7 +2362,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
                           tail: rows.lastOrNull is _StreamingReply
                               ? (id: _streamNode, live: !_drafting)
                               : (id: shown.lastOrNull?.nodeId, live: false),
-                          padding: EdgeInsets.fromLTRB(16, 12, 16, topInset + 8),
+                          padding: EdgeInsets.fromLTRB(16, topInset + 8, 16, 12),
                           children: [
                             // Keyed by message: a new one below keeps each row's
                             // state with its message, not with its place.

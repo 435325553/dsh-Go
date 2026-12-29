@@ -339,19 +339,22 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  for (final (code, flag, retryable) in const [
-    ('RPC_TIMEOUT', true, true),
-    ('gateway/internal', null, true),
-    ('session/format-unsupported', false, false),
+  for (final (remote, code, flag, retryable) in const [
+    (true, 'RPC_TIMEOUT', true, true),
+    (true, 'gateway/internal', null, true),
+    (true, 'session/format-unsupported', false, false),
+    (false, 'RPC_TIMEOUT', true, true),
+    (false, 'gateway/internal', null, true),
+    (false, 'session/format-unsupported', false, false),
   ]) {
-    testWidgets('resume recovers only an exhausted remote follow ($code)', (tester) async {
-      final h = await _Harness.start(tester, remote: true);
+    testWidgets('resume recovers only an exhausted transient follow (remote=$remote, $code)', (tester) async {
+      final h = await _Harness.start(tester, remote: remote);
       final link = h.host.links.single;
       final client = h.clients.single;
       final foreground = h.container.read(appForegroundProvider.notifier);
       foreground.set(false);
       h.host.hold = true;
-      if (code == 'gateway/internal') {
+      if (remote && code == 'gateway/internal') {
         // The quiet follow takes over while the remote turn is running.
         link.item(link.follow, syncEvent('turn/start', 0, 1));
         await h.flush(tester);

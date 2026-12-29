@@ -65,6 +65,8 @@ Press and hold a character’s reply and choose **Edit reasoning** to change or 
 
 Swipe any character reply left or right for **Previous reply** / **Next reply**; swiping past the last triggers **Regenerate**. Long-press a message to **Copy**, **Edit**, **Branch from here**, **Regenerate**, **Continue writing**, **Bookmark**, **Hide from the model**, **Delete just this one**, **Delete this and everything after** or **See what was sent**. Branch switches show an undo banner; **Branches** maps all forks so you can switch, rename or delete unused ones.
 
+If the character forgets earlier messages, open **See what was sent** and compare the chat history with the previous turn. If this turn has no history, check your preset and context budget, then look for parts omitted when the cache window changed. **Cache** compares the start of the two requests locally. For actual cache hits, see **Usage the model reported**.
+
 ## Stage
 
 <!-- nav: tavernTitle,tavernStage -->

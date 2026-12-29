@@ -17,6 +17,7 @@ import 'package:dsh_app/state/ui_mode_state.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
 import 'package:dsh_app/ui/modes/mode_switch.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
+import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
 import 'package:dsh_app/ui/web/dsh_web_launcher.dart';
 import 'package:dsh_app/ui/web/mode_home.dart';
 import 'package:dsh_app/ui/web/web_back.dart';
@@ -119,6 +120,7 @@ Future<ProviderContainer> _pumpHome(
   String? operatingSystem,
   HostRef? startHost,
   DshWebAccess Function(Ref)? access,
+  Brightness brightness = Brightness.light,
 }) async {
   _useWindow(tester, window);
   _shares = _Native(tester, 'dsh/share', 'share');
@@ -141,7 +143,13 @@ Future<ProviderContainer> _pumpHome(
     container.read(activeHostProvider.notifier).select(startHost);
     container.read(currentSessionProvider.notifier).select(session);
   }
-  await tester.pumpWidget(testApp(WebHome(initial: initial), overrides: overrides));
+  await tester.pumpWidget(
+    testApp(
+      WebHome(initial: initial),
+      brightness: brightness,
+      overrides: overrides,
+    ),
+  );
   if (find.byType(WebViewPage).evaluate().isNotEmpty) await _finishWebPage(tester);
   return ProviderScope.containerOf(tester.element(find.byType(WebHome)));
 }
@@ -344,6 +352,63 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(uiModeProvider).mode, UiMode.native);
       expect(container.read(currentSessionProvider), 's4');
+    });
+
+    Future<void> askReopen(WidgetTester tester) async {
+      await tester.tap(_handle);
+      await tester.pumpAndSettle();
+      final reopen = find.byKey(const ValueKey('web-handle-reopen'));
+      expect(reopen, findsOneWidget);
+      await tester.tap(reopen);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('未发送'), findsOneWidget);
+    }
+
+    testWidgets('reopen from the handle keeps the page until confirmed and uses the engine entry', (tester) async {
+      await _pumpHome(tester, _windows[1], session: 's1', brightness: Brightness.dark);
+      final original = _page;
+      await askReopen(tester);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(_page, same(original));
+
+      await askReopen(tester);
+      await tester.tap(find.widgetWithText(FilledButton, '重新打开'));
+      await tester.pump();
+      expect(_page, isNot(same(original)));
+      await _finishWebPage(tester);
+      await tester.pumpAndSettle();
+      expect(_page.loads, [_url]);
+      expect(_opened(), isEmpty);
+    });
+
+    for (final changeHost in [false, true]) {
+      testWidgets('reopen from the handle expires after a ${changeHost ? 'host' : 'session'} change', (tester) async {
+        final container = await _pumpHome(tester, _windows.first, session: 's1');
+        await askReopen(tester);
+        if (changeHost) {
+          final hosts = container.read(activeHostProvider.notifier);
+          hosts.select(const HostRef.ssh('studio'));
+          hosts.select(HostRef.local);
+          await tester.pump();
+          await _finishWebPage(tester);
+        } else {
+          _page.post('DshAppState', jsonEncode({'session': 's2'}));
+          expect(container.read(currentSessionProvider), 's2');
+        }
+        final current = _page;
+        await tester.tap(find.widgetWithText(FilledButton, '重新打开'));
+        await tester.pumpAndSettle();
+        expect(_page, same(current));
+      });
+    }
+
+    testWidgets('reopen from the handle is only offered for an attached web page', (tester) async {
+      await _pumpHome(tester, _windows.first, access: (_) => const NoDshWeb('No connection'));
+      await tester.tap(_handle);
+      await tester.pumpAndSettle();
+      expect(find.text('切回原生界面'), findsOneWidget);
+      expect(find.byKey(const ValueKey('web-handle-reopen')), findsNothing);
     });
 
     // English smoke golden (i18n): the handle and its sheet, light.
@@ -600,6 +665,37 @@ void main() {
       // A cold start in web mode: the page restores its own conversation.
       expect(find.text('网页首页 null'), findsOneWidget);
       expect(find.text('原生首页'), findsNothing);
+    });
+
+    testWidgets('returning to native destroys the web page after the transition', (tester) async {
+      usePhoneView(tester);
+      final previous = IslandPlatform.instance;
+      final islands = FakeIslandPlatform();
+      IslandPlatform.instance = islands;
+      addTearDown(() => IslandPlatform.instance = previous);
+      await tester.pumpWidget(
+        testApp(
+          ModeHome(
+            native: const Text('原生首页'),
+            web: (_) => WebViewPage(url: _url, title: '网页', dshWeb: true),
+          ),
+          overrides: [currentSessionProvider.overrideWith(() => FixedSession('s1'))],
+        ),
+      );
+      await pumpFrames(tester, 4);
+      await _finishWebPage(tester);
+      final web = _page;
+      final container = ProviderScope.containerOf(tester.element(find.byType(ModeHome)));
+      await container.read(uiModeProvider.notifier).set(UiMode.native);
+      await tester.pumpAndSettle();
+      expect(find.text('原生首页'), findsOneWidget);
+      expect(find.byType(WebViewPage, skipOffstage: false), findsNothing);
+      expect(islands.destroyed, [web.webViewIdentifier]);
+      web.fail();
+      await tester.pump(const Duration(seconds: 15));
+      expect(_platform.controllers, [web]);
+      expect(web.reloads, 0);
+      expect(web.loads, [_url]);
     });
 
     testWidgets('switching from native hands the conversation over', (tester) async {

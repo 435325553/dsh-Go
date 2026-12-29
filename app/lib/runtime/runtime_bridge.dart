@@ -204,6 +204,7 @@ class RuntimeStatus {
     this.networkBlocked = false,
     this.networkBlockedAt,
     this.startupTimeoutMinutes,
+    this.guestDns,
     this.directEngineEnabled = false,
     this.directEngineAvailable = false,
     this.directEngineActive = false,
@@ -290,6 +291,10 @@ class RuntimeStatus {
 
   /// Android startup-token wait for the next launch. Absent on older hosts.
   final int? startupTimeoutMinutes;
+
+  /// Android guest resolvers. Empty follows the network; null on older hosts.
+  /// Do not include the configured IPs in launchDiagnostics.
+  final List<String>? guestDns;
 
   /// App-local launch option. Unknown/older runtimes remain on the default path.
   final bool directEngineEnabled;
@@ -402,6 +407,7 @@ class RuntimeStatus {
       _ => null,
     },
     startupTimeoutMinutes: (map['startupTimeoutMinutes'] as num?)?.toInt(),
+    guestDns: (map['guestDns'] as List?)?.cast<String>(),
     directEngineEnabled: map['directEngineEnabled'] == true,
     directEngineAvailable: map['directEngineAvailable'] == true,
     directEngineActive: map['directEngineActive'] == true,
@@ -798,6 +804,10 @@ class RuntimeBridge {
       return false;
     }
   }
+
+  /// Set the Android engine resolver addresses, or pass an empty list to follow the network.
+  Future<void> setGuestDns(List<Uint8List> servers) =>
+      _methods.invokeMethod<void>('setGuestDns', {'servers': servers});
 
   /// The Android engine snapshots the timeout at launch, including automatic restarts.
   Future<void> setStartupTimeoutMinutes(int minutes) =>

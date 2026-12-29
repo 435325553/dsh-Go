@@ -20,6 +20,7 @@ Tap the app logo at the top left of the page (above the sidebar on wide screens,
 - **Switch to native**: back to the current chat.
 - **App settings**: the app's full settings.
 - **Switch host**: change hosts; the current one is shown on the right.
+- If a local or SSH page stays on “Reconnecting”, choose **Reopen web page**. Save any unsent text and attachments before confirming.
 
 ## Phone layout
 

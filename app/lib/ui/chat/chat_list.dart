@@ -264,6 +264,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   String? _splitKey;
   bool _splitChosen = false;
   int? _oldestRowSeq;
+  (String, int?)? _prefetchedHead;
 
   /// Remember where the first page began. Incoming replies must never make
   /// a message the reader already has on screen shrink into a preview.
@@ -454,11 +455,22 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
 
   @override
   void _maybeLoadOlder(ScrollMetrics metrics) {
-    if (_openingVersion != null || metrics.pixels - metrics.minScrollExtent > 800) return;
-    final state = ref.read(chatProvider(widget.sessionId));
-    if (state.hasMoreHistory && !state.loadingOlder && !state.loading) {
-      ref.read(chatProvider(widget.sessionId).notifier).loadOlder();
-    }
+    // Fill a short first screen. The larger prefetch margin is for reading back,
+    // not for the automatic jump to the latest message.
+    if (_pinned && metrics.maxScrollExtent > metrics.minScrollExtent) return;
+    if (metrics.pixels - metrics.minScrollExtent > 800 || _prefetchedHead == (widget.sessionId, _oldestRowSeq)) return;
+    _loadEarlier();
+  }
+
+  void _loadEarlier() {
+    if (_openingVersion != null) return;
+    final provider = chatProvider(widget.sessionId);
+    final state = ref.read(provider);
+    if (!state.hasMoreHistory || state.loadingOlder || state.loading) return;
+    // Compaction copies can advance the journal without adding a single row.
+    // Let the reader ask for the next page instead of draining the whole log.
+    _prefetchedHead = (widget.sessionId, _oldestRowSeq);
+    unawaited(ref.read(provider.notifier).loadOlder());
   }
 
   // ---------------------------------------------------------------------------
@@ -473,7 +485,10 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     bool compactTools = false,
   }) {
     final previous = _builtState;
-    if (s.loading) _historyBefore = null;
+    if (s.loading) {
+      _historyBefore = null;
+      _prefetchedHead = null;
+    }
     if (s.loading || !foldTurns) {
       _settling.clear();
     } else if (_pinned && previous != null && !previous.loading && !identical(previous.turns, s.turns)) {
@@ -1193,6 +1208,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
                             child: _HistoryHeader(
                               loading: s.loadingOlder || (s.loading && rows.isEmpty),
                               hasMore: s.hasMoreHistory,
+                              onLoad: _prefetchedHead == (widget.sessionId, _oldestRowSeq) ? _loadEarlier : null,
                             ),
                           ),
                           _historySliver ??= SliverList(
@@ -2210,10 +2226,11 @@ class _ForwardRowDelegate extends SliverChildBuilderDelegate {
 
 /// 列表顶端:加载更早历史时的小环;没有更多时什么也不画。
 class _HistoryHeader extends StatelessWidget {
-  const _HistoryHeader({required this.loading, required this.hasMore});
+  const _HistoryHeader({required this.loading, required this.hasMore, required this.onLoad});
 
   final bool loading;
   final bool hasMore;
+  final VoidCallback? onLoad;
 
   @override
   Widget build(BuildContext context) {
@@ -2237,6 +2254,8 @@ class _HistoryHeader extends StatelessWidget {
                                 dimension: 16,
                                 child: CircularProgressIndicator(strokeWidth: 1.8, color: primary),
                               )
+                      : onLoad != null
+                      ? TextButton(onPressed: onLoad, child: Text(context.l10n.hubSessionLoadEarlier))
                       : const SizedBox.shrink(key: ValueKey('idle')),
                 ),
               ),

@@ -57,5 +57,7 @@
   "webPageBlank": "网页仍未显示内容。可以重试，或切回原生界面。",
   "webMicrophoneUnsupported": "当前页面暂不支持直接使用麦克风。请在原生聊天界面使用语音输入。",
   "webLocalAuthRejected": "本机引擎拒绝了网页登录。请重启本机引擎后重试。若仍无法登录，请检查是否有插件修改了登录流程。",
-  "webPluginImportFailed": "网页插件加载失败。请重试，或在原生界面检查插件是否有更新。"
+  "webPluginImportFailed": "网页插件加载失败。请重试，或在原生界面检查插件是否有更新。",
+  "webReopenPage": "重新打开网页",
+  "webReopenConfirm": "未发送的文字和附件可能会丢失。确定要重新打开当前网页吗？"
 }

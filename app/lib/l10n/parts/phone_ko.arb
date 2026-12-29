@@ -617,5 +617,7 @@
   "phonePreviewBlackFrame": "화면이 거의 검게 나왔어요. 새 화면을 기다리고 있어요.",
   "phonePreviewFrameTooLarge": "이미지가 너무 커서 이 화면의 미리보기를 건너뛰었어요.",
   "phonePreviewCaptureFailed": "백그라운드 화면을 가져오지 못했어요. 휴대전화에서 작업 진행 상황을 확인해 주세요.",
-  "phoneControlCheckNotifications": "휴대전화 제어 확인 알림을 확인해 주세요"
+  "phoneControlCheckNotifications": "휴대전화 제어 확인 알림을 확인해 주세요",
+  "phoneSelfCheckProbeSendFailed": "테스트 탭을 보내지 못했어요. 백그라운드 화면에서 앱이 열려도 탭은 작동하지 않을 수 있어요.",
+  "phoneSelfCheckProbeNoReceipt": "테스트 탭을 보냈지만 수신 확인이 오지 않았어요. 다시 탭하기 전에 실제 동작 결과를 확인하세요."
 }

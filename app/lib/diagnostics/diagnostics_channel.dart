@@ -88,6 +88,28 @@ const diagnosticErrorTypes = {
   'OtherError',
 };
 
+// Android ApplicationExitInfo.getReason() constants, separate from the
+// sub-process exit status. Newer platform codes remain available as numbers.
+const _exitReasons = {
+  0: 'UNKNOWN',
+  1: 'EXIT_SELF',
+  2: 'SIGNALED',
+  3: 'LOW_MEMORY',
+  4: 'CRASH',
+  5: 'CRASH_NATIVE',
+  6: 'ANR',
+  7: 'INITIALIZATION_FAILURE',
+  8: 'PERMISSION_CHANGE',
+  9: 'EXCESSIVE_RESOURCE_USAGE',
+  10: 'USER_REQUESTED',
+  11: 'USER_STOPPED',
+  12: 'DEPENDENCY_DIED',
+  13: 'OTHER',
+  14: 'FREEZER',
+  15: 'PACKAGE_STATE_CHANGE',
+  16: 'PACKAGE_UPDATED',
+};
+
 // AOT stack frames often have a line number without a source column.
 const diagnosticLocationPattern =
     r'package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\.dart:[0-9]{1,7}(?::[0-9]{1,7})?';
@@ -140,12 +162,19 @@ Map<String, Object?> diagnosticEvidenceFacts(Object? raw) {
           for (final key in const ['reason', 'status', 'importance', 'pssKb', 'rssKb']) {
             if (row[key] is int) fields[key] = row[key];
           }
+          if (_exitReasons[fields['reason']] case final label?) fields['reasonName'] = label;
+          if (row['mainProcess'] is bool) fields['mainProcess'] = row['mainProcess'];
         }
       }
       final size = utf8.encode(jsonEncode(fields)).length + 1;
       if (size > remaining) break;
       remaining -= size;
       result.add(fields);
+    }
+    // Android reports newest first. Reports and other platforms keep the
+    // newest events at the end, where the compact summary takes its sample.
+    if (kind == 'processExits') {
+      result.sort((a, b) => (a['at'] as int).compareTo(b['at'] as int));
     }
     return result;
   }

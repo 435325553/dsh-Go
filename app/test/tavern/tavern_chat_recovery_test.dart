@@ -257,7 +257,14 @@ void main() {
     await tester.drag(transcript, const Offset(0, 20000));
     await tester.pumpAndSettle();
     expect(find.text('第 0 句'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('第 0 句')).dy,
+      greaterThan(tester.getBottomLeft(find.byKey(const ValueKey('bot-back'))).dy),
+    );
     expect(find.byKey(const ValueKey('tavern-older')), findsNothing);
+    await tester.drag(transcript, const Offset(0, -20000));
+    await tester.pumpAndSettle();
+    expect(find.text('第 149 句'), findsOneWidget);
     expect(tavern.reads, [(null, 61), ('n90', 61), ('n30', 61)]);
   });
 

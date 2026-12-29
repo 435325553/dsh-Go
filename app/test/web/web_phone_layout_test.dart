@@ -49,6 +49,22 @@ void main() {
     expect(steps[1]['attrs'], contains('data-sidebar-collapsed'));
   }, skip: skip);
 
+  test('the area above a wallpaper follows theme transitions and releases its stale colour', () async {
+    const day = 'rgb(255, 255, 255)';
+    const night = 'rgb(20, 22, 24)';
+    const clear = 'rgba(0, 0, 0, 0)';
+    final out = await run({
+      'bodyColor': day,
+      'backgrounds': [
+        {'transition': true, 'color': night},
+        {'attribute': 'style', 'color': clear},
+        {'attribute': 'style', 'color': day},
+        {'attribute': 'class', 'color': clear, 'root': night},
+      ],
+    });
+    expect(out['colors'], [day, night, '', day, night]);
+  }, skip: skip);
+
   test('older media query listeners still let the phone bridge initialize once', () async {
     final out = await run({
       'officialDrawer': true,

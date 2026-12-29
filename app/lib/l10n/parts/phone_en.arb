@@ -755,5 +755,7 @@
   "phonePreviewBlackFrame": "The last frame was almost black. Waiting for a new one.",
   "phonePreviewFrameTooLarge": "This frame was too large to preview and was skipped.",
   "phonePreviewCaptureFailed": "Couldn’t capture the background display. Check the task on your phone.",
-  "phoneControlCheckNotifications": "Check phone control confirmation notifications"
+  "phoneControlCheckNotifications": "Check phone control confirmation notifications",
+  "phoneSelfCheckProbeSendFailed": "The test tap failed to send. An app may open on the background display even when taps fail.",
+  "phoneSelfCheckProbeNoReceipt": "The test tap was sent, but no receipt arrived. Check the result of the action before tapping again."
 }

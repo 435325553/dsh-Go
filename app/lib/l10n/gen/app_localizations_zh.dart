@@ -8072,6 +8072,9 @@ class L10nZh extends L10n {
       '先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。';
 
   @override
+  String get chatCodeSandboxHint => '主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。';
+
+  @override
   String get commonCancel => '取消';
 
   @override
@@ -13864,6 +13867,18 @@ class L10nZh extends L10n {
   String get engineExitSignalHint => 'PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。';
 
   @override
+  String get engineGuestDns => '本机引擎 DNS';
+
+  @override
+  String get engineGuestDnsAuto => '跟随当前网络';
+
+  @override
+  String get engineGuestDnsHelp => '填入最多 3 个可信的 DNS 服务器 IP，用空格或逗号分隔。切换网络后仍会使用，可能影响内网解析。留空可恢复自动设置。';
+
+  @override
+  String get engineGuestDnsInvalid => '请填入 1 至 3 个 IPv4 或 IPv6 地址';
+
+  @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
 
   @override
@@ -17853,10 +17868,10 @@ class L10nZh extends L10n {
   String get iosPhoneLinkCheck => '检查';
 
   @override
-  String get iosPhoneLinkChecked => '上次连接检查通过，未测试读屏或打开应用';
+  String get iosPhoneLinkChecked => '上次连接检查通过，未测试应用列表查询、读屏或打开应用';
 
   @override
-  String get iosPhoneLinkReadOnly => '上次连接检查通过。点按、滚动和输入需 XCTest 增强';
+  String get iosPhoneLinkReadOnly => '上次连接检查通过，未测试应用列表查询。点按、滚动和输入需 XCTest 增强';
 
   @override
   String get iosPhoneLinkErrorServices => '当前开发者服务不支持此 CoreDevice 连接（已有镜像时重下未必有效）。\n\n请改用 XCTest 增强或手动操作。';
@@ -22489,6 +22504,12 @@ class L10nZh extends L10n {
 
   @override
   String get phoneControlCheckNotifications => '请检查手机操控确认通知';
+
+  @override
+  String get phoneSelfCheckProbeSendFailed => '发送测试触摸时失败。能在后台屏打开应用，不代表能在里面点按。';
+
+  @override
+  String get phoneSelfCheckProbeNoReceipt => '发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -32736,6 +32757,18 @@ class L10nZh extends L10n {
   String get statePluginStopProfile => '请在详情中停用插件，重启这台主机的引擎后再试。';
 
   @override
+  String get statePluginPackageMismatch => '插件依赖不兼容';
+
+  @override
+  String get statePluginPackageEngine => '当前主机的 Node.js 或 pnpm 版本不符合要求。请查看详情中的版本要求，或选择兼容的插件版本。';
+
+  @override
+  String get statePluginPackagePlatform => '这个软件包不支持当前主机的系统或处理器架构。请选择兼容的版本或换一台主机。';
+
+  @override
+  String get statePluginPackagePeers => '主机缺少配套依赖，或版本不匹配。请在详情里查看缺少的软件包和所需版本。';
+
+  @override
   String get systemActionsTitle => '系统操作';
 
   @override
@@ -35190,11 +35223,11 @@ class L10nZh extends L10n {
 
   @override
   String tavernInspectCacheMiss(int tokens) {
-    return '从这段起约 $tokens tokens 未命中缓存（前面与上轮相同），多半是靠前的世界书变了。';
+    return '本地对比显示，从首个差异处到末尾约 $tokens tokens。实际缓存命中量以服务返回的用量为准。';
   }
 
   @override
-  String get tavernInspectCacheBreak => '缓存从这里断开';
+  String get tavernInspectCacheBreak => '从这里起与上一回合不同';
 
   @override
   String get tavernPaletteSt => 'ST';
@@ -36473,6 +36506,18 @@ class L10nZh extends L10n {
 
   @override
   String get tavernBackgroundBlur => '模糊背景图';
+
+  @override
+  String get tavernInspectHistoryLost => '上一回合包含对话历史，本回合没有。可以检查预设中的历史设置和上下文预算。';
+
+  @override
+  String get tavernInspectCacheShorter => '只保留了上一回合的开头';
+
+  @override
+  String get tavernExcludeCacheWindow => '沿用上一回合的缓存窗口';
+
+  @override
+  String get tavernExcludeCacheTrim => '为缓存窗口预留空间';
 
   @override
   String get tavernPacks => '玩法包';
@@ -40080,6 +40125,12 @@ class L10nZh extends L10n {
 
   @override
   String get webPluginImportFailed => '网页插件加载失败。请重试，或在原生界面检查插件是否有更新。';
+
+  @override
+  String get webReopenPage => '重新打开网页';
+
+  @override
+  String get webReopenConfirm => '未发送的文字和附件可能会丢失。确定要重新打开当前网页吗？';
 
   @override
   String get workshopTitle => '创意工坊';

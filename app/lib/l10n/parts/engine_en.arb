@@ -414,5 +414,9 @@
   "engineProotTraceFailed": "PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working.",
   "engineWebPluginKeys": "Configure keys for third-party services in their respective plugins.",
   "engineWebNotRegistered": "This service is not registered on the host",
-  "engineExitSignalHint": "PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again."
+  "engineExitSignalHint": "PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again.",
+  "engineGuestDns": "Local engine DNS",
+  "engineGuestDnsAuto": "Use the current network",
+  "engineGuestDnsHelp": "Enter up to 3 trusted DNS server IPs, separated by spaces or commas. They stay in use across networks and may affect private names. Clear the field to restore automatic DNS.",
+  "engineGuestDnsInvalid": "Enter 1 to 3 IPv4 or IPv6 addresses"
 }

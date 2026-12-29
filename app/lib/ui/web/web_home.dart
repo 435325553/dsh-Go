@@ -234,7 +234,17 @@ class _WebHomeState extends ConsumerState<WebHome> {
     await ref.read(uiModeProvider.notifier).set(UiMode.native);
   }
 
-  Widget _handle(double size) => WebHandleButton(size: size, onNative: _toNative);
+  VoidCallback? _captureReopen() {
+    final reopen = _link.captureReopen();
+    if (reopen == null) return null;
+    final session = _webSession;
+    final selected = ref.read(currentSessionProvider);
+    return () {
+      if (mounted && session == _webSession && selected == ref.read(currentSessionProvider)) reopen();
+    };
+  }
+
+  Widget _handle(double size) => WebHandleButton(size: size, onNative: _toNative, captureReopen: _captureReopen);
 
   @override
   Widget build(BuildContext context) {

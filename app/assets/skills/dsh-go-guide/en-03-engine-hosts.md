@@ -57,6 +57,10 @@ The Android engine listens on `127.0.0.1` on the phone. It normally uses port 30
 - **Logs**: the engine's live output. A notice about a missing PRoot temporary directory means that cache folder is gone. Press and hold the notice to see the original line. Copying or sharing the logs retains it too.
 - **Background running** and **Diagnostics**: see [FAQ](11-faq.md).
 
+### Local engine DNS on Android
+
+The local engine follows the current network by default. If only the engine fails to resolve names after a network change, open **Diagnostics** → **Developer options** → **Local engine DNS**. Enter up to three trusted DNS server IP addresses, separated by spaces or commas. Saving updates the resolver configuration without closing existing connections. Manual addresses persist across restarts and network changes and may fail to resolve private names on a work network or VPN. Clear the field and save to return to automatic selection. System networking and VPN routes stay unchanged.
+
 ### When Android commands fail to start
 
 For `spawn bash ENOENT`, check that the working directory still exists and the host can find the command. For `EACCES`, check execute permissions. If known commands fail in several directories, check the active launch method in **Diagnostics**. If it is tawcroot, let your tasks finish before stopping the local engine. Turn off tawcroot in the developer options on the **Diagnostics** page, leave direct launch off, then start the engine again to compare. Stopping the engine interrupts running tasks.

@@ -429,5 +429,9 @@
   "stateProviderLanUnreachable": "Can’t reach the local network service. Check the Base URL, the address the service listens on, and LAN access and VPN settings on the device running the engine.",
   "stateProviderWriteRejected": "The host rejected the provider settings. Check model and protocol compatibility and write permissions for the host’s config directory.",
   "stateProviderKeyServiceAccount": "Enter an API key. Configure service account JSON on the host.",
-  "statePluginStopProfile": "Disable the plugin in its details, restart the engine on this host, then try again."
+  "statePluginStopProfile": "Disable the plugin in its details, restart the engine on this host, then try again.",
+  "statePluginPackageMismatch": "Incompatible plugin dependencies",
+  "statePluginPackageEngine": "The host’s Node.js or pnpm version does not meet the requirements. Check the required versions in Details or choose a compatible plugin version.",
+  "statePluginPackagePlatform": "This package does not support the host’s operating system or processor architecture. Choose a compatible version or another host.",
+  "statePluginPackagePeers": "The host is missing a peer dependency or has an incompatible version. Check Details for the packages and versions required."
 }

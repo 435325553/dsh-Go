@@ -36,12 +36,13 @@ class _LocalEngine extends LocalRuntimeController {
   @override
   LocalRuntimeState build() => atPort(3080);
 
-  LocalRuntimeState atPort(int port) => LocalRuntimeState(
+  LocalRuntimeState atPort(int port, {String token = 't'}) => LocalRuntimeState(
     loaded: true,
-    status: RuntimeStatus(phase: RuntimePhase.running, baseUrl: 'http://127.0.0.1:$port', token: 't'),
+    status: RuntimeStatus(phase: RuntimePhase.running, baseUrl: 'http://127.0.0.1:$port', token: token),
   );
 
   void move() => state = atPort(3081);
+  void rotateToken() => state = atPort(3080, token: 'fresh');
 }
 
 late FakeWebViewPlatform _web;
@@ -177,6 +178,31 @@ void main() {
     await _settle(tester);
     expect(_web.controllers.last.loads, [_url.replace(port: 3081)]);
     expect(_islands.destroyed, [first.webViewIdentifier]);
+  });
+
+  testWidgets('local login rotates at the same address and ignores late errors from the old page', (tester) async {
+    usePhoneView(tester);
+    final engine = _LocalEngine();
+    await tester.pumpWidget(testApp(const LocalWebScreen(), overrides: ChatHarness(runtime: () => engine).overrides));
+    await _settle(tester);
+    final first = _web.controller;
+    first.start();
+    first.finish();
+    await tester.pump();
+    engine.rotateToken();
+    await tester.pump();
+    await _settle(tester);
+    final next = _web.controllers.last;
+    expect(next.loads, [
+      _url.replace(queryParameters: {'token': 'fresh'}),
+    ]);
+    expect(_islands.destroyed, [first.webViewIdentifier]);
+    first.fail();
+    next.start();
+    next.finish();
+    await tester.pumpAndSettle();
+    expect(find.text('页面没有打开'), findsNothing);
+    expect(find.textContaining('fresh'), findsNothing);
   });
 
   testWidgets('the old renderer cannot change the new conversation after a reopen', (tester) async {

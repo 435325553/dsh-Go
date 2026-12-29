@@ -676,8 +676,8 @@
   "tavernInspectCache": "Caché",
   "tavernInspectCacheKept": "Mismo prefijo que el turno anterior",
   "tavernInspectCacheBroken": "Cambió desde el segmento {index}",
-  "tavernInspectCacheMiss": "Fallo de caché desde aquí (~{tokens} tokens; los segmentos anteriores coincidieron). Suele deberse a un cambio en una entrada superior del libro de mundo.",
-  "tavernInspectCacheBreak": "La caché se rompe aquí",
+  "tavernInspectCacheMiss": "Hay unos {tokens} tokens desde la primera diferencia hasta el final. Consulta el uso indicado por el servicio para ver los aciertos reales de caché.",
+  "tavernInspectCacheBreak": "Primera diferencia con el turno anterior",
   "tavernPaletteSt": "ST",
   "tavernStTheme": "Tema de ST: {name}",
   "tavernStThemeNote": "Con la paleta «ST», las citas y las *acciones* usan sus colores (se ajusta automáticamente si el contraste es muy bajo).",
@@ -1060,5 +1060,9 @@
   "tavernIslandStoryWaiting": "Cargando datos de este mensaje…",
   "tavernIslandStoryFailed": "No se pudieron leer los datos de este mensaje: {reason}",
   "tavernEditReasoning": "Editar razonamiento",
-  "tavernBackgroundBlur": "Desenfocar la imagen de fondo"
+  "tavernBackgroundBlur": "Desenfocar la imagen de fondo",
+  "tavernInspectHistoryLost": "El turno anterior incluía el historial del chat y este no. Revisa los ajustes de historial del preajuste y el presupuesto de contexto.",
+  "tavernInspectCacheShorter": "Solo queda el inicio del turno anterior",
+  "tavernExcludeCacheWindow": "Se reutilizó la ventana de caché del turno anterior",
+  "tavernExcludeCacheTrim": "Se reservó espacio en la ventana de caché"
 }

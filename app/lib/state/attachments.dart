@@ -76,8 +76,8 @@ class PickedAttachments {
 const maxImageBytes = 20 * 1024 * 1024;
 
 /// Files stream to the engine (`/api/session/uploadFileBinary`), so the
-/// transfer holds about one copy of the file; the picker still keeps the
-/// staged bytes (about two while assembling), so one message also has
+/// transfer holds about one copy of the file. The picker keeps the staged
+/// bytes (and may need a second copy for unknown lengths), so one message has
 /// [maxMessageBytes]. On a host without that route the client falls back to
 /// base64 and refuses what one RPC frame can't hold.
 const maxFileBytes = 200 * 1024 * 1024;
@@ -260,8 +260,10 @@ class DeviceAttachmentPicker implements AttachmentPicker {
 // Both backends use the same bounded Dart reader. Android's FilePicker source
 // and its metadata/stream behavior remain unchanged.
 class _AttachmentFileInput {
-  _AttachmentFileInput(this.name, this.lengthSync, this.readAsByteStream);
-  _AttachmentFileInput.platform(PlatformFile file) : this(file.name, file.lengthSync, file.readAsByteStream);
+  _AttachmentFileInput(this.name, this.lengthSync, this.readAsByteStream, {this.localPath});
+  factory _AttachmentFileInput.platform(PlatformFile file) =>
+      _AttachmentFileInput(file.name, file.lengthSync, file.readAsByteStream, localPath: file.path);
+  final String? localPath;
   final String name;
   final int? Function() lengthSync;
   final Stream<Uint8List> Function() readAsByteStream;
@@ -306,7 +308,9 @@ Future<PickedAttachments> _readAttachmentFiles(
       problem ??= totalLimitMessage ?? appL10n.stateAttachmentTotalLimit;
       continue;
     }
-    final bytes = BytesBuilder(copy: false);
+    final parts = BytesBuilder(copy: false);
+    Uint8List? buffer;
+    var read = 0;
     final prefix = Uint8List(12);
     var prefixLength = 0;
     String? mediaType;
@@ -326,16 +330,33 @@ Future<PickedAttachments> _readAttachmentFiles(
           break; // Cancels the stream before buffering a non-image file.
         }
         final budget = mediaType == null ? maxFile : maxImage;
-        if ((length != null && length > budget) || chunk.length > budget - bytes.length) {
+        if ((length != null && length > budget) || chunk.length > budget - read) {
           tooLarge = true;
           break; // Cancels the stream without retaining the excess chunk.
         }
-        if (chunk.length > maxTotal - usedBytes - bytes.length) {
+        if (chunk.length > maxTotal - usedBytes - read) {
           tooLarge = true;
           overMessageBudget = true;
           break;
         }
-        bytes.add(chunk);
+        // Android picks are local cache files. Verify the size on disk after
+        // sniffing and checking the budgets, then fill the final buffer as
+        // chunks arrive instead of copying a whole video on the UI isolate.
+        if (read == 0 && length != null && length > chunk.length && chunk.length >= prefix.length) {
+          final path = file.localPath;
+          if (path != null && (await FileStat.stat(path)).size == length) buffer = Uint8List(length);
+        }
+        final end = read + chunk.length;
+        if (buffer != null && end > buffer.length) {
+          parts.add(Uint8List.sublistView(buffer, 0, read));
+          buffer = null;
+        }
+        if (buffer != null) {
+          buffer.setRange(read, end, chunk);
+        } else {
+          parts.add(chunk);
+        }
+        read = end;
       }
     } on Exception {
       // Partial bytes are not an attachment and have not consumed usedBytes.
@@ -354,7 +375,8 @@ Future<PickedAttachments> _readAttachmentFiles(
                 : (imageLimitMessage ?? appL10n.stateAttachmentImageLimit(file.name)));
       continue;
     }
-    final attachment = DraftAttachment(name: file.name, bytes: bytes.takeBytes(), mediaType: mediaType);
+    if (buffer != null && read != buffer.length) buffer = buffer.sublist(0, read);
+    final attachment = DraftAttachment(name: file.name, bytes: buffer ?? parts.takeBytes(), mediaType: mediaType);
     String? issue;
     if (attachment.size == 0) {
       issue = appL10n.stateAttachmentEmpty(attachment.name);

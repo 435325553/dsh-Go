@@ -2702,6 +2702,38 @@ void main() {
       expect(client.calls, ['remove:i1', 'prompt:queue:卡住的']);
     });
 
+    test('a late stop acknowledgement never wakes the replacement inbox item', () async {
+      await waiting([], ['original']);
+      final result = client.cancelResult = Completer<void>();
+      final stopped = chat().cancel();
+      await waitForChat((next) => next.stopping);
+      client.events.add(const SessionStatusEvent('s1', false));
+      splice('next-turn', removed: 1, inserted: [msg('other', 'new prompt', 'other-request')]);
+      await waitForChat((next) => !next.running && next.pending.any((p) => p.inboxId == 'other'));
+      result.complete();
+      expect(await stopped, isEmpty);
+      expect(client.calls, ['cancel']);
+      expect(bubble('new prompt').inboxId, 'other');
+    });
+
+    test('a prompt sent before stop can still receive its inbox slot during cancellation', () async {
+      client.events.add(const SessionStatusEvent('s1', true));
+      await waitForChat((next) => next.running);
+      await chat().send('before stop', mode: SendMode.queue);
+      final request = client.prompts.last.requestId!;
+      expect(bubble('before stop').inboxId, isNull);
+      client.calls.clear();
+      final result = client.cancelResult = Completer<void>();
+      final stopped = chat().cancel();
+      await waitForChat((next) => next.stopping);
+      splice('next-turn', inserted: [msg('placed', 'before stop', request)]);
+      client.events.add(const SessionStatusEvent('s1', false));
+      await waitForChat((next) => !next.running && next.pending.any((p) => p.inboxId == 'placed'));
+      result.complete();
+      expect(await stopped, isEmpty);
+      expect(client.calls, ['cancel', 'remove:placed', 'prompt:queue:before stop']);
+    });
+
     test('stop: the last waiting prompt goes out and back, order kept', () async {
       final ids = await waiting(['插话一', '插话二'], ['排队一', '排队二']);
       final stopped = chat().cancel();

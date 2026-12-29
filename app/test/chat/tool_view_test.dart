@@ -89,6 +89,28 @@ void main() {
     expect(view(' {"a": 1}\t').args, {'a': 1});
   });
 
+  test('a code sandbox startup error is still a failed tool, distinct from program output', () {
+    const reason = 'code run failed (sandbox-unavailable): landlock-run: exec failed: Permission denied';
+    final view = ToolView.of(
+      const ToolChatItem(
+        callId: 'ptc',
+        name: 'run_code',
+        arguments: '{}',
+        status: ToolStatus.failed,
+        failure: ToolFailure('CodeRunFailedError', 'CODE_RUN_FAILED', reason),
+      ),
+    );
+    expect(view.codeSandboxUnavailable, isTrue);
+    expect(view.sandboxBlocked, isFalse);
+    expect(view.failureText, reason);
+    expect(ToolView.of(tool('s', 'run_code', {}, result: reason)).codeSandboxUnavailable, isFalse);
+    expect(
+      ToolView.of(tool('f', 'run_code', {}, status: ToolStatus.failed, result: 'code run failed (timeout)'))
+          .codeSandboxUnavailable,
+      isFalse,
+    );
+  });
+
   test('the Android sandbox refusal is recognised', () {
     final view = ToolView.of(tool('c', 'bash', {'command': 'ls'}, status: ToolStatus.failed, result: sandboxRefusal));
     expect(view.sandboxBlocked, isTrue);

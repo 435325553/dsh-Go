@@ -407,5 +407,9 @@
   "engineProotTraceFailed": "PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando.",
   "engineWebPluginKeys": "Configura las claves de los servicios externos en sus respectivos complementos.",
   "engineWebNotRegistered": "Este servicio no está registrado en el equipo",
-  "engineExitSignalHint": "PRoot registró una señal que detuvo el motor. La señal por sí sola no identifica al emisor. Vuelve a intentarlo y, si se repite, exporta los registros desde Diagnóstico."
+  "engineExitSignalHint": "PRoot registró una señal que detuvo el motor. La señal por sí sola no identifica al emisor. Vuelve a intentarlo y, si se repite, exporta los registros desde Diagnóstico.",
+  "engineGuestDns": "DNS del motor local",
+  "engineGuestDnsAuto": "Usar la red actual",
+  "engineGuestDnsHelp": "Indica hasta 3 IP de servidores DNS de confianza, separadas por espacios o comas. Se mantendrán al cambiar de red y podrían afectar a los nombres internos. Deja el campo vacío para volver al modo automático.",
+  "engineGuestDnsInvalid": "Introduce de 1 a 3 direcciones IPv4 o IPv6"
 }

@@ -407,5 +407,9 @@
   "engineProotTraceFailed": "PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。",
   "engineWebPluginKeys": "外部サービスのキーは各プラグインで設定します。",
   "engineWebNotRegistered": "このサービスはホストに登録されていません",
-  "engineExitSignalHint": "PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。"
+  "engineExitSignalHint": "PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。",
+  "engineGuestDns": "ローカルエンジンの DNS",
+  "engineGuestDnsAuto": "現在のネットワークに従う",
+  "engineGuestDnsHelp": "信頼できる DNS サーバーの IP を空白かカンマで区切り、3 件まで入力します。ネットワークを切り替えても使われ、内部の名前解決に影響する場合があります。空欄で自動に戻ります。",
+  "engineGuestDnsInvalid": "IPv4 または IPv6 アドレスを 1～3 件入力してください"
 }

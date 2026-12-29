@@ -3,7 +3,7 @@ import 'dart:collection';
 import 'dart:convert';
 
 import 'package:dsh_client/dsh_client.dart';
-import 'package:dsh_remote/dsh_remote.dart' show GatewayException, GatewaySession, RemoteDshClient;
+import 'package:dsh_remote/dsh_remote.dart' show GatewayException, RemoteDshClient;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -245,17 +245,20 @@ final computerRoadProvider = Provider.autoDispose.family<ComputerRoad?, HostRef>
     final (key, _) = ref.watch(computersProvider.select((s) => (s.byId(host.id)?.key, s.relayRevision(host.id))));
     if (key != null) {
       final computers = ref.read(computersProvider.notifier);
+      PairedComputer? currentComputer() => ref.mounted ? ref.read(computersProvider).byId(host.id) : null;
       road = GatewayRoad(
         () {
-          final computer = ref.read(computersProvider).byId(host.id);
+          final computer = currentComputer();
           if (computer == null) throw const GatewayException('unknown');
           return computers.dial(computer);
         },
-        upgradeToP2p: (relaySession) {
-          if (!ref.mounted) return Future<GatewaySession?>.value(null);
-          final computer = ref.read(computersProvider).byId(host.id);
-          if (computer == null) return Future<GatewaySession?>.value(null);
-          return computers.upgradeToP2p(computer, relaySession);
+        upgradeToLan: (session) async {
+          final computer = currentComputer();
+          return computer == null ? null : computers.upgradeToLan(computer, session);
+        },
+        upgradeToP2p: (session) async {
+          final computer = currentComputer();
+          return computer == null ? null : computers.upgradeToP2p(computer, session);
         },
       );
     }

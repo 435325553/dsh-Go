@@ -38,6 +38,7 @@ class ChatAlertHost extends ConsumerStatefulWidget {
 class _ChatAlertHostState extends ConsumerState<ChatAlertHost> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<NotifyTap>? _taps;
+  int _tapRevision = 0;
   OverlayEntry? _entry;
 
   static bool _onScreen(AppLifecycleState? state) =>
@@ -90,8 +91,10 @@ class _ChatAlertHostState extends ConsumerState<ChatAlertHost> {
   }
 
   Future<void> _onTap(NotifyTap tap) async {
-    if (tap.kind == 'test') return;
-    if (!mounted || !await DiscardGuard.confirmLeave(context) || !mounted) return;
+    if (!mounted || tap.kind == 'test') return;
+    // Several taps may share one discard prompt. Only open the last selection.
+    final revision = ++_tapRevision;
+    if (!await DiscardGuard.confirmLeave(context) || !mounted || revision != _tapRevision) return;
     widget.onReveal?.call(false);
     // A Bot or group chat notification opens that chat.
     if (openDsBotTap(context, tap)) return;

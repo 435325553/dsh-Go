@@ -46,6 +46,18 @@ enum CallPhase {
 
 enum CallEnd { hungUp, permission, microphone, noRecognizer, background, failed, idle }
 
+/// Keep call_ended codes 0–6 stable. These all present as a normal hang-up.
+enum CallHangUp {
+  manual(0),
+  notification(10),
+  taskRemoved(11),
+  hostChanged(12),
+  pageClosed(13);
+
+  const CallHangUp(this.code);
+  final int code;
+}
+
 /// The reply to what was last sent, so far.
 class CallReply {
   const CallReply(this.text, {required this.done});
@@ -310,7 +322,7 @@ class VoiceCallController extends ChangeNotifier {
     }
     _bargeIn = chosen.bargeIn;
     _pause = chosen.pause;
-    if (!audio.requiresSpeakerAck) _speaker = chosen.speaker;
+    if (!audio.requiresSpeakerAck) _speaker = _speakerPreference ?? chosen.speaker;
     _spokenHint = chosen.spokenHint;
     notifyListeners();
     VoiceCloud? cloud;
@@ -376,7 +388,7 @@ class VoiceCallController extends ChangeNotifier {
           await ready.future;
           return;
         } else {
-          _speaker = await audio.speaker(_speaker);
+          await _applySpeaker(_speaker, manual: _speakerPreference != null);
           if (_disposed || _phase == CallPhase.ended) return;
         }
         _reconcileBackground();
@@ -446,10 +458,10 @@ class VoiceCallController extends ChangeNotifier {
           return;
         }
         notifyListeners();
-      case CallActionEvent(:final action, :final muted):
+      case CallActionEvent(:final action, :final muted, :final taskRemoved):
         switch (action) {
           case 'hangUp':
-            hangUp();
+            hangUp(taskRemoved ? CallHangUp.taskRemoved : CallHangUp.notification);
           case 'mute' when muted != null:
             if (muted != _muted) {
               _muted = muted;
@@ -815,12 +827,21 @@ class VoiceCallController extends ChangeNotifier {
 
   Future<void> setSpeaker(bool on) async {
     if (_phase == CallPhase.ended) return;
-    if (audio.requiresSpeakerAck) {
-      _speakerPreference = on;
-      return _setSpeakerChecked(on);
+    _speakerPreference = on;
+    if (audio.requiresSpeakerAck) return _setSpeakerChecked(on);
+    if (_speakerRequest == 0) {
+      // Capture is still starting. The first route request will use this tap.
+      _speaker = on;
+    } else {
+      await _applySpeaker(on, manual: true);
     }
-    _speaker = await audio.speaker(on);
     notifyListeners();
+  }
+
+  Future<void> _applySpeaker(bool on, {required bool manual}) async {
+    final request = ++_speakerRequest;
+    final accepted = await audio.speaker(on, manual: manual);
+    if (request == _speakerRequest) _speaker = accepted;
   }
 
   Future<void> _setSpeakerChecked(bool on) async {
@@ -868,7 +889,7 @@ class VoiceCallController extends ChangeNotifier {
     _set(CallPhase.listening);
   }
 
-  void hangUp() => _end(CallEnd.hungUp);
+  void hangUp([CallHangUp source = CallHangUp.manual]) => _end(CallEnd.hungUp, source: source);
 
   void setIdleMinutes(int minutes) {
     _idleMinutes = minutes;
@@ -899,13 +920,13 @@ class VoiceCallController extends ChangeNotifier {
     _inBackground = false;
   }
 
-  void _end(CallEnd why) {
+  void _end(CallEnd why, {CallHangUp? source}) {
     if (_phase == CallPhase.ended) return;
-    if (audio.requiresSpeakerAck) _speakerRequest++;
+    _speakerRequest++;
     _backgroundRequest++;
     _backgroundActive = false;
     _nativeBackground = null;
-    unawaited(const DiagnosticsChannel().recordVoiceStage('call_ended', code: why.index));
+    unawaited(const DiagnosticsChannel().recordVoiceStage('call_ended', code: source?.code ?? why.index));
     _ended = why;
     _changingRecognizer?.complete();
     _changingRecognizer = null;
@@ -939,7 +960,7 @@ class VoiceCallController extends ChangeNotifier {
   void dispose() {
     // Quiet first: the page is going away and listens no more.
     _disposed = true;
-    _end(CallEnd.hungUp);
+    hangUp(CallHangUp.pageClosed);
     conversation.dispose();
     super.dispose();
   }

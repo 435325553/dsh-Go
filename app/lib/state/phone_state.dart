@@ -27,7 +27,7 @@ class PhoneState {
     this.log = const [],
     this.logAvailable,
     this.toggling = false,
-    this.retryingCleanup = const {},
+    this.pendingTaskActions = const {},
     this.disclosureAccepted = false,
   });
 
@@ -52,8 +52,8 @@ class PhoneState {
   /// The master switch is being flipped.
   final bool toggling;
 
-  /// Physical task IDs awaiting a reply to a local cleanup retry.
-  final Set<int> retryingCleanup;
+  /// Physical task IDs awaiting resume or cleanup acknowledgement.
+  final Set<int> pendingTaskActions;
 
   /// The 显著披露 was accepted once (persisted).
   final bool disclosureAccepted;
@@ -66,7 +66,7 @@ class PhoneState {
     List<PhoneLogEntry>? log,
     bool? logAvailable,
     bool? toggling,
-    Set<int>? retryingCleanup,
+    Set<int>? pendingTaskActions,
     bool? disclosureAccepted,
   }) => PhoneState(
     status: status ?? this.status,
@@ -76,7 +76,7 @@ class PhoneState {
     log: log ?? this.log,
     logAvailable: logAvailable ?? this.logAvailable,
     toggling: toggling ?? this.toggling,
-    retryingCleanup: retryingCleanup ?? this.retryingCleanup,
+    pendingTaskActions: pendingTaskActions ?? this.pendingTaskActions,
     disclosureAccepted: disclosureAccepted ?? this.disclosureAccepted,
   );
 }
@@ -254,15 +254,19 @@ class PhoneController extends Notifier<PhoneState> {
     return ok;
   }
 
-  /// Null when the original click for this physical task is still awaiting its reply.
-  Future<bool?> retryTaskCleanup(int taskId) async {
-    if (state.retryingCleanup.contains(taskId)) return null;
-    state = state.copyWith(retryingCleanup: {...state.retryingCleanup, taskId});
+  Future<bool?> retryTaskCleanup(int taskId) => _taskAction(taskId, _channel.retryTaskCleanup);
+
+  Future<bool?> resumeTask(int taskId) => _taskAction(taskId, _channel.resumeTask);
+
+  /// Null when a previous click for this physical task is still awaiting its reply.
+  Future<bool?> _taskAction(int taskId, Future<bool> Function(int) action) async {
+    if (state.pendingTaskActions.contains(taskId)) return null;
+    state = state.copyWith(pendingTaskActions: {...state.pendingTaskActions, taskId});
     try {
-      return await _channel.retryTaskCleanup(taskId);
+      return await action(taskId);
     } finally {
       if (ref.mounted) {
-        state = state.copyWith(retryingCleanup: {...state.retryingCleanup}..remove(taskId));
+        state = state.copyWith(pendingTaskActions: {...state.pendingTaskActions}..remove(taskId));
         unawaited(refreshStatus());
       }
     }
@@ -277,12 +281,6 @@ class PhoneController extends Notifier<PhoneState> {
   Future<bool> retryTaskInterruptionStorage() async {
     final ok = await _channel.retryTaskInterruptionStorage();
     await refreshStatus();
-    return ok;
-  }
-
-  Future<bool> resumeTask(int taskId) async {
-    final ok = await _channel.resumeTask(taskId);
-    unawaited(refreshStatus());
     return ok;
   }
 

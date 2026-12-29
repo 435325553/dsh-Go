@@ -139,6 +139,7 @@ String toolDenialLabel(L10n l10n, ApprovalOutcome? outcome, {bool expanded = fal
 
 /// Older hosts only report a sandbox refusal in the error text.
 const _sandboxUnavailableMarker = 'no sandbox backend is usable';
+const _codeSandboxUnavailableMarker = 'code run failed (sandbox-unavailable)';
 
 // DSH 0.3 keeps what grep / glob found when ripgrep could not read part of the
 // tree, and ends the result with this note; the presentation meta does not
@@ -236,12 +237,22 @@ class ToolView {
     _ => false,
   };
 
-  /// The host refused to start a command because it could not isolate it.
-  late final bool sandboxBlocked =
+  late final bool _sandboxUnavailable =
       item.status == ToolStatus.failed &&
       (item.failure?.code == 'SANDBOX_UNAVAILABLE' ||
           item.resultText.contains(_sandboxUnavailableMarker) ||
           (item.failure?.reason?.contains(_sandboxUnavailableMarker) ?? false));
+
+  /// A refused shell command may be retried. A failed code runtime must stay
+  /// in the error count and keep its original diagnostic in the expanded row.
+  bool get sandboxBlocked => name != 'run_code' && _sandboxUnavailable;
+
+  late final bool codeSandboxUnavailable =
+      name == 'run_code' &&
+      item.status == ToolStatus.failed &&
+      (_sandboxUnavailable ||
+          item.resultText.contains(_codeSandboxUnavailableMarker) ||
+          (item.failure?.reason?.contains(_codeSandboxUnavailableMarker) ?? false));
 
   late final bool shellSpawnFailed =
       (name == 'bash' || name == 'grep' || name == 'glob') && _shellSpawnFailure.hasMatch(failureText ?? '');

@@ -676,8 +676,8 @@
   "tavernInspectCache": "キャッシュ",
   "tavernInspectCacheKept": "前回ターンと先頭部分が一致",
   "tavernInspectCacheBroken": "{index}番目のパートから変更",
-  "tavernInspectCacheMiss": "このパート以降、約{tokens}トークンがキャッシュミスしました（それ以前は前回と一致）。多くの場合、前方のロアブックが変化したことが原因です。",
-  "tavernInspectCacheBreak": "ここからキャッシュが途切れています",
+  "tavernInspectCacheMiss": "前回と異なる最初の箇所から末尾まで約 {tokens} トークンです。実際のキャッシュヒット数はサービスが返す使用量で確認できます。",
+  "tavernInspectCacheBreak": "ここから前回と異なります",
   "tavernPaletteSt": "ST",
   "tavernStTheme": "STテーマ：{name}",
   "tavernStThemeNote": "配色に「ST」を選ぶと、セリフ引用符と *動作* にこのテーマの色を使います（コントラストが低い場合は自動調整）。",
@@ -1060,5 +1060,9 @@
   "tavernIslandStoryWaiting": "このメッセージのデータを読み込んでいます…",
   "tavernIslandStoryFailed": "このメッセージのデータを読み込めませんでした：{reason}",
   "tavernEditReasoning": "思考を編集",
-  "tavernBackgroundBlur": "背景画像をぼかす"
+  "tavernBackgroundBlur": "背景画像をぼかす",
+  "tavernInspectHistoryLost": "前回は会話履歴が含まれていましたが、今回は含まれていません。プリセットの履歴設定とコンテキスト予算を確認してください。",
+  "tavernInspectCacheShorter": "前回の冒頭部分だけが残っています",
+  "tavernExcludeCacheWindow": "前回のキャッシュ範囲を再利用",
+  "tavernExcludeCacheTrim": "キャッシュの空き容量を確保"
 }

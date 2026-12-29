@@ -8107,6 +8107,10 @@ class L10nKo extends L10n {
       '명령, 작업 디렉터리, 실행 권한을 확인하세요. 존재하는 디렉터리에서도 모든 명령이 실행되지 않으면 작업이 끝날 때까지 기다린 후 로컬 엔진을 중지하세요. 진단의 개발자 옵션에서 tawcroot를 끄고 엔진을 다시 시작해 비교할 수 있습니다.';
 
   @override
+  String get chatCodeSandboxHint =>
+      '호스트에서 코드 샌드박스를 시작할 수 없어 run_code가 실행되지 않았습니다. 새 대화에서 도구를 직접 호출하는 프리셋을 선택하거나 코드 샌드박스를 지원하는 호스트로 전환하세요.';
+
+  @override
   String get commonCancel => '취소';
 
   @override
@@ -13939,6 +13943,19 @@ class L10nKo extends L10n {
   String get engineExitSignalHint => 'PRoot에 종료 신호가 기록되었습니다. 신호만으로는 누가 보냈는지 알 수 없습니다. 다시 시도하고 문제가 반복되면 진단에서 로그를 내보내세요.';
 
   @override
+  String get engineGuestDns => '로컬 엔진 DNS';
+
+  @override
+  String get engineGuestDnsAuto => '현재 네트워크 설정 사용';
+
+  @override
+  String get engineGuestDnsHelp =>
+      '신뢰하는 DNS 서버 IP를 공백이나 쉼표로 구분해 최대 3개 입력하세요. 네트워크를 바꿔도 유지되며 내부 이름 확인에 영향을 줄 수 있습니다. 비우면 자동으로 돌아갑니다.';
+
+  @override
+  String get engineGuestDnsInvalid => 'IPv4 또는 IPv6 주소를 1~3개 입력하세요';
+
+  @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
 
   @override
@@ -17944,10 +17961,10 @@ class L10nKo extends L10n {
   String get iosPhoneLinkCheck => '확인';
 
   @override
-  String get iosPhoneLinkChecked => '지난 연결 확인에 성공했어요. 화면 읽기와 앱 실행은 테스트하지 않았어요.';
+  String get iosPhoneLinkChecked => '지난 연결 확인에 성공했어요. 앱 목록 조회, 화면 읽기, 앱 실행은 테스트하지 않았어요.';
 
   @override
-  String get iosPhoneLinkReadOnly => '연결 확인에 성공했어요. 탭, 스크롤, 입력에는 XCTest 확장이 필요해요.';
+  String get iosPhoneLinkReadOnly => '연결 확인에 성공했어요. 앱 목록 조회는 테스트하지 않았어요. 탭, 스크롤, 입력에는 XCTest 확장이 필요해요.';
 
   @override
   String get iosPhoneLinkErrorServices =>
@@ -22617,6 +22634,12 @@ class L10nKo extends L10n {
 
   @override
   String get phoneControlCheckNotifications => '휴대전화 제어 확인 알림을 확인해 주세요';
+
+  @override
+  String get phoneSelfCheckProbeSendFailed => '테스트 탭을 보내지 못했어요. 백그라운드 화면에서 앱이 열려도 탭은 작동하지 않을 수 있어요.';
+
+  @override
+  String get phoneSelfCheckProbeNoReceipt => '테스트 탭을 보냈지만 수신 확인이 오지 않았어요. 다시 탭하기 전에 실제 동작 결과를 확인하세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -32926,6 +32949,19 @@ class L10nKo extends L10n {
   String get statePluginStopProfile => '상세 화면에서 플러그인을 끄고 이 호스트의 엔진을 재시작한 후 다시 시도해 주세요.';
 
   @override
+  String get statePluginPackageMismatch => '플러그인 의존성이 호환되지 않음';
+
+  @override
+  String get statePluginPackageEngine =>
+      '호스트의 Node.js 또는 pnpm 버전이 요구 사항을 충족하지 않습니다. 세부 정보에서 필요한 버전을 확인하거나 호환되는 플러그인 버전을 선택하세요.';
+
+  @override
+  String get statePluginPackagePlatform => '이 패키지는 호스트의 운영 체제 또는 프로세서 아키텍처를 지원하지 않습니다. 호환되는 버전이나 다른 호스트를 선택하세요.';
+
+  @override
+  String get statePluginPackagePeers => '호스트에 피어 의존성이 없거나 버전이 맞지 않습니다. 세부 정보에서 필요한 패키지와 버전을 확인하세요.';
+
+  @override
   String get systemActionsTitle => '시스템 작업';
 
   @override
@@ -35394,11 +35430,11 @@ class L10nKo extends L10n {
 
   @override
   String tavernInspectCacheMiss(int tokens) {
-    return '이 구간부터 약 $tokens 토큰이 캐시에 적중하지 않았어요(앞부분은 이전 턴과 동일). 앞쪽 로어북 항목이 바뀌었을 가능성이 커요.';
+    return '처음 달라진 부분부터 끝까지 약 $tokens 토큰이에요. 실제 캐시 적중량은 서비스에서 반환한 사용량을 확인하세요.';
   }
 
   @override
-  String get tavernInspectCacheBreak => '여기서 캐시가 끊겼어요';
+  String get tavernInspectCacheBreak => '여기부터 이전 턴과 달라요';
 
   @override
   String get tavernPaletteSt => 'ST';
@@ -36678,6 +36714,18 @@ class L10nKo extends L10n {
 
   @override
   String get tavernBackgroundBlur => '배경 이미지 흐리게';
+
+  @override
+  String get tavernInspectHistoryLost => '이전 턴에는 대화 기록이 포함됐지만 이번 턴에는 없어요. 프리셋의 기록 설정과 컨텍스트 예산을 확인하세요.';
+
+  @override
+  String get tavernInspectCacheShorter => '이전 턴의 앞부분만 남았어요';
+
+  @override
+  String get tavernExcludeCacheWindow => '이전 턴의 캐시 범위 재사용';
+
+  @override
+  String get tavernExcludeCacheTrim => '캐시 범위에 여유 공간 확보';
 
   @override
   String get tavernPacks => '플레이 팩';
@@ -40297,6 +40345,12 @@ class L10nKo extends L10n {
 
   @override
   String get webPluginImportFailed => '웹 플러그인을 불러오지 못했어요. 다시 시도하거나 네이티브 화면에서 플러그인 업데이트를 확인하세요.';
+
+  @override
+  String get webReopenPage => '웹페이지 다시 열기';
+
+  @override
+  String get webReopenConfirm => '전송하지 않은 텍스트와 첨부 파일이 사라질 수 있어요. 이 페이지를 다시 열까요?';
 
   @override
   String get workshopTitle => '워크숍';
