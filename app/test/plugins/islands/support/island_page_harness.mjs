@@ -475,6 +475,12 @@ if (target === 'panel') {
 }
 
 if (target === 'settings') {
+  if (s.pluginManagerSection) {
+    // PluginManagerPage also renders settings.section.view behind the modal.
+    const other = outlet('settings.section');
+    draw(other, s.pluginManagerSection);
+    body.append(other);
+  }
   const sections = s.sections || [];
   let activeId = null;
   let dialog = null;

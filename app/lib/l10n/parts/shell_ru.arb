@@ -325,5 +325,7 @@
   "autoResumeUntitled": "Безымянная сессия",
   "shellChooseShareChat": "Выбирать чат при получении файлов и текста",
   "shellChooseShareChatHint": "В нативном интерфейсе добавляйте полученные файлы или текст в черновик нового или существующего чата.",
-  "shellChooseShareChatTitle": "В какой чат добавить полученное?"
+  "shellChooseShareChatTitle": "В какой чат добавить полученное?",
+  "shellMovePinUp": "Переместить закреплённый чат вверх",
+  "shellMovePinDown": "Переместить закреплённый чат вниз"
 }

@@ -19,6 +19,7 @@ import '../common/risk_notice.dart';
 import '../phone/restricted_settings_guide.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
+import 'pet_app_shortcuts.dart';
 
 /// 「App 外显示」. Nothing without the native side (tests, desktop).
 class PetOverlaySettingsSection extends ConsumerStatefulWidget {
@@ -154,6 +155,16 @@ class _PetOverlaySettingsSectionState extends ConsumerState<PetOverlaySettingsSe
             chevron: false,
             onTap: () => unawaited(overlay.unsnooze()),
           ),
+        if (on && !s.ios) ...[
+          if (ref.watch(petPrefsProvider.select((p) => p.overlayRenderer)) == PetOverlayRenderer.pixel)
+            SettingsSwitchTile(
+              spot: Spots.petTapAsk,
+              subtitle: l10n.botsPetTapAskHint,
+              value: s.tapAsk,
+              onChanged: (v) => unawaited(overlay.setTapAsk(v)),
+            ),
+          const PetAppShortcutsTile(),
+        ],
       ],
     );
   }

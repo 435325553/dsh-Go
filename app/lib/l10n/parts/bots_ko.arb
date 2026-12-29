@@ -451,5 +451,9 @@
   "botsPetAnimateIdleHint": "떠 있는 픽셀 펫이 대기 중에도 계속 움직여 배터리 사용량이 늘 수 있어요. 수면과 동작 줄이기 설정은 유지돼요.",
   "botsPetOverlayPowerSave": "절전 모드에서는 픽셀 펫이 대신 표시됩니다. 절전 모드를 끄면 동반자가 자동으로 돌아옵니다.",
   "botsPetOverlayTimeout": "동반자 로딩 시간이 초과되어 픽셀 펫이 표시됩니다. 다시 시도할 수 있습니다.",
-  "botsPetOverlayGraphics": "동반자를 표시할 수 없어 픽셀 펫이 대신 표시됩니다. 다시 시도하거나 시스템 WebView를 업데이트하세요."
+  "botsPetOverlayGraphics": "동반자를 표시할 수 없어 픽셀 펫이 대신 표시됩니다. 다시 시도하거나 시스템 WebView를 업데이트하세요.",
+  "botsPetTapAsk": "플로팅 펫을 탭하여 질문",
+  "botsPetTapAskHint": "한 번 탭하면 질문 입력창이 열리고 두 번 탭하면 대화가 열립니다.",
+  "botsPetAppShortcuts": "앱 바로가기",
+  "botsPetAppShortcutsHint": "플로팅 펫을 길게 누를 때 표시할 앱을 선택합니다."
 }

@@ -451,5 +451,9 @@
   "botsPetAnimateIdleHint": "La mascota flotante de píxeles sigue moviéndose en reposo y puede consumir más batería. Se respetan el sueño y la reducción de movimiento.",
   "botsPetOverlayPowerSave": "El modo de ahorro de batería muestra temporalmente la mascota de píxeles. Al desactivarlo, tu acompañante volverá automáticamente.",
   "botsPetOverlayTimeout": "Se agotó el tiempo de carga de tu acompañante. Por ahora se muestra la mascota de píxeles. Puedes volver a intentarlo.",
-  "botsPetOverlayGraphics": "No se pudo mostrar a tu acompañante. Por ahora se muestra la mascota de píxeles. Vuelve a intentarlo o actualiza el WebView del sistema."
+  "botsPetOverlayGraphics": "No se pudo mostrar a tu acompañante. Por ahora se muestra la mascota de píxeles. Vuelve a intentarlo o actualiza el WebView del sistema.",
+  "botsPetTapAsk": "Toca la mascota flotante para preguntar",
+  "botsPetTapAskHint": "Un toque abre el cuadro de pregunta. Dos toques siguen abriendo el chat.",
+  "botsPetAppShortcuts": "Accesos directos a apps",
+  "botsPetAppShortcutsHint": "Elige apps para el menú que aparece al mantener pulsada la mascota flotante."
 }

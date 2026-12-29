@@ -34,6 +34,18 @@ void main() {
     }
   });
 
+  test('#1080 checksum errors use the app language without exposing native details', () {
+    for (final locale in AppLocale.supported) {
+      AppLocale.use(locale);
+      final message = humanizeRuntimeError('install failed: runtime_upgrade_blocked:archive_checksum,layer=engine,read=17,expected=500');
+      expect(message, appL10n.phoneEngineRuntimeCorrupt);
+      expect(message, contains('SHA-256'));
+      expect(message, isNot(contains('read=17')));
+    }
+    expect(humanizeRuntimeError('install failed: 运行时包校验失败（sha256 不匹配）'), appL10n.phoneEngineRuntimeCorrupt);
+    expect(humanizeRuntimeError('install failed: plugin 校验失败'), isNull);
+  });
+
   test('unrecognized upgrade details are not echoed into UI', () {
     expect(
       humanizeRuntimeError('install failed: runtime_upgrade_blocked:private-path-token-fixture'),

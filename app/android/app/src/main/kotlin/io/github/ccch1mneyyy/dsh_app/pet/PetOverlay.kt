@@ -95,6 +95,8 @@ internal object PetOverlay {
     private const val PREFS = "dsh_pet_overlay"
     private const val K_ENABLED = "enabled"
     private const val K_ALWAYS = "alwaysShow"
+    private const val K_TAP_ASK = "tapAsk"
+    private const val K_APP_SHORTCUTS = "appShortcuts"
     private const val K_SNOOZE = "snoozedUntil"
     private const val K_TAP_HINTS = "tapHints"
     private const val TAP_HINTS = 3
@@ -531,6 +533,19 @@ internal object PetOverlay {
         return status()
     }
 
+    fun setTapAsk(on: Boolean): Map<String, Any?> {
+        prefs.edit().putBoolean(K_TAP_ASK, on).apply()
+        return status()
+    }
+
+    // Package names cannot contain commas. A preference set would lose the chosen order.
+    private fun appShortcuts() = prefs.getString(K_APP_SHORTCUTS, null)?.split(',').orEmpty()
+
+    fun setAppShortcuts(packages: List<String>): Map<String, Any?> {
+        prefs.edit().putString(K_APP_SHORTCUTS, packages.takeIf { it.isNotEmpty() }?.joinToString(",")).apply()
+        return status()
+    }
+
     fun setAlwaysShow(on: Boolean): Map<String, Any?> {
         machine.alwaysShow = on
         prefs.edit().putBoolean(K_ALWAYS, on).apply()
@@ -559,6 +574,8 @@ internal object PetOverlay {
         return mapOf(
             "enabled" to machine.enabled,
             "alwaysShow" to machine.alwaysShow,
+            "tapAsk" to prefs.getBoolean(K_TAP_ASK, false),
+            "appShortcuts" to appShortcuts(),
             "permission" to OverlayAccess.permission(
                 a11y, canDraw, lastAdd,
                 a11yFailed = accessibilityRetry.remaining(PhoneA11yService.instance, now()) != null,
@@ -1617,6 +1634,12 @@ internal object PetOverlay {
                 if (SystemClock.uptimeMillis() - talkClosedAt > ViewConfiguration.getLongPressTimeout()) showAsk(false)
                 return
             }
+            if (companionView == null && prefs.getBoolean(K_TAP_ASK, false)) {
+                petView?.afterSingleTap {
+                    if (alive(ticket) && !machine.appForeground && askView == null) showAsk(fresh = false)
+                }
+                return
+            }
             companionView?.tap(x, y) ?: react(if (leftHalf) "tapLeft" else "tapRight", loop = false)
             // One tap used to open the conversation: say where that went, a few times.
             val told = prefs.getInt(K_TAP_HINTS, 0)
@@ -2014,8 +2037,19 @@ internal object PetOverlay {
         slideAnim?.cancel()
         removeBubble()
         val menuTarget = machine.last
-        val rows = menuItems(menuTarget).map { item ->
+        val rows = menuItems(menuTarget).mapTo(mutableListOf()) { item ->
             PetMenuView.Row(menuLabel(item), item = item, shortLabel = wheelLabel(item)) { if (alive(ticket)) onMenu(item, ticket, menuTarget) }
+        }
+        if (!companionResident) {
+            for (pkg in appShortcuts()) {
+                val row = petAppShortcut(app, pkg) { launch ->
+                    if (alive(ticket)) {
+                        dismissMenu()
+                        launch()
+                    }
+                }
+                if (row != null) rows.add(row)
+            }
         }
         val view = PetMenuView(ctx, rows, onOutside = { if (alive(ticket)) dismissMenu(animated = true) }, motion = ::animationsOn)
         val params = baseParams(0, 0, WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)

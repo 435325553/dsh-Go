@@ -324,5 +324,9 @@
   "themeApplyFontToUiAndTavern": "画面とタバーンにもこのフォントを使う",
   "hubSessionJumpByTurn": "ターン番号で移動",
   "hubSessionTurnNotFound": "このターンの質問が見つかりません",
-  "themeFontBudget": "フォントと画像は合計 32 MiB までです。同じフォントを複数の場所で使っても、容量は 1 回分です。"
+  "themeFontBudget": "フォントと画像は合計 32 MiB までです。同じフォントを複数の場所で使っても、容量は 1 回分です。",
+  "hubRecentsTask": "最近使ったアプリに表示しない",
+  "hubRecentsTaskHint": "カード全体を隠します。アイコンや通知から開けます。常駐通知は残り、システムがアプリを終了することはあります。",
+  "hubSettingsLiveProcessCount": "生成中に表示するステップ数",
+  "hubSettingsLiveProcessCountHint": "直近の完了したステップを残し、それ以前のものを 1 行にまとめます。0 にすると進行中のステップと回答だけを表示します。"
 }

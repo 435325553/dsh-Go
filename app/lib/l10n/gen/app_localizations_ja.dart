@@ -4141,7 +4141,7 @@ class L10nJa extends L10n {
   String get androidShellEntryHint => '独立したシステムコマンド経路（デフォルトはオフ）';
 
   @override
-  String get androidShellSubtitle => 'ShizukuまたはダイレクトADB経由でこの端末のAndroidシステムコマンドを実行します（Ubuntuのbashとは独立）。';
+  String get androidShellSubtitle => '選択した接続方法で、この端末の Android システムコマンドを実行します。Ubuntu の bash とは独立しています。';
 
   @override
   String get androidShellEnable => 'Android Shellを許可';
@@ -4151,7 +4151,8 @@ class L10nJa extends L10n {
       '独立したスイッチです。邪魔しないモードや画面操作の確認省略とは連動しません。\n\nAndroidコマンド経路を追加するだけで、Ubuntuのbash / run_codeには影響せず併用できます。';
 
   @override
-  String get androidShellConfirmationNote => 'すべてのコマンドに確認が必要で、システム設定やファイルを変更する場合があります。';
+  String get androidShellConfirmationNote =>
+      'コマンドによりシステムやファイルが変更される場合があります。通常は毎回確認します。「このターンで許可」を選ぶと、同じ接続方法と UID での後続のコマンドはこのターン中、確認を省略します。';
 
   @override
   String get androidShellMasterOff => '先に前の画面で「スマホ操作」をオンにしてください。';
@@ -4161,7 +4162,7 @@ class L10nJa extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      '選択した経路の実際のUIDで実行され、アプリ・システム設定・共有ファイルを変更できるため、画面アプリルールでは完全に保護できません。\n\n各コマンドには引き続きネイティブ確認が必要です。信頼できるコマンドのみ許可してください。';
+      '選択した接続方法の実際の UID で実行します。アプリや設定、共有ファイルを変更できます。画面操作のアプリ一覧ではすべてのコマンドを制限できません。\n\nコマンドと UID を確認してください。「このターンで許可」を選ぶと、同じ接続方法と UID での後続のコマンドはこのターン中、確認を省略します。';
 
   @override
   String get androidShellRiskAction => 'Android Shellを許可';
@@ -5977,6 +5978,18 @@ class L10nJa extends L10n {
 
   @override
   String get botsPetOverlayGraphics => 'パートナーの描画に失敗したため、ドット絵のペットを表示しています。再試行するか、システムの WebView を更新してください。';
+
+  @override
+  String get botsPetTapAsk => 'フローティングペットをタップして質問';
+
+  @override
+  String get botsPetTapAskHint => '1 回タップで質問欄、ダブルタップで会話を開きます。';
+
+  @override
+  String get botsPetAppShortcuts => 'アプリのショートカット';
+
+  @override
+  String get botsPetAppShortcutsHint => 'フローティングペットの長押しメニューにアプリを追加します。';
 
   @override
   String get brandXiaomi => 'Xiaomi / Redmi';
@@ -7976,6 +7989,15 @@ class L10nJa extends L10n {
 
   @override
   String get chatTranslateOnExpandHint => 'ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。';
+
+  @override
+  String get chatBranchCurrent => '今の文脈で新しいチャットを開始';
+
+  @override
+  String get chatBranchCurrentHint => '保存済みの履歴だけをコピーし、生成中のテキストは含めません。新しいチャットは一覧に追加され、元のチャットは続行します。';
+
+  @override
+  String get chatBranchQueueCheck => '新しいチャットを開きました。送信前に元のチャットの送信待ちメッセージが残っていないか確認してください。';
 
   @override
   String get chatQuestionContinued => 'あとから回答';
@@ -15202,6 +15224,30 @@ class L10nJa extends L10n {
   String get fileSharingErrorFailed => '処理が完了しませんでした。エンジン状態とログを確認してください。';
 
   @override
+  String get fileSharingBackupTitle => 'ホームディレクトリのバックアップ';
+
+  @override
+  String get fileSharingBackupHint => '隠しファイルを含む /root のファイルを ZIP に保存します。';
+
+  @override
+  String get fileSharingBackupBody =>
+      'ZIP は暗号化されず、会話、鍵、ログイン情報が含まれる場合があります。信頼できる場所に保存し、共有しないでください。\n\nシンボリックリンクと特殊ファイルは除外されます。保存が終わるまでメンテナンスモードのままにして、ファイルを編集しないでください。';
+
+  @override
+  String fileSharingBackupSaved(int files, int skipped) {
+    return '$files ファイルを保存し、$skipped 件をスキップしました。';
+  }
+
+  @override
+  String get fileSharingBackupFailed => 'バックアップが完了しませんでした。メンテナンスモードと空き容量を確認し、不完全な ZIP を削除して再試行してください。';
+
+  @override
+  String get fileSharingBackupDestination => 'DSH Go の共有フォルダ以外を選んでください。';
+
+  @override
+  String get fileSharingBackupUnavailable => '保存先を選択できません。メンテナンスモードを確認するか、ファイルマネージャーで手動コピーしてください。';
+
+  @override
   String get harmonyUnknownResults => 'ツール呼び出しが中断され結果が不明です（実行済みの可能性があります）。このチャットでツールを再び使う前に確認してください。';
 
   @override
@@ -17526,6 +17572,18 @@ class L10nJa extends L10n {
 
   @override
   String get themeFontBudget => 'フォントと画像は合計 32 MiB までです。同じフォントを複数の場所で使っても、容量は 1 回分です。';
+
+  @override
+  String get hubRecentsTask => '最近使ったアプリに表示しない';
+
+  @override
+  String get hubRecentsTaskHint => 'カード全体を隠します。アイコンや通知から開けます。常駐通知は残り、システムがアプリを終了することはあります。';
+
+  @override
+  String get hubSettingsLiveProcessCount => '生成中に表示するステップ数';
+
+  @override
+  String get hubSettingsLiveProcessCountHint => '直近の完了したステップを残し、それ以前のものを 1 行にまとめます。0 にすると進行中のステップと回答だけを表示します。';
 
   @override
   String get iosSaveToFiles => '「ファイル」に保存';
@@ -20451,7 +20509,8 @@ class L10nJa extends L10n {
   String get phoneEngineError => 'エラーが発生しました';
 
   @override
-  String get phoneEngineRuntimeCorrupt => 'アプリ内のランタイムパッケージが破損しています。アプリを再インストールしてください';
+  String get phoneEngineRuntimeCorrupt =>
+      '同梱の実行環境が SHA-256 検証に失敗しました。公式リリースページから再度ダウンロードし、現在のアプリに上書きインストールしてください。アンインストールや環境のリセットは行わないでください。';
 
   @override
   String get phoneEngineExited => 'エンジンが予期せず終了しました';
@@ -20880,10 +20939,10 @@ class L10nJa extends L10n {
   String get phoneConfirmAskHint => '別アプリ起動・送信・削除・決済の前に確認します';
 
   @override
-  String get phoneConfirmTaskHint => 'このターンは1回だけ確認します';
+  String get phoneConfirmTaskHint => '「このターンで許可」を選ぶと、このターンの通常操作では以後確認しません。';
 
   @override
-  String get phoneConfirmAlwaysHint => '確認なしでそのまま操作します';
+  String get phoneConfirmAlwaysHint => '通常操作の確認は省略します。画面を読み取れないときは座標操作のたびに確認します。';
 
   @override
   String get phoneConfirmTitle => '確認方式';
@@ -20892,7 +20951,8 @@ class L10nJa extends L10n {
   String get phoneConfirmAlwaysTitle => '常に確認を省略しますか？';
 
   @override
-  String get phoneConfirmAlwaysBody => 'アプリ起動・タップ・送信・削除を確認なしでそのまま実行します。';
+  String get phoneConfirmAlwaysBody =>
+      'アプリの起動、タップ、送信、削除を確認なしで実行できます。画面の内容を読み取れないときは座標操作のたびに確認します。Android Shell の許可は別途必要です。';
 
   @override
   String get phoneConfirmSaveFailed => '変更できませんでした。しばらくしてからお試しください';
@@ -21003,7 +21063,7 @@ class L10nJa extends L10n {
   String get phoneControlAccessibilityBlocked => 'ユーザー補助のスイッチを押せない場合';
 
   @override
-  String get phoneControlRestrictedAfterAttempt => 'オンにできなかったようです。サイドロードしたアプリは先に「制限付き設定を許可」が必要です';
+  String get phoneControlRestrictedAfterAttempt => '自動でオフに戻る場合はシステムのセキュリティ通知を、グレー表示の場合は「制限付き設定」を確認してください。';
 
   @override
   String get phoneControlRestrictedHint => 'サイドロードしたアプリは先に「制限付き設定を許可」が必要です';
@@ -22301,6 +22361,9 @@ class L10nJa extends L10n {
 
   @override
   String get phoneSelfCheckNoReport => 'まだ結果がありません。「チェック開始」をタップしてからレポートを保存してください。';
+
+  @override
+  String get phoneDirectSyscallFilter => '直接起動に必要なシステムコールがブロックされたため（SIGSYS）、互換起動に戻しました。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -27820,7 +27883,8 @@ class L10nJa extends L10n {
   String get androidShellRootRiskTitle => 'AI Shell に Root でコマンドを実行させますか？';
 
   @override
-  String get androidShellRootRiskBody => 'AI が始めるコマンドは UID 0 で実行され、どのシステムファイルも変更できます。1 件ずつ確認は必要ですが、確認前に内容をよく見てください。';
+  String get androidShellRootRiskBody =>
+      'AI のコマンドは UID 0 で実行され、すべてのシステムファイルを変更できます。内容をよく確認してください。「このターンで許可」を選ぶと、Root 経由の後続のコマンドはこのターン中、確認を省略します。';
 
   @override
   String get androidShellRootRiskAction => 'Root を使う';
@@ -27848,7 +27912,7 @@ class L10nJa extends L10n {
   String get androidShellErrorRootStartFailed => 'Root チャネルを開始できませんでした。Root マネージャーの許可を確認してください';
 
   @override
-  String get androidShellRootHint => 'Root バックエンドは UID 0 でコマンドを実行し、1 件ずつ確認が必要です。Root プラグインが有効なときだけ使えます。';
+  String get androidShellRootHint => 'Root 経由のコマンドは UID 0 で実行されます。この端末で Root プラグインを有効にした場合のみ利用できます。画面操作の確認省略は適用されません。';
 
   @override
   String get androidShellConnectRoot => 'Root チャネルに接続';
@@ -29699,6 +29763,12 @@ class L10nJa extends L10n {
 
   @override
   String get shellChooseShareChatTitle => 'どのチャットに共有内容を追加しますか？';
+
+  @override
+  String get shellMovePinUp => '固定したチャットを上へ移動';
+
+  @override
+  String get shellMovePinDown => '固定したチャットを下へ移動';
 
   @override
   String get skydiveTitle => 'Skydive';

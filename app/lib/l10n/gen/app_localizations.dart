@@ -7642,7 +7642,7 @@ abstract class L10n {
   /// No description provided for @androidShellSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'经 Shizuku 或自连 ADB 执行本机 Android 系统命令（独立于 Ubuntu 里的 bash）。'**
+  /// **'通过所选通道在本机执行 Android 系统命令，独立于 Ubuntu 的 bash。'**
   String get androidShellSubtitle;
 
   /// No description provided for @androidShellEnable.
@@ -7660,7 +7660,7 @@ abstract class L10n {
   /// No description provided for @androidShellConfirmationNote.
   ///
   /// In zh, this message translates to:
-  /// **'每条命令均需确认，可能修改系统和文件。'**
+  /// **'命令可能修改系统和文件。默认逐条确认。选「本轮允许」后，本轮同一通道、同一 UID 的后续命令不再询问。'**
   String get androidShellConfirmationNote;
 
   /// No description provided for @androidShellMasterOff.
@@ -7678,7 +7678,7 @@ abstract class L10n {
   /// No description provided for @androidShellRiskBody.
   ///
   /// In zh, this message translates to:
-  /// **'按所选通道的实际 UID 执行，可改应用、系统设置和共享文件，不受屏幕应用名单完整保护。\n\n每条命令仍需原生确认，请只放行可信命令。'**
+  /// **'命令按所选通道的实际 UID 执行，可修改应用、系统设置和共享文件。屏幕操控的应用名单无法限制所有命令。\n\n请核对命令和身份。选「本轮允许」后，本轮同一通道、同一 UID 的后续命令不再询问。'**
   String get androidShellRiskBody;
 
   /// No description provided for @androidShellRiskAction.
@@ -10938,6 +10938,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。'**
   String get botsPetOverlayGraphics;
+
+  /// No description provided for @botsPetTapAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'单击悬浮宠物提问'**
+  String get botsPetTapAsk;
+
+  /// No description provided for @botsPetTapAskHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点一下打开「问一句」，双击仍打开对话。'**
+  String get botsPetTapAskHint;
+
+  /// No description provided for @botsPetAppShortcuts.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用快捷方式'**
+  String get botsPetAppShortcuts;
+
+  /// No description provided for @botsPetAppShortcutsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'为悬浮宠物的长按菜单选择常用应用。'**
+  String get botsPetAppShortcutsHint;
 
   /// No description provided for @brandXiaomi.
   ///
@@ -14592,6 +14616,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。'**
   String get chatTranslateOnExpandHint;
+
+  /// No description provided for @chatBranchCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'带当前上下文另开对话'**
+  String get chatBranchCurrent;
+
+  /// No description provided for @chatBranchCurrentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只复制已保存的记录，不含正在输出的文字。新对话会出现在列表里，原对话继续运行。'**
+  String get chatBranchCurrentHint;
+
+  /// No description provided for @chatBranchQueueCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'已另开对话，发送前请检查是否带入了排队消息'**
+  String get chatBranchQueueCheck;
 
   /// No description provided for @chatQuestionContinued.
   ///
@@ -27971,6 +28013,48 @@ abstract class L10n {
   /// **'操作未完成，请查看引擎状态和日志。'**
   String get fileSharingErrorFailed;
 
+  /// No description provided for @fileSharingBackupTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份家目录'**
+  String get fileSharingBackupTitle;
+
+  /// No description provided for @fileSharingBackupHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将 /root 下的文件另存为 ZIP，包含隐藏文件。'**
+  String get fileSharingBackupHint;
+
+  /// No description provided for @fileSharingBackupBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'ZIP 未加密，可能包含聊天记录、密钥和登录信息。请选择你信任的位置，不要把备份发给别人。\n\n会跳过符号链接和特殊文件。保存完成前请保持维护模式，避免编辑文件。'**
+  String get fileSharingBackupBody;
+
+  /// No description provided for @fileSharingBackupSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已备份 {files} 个文件，跳过 {skipped} 项。'**
+  String fileSharingBackupSaved(int files, int skipped);
+
+  /// No description provided for @fileSharingBackupFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未完成备份。请检查维护模式和可用空间，删除不完整的 ZIP 后重试。'**
+  String get fileSharingBackupFailed;
+
+  /// No description provided for @fileSharingBackupDestination.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择 DSH Go 共享目录以外的位置。'**
+  String get fileSharingBackupDestination;
+
+  /// No description provided for @fileSharingBackupUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法选择保存位置。请确认维护模式已开启，或用文件管理器手动复制。'**
+  String get fileSharingBackupUnavailable;
+
   /// No description provided for @harmonyUnknownResults.
   ///
   /// In zh, this message translates to:
@@ -32116,6 +32200,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。'**
   String get themeFontBudget;
+
+  /// No description provided for @hubRecentsTask.
+  ///
+  /// In zh, this message translates to:
+  /// **'从最近任务中隐藏'**
+  String get hubRecentsTask;
+
+  /// No description provided for @hubRecentsTaskHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏整张任务卡，仍可从桌面图标或通知打开。不会关闭常驻通知，也不能阻止系统结束应用。'**
+  String get hubRecentsTaskHint;
+
+  /// No description provided for @hubSettingsLiveProcessCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成中保留条数'**
+  String get hubSettingsLiveProcessCount;
+
+  /// No description provided for @hubSettingsLiveProcessCountHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。'**
+  String get hubSettingsLiveProcessCountHint;
 
   /// No description provided for @iosSaveToFiles.
   ///
@@ -37646,7 +37754,7 @@ abstract class L10n {
   /// No description provided for @phoneEngineRuntimeCorrupt.
   ///
   /// In zh, this message translates to:
-  /// **'App 内的运行环境包已损坏，请重新安装 App'**
+  /// **'内置运行环境包未通过 SHA-256 校验。请从官方发布页重新下载并覆盖安装，保留现有数据。请勿卸载或重置环境。'**
   String get phoneEngineRuntimeCorrupt;
 
   /// No description provided for @phoneEngineExited.
@@ -38498,13 +38606,13 @@ abstract class L10n {
   /// No description provided for @phoneConfirmTaskHint.
   ///
   /// In zh, this message translates to:
-  /// **'本轮只问一次'**
+  /// **'选「本轮允许」后，本轮普通操作不再问'**
   String get phoneConfirmTaskHint;
 
   /// No description provided for @phoneConfirmAlwaysHint.
   ///
   /// In zh, this message translates to:
-  /// **'从不询问，直接操作'**
+  /// **'普通操作不再问，读不到页面内容时仍逐次确认坐标手势'**
   String get phoneConfirmAlwaysHint;
 
   /// No description provided for @phoneConfirmTitle.
@@ -38522,7 +38630,7 @@ abstract class L10n {
   /// No description provided for @phoneConfirmAlwaysBody.
   ///
   /// In zh, this message translates to:
-  /// **'打开 App、点按、发送、删除都直接做，不再问你。'**
+  /// **'打开 App、点按、发送和删除都可直接执行。读不到页面内容时，每次坐标手势仍需确认。Android Shell 需单独授权。'**
   String get phoneConfirmAlwaysBody;
 
   /// No description provided for @phoneConfirmSaveFailed.
@@ -38744,7 +38852,7 @@ abstract class L10n {
   /// No description provided for @phoneControlRestrictedAfterAttempt.
   ///
   /// In zh, this message translates to:
-  /// **'看起来没开成。侧载的 App 要先「允许受限制的设置」'**
+  /// **'开关自动关闭时，请先查看系统安全通知。开关变灰时，请检查「受限制的设置」。'**
   String get phoneControlRestrictedAfterAttempt;
 
   /// No description provided for @phoneControlRestrictedHint.
@@ -40906,6 +41014,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'尚无自检结果。请点「开始检查」，再保存报告。'**
   String get phoneSelfCheckNoReport;
+
+  /// No description provided for @phoneDirectSyscallFilter.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统拦截了直接启动所需的系统调用（SIGSYS），已切回兼容启动。'**
+  String get phoneDirectSyscallFilter;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -50798,7 +50912,7 @@ abstract class L10n {
   /// No description provided for @androidShellRootRiskBody.
   ///
   /// In zh, this message translates to:
-  /// **'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。每条命令仍需你确认，但确认前请看清内容。'**
+  /// **'AI 发起的命令以 UID 0 执行，能改动任何系统文件。请核对命令。选「本轮允许」后，本轮通过 Root 通道执行的后续命令不再询问。'**
   String get androidShellRootRiskBody;
 
   /// No description provided for @androidShellRootRiskAction.
@@ -50852,7 +50966,7 @@ abstract class L10n {
   /// No description provided for @androidShellRootHint.
   ///
   /// In zh, this message translates to:
-  /// **'Root 后端以 UID 0 运行命令，仍需逐条确认；只在 Root 插件启用时可用。'**
+  /// **'Root 通道以 UID 0 执行命令。仅在本机启用 Root 插件后可用，屏幕免确认不适用。'**
   String get androidShellRootHint;
 
   /// No description provided for @androidShellConnectRoot.
@@ -54232,6 +54346,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'将分享内容加入哪个对话？'**
   String get shellChooseShareChatTitle;
+
+  /// No description provided for @shellMovePinUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'上移置顶对话'**
+  String get shellMovePinUp;
+
+  /// No description provided for @shellMovePinDown.
+  ///
+  /// In zh, this message translates to:
+  /// **'下移置顶对话'**
+  String get shellMovePinDown;
 
   /// No description provided for @skydiveTitle.
   ///

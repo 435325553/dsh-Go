@@ -370,5 +370,7 @@
   "autoResumeUntitled": "Untitled session",
   "shellChooseShareChat": "Choose a chat when sharing to DSH Go",
   "shellChooseShareChatHint": "In the native interface, add incoming files or text to a draft in a new or existing chat.",
-  "shellChooseShareChatTitle": "Which chat should receive this?"
+  "shellChooseShareChatTitle": "Which chat should receive this?",
+  "shellMovePinUp": "Move pinned chat up",
+  "shellMovePinDown": "Move pinned chat down"
 }

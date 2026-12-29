@@ -4146,7 +4146,7 @@ class L10nKo extends L10n {
   String get androidShellEntryHint => '독립된 시스템 명령 채널, 기본 꺼짐';
 
   @override
-  String get androidShellSubtitle => 'Shizuku 또는 직접 ADB로 이 기기의 Android 시스템 명령을 실행해요(Ubuntu의 bash와는 별개예요).';
+  String get androidShellSubtitle => '선택한 채널로 이 기기에서 Android 시스템 명령을 실행해요. Ubuntu의 bash와 별개예요.';
 
   @override
   String get androidShellEnable => 'Android Shell 허용';
@@ -4156,7 +4156,8 @@ class L10nKo extends L10n {
       '방해 금지 모드나 화면 확인 생략 설정과 연동되지 않는 독립 스위치예요.\n\nAndroid 명령 채널만 추가되며 Ubuntu의 bash / run_code에는 영향을 주지 않고 함께 사용할 수 있어요.';
 
   @override
-  String get androidShellConfirmationNote => '모든 명령은 확인이 필요하며 시스템 설정과 파일을 변경할 수 있어요.';
+  String get androidShellConfirmationNote =>
+      '명령으로 시스템과 파일이 바뀔 수 있어요. 기본적으로 매번 확인해요. ‘이번 턴 허용’을 선택하면 이 턴이 끝날 때까지 같은 채널과 UID로 실행하는 후속 명령은 묻지 않아요.';
 
   @override
   String get androidShellMasterOff => '먼저 이전 페이지에서 \'휴대폰 제어\'를 켜주세요.';
@@ -4166,7 +4167,7 @@ class L10nKo extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      '선택한 채널의 실제 UID로 실행되며 앱, 시스템 설정, 공유 파일을 수정할 수 있어 화면 앱 제한 목록으로 완전히 차단되지 않아요.\n\n모든 명령은 여전히 네이티브 확인이 필요해요. 신뢰할 수 있는 명령만 허용하세요.';
+      '선택한 채널의 실제 UID로 실행하며 앱, 시스템 설정, 공유 파일을 변경할 수 있어요. 화면 제어의 앱 목록으로 모든 명령을 제한할 수는 없어요.\n\n명령과 UID를 확인하세요. ‘이번 턴 허용’을 선택하면 이 턴이 끝날 때까지 같은 채널과 UID로 실행하는 후속 명령은 묻지 않아요.';
 
   @override
   String get androidShellRiskAction => 'Android Shell 허용';
@@ -5984,6 +5985,18 @@ class L10nKo extends L10n {
 
   @override
   String get botsPetOverlayGraphics => '동반자를 표시할 수 없어 픽셀 펫이 대신 표시됩니다. 다시 시도하거나 시스템 WebView를 업데이트하세요.';
+
+  @override
+  String get botsPetTapAsk => '플로팅 펫을 탭하여 질문';
+
+  @override
+  String get botsPetTapAskHint => '한 번 탭하면 질문 입력창이 열리고 두 번 탭하면 대화가 열립니다.';
+
+  @override
+  String get botsPetAppShortcuts => '앱 바로가기';
+
+  @override
+  String get botsPetAppShortcutsHint => '플로팅 펫을 길게 누를 때 표시할 앱을 선택합니다.';
 
   @override
   String get brandXiaomi => '샤오미 / Redmi';
@@ -7991,6 +8004,15 @@ class L10nKo extends L10n {
 
   @override
   String get chatTranslateOnExpandHint => '기본 채팅에서 직접 펼친 사고 과정은 현재 호스트에 설정된 번역 서비스로 전송됩니다. 자동으로 펼친 내용은 전송되지 않습니다.';
+
+  @override
+  String get chatBranchCurrent => '현재 맥락으로 새 대화 시작';
+
+  @override
+  String get chatBranchCurrentHint => '저장된 기록만 복사하며 생성 중인 텍스트는 제외합니다. 새 대화가 목록에 추가되고 원래 대화는 계속 진행됩니다.';
+
+  @override
+  String get chatBranchQueueCheck => '새 대화를 열었습니다. 보내기 전에 기존 대화에서 넘어온 대기 메시지가 있는지 확인하세요.';
 
   @override
   String get chatQuestionContinued => '지금도 답변 가능';
@@ -15226,6 +15248,30 @@ class L10nKo extends L10n {
   String get fileSharingErrorFailed => '작업을 완료하지 못했어요. 엔진 상태와 로그를 확인해 주세요.';
 
   @override
+  String get fileSharingBackupTitle => '홈 디렉터리 백업';
+
+  @override
+  String get fileSharingBackupHint => '숨김 파일을 포함한 /root의 파일을 ZIP으로 저장합니다.';
+
+  @override
+  String get fileSharingBackupBody =>
+      '암호화되지 않은 ZIP에 대화, 키, 로그인 정보가 포함될 수 있습니다. 믿을 수 있는 위치에 저장하고 공유하지 마세요.\n\n심볼릭 링크와 특수 파일은 건너뜁니다. 저장이 끝날 때까지 유지보수 모드를 켜 두고 파일을 수정하지 마세요.';
+
+  @override
+  String fileSharingBackupSaved(int files, int skipped) {
+    return '파일 $files개를 백업하고 항목 $skipped개를 건너뛰었습니다.';
+  }
+
+  @override
+  String get fileSharingBackupFailed => '백업이 완료되지 않았습니다. 유지보수 모드와 여유 공간을 확인하고 불완전한 ZIP을 삭제한 후 다시 시도하세요.';
+
+  @override
+  String get fileSharingBackupDestination => 'DSH Go 공유 폴더 밖의 위치를 선택하세요.';
+
+  @override
+  String get fileSharingBackupUnavailable => '저장 위치를 선택할 수 없습니다. 유지보수 모드를 확인하거나 파일 관리자에서 직접 복사하세요.';
+
+  @override
   String get harmonyUnknownResults => '도구 호출이 중단되어 결과를 알 수 없어요(이미 실행되었을 수 있어요). 먼저 이를 확인해야 이 대화에서 도구를 계속 호출할 수 있어요.';
 
   @override
@@ -17552,6 +17598,18 @@ class L10nKo extends L10n {
 
   @override
   String get themeFontBudget => '글꼴과 이미지의 합계는 32 MiB까지입니다. 같은 글꼴을 여러 곳에 사용해도 한 번만 계산합니다.';
+
+  @override
+  String get hubRecentsTask => '최근 앱에서 숨기기';
+
+  @override
+  String get hubRecentsTaskHint => '카드 전체를 숨깁니다. 앱 아이콘이나 알림에서 다시 열 수 있습니다. 상시 알림은 유지되며 시스템이 앱을 종료할 수도 있습니다.';
+
+  @override
+  String get hubSettingsLiveProcessCount => '생성 중 표시할 단계 수';
+
+  @override
+  String get hubSettingsLiveProcessCountHint => '최근에 완료한 단계를 남기고 이전 단계는 한 줄로 접습니다. 0을 입력하면 진행 중인 단계와 답변만 표시됩니다.';
 
   @override
   String get iosSaveToFiles => '\'파일\'에 저장';
@@ -20482,7 +20540,8 @@ class L10nKo extends L10n {
   String get phoneEngineError => '오류 발생';
 
   @override
-  String get phoneEngineRuntimeCorrupt => '앱에 포함된 런타임 패키지가 손상됐어요. 앱을 다시 설치해 주세요.';
+  String get phoneEngineRuntimeCorrupt =>
+      '내장 실행 환경의 SHA-256 검증에 실패했습니다. 공식 릴리스 페이지에서 앱을 다시 다운로드하여 기존 버전 위에 설치하세요. 앱을 삭제하거나 환경을 초기화하지 마세요.';
 
   @override
   String get phoneEngineExited => '엔진이 예기치 않게 종료됐어요';
@@ -20912,10 +20971,10 @@ class L10nKo extends L10n {
   String get phoneConfirmAskHint => '새 앱 진입, 전송, 삭제, 결제 전에 먼저 물어봐요';
 
   @override
-  String get phoneConfirmTaskHint => '이번 작업에서는 한 번만 물어봐요';
+  String get phoneConfirmTaskHint => '‘이번 턴 허용’을 선택하면 이번 턴의 일반 작업은 다시 묻지 않아요.';
 
   @override
-  String get phoneConfirmAlwaysHint => '묻지 않고 바로 작업해요';
+  String get phoneConfirmAlwaysHint => '일반 작업은 묻지 않아요. 화면 내용을 읽을 수 없으면 좌표 동작마다 확인해요.';
 
   @override
   String get phoneConfirmTitle => '확인 방식';
@@ -20924,7 +20983,8 @@ class L10nKo extends L10n {
   String get phoneConfirmAlwaysTitle => '확인을 항상 생략할까요?';
 
   @override
-  String get phoneConfirmAlwaysBody => '앱 열기, 탭, 전송, 삭제가 묻지 않고 바로 실행돼요.';
+  String get phoneConfirmAlwaysBody =>
+      '앱 열기, 탭, 전송, 삭제를 묻지 않고 실행할 수 있어요. 화면 내용을 읽을 수 없으면 좌표 동작마다 확인해요. Android Shell은 별도로 허용해야 해요.';
 
   @override
   String get phoneConfirmSaveFailed => '변경하지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -21035,7 +21095,7 @@ class L10nKo extends L10n {
   String get phoneControlAccessibilityBlocked => '접근성 스위치가 눌리지 않나요?';
 
   @override
-  String get phoneControlRestrictedAfterAttempt => '켜지지 않은 것 같아요. 외부에서 설치한 앱은 먼저 \'제한된 설정 허용\'이 필요해요.';
+  String get phoneControlRestrictedAfterAttempt => '스위치가 저절로 꺼지면 시스템 보안 알림을 확인하세요. 회색으로 표시되면 제한된 설정을 확인하세요.';
 
   @override
   String get phoneControlRestrictedHint => '외부에서 설치한 앱은 먼저 \'제한된 설정 허용\'이 필요해요';
@@ -22335,6 +22395,9 @@ class L10nKo extends L10n {
 
   @override
   String get phoneSelfCheckNoReport => '아직 결과가 없습니다. 검사를 시작한 후 보고서를 저장하세요.';
+
+  @override
+  String get phoneDirectSyscallFilter => '시스템에서 직접 시작에 필요한 시스템 호출을 차단하여(SIGSYS) 호환 시작으로 전환했습니다.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -27868,7 +27931,7 @@ class L10nKo extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'AI가 시작한 명령은 UID 0으로 실행되어 어떤 시스템 파일이든 바꿀 수 있습니다. 명령마다 확인은 필요하지만, 확인 전에 내용을 꼭 살펴보세요.';
+      'AI 명령이 UID 0으로 실행되어 모든 시스템 파일을 변경할 수 있어요. 명령을 주의 깊게 확인하세요. ‘이번 턴 허용’을 선택하면 이 턴이 끝날 때까지 Root 채널의 후속 명령은 묻지 않아요.';
 
   @override
   String get androidShellRootRiskAction => 'Root 사용';
@@ -27896,7 +27959,8 @@ class L10nKo extends L10n {
   String get androidShellErrorRootStartFailed => 'Root 채널을 시작하지 못했습니다. Root 관리자가 허용했는지 확인하세요';
 
   @override
-  String get androidShellRootHint => 'Root 백엔드는 UID 0으로 명령을 실행하며 하나씩 확인해야 합니다. Root 플러그인이 켜져 있을 때만 쓸 수 있습니다.';
+  String get androidShellRootHint =>
+      'Root 채널은 UID 0으로 명령을 실행해요. 이 기기에서 Root 플러그인을 켠 경우에만 쓸 수 있어요. 화면 제어의 확인 생략은 적용되지 않아요.';
 
   @override
   String get androidShellConnectRoot => 'Root 채널 연결';
@@ -29751,6 +29815,12 @@ class L10nKo extends L10n {
 
   @override
   String get shellChooseShareChatTitle => '어느 대화에 공유 내용을 추가할까요?';
+
+  @override
+  String get shellMovePinUp => '고정한 대화 위로 이동';
+
+  @override
+  String get shellMovePinDown => '고정한 대화 아래로 이동';
 
   @override
   String get skydiveTitle => 'Skydive';

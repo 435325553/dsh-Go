@@ -5,6 +5,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RuntimeManifestTest {
+    @Test fun checksumFailureIdentifiesOnlyTheLayerAndReadSize() {
+        val bytes = ByteArray(131_077) { it.toByte() }
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        val engine = RuntimeArchive("engine-arm64-v8a.tar.xz", bytes.size.toLong(), hash, 0)
+        assertNull(engine.checksumFailure(bytes.inputStream()))
+        assertEquals("archive_checksum,layer=engine,read=17,expected=131077",
+            engine.checksumFailure(bytes.inputStream(0, 17)))
+        bytes[0] = 1
+        assertEquals("archive_checksum,layer=base,read=131077,expected=131077",
+            engine.copy(asset = "base-arm64-v8a.tar.xz").checksumFailure(bytes.inputStream()))
+        assertEquals("archive_checksum,layer=rootfs,read=131077,expected=131077",
+            engine.copy(asset = "legacy-name.tar.gz").checksumFailure(bytes.inputStream()))
+        assertEquals("archive_checksum,layer=rootfs,read=131077",
+            engine.copy(asset = "rootfs.tar.gz", bytes = -1).checksumFailure(bytes.inputStream()))
+    }
+
     private fun metadata() = JSONObject().put("runtimeVersion", "new").put("abi", "arm64-v8a")
         .put("launch", JSONObject().put("argv", org.json.JSONArray(listOf("proot", "-r", "{rootfs}")))
             .put("env", JSONObject().put("HOME", "/root")))

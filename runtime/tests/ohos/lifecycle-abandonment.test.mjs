@@ -1,10 +1,24 @@
-import test from 'node:test';
+import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { installPublication, publicationSymbol } from '../../ohos/publication/index.mjs';
 import { engineFixture } from './lifecycle-engine-fixture.mjs';
 import { seedAbandonment, replaceCurrent } from './lifecycle-abandon-fixture.mjs';
+
+// Standalone recovery also migrates the legacy session through the OHOS
+// exclusive publisher. Own a private ledger, as in lifecycle-engine.test.mjs.
+let privateHome;
+before(async () => {
+  privateHome = await fs.mkdtemp(join(tmpdir(), 'lifecycle-abandon-home-'));
+  process.env.DSH_HOME = privateHome;
+  await installPublication();
+});
+after(async () => {
+  assert.equal(globalThis[publicationSymbol]?.pendingCount, 0);
+  await fs.rm(privateHome, { recursive: true, force: true });
+});
 
 const basis = 'explicit-abandon-unknown-without-replay';
 async function setup(t) {

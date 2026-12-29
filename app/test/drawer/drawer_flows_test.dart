@@ -40,6 +40,7 @@ Future<(DrawerHost, ProviderContainer)> _start(
   Map<String, Object> prefs = const {},
   Map<String, PendingKind> pending = const {},
   String? os,
+  List<String> pins = const ['s3'],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
   final host = DrawerHost();
@@ -47,7 +48,7 @@ Future<(DrawerHost, ProviderContainer)> _start(
   host.seedSession('s1', '修复登录按钮', midnight.add(const Duration(seconds: 3)), running: true);
   host.seedSession('s2', '深色模式', midnight.add(const Duration(seconds: 2)));
   host.seedSession('s3', 'proot 入门', midnight.add(const Duration(seconds: 1)));
-  host.pinned = ['s3'];
+  host.pinned = [...pins];
   usePhoneSurface(tester);
   await tester.pumpWidget(
     goldenApp(
@@ -216,6 +217,27 @@ void main() {
     await _settle(tester);
     expect(find.widgetWithText(DrawerFolderHeader, '工作'), findsOneWidget);
     expect(container.read(drawerViewProvider).folderOf, {'s1': 'f1'});
+  });
+
+  testWidgets('move a pin up and down without repinning on the host', (tester) async {
+    final (host, container) = await _start(tester, pins: ['s2', 's3']);
+    double y(String title) => tester.getCenter(_tile(title)).dy;
+    expect(y('proot 入门'), greaterThan(y('深色模式')));
+    await tester.longPress(_tile('proot 入门'));
+    await _settle(tester);
+    expect(find.byTooltip('下移置顶对话'), findsNothing);
+    await tester.tap(find.byTooltip('上移置顶对话'));
+    await _settle(tester);
+    expect(y('proot 入门'), lessThan(y('深色模式')));
+    await tester.longPress(_tile('proot 入门'));
+    await _settle(tester);
+    expect(find.byTooltip('上移置顶对话'), findsNothing);
+    await tester.tap(find.byTooltip('下移置顶对话'));
+    await _settle(tester);
+    expect(y('proot 入门'), greaterThan(y('深色模式')));
+    expect(host.argsOf('workspace/pinSession'), isEmpty);
+    expect(host.argsOf('workspace/unpinSession'), isEmpty);
+    expect(container.read(currentSessionProvider), 's2');
   });
 
   testWidgets('pin header hides only top-level pins and clears their selection', (tester) async {

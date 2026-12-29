@@ -552,6 +552,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
               'notEnoughSpace' => l10n.phoneDirectNotEnoughSpace,
               'migrationFailed' => l10n.phoneDirectMigrationFailed,
               'directFailed' => l10n.phoneDirectLaunchFailed,
+              'directSyscallFilter' => l10n.phoneDirectSyscallFilter,
               'tawcrootFailed' => l10n.phoneTawcLaunchFailed,
               'tawcrootUnsupported' => l10n.phoneTawcUnsupported,
               'tawcrootNotBundled' || 'tawcrootApiTooOld' => l10n.phoneTawcUnavailable,

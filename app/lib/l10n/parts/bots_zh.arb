@@ -1084,5 +1084,9 @@
   "botsPetAnimateIdleHint": "悬浮像素宠物会一直播放待机动作，可能增加耗电。休眠和减弱动画不受影响。",
   "botsPetOverlayPowerSave": "省电模式下暂时显示像素宠物。关闭省电模式后会自动恢复伙伴。",
   "botsPetOverlayTimeout": "伙伴加载超时，暂时显示像素宠物。可以重试。",
-  "botsPetOverlayGraphics": "伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。"
+  "botsPetOverlayGraphics": "伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。",
+  "botsPetTapAsk": "单击悬浮宠物提问",
+  "botsPetTapAskHint": "点一下打开「问一句」，双击仍打开对话。",
+  "botsPetAppShortcuts": "应用快捷方式",
+  "botsPetAppShortcutsHint": "为悬浮宠物的长按菜单选择常用应用。"
 }

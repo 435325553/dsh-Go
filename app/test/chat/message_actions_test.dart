@@ -8,6 +8,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_model.dart' show dshUiPlainText;
+import 'package:dsh_app/ui/chat/widgets/attachments.dart' show AttachButton;
 import 'package:dsh_app/ui/chat/widgets/message_translation.dart';
 import 'package:dsh_app/ui/common/segmented_pill.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
@@ -223,6 +224,20 @@ void main() {
       await client.events.close();
     });
 
+    test('current context forks through the latest stored event during a running turn', () async {
+      expect(chat().canBranchCurrent, isFalse);
+      await play(_log.takeWhile((entry) => (entry['seq'] as int) <= 17));
+      expect(state().running, isTrue);
+      expect(chat().canBranchCurrent, isTrue);
+      final outcome = await chat().branchCurrent();
+      expect(outcome?.sessionId, 'fork');
+      expect(carrier.last('session/fork'), {'sessionId': 's1', 'atSeq': 17});
+      expect(carrier.last('session/rename')['sessionId'], 'fork');
+      expect(carrier.endpoints, isNot(contains('session/prompt')));
+      expect(carrier.endpoints, isNot(contains('session/cancel')));
+      expect(state().running, isTrue);
+    });
+
     test('branch from the last reply of a turn, numbered title', () async {
       await play(_log);
       expect(chat().branchPointAfter(reply(10)), 12);
@@ -285,6 +300,27 @@ void main() {
   });
 
   group('reply actions', () {
+    testWidgets('the plus panel forks the current context and offers a way back', (tester) async {
+      final harness = ChatHarness(session: 's1', states: {'s1': ChatState(loading: false, running: true, items: _conversation().items)});
+      await _pump(tester, harness);
+      final chat = harness.controllers['s1']!..canBranchCurrent = true;
+      final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+      await tester.tap(find.byType(AttachButton));
+      await pumpFrames(tester, 8);
+      final branch = find.text('带当前上下文另开对话');
+      expect(find.textContaining('不含正在输出的文字'), findsOneWidget);
+      await tester.ensureVisible(branch);
+      await tester.tap(branch);
+      await pumpFrames(tester, 10);
+      expect(chat.currentBranchRequests, 1);
+      expect(chat.cancels, 0);
+      expect(chat.sent, isEmpty);
+      expect(container.read(currentSessionProvider), 'fork-session');
+      await tester.tap(find.text('返回原对话'));
+      await pumpFrames(tester);
+      expect(container.read(currentSessionProvider), 's1');
+    });
+
     testWidgets('the row: copy, and branch when DSH allows; no rating', (tester) async {
       final platform = _platform(tester);
       final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});

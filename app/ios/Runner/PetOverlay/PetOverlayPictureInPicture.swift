@@ -36,6 +36,10 @@ final class PetOverlayPictureInPicture: NSObject,
   private var starting = false
   private var playbackPaused = false
   private var timebase: CMTimebase?
+  typealias BufferPool = (width: Int, height: Int, pool: CVPixelBufferPool)
+  private var buffers: BufferPool?
+
+  func releaseBuffers() { buffers = nil }
 
   var supported: Bool { AVPictureInPictureController.isPictureInPictureSupported() }
   var possible: Bool { picture?.isPictureInPicturePossible == true }
@@ -194,27 +198,41 @@ final class PetOverlayPictureInPicture: NSObject,
 
   /// Returns false for ordinary display-layer backpressure, keeping the last
   /// picture. Failure to allocate/describe a frame is a reported hard failure.
-  func enqueue(_ image: CGImage) throws -> Bool {
+  func enqueue(_ render: () throws -> CGImage) throws -> Bool {
     let layer = sourceView.displayLayer
     if layer.status == .failed { layer.flushAndRemoveImage() }
     guard layer.isReadyForMoreMediaData else { return false }
-    layer.enqueue(try Self.sampleBuffer(from: image))
+    let image = try render()
+    layer.enqueue(try Self.sampleBuffer(from: image, buffers: &buffers))
     return true
   }
 
   /// Shared by playback and the Apple-SDK capture fixture so that the real
   /// BGRA sample-buffer path, including row orientation, is testable.
-  static func sampleBuffer(from image: CGImage) throws -> CMSampleBuffer {
+  static func sampleBuffer(from image: CGImage, buffers: inout BufferPool?) throws -> CMSampleBuffer {
+    // AVKit can still own the previous sample. The pool only recycles buffers
+    // after their last owner releases them, including across size changes.
+    if buffers?.width != image.width || buffers?.height != image.height {
+      let attributes: [CFString: Any] = [
+        kCVPixelBufferWidthKey: image.width,
+        kCVPixelBufferHeightKey: image.height,
+        kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA,
+        kCVPixelBufferCGImageCompatibilityKey: true,
+        kCVPixelBufferCGBitmapContextCompatibilityKey: true,
+        kCVPixelBufferIOSurfacePropertiesKey: [String: Any](),
+      ]
+      var pool: CVPixelBufferPool?
+      guard CVPixelBufferPoolCreate(kCFAllocatorDefault, nil, attributes as CFDictionary, &pool) == kCVReturnSuccess,
+        let pool else { throw PetOverlayPackFailure("overlay_buffer_failed") }
+      buffers = (image.width, image.height, pool)
+    }
     var optionalBuffer: CVPixelBuffer?
-    let attributes: [CFString: Any] = [
-      kCVPixelBufferCGImageCompatibilityKey: true,
-      kCVPixelBufferCGBitmapContextCompatibilityKey: true,
-      kCVPixelBufferIOSurfacePropertiesKey: [String: Any](),
-    ]
-    guard CVPixelBufferCreate(kCFAllocatorDefault, image.width, image.height,
-      kCVPixelFormatType_32BGRA, attributes as CFDictionary, &optionalBuffer) == kCVReturnSuccess,
-      let buffer = optionalBuffer else { throw PetOverlayPackFailure("overlay_buffer_failed") }
-    CVPixelBufferLockBaseAddress(buffer, [])
+    guard let buffers,
+      CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, buffers.pool, &optionalBuffer) == kCVReturnSuccess,
+      let buffer = optionalBuffer,
+      CVPixelBufferLockBaseAddress(buffer, []) == kCVReturnSuccess else {
+      throw PetOverlayPackFailure("overlay_buffer_failed")
+    }
     defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
     guard let context = CGContext(data: CVPixelBufferGetBaseAddress(buffer),
       width: image.width, height: image.height, bitsPerComponent: 8,

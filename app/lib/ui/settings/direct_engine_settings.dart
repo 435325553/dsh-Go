@@ -32,7 +32,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     // After Direct failed to launch, native reports the switch off until the
     // user turns it on again (a new try).
     final fallback = status.directEngineFallbackReason;
-    final directFailed = fallback == 'directFailed';
+    final directFailed = fallback == 'directFailed' || fallback == 'directSyscallFilter';
     // A tawcroot start's fallback is the tawcroot switch's to explain.
     final runtimeNeedsCompatible =
         !status.tawcEngineEnabled &&
@@ -57,7 +57,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     final hint = !status.directEngineAvailable
         ? l10n.phoneDirectNeedsRuntime
         : directFailed && !status.directEngineEnabled
-        ? l10n.phoneDirectFailedHint
+        ? (fallback == 'directSyscallFilter' ? l10n.phoneDirectSyscallFilter : l10n.phoneDirectFailedHint)
         : runtimeNeedsCompatible
         ? l10n.phoneDirectCompatibleHint
         : !stopped

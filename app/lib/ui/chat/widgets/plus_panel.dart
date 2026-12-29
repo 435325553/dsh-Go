@@ -150,6 +150,10 @@ final class ContextChoice extends PlusChoice {
   const ContextChoice();
 }
 
+final class BranchCurrentChoice extends PlusChoice {
+  const BranchCurrentChoice();
+}
+
 /// Prefill only. The person can still edit the line before sending.
 final class SlashChoice extends PlusChoice {
   const SlashChoice(this.line);
@@ -219,6 +223,7 @@ Future<PlusChoice?> showPlusPanel(
   bool generate = false,
   bool call = false,
   bool? autoRead,
+  bool branchCurrent = false,
   String? sessionId,
   ContextUse contextUse = (fraction: null, used: null, window: null),
   bool dsh = true,
@@ -237,6 +242,7 @@ Future<PlusChoice?> showPlusPanel(
             generate: generate,
             call: call,
             autoRead: autoRead,
+            branchCurrent: branchCurrent,
             sessionId: sessionId,
             contextUse: contextUse,
             dsh: dsh,
@@ -269,6 +275,7 @@ class _PlusRoot extends ConsumerWidget {
     required this.generate,
     required this.call,
     this.autoRead,
+    required this.branchCurrent,
     required this.sessionId,
     required this.contextUse,
     this.dsh = true,
@@ -280,6 +287,7 @@ class _PlusRoot extends ConsumerWidget {
   final bool generate;
   final bool call;
   final bool? autoRead;
+  final bool branchCurrent;
   final String? sessionId;
   final ContextUse contextUse;
   final bool dsh;
@@ -355,7 +363,13 @@ class _PlusRoot extends ConsumerWidget {
           ),
         if (sessionId != null || contextUse.fraction != null || team) ...[
           const SizedBox(height: 16),
-          _ThisChatCard(sessionId: dsh ? sessionId : null, contextUse: contextUse, team: team, autoRead: autoRead),
+          _ThisChatCard(
+            sessionId: dsh ? sessionId : null,
+            contextUse: contextUse,
+            team: team,
+            autoRead: autoRead,
+            branchCurrent: branchCurrent,
+          ),
         ],
         if (phoneOn) ...[const SizedBox(height: 24), const _PhoneCard()],
         if (dsh &&
@@ -462,7 +476,15 @@ class PlusTile extends StatelessWidget {
 
 /// 本对话: context usage, and for DSH the preset, plan mode and team.
 class _ThisChatCard extends ConsumerWidget {
-  const _ThisChatCard({required this.sessionId, required this.contextUse, required this.team, this.autoRead});
+  const _ThisChatCard({
+    required this.sessionId,
+    required this.contextUse,
+    required this.team,
+    required this.branchCurrent,
+    this.autoRead,
+  });
+
+  final bool branchCurrent;
 
   final bool? autoRead;
 
@@ -490,6 +512,13 @@ class _ThisChatCard extends ConsumerWidget {
             onTap: () => Navigator.pop(context, const ContextChoice()),
           ),
         if (sessionId != null) ...[
+          if (branchCurrent)
+            ListPageRow(
+              title: l10n.chatBranchCurrent,
+              subtitle: l10n.chatBranchCurrentHint,
+              subtitleMaxLines: 5,
+              onTap: () => Navigator.pop(context, const BranchCurrentChoice()),
+            ),
           ListPageRow(
             title: l10n.featuresPermissions,
             value: switch (preset) {

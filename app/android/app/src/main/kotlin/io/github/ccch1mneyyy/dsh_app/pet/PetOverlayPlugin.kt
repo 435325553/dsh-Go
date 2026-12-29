@@ -143,6 +143,8 @@ class PetOverlayPlugin : FlutterPlugin, ActivityAware {
                 result.success(null)
             }
             "setEnabled" -> result.success(PetOverlay.setEnabled(call.argument<Boolean>("enabled") == true))
+            "setTapAsk" -> result.success(PetOverlay.setTapAsk(call.argument<Boolean>("on") == true))
+            "setAppShortcuts" -> result.success(PetOverlay.setAppShortcuts(call.argument<List<String>>("packages").orEmpty()))
             "setAlwaysShow" -> result.success(PetOverlay.setAlwaysShow(call.argument<Boolean>("on") == true))
             "unsnooze" -> result.success(PetOverlay.unsnooze())
             "status" -> result.success(PetOverlay.status())

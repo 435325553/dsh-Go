@@ -62,7 +62,7 @@ class DrawerConversationList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final blocks = watchDrawerBlocks(ref, now: now);
+    final blocks = ref.watch(drawerBlocksProvider(now));
     if (blocks == null) return const SizedBox.shrink();
     final selecting = !readOnly && ref.watch(drawerSelectionProvider.select((s) => s != null));
     final filter = ref.watch(drawerFilterProvider);

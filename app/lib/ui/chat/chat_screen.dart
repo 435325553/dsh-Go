@@ -1363,6 +1363,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   // ---------------------------------------------------------------------------
   // 附件
 
+  bool _branching = false;
+
   Future<void> _attach(List<SlashCommand>? commands, {AttachChoice? direct}) async {
     final room = maxAttachments - _drafts.length;
     final client = ref.read(activeConnectionProvider).value?.client;
@@ -1398,6 +1400,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             commands: canInsert() ? commands : null,
             files: canStageFiles(ref.read(activeConnectionProvider).value, ref.read(activeHostProvider)),
             sessionId: sessionId,
+            branchCurrent: sessionId != null &&
+                widget.back == null &&
+                !_branching &&
+                ref.read(chatProvider(sessionId).notifier).canBranchCurrent,
             contextUse: (fraction: usage?.contextFraction, used: usage?.contextTokens, window: usage?.contextWindow),
             generate: ref.read(mediaPluginProvider) != MediaPluginState.absent,
             call: !isDesktop && ref.read(voiceEntriesProvider).call,
@@ -1422,6 +1428,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       }
       if (choice is CallChoice) {
         if (ownsDraft() && mounted) await _startCall(ownsDraft);
+        return;
+      }
+      if (choice is BranchCurrentChoice) {
+        if (_branching || !ownsDraft() || sessionId == null || ref.read(currentSessionProvider) != sessionId) return;
+        final current = ref.read(currentSessionProvider.notifier);
+        final selected = current.selectionRevision;
+        _branching = true;
+        try {
+          final outcome = await ref.read(chatProvider(sessionId).notifier).branchCurrent();
+          if (outcome != null && ownsDraft() && current.selectionRevision == selected) {
+            openChatFork(
+              ref,
+              sessionId,
+              outcome,
+              outcome.queueStateUnknown ? appL10n.chatBranchQueueCheck : appL10n.chatContinuedInNewChat,
+              toast: _composerToast,
+            );
+          }
+        } finally {
+          _branching = false;
+        }
         return;
       }
       if (choice is ContextChoice) {

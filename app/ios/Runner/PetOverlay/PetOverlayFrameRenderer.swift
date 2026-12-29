@@ -10,6 +10,7 @@ final class PetOverlayFrameRenderer {
   private let assetURL: AssetURL
   private var sheets: [String: CGImage] = [:]
   private var recency: [String] = []
+  private var canvas: (size: CGSize, renderer: UIGraphicsImageRenderer)?
   private(set) var pack: PetOverlayPack?
 
   init(assetURL: @escaping AssetURL) { self.assetURL = assetURL }
@@ -33,6 +34,20 @@ final class PetOverlayFrameRenderer {
     pack = nil
     sheets.removeAll()
     recency.removeAll()
+    releaseCanvas()
+  }
+
+  func releaseCanvas() { canvas = nil }
+
+  private func renderer(for size: CGSize) -> UIGraphicsImageRenderer {
+    if let canvas, canvas.size == size { return canvas.renderer }
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    format.preferredRange = .standard
+    let renderer = UIGraphicsImageRenderer(size: size, format: format)
+    canvas = (size, renderer)
+    return renderer
   }
 
   func render(state: PetOverlayState, frame: PetOverlayFrameSelection,
@@ -72,11 +87,7 @@ final class PetOverlayFrameRenderer {
       width: box.width * k, height: box.height * k)
     let actualTop = CGFloat(originY + min(pack.contentBox.y, box.y) * k)
     let title = paused ? Self.pausedLine : state.visibleBubble(at: nowMilliseconds)
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    format.opaque = true
-    format.preferredRange = .standard
-    let rendered = UIGraphicsImageRenderer(size: size, format: format).image { context in
+    let rendered = renderer(for: size).image { context in
       let background = dark ? UIColor(red: 0.07, green: 0.10, blue: 0.14, alpha: 1)
         : UIColor(red: 0.94, green: 0.97, blue: 0.98, alpha: 1)
       background.setFill()

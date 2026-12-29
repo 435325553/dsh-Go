@@ -44,6 +44,8 @@ You can add DSH to this phone anytime: tap **Install runtime** on the engine pag
 <!-- nav: commonSettings,hubSettingsEngine -->
 `Settings › Local engine` · [Open](dshgo://open/engine)
 
+The Android engine listens on `127.0.0.1` on the phone. It normally uses port 3080 and may choose another port if it is busy. A browser on a computer still needs to sign in after port forwarding with `adb forward`. A 401 response is expected without authentication. Keep launch URLs containing credentials out of logs and issue reports. To use DSH from both devices, you can run it on your computer and add it as a remote host on the phone.
+
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Start in Safe mode** or viewing logs.
 - **Start when DSH Go opens**: on by default. As long as DSH is installed on this phone, opening the app starts it, even while you use a remote host. Turn it off if you don't need that.
@@ -98,7 +100,10 @@ Shown on Android once the local runtime is unpacked. Exposes directories to exte
 
 - **Share workspace directory**: lets SAF file managers read and write `/root/workspace` concurrently while the engine runs; turning it off revokes external bookmarks immediately.
 - **Ubuntu rootfs (maintenance mode)**: high-risk repair switch. Stops and locks the engine so external file managers can repair system libraries or configs inside the full rootfs; turn it off when done to resume engine starts.
+- **Back up home directory** is available in maintenance mode even when the engine cannot start. Choose a trusted location outside the shared folders for the unencrypted ZIP. Keep maintenance mode on and pause other apps’ writes until saving finishes. Keep the archive private as it may contain keys, chats and sign-in details.
 - **Open in file manager**: launches the system file browser, or shows manual mount instructions on ROMs without a native entry.
+
+The ZIP stores regular files, including hidden files, under `root/`. Emulated PRoot and tawcroot hard links are saved as individual files, so the archive may require more space than the original folder uses. It skips symbolic links, special files and names containing a backslash. Check the saved and skipped counts, then open the ZIP to verify the files you need. Use it to recover files. It cannot restore the whole runtime, link relationships or Linux permissions.
 
 When freeing up space on Android, keep `/root/.l2s`, `/root/.dsh/sessions` and their contents intact. The first directory holds files backing PRoot hard links. The second holds chat history. Even renaming or moving these files can prevent plugins and chats from loading. To remove old chats, export any records you need, then press and hold the chat in the list and choose **Delete permanently**.
 

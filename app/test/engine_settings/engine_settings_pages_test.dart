@@ -3,6 +3,7 @@
 // subagent models, the web-search switch, the plugin detail's 设置 row and
 // the plugin inventory.
 
+import 'package:dsh_app/state/plugins_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/status_chip.dart';
 import 'package:dsh_app/ui/engine_settings/engine_settings_hub.dart';
@@ -11,12 +12,15 @@ import 'package:dsh_app/ui/engine_settings/general_settings_page.dart';
 import 'package:dsh_app/ui/engine_settings/runtime_settings_pages.dart';
 import 'package:dsh_app/ui/engine_settings/subagent_settings_page.dart';
 import 'package:dsh_app/ui/engine_settings/web_search_page.dart';
+import 'package:dsh_app/ui/plugins/market_disclaimer.dart';
 import 'package:dsh_app/ui/plugins/plugin_detail_sheet.dart';
 import 'package:dsh_app/ui/plugins/plugin_inventory_page.dart';
+import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../plugins/support/fake_plugin_host.dart' show emptyOfficialMarket;
 import 'support.dart';
 
 void main() {
@@ -296,6 +300,25 @@ void main() {
         'value': 'google',
       },
     ]);
+  });
+
+  testWidgets('the native market opens the active host index editor without a web view', (tester) async {
+    final client = DshClient.withCarrier(FakeSettingsHost());
+    addTearDown(client.close);
+    await pumpPage(
+      tester,
+      const PluginsScreen(initialTab: PluginsTab.market),
+      overrides: [
+        ...engineOverrides(client),
+        marketDisclaimerProvider.overrideWithBuild((ref, notifier) => true),
+        officialMarketFetcherProvider.overrideWithValue(() async => emptyOfficialMarket),
+      ],
+    );
+    await tester.tap(find.byTooltip('插件市场索引'));
+    await flush(tester);
+    await tester.tap(find.text('索引源'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('list-input')), findsOneWidget);
   });
 
   testWidgets('a list editor adds and removes items, each written at once', (tester) async {

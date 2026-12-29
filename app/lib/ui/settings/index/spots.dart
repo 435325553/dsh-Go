@@ -736,6 +736,14 @@ abstract final class Spots {
     title: (l) => l.hubSettingsCollapseSteps,
     keywords: (l) => l.searchKwFoldTurns,
   );
+  static final liveProcessCount = SettingSpot(
+    'live-process-count',
+    page: SettingsPageId.hub,
+    group: _look,
+    title: (l) => l.hubSettingsLiveProcessCount,
+    keywords: (l) => '${l.searchKwFoldTurns},${l.hubSettingsLiveProcessCountHint}',
+    condition: SpotCondition.turnsFolded,
+  );
   static final keepFoldedReplies = SettingSpot(
     'keep-folded-replies',
     page: SettingsPageId.hub,
@@ -996,6 +1004,20 @@ abstract final class Spots {
     page: SettingsPageId.pets,
     title: (l) => l.botsPetFadeIdle,
     keywords: (l) => l.searchKwPetFade,
+    androidOnly: true,
+  );
+  static final petTapAsk = SettingSpot(
+    'pet-tap-ask',
+    page: SettingsPageId.pets,
+    title: (l) => l.botsPetTapAsk,
+    keywords: (l) => l.botsPetTapAskHint,
+    androidOnly: true,
+  );
+  static final petAppShortcuts = SettingSpot(
+    'pet-app-shortcuts',
+    page: SettingsPageId.pets,
+    title: (l) => l.botsPetAppShortcuts,
+    keywords: (l) => l.botsPetAppShortcutsHint,
     androidOnly: true,
   );
   static final petScreenshotHere = SettingSpot(
@@ -1341,6 +1363,14 @@ abstract final class Spots {
     keywords: (l) => '${l.hubBackupOpen},${l.hubBackupSave},${l.hubBackupSsh},JSON',
   );
 
+  static final recentsTask = SettingSpot(
+    'recents-task',
+    page: SettingsPageId.background,
+    title: (l) => l.hubRecentsTask,
+    keywords: (l) => l.hubRecentsTaskHint,
+    androidOnly: true,
+  );
+
   static final recentsPreview = SettingSpot(
     'recents-preview',
     page: SettingsPageId.privacy,
@@ -1417,7 +1447,7 @@ abstract final class Spots {
     'saf-root-maintenance',
     page: SettingsPageId.engine,
     title: (l) => l.fileSharingRootMaintenanceTitle,
-    keywords: (l) => l.searchKwRootMaintenance,
+    keywords: (l) => '${l.searchKwRootMaintenance},${l.fileSharingBackupTitle},ZIP',
     androidOnly: true,
   );
   static final openDocumentsUi = SettingSpot(
@@ -1576,6 +1606,7 @@ final _rows = <SettingSpot>[
   Spots.chatTextSize,
   Spots.chatFollowWindow,
   Spots.foldTurns,
+  Spots.liveProcessCount,
   Spots.keepFoldedReplies,
   Spots.language,
   Spots.askAi,
@@ -1610,6 +1641,8 @@ final _rows = <SettingSpot>[
   Spots.petOutsideApp,
   Spots.petDisplayWhen,
   Spots.petOverlayFade,
+  Spots.petTapAsk,
+  Spots.petAppShortcuts,
   Spots.petScreenshotHere,
   Spots.petOverlayShows,
   Spots.petOverlayFraming,
@@ -1663,6 +1696,7 @@ final _rows = <SettingSpot>[
   Spots.shareConfig,
   Spots.importConfig,
   Spots.appSettingsBackup,
+  Spots.recentsTask,
   Spots.recentsPreview,
   Spots.usageStats,
   Spots.chatLogUpload,

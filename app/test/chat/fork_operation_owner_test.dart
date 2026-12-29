@@ -224,6 +224,33 @@ void main() {
     );
   }
 
+  test(
+    'a current-context fork cannot select a child after the host changes and changes back',
+    () => scenario((p) async {
+      p.a.hold.arm('session/fork');
+      final pending = p.chat.branchCurrent();
+      await p.a.hold.received!.future;
+      await p.select(p.b);
+      await p.select(p.a);
+      p.a.hold.finish();
+      expect(await pending, isNull);
+      expect(p.a.forks, hasLength(1));
+      expect(p.b.forks, isEmpty);
+      expect(p.state.error, isNull);
+    }, truncated: false),
+  );
+
+  test(
+    'failure to fork the current context stays visible on the original host',
+    () => scenario((p) async {
+      p.a.failFork = true;
+      expect(await p.chat.branchCurrent(), isNull);
+      expect(p.a.forks, hasLength(1));
+      expect(p.state.error, isNotNull);
+      expect(p.b.forks, isEmpty);
+    }, truncated: false),
+  );
+
   for (final destination in ['B', 'ABA', 'offline']) {
     test(
       'a held prior-history page cannot continue a fork after $destination',

@@ -34,7 +34,7 @@ enum WorkspacesStatus {
   loading,
   ready,
 
-  /// The host refused `workspace/follow` before any baseline.
+  /// The follow stream failed or closed before any baseline.
   failed,
 }
 
@@ -100,13 +100,16 @@ class WorkspacesController extends Notifier<WorkspacesState> {
     _client = conn?.client;
     _identity = conn == null ? null : r.watch(readListIdentityProvider);
     if (conn == null) return const WorkspacesState();
+    void failedBeforeBaseline() {
+      if (r.mounted && state.status == WorkspacesStatus.loading) state = state.copyWith(status: WorkspacesStatus.failed);
+    }
+
     final sub = conn.client.watchWorkspaces().listen(
       (update) {
         if (r.mounted) _onFrame(update);
       },
-      onError: (Object _) {
-        if (r.mounted && !state.ready) state = state.copyWith(status: WorkspacesStatus.failed);
-      },
+      onError: (Object _) => failedBeforeBaseline(),
+      onDone: failedBeforeBaseline,
     );
     ref.onDispose(() => unawaited(sub.cancel()));
     return const WorkspacesState(status: WorkspacesStatus.loading);

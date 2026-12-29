@@ -138,6 +138,11 @@ void main() {
       expect(ids('悬浮窗里显示'), isNot(contains(Spots.petOverlayShows.id)));
     });
 
+    test('appearance search finds the live process count', () {
+      expect(_search('生成中保留条数').first.spot, Spots.liveProcessCount);
+      expect(_search('Steps to keep visible while generating').first.spot, Spots.liveProcessCount);
+    });
+
     test('Android system commands find the phone page, not the engine shell', () {
       final androidShell = SettingsIndex.entry(SettingsPageId.phoneAndroidShell);
       for (final query in ['Android Shell', '系统命令', 'system-command']) {

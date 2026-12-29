@@ -8,6 +8,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/plugins/seams/seat_models.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/plugins/islands/islands.dart';
@@ -142,6 +143,24 @@ void main() {
     expect(_host.live.single.phase, IslandPhase.ready);
   });
 
+  for (final reason in ['none by its name', 'DO_NOT_LOG']) {
+    _testIsland('navigation diagnostics select only known reasons ($reason)', (tester) async {
+      await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
+      await _settle(tester);
+      await _page.finish();
+      await _settle(tester);
+      _page.post(
+        jsonEncode({'t': 'empty', 'slot': 'DO_NOT_LOG', 'code': 'empty', 'detail': 'navigation', 'reason': reason}),
+      );
+      await _settle(tester);
+      expect(find.text('在网页版打开'), findsOneWidget);
+      final diagnostic = appErrorLog.snapshot().last.message;
+      expect(diagnostic, contains('settings.section empty'));
+      expect(diagnostic, contains(reason == 'DO_NOT_LOG' ? 'navigation' : reason));
+      expect(diagnostic, isNot(contains('DO_NOT_LOG')));
+    });
+  }
+
   _testIsland('a missing slot falls back and is remembered', (tester) async {
     await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
     await _settle(tester);
@@ -246,6 +265,7 @@ void main() {
     await _page.finish();
     await tester.pump(IslandTiming.ready);
     await _settle(tester);
+    expect(appErrorLog.snapshot().last.message, contains('settings.section timeout stage=runtime'));
     expect(_host.snapshot(allowHost: (_) => true).canOpen(_models), isFalse);
     var notified = 0;
     _host.addListener(() => notified++);

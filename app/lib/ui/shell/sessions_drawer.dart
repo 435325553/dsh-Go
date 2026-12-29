@@ -614,6 +614,18 @@ class DrawerSessionList extends ConsumerWidget {
     final workspaces = ref.read(workspacesProvider);
     final organization = ref.read(drawerOrganizationProvider);
     final pinned = organization.isPinned(s.sessionId);
+    final pins = <String>[];
+    if (pinned && quick == null) {
+      for (final block in ref.read(drawerBlocksProvider(now)) ?? const <DrawerBlock>[]) {
+        if (block is FilteredBlock || !block.items.contains(s)) continue;
+        for (final row in block.items) {
+          if (!organization.isPinned(row.sessionId)) break;
+          pins.add(organization.groupId(row.sessionId));
+        }
+        break;
+      }
+    }
+    final pinIndex = pins.indexOf(organization.groupId(s.sessionId));
     final inFolder = organization.folderIdFor(s.sessionId) != null;
     final pictureShortcut = ref.read(operatingSystemProvider) == 'android';
     final muteKey = deletionOwner == null
@@ -639,6 +651,25 @@ class DrawerSessionList extends ConsumerWidget {
                         leading: Icon(pinned ? AppIcons.pinActive : AppIcons.pin),
                         title: Text(pinned ? context.l10n.shellUnpin : context.l10n.commonPin),
                         onTap: () => Navigator.pop(sheet, pinned ? 'unpin' : 'pin'),
+                        trailing: pinIndex < 0 || pins.length < 2
+                            ? null
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (pinIndex > 0)
+                                    IconButton(
+                                      tooltip: context.l10n.shellMovePinUp,
+                                      icon: const Icon(AppIcons.keyUp),
+                                      onPressed: () => Navigator.pop(sheet, 'pinUp'),
+                                    ),
+                                  if (pinIndex < pins.length - 1)
+                                    IconButton(
+                                      tooltip: context.l10n.shellMovePinDown,
+                                      icon: const Icon(AppIcons.keyDown),
+                                      onPressed: () => Navigator.pop(sheet, 'pinDown'),
+                                    ),
+                                ],
+                              ),
                       ),
                     ListTile(
                       leading: const Icon(AppIcons.rename),
@@ -740,6 +771,8 @@ class DrawerSessionList extends ConsumerWidget {
         if (muteKey != null && ref.read(sessionsProvider).value?.any((row) => row.sessionId == s.sessionId) == true) {
           await ref.read(notifyPrefsProvider.notifier).setResultMuted(muteKey, action == 'muteResults');
         }
+      case 'pinUp' || 'pinDown':
+        await ref.read(drawerViewProvider.notifier).swapPins(pins, pinIndex, pinIndex + (action == 'pinUp' ? -1 : 1));
       case 'pin' || 'unpin':
         try {
           final notifier = ref.read(workspacesProvider.notifier);

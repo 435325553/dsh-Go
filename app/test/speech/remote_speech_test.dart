@@ -158,6 +158,29 @@ void main() {
     expect(carrier.argsOf('speech/transcribe'), isEmpty);
   });
 
+  testWidgets('refresh picks up host changes without granting access to the microphone', (tester) async {
+    final host = _Host()..unavailable = 'gateway/lookup-not-found';
+    final scope = await _page(tester, host);
+    final refresh = find.byKey(const ValueKey('remote-speech-refresh'));
+    expect(find.text(appL10n.voiceRemoteUnavailable), findsOneWidget);
+    host
+      ..unavailable = null
+      ..phase = 'ready'
+      ..selected = _model;
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    final model = find.byKey(const ValueKey('remote-speech-$_model'));
+    expect(model, findsOneWidget);
+    expect(find.descendant(of: model, matching: find.text(appL10n.voiceRemoteUse)), findsNothing);
+    host.selected = 'cloud';
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: model, matching: find.text(appL10n.voiceRemoteUse)), findsOneWidget);
+    expect(scope.read(voiceSettingsProvider.notifier).allowsRemote(host.client), isFalse);
+    expect(host.calls.map((c) => c.$1), ['speech/catalog', 'speech/catalog', 'speech/catalog']);
+    await _close(tester, host);
+  });
+
   testWidgets('Host preparation, cancellation and selection do not change the phone recognition mode', (tester) async {
     final host = _Host();
     final scope = await _page(tester, host);

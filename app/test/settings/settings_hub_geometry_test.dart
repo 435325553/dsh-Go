@@ -78,6 +78,22 @@ void main() {
     expect(tester.widget<SettingsSwitchTile>(tile).value, isTrue);
   });
 
+  testWidgets('active process count accepts zero and disappears with automatic folding off', (tester) async {
+    await showHub(tester);
+    final title = find.text('生成中保留条数');
+    final tile = find.ancestor(of: title, matching: find.byType(SettingsTile));
+    expect(find.descendant(of: tile, matching: find.text('7')), findsOneWidget);
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '0');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: tile, matching: find.text('0')), findsOneWidget);
+    await tester.tap(find.text('完成后收起过程'));
+    await tester.pumpAndSettle();
+    expect(title, findsNothing);
+  });
+
   testWidgets('auto expansion is optional and only offered when completed turns stay unfolded', (tester) async {
     await showHub(tester);
     final details = find.text('自动展开思考和工具详情');

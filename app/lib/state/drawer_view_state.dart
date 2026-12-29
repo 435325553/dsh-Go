@@ -126,11 +126,13 @@ class DrawerView {
     this.folders = const [],
     this.sort = DrawerSort.activity,
     this.pinnedCollapsed = false,
+    this.pinOrder = const [],
   });
 
   factory DrawerView.fromJson(Object? json) {
     final map = json is Map ? json : const {};
     final folders = map['folders'];
+    final pins = map['pinOrder'];
     final seen = <String>{};
     return DrawerView(
       loaded: true,
@@ -140,6 +142,7 @@ class DrawerView {
             if (DrawerFolder.fromJson(raw) case final f? when seen.add(f.id)) f,
       ],
       pinnedCollapsed: map['pinnedCollapsed'] == true,
+      pinOrder: pins is List ? pins.whereType<String>().toSet().toList() : const [],
       sort: map['sort'] == 'created' ? DrawerSort.created : DrawerSort.activity,
     );
   }
@@ -149,10 +152,14 @@ class DrawerView {
   final DrawerSort sort;
   final bool pinnedCollapsed;
 
+  /// Manual order of pinned groups on this device. The host still owns membership.
+  final List<String> pinOrder;
+
   Map<String, Object?> toJson() => {
     'folders': [for (final f in folders) f.toJson()],
     'sort': sort.name,
     if (pinnedCollapsed) 'pinnedCollapsed': true,
+    if (pinOrder.isNotEmpty) 'pinOrder': pinOrder,
   };
 
   DrawerFolder? byId(String? id) {
@@ -169,12 +176,14 @@ class DrawerView {
       for (final id in f.sessionIds) id: f.id,
   };
 
-  DrawerView copyWith({List<DrawerFolder>? folders, DrawerSort? sort, bool? pinnedCollapsed}) => DrawerView(
-    loaded: loaded,
-    folders: folders ?? this.folders,
-    sort: sort ?? this.sort,
-    pinnedCollapsed: pinnedCollapsed ?? this.pinnedCollapsed,
-  );
+  DrawerView copyWith({List<DrawerFolder>? folders, DrawerSort? sort, bool? pinnedCollapsed, List<String>? pinOrder}) =>
+      DrawerView(
+        loaded: loaded,
+        folders: folders ?? this.folders,
+        sort: sort ?? this.sort,
+        pinnedCollapsed: pinnedCollapsed ?? this.pinnedCollapsed,
+        pinOrder: pinOrder ?? this.pinOrder,
+      );
 }
 
 /// [DrawerView] of the active host, in shared preferences.
@@ -373,6 +382,17 @@ class DrawerViewController extends Notifier<DrawerView> {
     return view.copyWith(folders: folders);
   });
 
+  /// Freeze the displayed section on the first move. Pins from another
+  /// project, a hidden workspace or a temporary unpin keep their places.
+  Future<void> swapPins(List<String> section, int index, int other) => _update((view) {
+    final order = {...view.pinOrder, ...section}.toList();
+    final first = order.indexOf(section[index]);
+    final second = order.indexOf(section[other]);
+    order[first] = section[other];
+    order[second] = section[index];
+    return view.copyWith(pinOrder: order);
+  });
+
   Future<void> togglePinnedCollapsed() => _update((view) => view.copyWith(pinnedCollapsed: !view.pinnedCollapsed));
 
   Future<void> setSort(DrawerSort sort) => _update((view) => view.copyWith(sort: sort));
@@ -380,7 +400,10 @@ class DrawerViewController extends Notifier<DrawerView> {
   /// Drops only confirmed deleted members, including the last session in a
   /// folder; unlike a guessed empty inventory this is authoritative.
   Future<void> forgetSessions(Set<String> ids, {required bool Function() isCurrent}) => _update(
-    (view) => view.copyWith(folders: [for (final folder in view.folders) _without(folder, ids)]),
+    (view) => view.copyWith(
+      folders: [for (final folder in view.folders) _without(folder, ids)],
+      pinOrder: view.pinOrder.where((id) => !ids.contains(id)).toList(),
+    ),
     isCurrent: isCurrent,
   );
 
@@ -388,11 +411,10 @@ class DrawerViewController extends Notifier<DrawerView> {
   /// conversation, archived ones included, so an unarchive finds its folder).
   Future<void> forgetMissing(Set<String> known) => _update((view) {
     final stale = view.folders.any((f) => f.sessionIds.any((id) => !known.contains(id)));
-    if (!stale) return view;
+    if (!stale && view.pinOrder.every(known.contains)) return view;
     return view.copyWith(
-      folders: [
-        for (final f in view.folders) f.copyWith(sessionIds: f.sessionIds.where(known.contains).toList()),
-      ],
+      pinOrder: view.pinOrder.where(known.contains).toList(),
+      folders: [for (final f in view.folders) f.copyWith(sessionIds: f.sessionIds.where(known.contains).toList())],
     );
   });
 
@@ -710,9 +732,7 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
     if (isExternalColdSession(s)) externalUnindexed.add(s.sessionId);
   }
   final members = workspace?.sessionIds.toSet();
-  final claimed = workspace == null
-      ? const <String>{}
-      : {for (final w in registry.workspaces) ...w.sessionIds};
+  final claimed = workspace == null ? const <String>{} : {for (final w in registry.workspaces) ...w.sessionIds};
   final archived = registryCurrent && registry.ready ? registry.archivedSessionIds.toSet() : const <String>{};
   final inScope = [
     for (final s in all)
@@ -940,6 +960,21 @@ List<DrawerBlock> drawerBlocks({
     return [FilteredBlock(filter, sorted)];
   }
   final organization = DrawerOrganization(view, pinnedIds, versions);
+  // Apply manual order before partitioning into projects or folders. Unpinned
+  // chats and newly pinned chats keep the selected activity/creation sort.
+  final manual = <String, SessionSummary?>{
+    for (final id in view.pinOrder)
+      if (organization.isPinned(id)) organization.groupId(id): null,
+  };
+  if (manual.isNotEmpty) {
+    sorted.removeWhere((session) {
+      final id = organization.groupId(session.sessionId);
+      if (!manual.containsKey(id)) return false;
+      manual[id] = session;
+      return true;
+    });
+    sorted.insertAll(0, manual.values.whereType<SessionSummary>());
+  }
   final blocks = <DrawerBlock>[];
   if (projects.isNotEmpty) {
     // Match the single-workspace filter. Registering an existing directory
@@ -1022,7 +1057,7 @@ List<String> drawerSelectableIds(List<DrawerBlock> blocks) => [
 final drawerClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// [drawerBlocks] over the live providers; null while the list loads.
-List<DrawerBlock>? watchDrawerBlocks(WidgetRef ref, {DateTime? now}) {
+final drawerBlocksProvider = Provider.autoDispose.family<List<DrawerBlock>?, DateTime?>((ref, now) {
   final scope = ref.watch(drawerScopeProvider);
   if (scope == null) return null;
   final view = ref.watch(drawerViewProvider);
@@ -1043,4 +1078,4 @@ List<DrawerBlock>? watchDrawerBlocks(WidgetRef ref, {DateTime? now}) {
     externalUnindexed: ref.watch(_externalUnindexedProvider),
     versions: ref.watch(drawerReplyVersionsProvider),
   );
-}
+});

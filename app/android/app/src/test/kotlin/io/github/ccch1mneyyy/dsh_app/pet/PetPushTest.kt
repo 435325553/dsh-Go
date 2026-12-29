@@ -9,6 +9,12 @@ import org.junit.Test
 class PetPushTest {
     private val now = 1_729_850_000_000L
 
+    @Test fun aQuickAskKeepsTheWholeMaskedPreviewFromDart() {
+        val reply = "段".repeat(200)
+        val bubble = mapOf("text" to "Done", "host" to "local", "sessionId" to "s", "detail" to reply)
+        assertEquals(reply, PetPush.fromMap(mapOf("bubble" to bubble), now).bubble?.detail)
+    }
+
     @Test fun onlyASingleResultCanBeFollowedUpInPlace() {
         val result = mapOf("text" to "done", "host" to "local", "sessionId" to "finished", "count" to 1)
         fun bubble(kind: String, count: Int) = PetPush.fromMap(

@@ -52,6 +52,7 @@ const _settings = AppSettings(
   foldCompletedTurns: false,
   keepFoldedReplies: true,
   foldAfterLines: 12,
+  liveProcessCount: 9001,
   expandProcessDetails: true,
   translateOnExpand: true,
   chatFollowWindow: true,
@@ -113,9 +114,13 @@ void main() {
     final c = ProviderContainer.test();
     final settings = c.read(settingsProvider.notifier);
     await settings.setFoldAfterLines(8);
-    final data = jsonDecode(backup) as Map<String, dynamic>..remove('foldAfterLines');
+    await settings.setLiveProcessCount(0);
+    final data = jsonDecode(backup) as Map<String, dynamic>
+      ..remove('foldAfterLines')
+      ..remove('liveProcessCount');
     await AppSettingsBackup.parse(jsonEncode(data)).apply(settings);
     expect(c.read(settingsProvider).foldAfterLines, 8);
+    expect(c.read(settingsProvider).liveProcessCount, 0);
   });
 
   test('SSH addresses get fresh ids and no trust, startup commands, credentials or paths', () {
@@ -202,6 +207,8 @@ void main() {
       {'textScale': 7},
       {'avatarSize': -1},
       {'foldAfterLines': -1},
+      {'liveProcessCount': -1},
+      {'liveProcessCount': 2.5},
       {
         'ssh': [
           _host.toJson(),

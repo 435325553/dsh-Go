@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.TextUtils
+import android.text.method.ScrollingMovementMethod
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -22,7 +23,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * The bubble: one line, 「标题 · 做完了」; under it 问一句's reply (its first two lines), or a request
+ * The bubble: one line, 「标题 · 做完了」; under it 问一句's scrollable preview, or a request
  * with its answers (docs/design/pets.md §2.7). Nothing else from a conversation ever shows here.
  * The resident companion's bubble is what she says, read whole: up to [COMPANION_LINES] lines,
  * the rest in her chat a tap away.
@@ -99,13 +100,22 @@ internal class BubbleView(context: Context, onTap: () -> Unit) : LinearLayout(co
             padV = context.dp(if (hers) 10f else 8f)
             setTail(bg.tailAt.toInt(), bg.tail ?: Tail.DOWN)
         }
-        text.text = b.line
+        val preview = b.canReply && b.detail != null
+        val heading = if (preview) "${AppStrings.get(context, R.string.pet_open_chat)} · ${b.line}" else b.line
+        text.text = heading
         val more = b.ask?.text ?: b.detail
         detail.text = more
         detail.maxLines = if (b.ask != null) ASK_LINES else DETAIL_LINES
+        if (preview) {
+            // Consume taps on the text so scrolling a reply never opens the host app.
+            detail.ellipsize = null
+            detail.movementMethod = ScrollingMovementMethod.getInstance()
+            detail.isVerticalScrollBarEnabled = true
+            detail.isClickable = true
+        }
         detail.visibility = if (more == null) GONE else VISIBLE
-        wide = b.ask != null
-        contentDescription = listOfNotNull(b.line, more).joinToString("\n")
+        wide = b.ask != null || preview
+        contentDescription = listOfNotNull(heading, more).joinToString("\n")
     }
 
     /** After [measureCard]: the request's text shows whole, nothing cut off at its last line. */
@@ -230,8 +240,8 @@ internal class BubbleView(context: Context, onTap: () -> Unit) : LinearLayout(co
         /** Her words: this many lines in the bubble, all of them in her chat. */
         const val COMPANION_LINES = 8
 
-        /** 问一句's reply: its first two lines. */
-        private const val DETAIL_LINES = 2
+        /** Keep room over the pet to scroll a longer Quick ask answer. */
+        private const val DETAIL_LINES = 6
 
         /** A request: up to four lines, and answered only when it fits them whole. */
         private const val ASK_LINES = 4

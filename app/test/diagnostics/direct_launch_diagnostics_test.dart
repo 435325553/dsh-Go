@@ -121,32 +121,34 @@ void main() {
     });
   }
 
-  testWidgets('a failed Direct launch shows as the fallback reason, in words', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: AppLocale.zhCN,
-        supportedLocales: AppLocale.supported,
-        localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
-        home: Scaffold(
-          body: RuntimeLaunchFacts(
-            status: RuntimeStatus.fromMap(const {
-              'phase': 'running',
-              'currentExecutionMode': 'proot',
-              'launchSelectedMode': 'proot',
-              'launchSpawned': true,
-              'directEngineFallbackReason': 'directFailed',
-            }),
+  for (final reason in ['directFailed', 'directSyscallFilter']) {
+    testWidgets('Direct fallback $reason is explained in diagnostics', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: AppLocale.zhCN,
+          supportedLocales: AppLocale.supported,
+          localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
+          home: Scaffold(
+            body: RuntimeLaunchFacts(
+              status: RuntimeStatus.fromMap({
+                'phase': 'running',
+                'currentExecutionMode': 'proot',
+                'launchSelectedMode': 'proot',
+                'launchSpawned': true,
+                'directEngineFallbackReason': reason,
+              }),
+            ),
           ),
         ),
-      ),
-    );
-    final l10n = lookupL10n(AppLocale.zhCN);
-    final row = tester.widget<InfoRow>(
-      find.byWidgetPredicate((widget) => widget is InfoRow && widget.label == l10n.phoneDirectRejectedReason),
-    );
-    expect(row.value, l10n.phoneDirectLaunchFailed);
-    expect(find.text('directFailed'), findsNothing);
-  });
+      );
+      final l10n = lookupL10n(AppLocale.zhCN);
+      final row = tester.widget<InfoRow>(
+        find.byWidgetPredicate((widget) => widget is InfoRow && widget.label == l10n.phoneDirectRejectedReason),
+      );
+      expect(row.value, reason == 'directFailed' ? l10n.phoneDirectLaunchFailed : l10n.phoneDirectSyscallFilter);
+      expect(find.text(reason), findsNothing);
+    });
+  }
 
   for (final locale in [AppLocale.zhCN, AppLocale.en]) {
     testWidgets('fake-hard-link tidy reasons are said in words (${locale.languageCode})', (tester) async {

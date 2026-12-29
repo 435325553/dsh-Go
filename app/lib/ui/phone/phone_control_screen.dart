@@ -208,6 +208,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                             icon: mode.icon,
                             title: mode.label,
                             subtitle: mode.detail,
+                            subtitleMaxLines: 4,
                             chevron: false,
                             trailing: mode == current
                                 ? Icon(AppIcons.selected, size: 22, color: Theme.of(sheet).colorScheme.primary)
@@ -353,6 +354,10 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   Widget build(BuildContext context) {
     if (ref.watch(operatingSystemProvider) == 'ios') return _buildIOS();
     ref.watch(phoneSettingsObservingProvider);
+    // The OS can turn accessibility off again after the settings screen has returned.
+    ref.listen(phoneProvider.select((s) => s.loaded && s.status.enabled ? s.status.a11y.enabled : null), (before, now) {
+      if (before == true && now == false) setState(() => _a11yAttemptFailed = true);
+    });
     final l10n = context.l10n;
     final state = ref.watch(phoneProvider);
     final dismiss = state.policies?.autoDismissEnabled;
@@ -815,7 +820,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 subtitle: _a11yAttemptFailed
                     ? context.l10n.phoneControlRestrictedAfterAttempt
                     : context.l10n.phoneControlRestrictedHint,
-                subtitleMaxLines: 2,
+                subtitleMaxLines: _a11yAttemptFailed ? 6 : 2,
                 onTap: () => _push(const RestrictedSettingsGuidePage()),
               ),
             if (a11y.ok && !confirmationReady)

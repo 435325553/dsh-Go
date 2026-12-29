@@ -214,6 +214,7 @@ void _phone(StringBuffer b, DiagnosticsSnapshot s) {
   } else {
     b.writeln('- 手机操控开关：${phone.enabled} · 桥接监听：${phone.bridgeListening}');
     if (s.iosLink == null) {
+      if (phone.confirmMode case final mode?) b.writeln('- 屏幕确认方式（设置值）：${mode.name}');
       b.writeln('- 无障碍开关：${phone.a11y.enabled} · 服务已连接：${phone.a11y.serviceConnected}');
       if (phone.parkedDisplayCounts case final parked?) {
         final bg = phone.background;

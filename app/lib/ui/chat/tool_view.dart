@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../common/tool_glyph.dart';
 import 'dsh_ui/dsh_ui_model.dart' show DshUiParse, DshUiParsed;
 import 'dsh_ui/dsh_ui_plugin.dart';
+import 'dsh_ui/intelligent_ui_card.dart';
 import '../../state/sessions_state.dart' show localWorkspaceDir;
 import 'render/code_block.dart' show languageForPath;
 import 'render/diff_view.dart';
@@ -17,9 +18,25 @@ import 'widgets/peer_message.dart' show peerName;
 DshUiParse? toolCardParse(ToolChatItem item) {
   if (item.status != ToolStatus.succeeded) return null;
   final meta = item.meta;
-  if (meta is! Map || !meta.containsKey(toolCardViewKey)) return null;
-  return parsePluginView(meta[toolCardViewKey], budget: PluginViewBudget.toolCard);
+  if (meta is! Map) return null;
+  if (meta.containsKey(toolCardViewKey)) {
+    return parsePluginView(meta[toolCardViewKey], budget: PluginViewBudget.toolCard);
+  }
+  if (meta['ok'] != true || (item.name != 'ui_render' && item.name != 'ui_compose')) return null;
+  // The same meta can accompany different arguments. Cache by call and let
+  // parsePluginView re-parse on locale or theme changes as usual.
+  final (view,) = _intelligentCards[item] ??= (
+    intelligentUiCard(
+      meta['normalized'] ?? meta['ui'] ?? ToolView._decode(item.arguments),
+      compose: item.name == 'ui_compose',
+    ),
+  );
+  if (view == null) return null;
+  final parsed = parsePluginView(view, budget: PluginViewBudget.toolCard);
+  return parsed is DshUiParsed ? parsed : null;
 }
+
+final _intelligentCards = Expando<(Map<String, Object?>?,)>('intelligent ui');
 
 /// 生成的图片 / 视频(结果 meta 里的 `dsh-go/media`,见
 /// `docs/design/media-generation.md` §2.5):null = 没有。任何状态都读(视频

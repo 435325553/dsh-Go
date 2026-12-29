@@ -194,6 +194,26 @@ void main() {
       expect(_ids(result.single), ['d', 'e']);
     });
 
+    test('manual pins keep their places across activity, folders and a re-pin', () {
+      final view = DrawerView.fromJson({
+        'pinOrder': ['e', 'c', 'b', 'd'],
+        'folders': [
+          {
+            'id': 'f',
+            'name': 'Work',
+            'sessions': ['c', 'd', 'e'],
+          },
+        ],
+      });
+      final blocks = _blocks(pinned: ['a', 'b', 'c', 'd', 'e'], view: view);
+      expect(_ids(blocks.first), ['b', 'a']);
+      expect(_ids(blocks[1]), ['e', 'c', 'd']);
+      final without = _blocks(pinned: ['a', 'b', 'c', 'd'], view: view);
+      expect(_ids(without[1]), ['c', 'd', 'e']);
+      final repinned = _blocks(pinned: ['a', 'b', 'c', 'd', 'e'], view: DrawerView.fromJson(view.toJson()));
+      expect(_ids(repinned[1]), ['e', 'c', 'd']);
+    });
+
     test('pins follow sort and collapse independently from folder pins and status filters', () {
       const view = DrawerView(
         folders: [
@@ -384,6 +404,23 @@ void main() {
       expect(c.read(drawerViewProvider).byId(folder)!.autoFile, isNull);
       expect(c.read(drawerViewProvider).byId(other)!.autoFile?.id, 'ws');
       expect(c.read(drawerViewProvider).folderOf['new'], folder);
+    });
+
+    test('pin moves preserve hidden sections, persist per host and forget deleted ids', () async {
+      SharedPreferences.setMockInitialValues({'drawer.view.local.local': '{"pinOrder":["a","b","c"]}'});
+      final c = container();
+      await c.read(drawerViewProvider.notifier).swapPins(['a', 'c', 'd'], 0, 1);
+      expect(c.read(drawerViewProvider).pinOrder, ['c', 'b', 'a', 'd']);
+      c.read(activeHostProvider.notifier).select(const HostRef.ssh('pc'));
+      await c.read(drawerViewProvider.notifier).ready();
+      expect(c.read(drawerViewProvider).pinOrder, isEmpty);
+      c.read(activeHostProvider.notifier).select(HostRef.local);
+      await c.read(drawerViewProvider.notifier).ready();
+      expect(c.read(drawerViewProvider).pinOrder, ['c', 'b', 'a', 'd']);
+      await c.read(drawerViewProvider.notifier).forgetSessions({'c'}, isCurrent: () => true);
+      expect(c.read(drawerViewProvider).pinOrder, ['b', 'a', 'd']);
+      await c.read(drawerViewProvider.notifier).forgetMissing({'a', 'd'});
+      expect(c.read(drawerViewProvider).pinOrder, ['a', 'd']);
     });
 
     test('an early collapse keeps the stored sort and persists for this host only', () async {

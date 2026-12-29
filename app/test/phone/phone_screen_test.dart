@@ -265,7 +265,8 @@ void main() {
 
       // Came back without turning it on.
       await leaveAndResume(tester);
-      expect(find.text('看起来没开成。侧载的 App 要先「允许受限制的设置」'), findsOneWidget);
+      expect(find.textContaining('系统安全通知'), findsOneWidget);
+      expect(find.textContaining('开关变灰'), findsOneWidget);
 
       await tester.tap(inTile('无障碍服务', find.text('去开启')));
       await tester.pump();
@@ -274,6 +275,20 @@ void main() {
       expect(find.text('无障碍服务'), findsNothing);
       expect(find.text('无障碍开关点不动？'), findsNothing);
       expect(find.text('可以操作手机'), findsOneWidget);
+    });
+
+    testWidgets('#889 losing an enabled accessibility switch points to system notices', (tester) async {
+      const device = {'manufacturer': 'Xiaomi', 'sdkInt': 36, 'sideloaded': false};
+      final native = FakePhoneNative(status: phoneStatus(device: device, a11y: true));
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      expect(find.textContaining('系统安全通知'), findsNothing);
+      native.push(phoneStatus(device: device, a11y: false));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('系统安全通知'), findsOneWidget);
+      expect(native.callsOf('openAccessibilitySettings'), isEmpty);
+      native.push(phoneStatus(device: device, a11y: true));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('系统安全通知'), findsNothing);
     });
 
     testWidgets('restricted-settings row leads to the guide for this ROM', (tester) async {

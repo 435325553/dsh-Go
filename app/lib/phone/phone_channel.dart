@@ -622,6 +622,7 @@ class PhoneStatus {
     this.error,
     this.enabled = false,
     this.bridgeListening = false,
+    this.confirmMode,
     this.a11y = const PhoneA11yStatus(),
     this.a11yKeeper = const A11yKeeperStatus(),
     this.overlay = false,
@@ -646,6 +647,7 @@ class PhoneStatus {
       statusRevisionPresent = false,
       enabled = false,
       bridgeListening = false,
+      confirmMode = null,
       a11y = const PhoneA11yStatus(),
       a11yKeeper = const A11yKeeperStatus(),
       overlay = false,
@@ -668,6 +670,7 @@ class PhoneStatus {
     statusRevisionPresent: m.containsKey('statusRevision'),
     enabled: _flag(m['enabled']),
     bridgeListening: _flag(m['bridgeListening']),
+    confirmMode: PhoneConfirmMode.tryParse(m['confirmMode']),
     a11y: PhoneA11yStatus.fromMap(_map(m['a11y'])),
     a11yKeeper: A11yKeeperStatus.fromMap(_map(m['a11yKeeper'])),
     overlay: _flag(m['overlay']),
@@ -710,6 +713,9 @@ class PhoneStatus {
   /// The master switch 「手机操控」.
   final bool enabled;
   final bool bridgeListening;
+
+  /// Configured screen policy only. Older hosts may omit this status field.
+  final PhoneConfirmMode? confirmMode;
   final PhoneA11yStatus a11y;
   final A11yKeeperStatus a11yKeeper;
   final bool overlay;
@@ -744,6 +750,7 @@ class PhoneStatus {
     statusRevisionPresent: statusRevisionPresent,
     enabled: enabled ?? this.enabled,
     bridgeListening: bridgeListening,
+    confirmMode: confirmMode,
     a11y: a11y,
     a11yKeeper: a11yKeeper,
     overlay: overlay,
@@ -1042,11 +1049,13 @@ enum PhoneConfirmMode {
   /// rest of it.
   task,
 
-  /// 始终免确认: nothing is asked.
+  /// 始终免确认: ordinary screen prompts are skipped.
   always;
 
   /// Unknown or missing values read as [ask], the strictest.
-  static PhoneConfirmMode parse(Object? wire) => values.firstWhere((m) => m.name == wire, orElse: () => ask);
+  static PhoneConfirmMode parse(Object? wire) => tryParse(wire) ?? ask;
+
+  static PhoneConfirmMode? tryParse(Object? wire) => values.where((mode) => mode.name == wire).firstOrNull;
 }
 
 /// `getPolicies` / `setPolicies`. Only the two lists, 始终允许 and

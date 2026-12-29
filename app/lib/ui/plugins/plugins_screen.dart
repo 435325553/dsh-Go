@@ -20,6 +20,7 @@ import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/brief_notice.dart';
 import '../common/segmented_pill.dart';
+import '../engine_settings/engine_settings_page.dart' show EngineSettingsPage;
 import '../features/feature_kit.dart';
 import '../features/feature_widgets.dart' show DshFeatureOffline;
 import '../shell/page_frame.dart';
@@ -228,6 +229,15 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
       subtitle: Text(_subtitle(host)),
       actions: [
         const AskAiButton(AskAiTopic.plugins),
+        // The host's Discover indexes are independent of this app's catalogs.
+        if (_tab == PluginsTab.market && host != null && !host.safeMode && !host.installRefused)
+          GlassIconButton(
+            icon: AppIcons.configure,
+            tooltip: l10n.enginePluginIndexesTitle,
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute(builder: (_) => const EngineSettingsPage(ns: 'plugin-market')),
+            ),
+          ),
         GlassIconButton(
           icon: AppIcons.refresh,
           tooltip: l10n.pluginsRefresh,

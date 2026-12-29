@@ -270,6 +270,23 @@ void main() {
     expect(rows(container), ['b', 'a']);
   });
 
+  test('a manually ordered pin keeps its place when the selected reply changes', () async {
+    final host = FakeWorkspaceHost()..pinned = ['b', 'other'];
+    final time = DateTime.utc(2026, 11, 27);
+    host.seedSession('a', 'First', time);
+    host.seedSession('b', 'Edited', time.add(const Duration(seconds: 1)));
+    host.seedSession('other', 'Other', time.add(const Duration(seconds: 2)));
+    final container = open(await connect(host));
+    final versions = container.read(replyVersionsProvider.notifier);
+    await fork(versions, 'a', 10, 'b', childSeq: 14);
+    await loadDrawer(container);
+    await container.read(drawerViewProvider.notifier).swapPins(['other', 'a'], 1, 0);
+    for (final id in ['a', 'b']) {
+      await versions.select(local, id);
+      expect(drawerSelectableIds(blocks(container)), [id, 'other']);
+    }
+  });
+
   test('the displayed branch inherits existing pin and folder assignments without changing its selection id', () async {
     final host = FakeWorkspaceHost()..pinned = ['a'];
     final time = DateTime.utc(2026, 11, 27);

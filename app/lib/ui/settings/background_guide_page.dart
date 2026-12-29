@@ -11,6 +11,7 @@ import '../../runtime/runtime_state.dart';
 import '../../state/android_features.dart';
 import '../../state/app_info.dart';
 import '../../state/notify_state.dart';
+import '../../state/recents_preview.dart';
 import '../common/brief_notice.dart';
 import '../shell/page_frame.dart';
 import '../theme/theme.dart';
@@ -154,6 +155,7 @@ class _KeepRunningGuideState extends _ProtectionPageState<_KeepRunningGuide> {
     // Null without the native side (or on error): no row.
     final exempt = ref.watch(batteryExemptProvider).value;
     final settings = ref.watch(backgroundSettingsProvider).value;
+    final hidden = ref.watch(recentsTaskHiddenProvider).value;
     final app = settings?.label ?? AppInfo.name;
     final vendor = settings?.vendor;
     final mine = _switches[vendor];
@@ -199,7 +201,17 @@ class _KeepRunningGuideState extends _ProtectionPageState<_KeepRunningGuide> {
           title: l10n.pluginsStayOnline,
           children: [
             _Step(index: 1, text: l10n.pluginsKeepEngineNotification),
-            _Step(index: 2, text: l10n.pluginsLockInRecents(app)),
+            if (hidden != true) _Step(index: 2, text: l10n.pluginsLockInRecents(app)),
+            if (hidden != null)
+              SettingsSwitchTile(
+                spot: Spots.recentsTask,
+                subtitle: l10n.hubRecentsTaskHint,
+                value: hidden,
+                onChanged: (next) async {
+                  final saved = await ref.read(recentsTaskHiddenProvider.notifier).setHidden(next);
+                  if (!saved && context.mounted) showBriefNotice(context, l10n.commonSaveFailedRetry);
+                },
+              ),
           ],
         ),
         SettingsSection(

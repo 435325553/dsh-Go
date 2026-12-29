@@ -192,8 +192,17 @@ private final class CaptureController: UIViewController {
       UIColor.blue.setFill(); ctx.fill(CGRect(x: 0, y: 2, width: 2, height: 2))
       UIColor.white.setFill(); ctx.fill(CGRect(x: 2, y: 2, width: 2, height: 2))
     }
-    let sample = try PetOverlayPictureInPicture.sampleBuffer(from: image.cgImage!)
-    guard let buffer = CMSampleBufferGetImageBuffer(sample) else { throw PetOverlayPackFailure("calibration_buffer") }
+    var pool: PetOverlayPictureInPicture.BufferPool?
+    let sample = try PetOverlayPictureInPicture.sampleBuffer(from: image.cgImage!, buffers: &pool)
+    let next = try PetOverlayPictureInPicture.sampleBuffer(from: image.cgImage!, buffers: &pool)
+    guard let buffer = CMSampleBufferGetImageBuffer(sample),
+      let other = CMSampleBufferGetImageBuffer(next), buffer !== other else {
+      throw PetOverlayPackFailure("calibration_buffer")
+    }
+    let small = image.cgImage!.cropping(to: CGRect(x: 0, y: 0, width: 2, height: 2))!
+    let resized = try PetOverlayPictureInPicture.sampleBuffer(from: small, buffers: &pool)
+    guard let changed = CMSampleBufferGetImageBuffer(resized), CVPixelBufferGetWidth(changed) == 2,
+      CVPixelBufferGetHeight(changed) == 2 else { throw PetOverlayPackFailure("calibration_resize") }
     CVPixelBufferLockBaseAddress(buffer, .readOnly)
     defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
     guard let base = CVPixelBufferGetBaseAddress(buffer)?.assumingMemoryBound(to: UInt8.self) else {

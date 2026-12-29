@@ -13,6 +13,7 @@ class ProotLaunchFailureTest {
 
     private val prootAssertion =
         "./tracee/event.c:704: int handle_tracee_event(Tracee *, int): assertion \"IS_IN_SYSENTER(tracee)\" failed"
+    private val traceDenied = "proot error: ptrace(TRACEME): Permission denied"
     // The same assertion in the Android 9 report (#2181) is ten lines later.
     private val reported = execErrors + prootAssertion + prootAssertion.replace(":704:", ":714:")
 
@@ -60,6 +61,23 @@ class ProotLaunchFailureTest {
             assertEquals(error, failure.summary)
             assertNull(failure.upSeconds)
             assertEquals("launchFailed", failure.toMap()["kind"])
+        }
+    }
+
+    @Test fun traceFailuresOfferTheExistingUserSelectedRecoveryOnlyBeforeReady() {
+        val joined = traceDenied + "proot error: execve(\"/usr/bin/env\"): Permission deniedproot info: possible causes:"
+        for (error in listOf(traceDenied, joined, prootAssertion, prootAssertion.replace(":704:", ":714:"))) {
+            val tail = listOf(error)
+            val failure = classify(tail)
+            assertEquals(error, FailureKind.LAUNCH_FAILED, failure.kind)
+            assertTrue(error, CrashClassifier.isProotCompatibilityFailure(failure, tail))
+            assertEquals(FailureKind.KILLED, classify(tail, readyAt = 0L).kind)
+            assertEquals(FailureKind.KILLED, classify(tail, exitCode = 0).kind)
+            assertEquals(FailureKind.KILLED, classify(tail, direct = true).kind)
+            assertFalse(CrashClassifier.isProotCompatibilityFailure(classify(tail + "ENOSPC: no space"), tail))
+        }
+        for (other in listOf("plugin: $traceDenied", "$traceDenied by plugin", "ptrace(TRACEME): Permission denied")) {
+            assertEquals(FailureKind.KILLED, classify(listOf(other)).kind)
         }
     }
 

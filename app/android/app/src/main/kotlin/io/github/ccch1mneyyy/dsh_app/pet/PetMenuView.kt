@@ -12,6 +12,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.SystemClock
@@ -51,7 +52,14 @@ internal class PetMenuView(
     private val onOutside: () -> Unit,
     private val motion: () -> Boolean,
 ) : FrameLayout(context) {
-    class Row(val label: String, val muted: Boolean = false, val item: PetMenuItem? = null, val shortLabel: String = label, val action: () -> Unit)
+    class Row(
+        val label: String,
+        val muted: Boolean = false,
+        val item: PetMenuItem? = null,
+        val shortLabel: String = label,
+        val appIcon: Drawable? = null,
+        val action: () -> Unit,
+    )
 
     private val palette = OverlayPalette.of(context)
     private val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -211,6 +219,13 @@ internal class PetMenuView(
             }
             val button = TextView(context).apply {
                 text = row.label
+                row.appIcon?.let { icon ->
+                    val side = context.dp(24f)
+                    icon.setBounds(0, 0, side, side)
+                    icon.alpha = 255
+                    compoundDrawablePadding = context.dp(8f)
+                    setCompoundDrawablesRelative(icon, null, null, null)
+                }
                 contentDescription = row.label
                 textSize = 15f
                 gravity = Gravity.CENTER_VERTICAL
@@ -496,6 +511,12 @@ internal class PetMenuView(
         rows[i].item?.let {
             icons.draw(canvas, it, x, y, 23f * d * scale, blend(palette.accent, palette.onAccent, picked), a,
                 mirror = it == PetMenuItem.TUCK && g.direction > 0)
+        }
+        rows[i].appIcon?.let { icon ->
+            val half = 13f * d * scale
+            icon.setBounds((x - half).roundToInt(), (y - half).roundToInt(), (x + half).roundToInt(), (y + half).roundToInt())
+            icon.alpha = a
+            icon.draw(canvas)
         }
         if (isCommitted && ct > 0f) {
             // Running it: one ring rolls outward as the button lets go.

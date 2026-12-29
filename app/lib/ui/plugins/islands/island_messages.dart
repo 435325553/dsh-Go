@@ -66,10 +66,37 @@ final class IslandReady extends IslandMessage {
 
 /// The island can't show its slot: close it and fall back.
 final class IslandGaveUp extends IslandMessage {
-  const IslandGaveUp({required this.slot, required this.failure, this.detail = ''});
+  const IslandGaveUp({required this.slot, required this.failure, this.detail = '', this.reason = ''});
   final String slot;
   final IslandFailure failure;
   final String detail;
+  final String reason;
+
+  // A frame may send arbitrary strings, including exception text and URLs.
+  // Only constant messages from island.js are suitable for diagnostics.
+  String get diagnostic => switch (detail) {
+    'navigation' => switch (reason) {
+      'no settings' ||
+      'none by its name' ||
+      'two by its name' ||
+      'another section by its name' ||
+      'another panel by its name' ||
+      'not current after the click' ||
+      'ambiguous tab' ||
+      'not selected' ||
+      'no plugin card' ||
+      'no plugin button' ||
+      'no plugin detail' ||
+      'no plugin row' => reason,
+      _ => detail,
+    },
+    'no client' ||
+    'gone' ||
+    'package isolation unavailable' ||
+    'selected entry not active' ||
+    'only official entries' => detail,
+    _ => '',
+  };
 }
 
 /// A panel island's content height, CSS px (= logical px).
@@ -146,6 +173,7 @@ IslandMessage? parseIslandMessage(String raw) {
         slot: slot,
         failure: json['t'] == 'empty' && code == 'empty' ? IslandFailure.empty : IslandFailure.parse(code),
         detail: text(json['detail']) ?? '',
+        reason: text(json['reason']) ?? '',
       );
     case 'size':
       final h = json['h'];

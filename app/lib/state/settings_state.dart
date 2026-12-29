@@ -35,6 +35,7 @@ class AppSettings {
     this.chatTextScale = 1.0,
     this.foldCompletedTurns = true,
     this.keepFoldedReplies = false,
+    this.liveProcessCount = defaultLiveProcessCount,
     this.foldAfterLines = 0,
     this.expandProcessDetails = false,
     this.translateOnExpand = false,
@@ -95,6 +96,10 @@ class AppSettings {
   /// A normally finished turn folds its process into a summary above the answer.
   final bool foldCompletedTurns;
   final bool keepFoldedReplies;
+
+  /// Completed steps left outside a running turn's summary.
+  static const defaultLiveProcessCount = 7;
+  final int liveProcessCount;
 
   /// Preview height of long prompts and completed answers. Zero keeps the full body.
   final int foldAfterLines;
@@ -167,6 +172,7 @@ class AppSettings {
     double? chatTextScale,
     bool? foldCompletedTurns,
     bool? keepFoldedReplies,
+    int? liveProcessCount,
     int? foldAfterLines,
     bool? expandProcessDetails,
     bool? translateOnExpand,
@@ -200,6 +206,7 @@ class AppSettings {
     chatTextScale: chatTextScale ?? this.chatTextScale,
     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
     keepFoldedReplies: keepFoldedReplies ?? this.keepFoldedReplies,
+    liveProcessCount: liveProcessCount ?? this.liveProcessCount,
     foldAfterLines: foldAfterLines ?? this.foldAfterLines,
     expandProcessDetails: expandProcessDetails ?? this.expandProcessDetails,
     translateOnExpand: translateOnExpand ?? this.translateOnExpand,
@@ -252,6 +259,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _chatTextScaleKey = 'chat_text_scale';
   static const _foldTurnsKey = 'fold_completed_turns';
   static const _keepFoldedRepliesKey = 'keep_folded_replies';
+  static const _liveProcessCountKey = 'live_process_count';
   static const _foldAfterLinesKey = 'chat_fold_after_lines';
   static const foldLineOptions = [0, 4, 8, 12];
   static const _expandDetailsKey = 'expand_process_details';
@@ -336,6 +344,7 @@ class SettingsController extends Notifier<AppSettings> {
     final explicitAutoStart = prefs?.containsKey(_autoStartKey) ?? false;
     final scale = prefs?.get(_chatTextScaleKey);
     final lines = prefs?.get(_foldAfterLinesKey);
+    final count = prefs?.get(_liveProcessCountKey);
     final avatarSize = prefs?.get(_assistantAvatarSizeKey);
     state = AppSettings(
       apiKey: creds.apiKey,
@@ -361,6 +370,7 @@ class SettingsController extends Notifier<AppSettings> {
       chatTextScale: scale is double && ChatTextSize.isValidScale(scale) ? scale : 1.0,
       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
       keepFoldedReplies: prefs?.getBool(_keepFoldedRepliesKey) ?? false,
+      liveProcessCount: count is int && count >= 0 ? count : AppSettings.defaultLiveProcessCount,
       foldAfterLines: lines is int && foldLineOptions.contains(lines) ? lines : 0,
       expandProcessDetails: prefs?.getBool(_expandDetailsKey) ?? false,
       translateOnExpand: prefs?.getBool(_translateOnExpandKey) ?? false,
@@ -521,6 +531,15 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     final saved = await prefs.setInt(_foldAfterLinesKey, value);
     if (ref.mounted) state = state.copyWith(foldAfterLines: value);
+    return saved;
+  }
+
+  Future<bool> setLiveProcessCount(int value) async {
+    if (value < 0) return false;
+    if (!state.loaded) await _loaded;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setInt(_liveProcessCountKey, value);
+    if (ref.mounted) state = state.copyWith(liveProcessCount: value);
     return saved;
   }
 

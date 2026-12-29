@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../state/artifacts.dart';
 import '../../state/chat_state.dart';
+import '../../state/settings_state.dart' show AppSettings;
 import 'chat_rows.dart';
 import 'tool_view.dart' show ToolCardPlacement;
 
@@ -16,6 +17,7 @@ class ChatRowsCache {
   ChatState? _state;
   bool _foldTurns = false;
   bool _keepFoldedReplies = false;
+  int _liveProcessCount = AppSettings.defaultLiveProcessCount;
   String? _revealReply;
   bool _compactTools = false;
   bool _expandTools = false;
@@ -37,6 +39,7 @@ class ChatRowsCache {
     ChatState state, {
     required bool foldTurns,
     bool keepFoldedReplies = false,
+    int liveProcessCount = AppSettings.defaultLiveProcessCount,
     String? revealReply,
     List<TurnArtifacts> artifacts = const [],
     bool compactTools = false,
@@ -47,6 +50,7 @@ class ChatRowsCache {
     if (previous != null &&
         foldTurns == _foldTurns &&
         keepFoldedReplies == _keepFoldedReplies &&
+        liveProcessCount == _liveProcessCount &&
         revealReply == _revealReply &&
         compactTools == _compactTools &&
         expandTools == _expandTools &&
@@ -63,6 +67,7 @@ class ChatRowsCache {
     _state = state;
     _foldTurns = foldTurns;
     _keepFoldedReplies = keepFoldedReplies;
+    _liveProcessCount = liveProcessCount;
     _revealReply = revealReply;
     _compactTools = compactTools;
     _expandTools = expandTools;
@@ -82,6 +87,7 @@ class ChatRowsCache {
         turns: state.turns,
         foldTurns: foldTurns,
         keepFoldedReplies: keepFoldedReplies,
+        liveProcessCount: liveProcessCount,
         revealReply: revealReply,
         artifacts: artifacts,
         compactTools: compactTools,
@@ -198,7 +204,10 @@ class ChatRowsCache {
 
   static List<ChatRow> _patchRow(List<ChatRow> rows, int index, ChatRow replacement) => switch (rows) {
     final _SinglePatchedRows single when single._index == index => _SinglePatchedRows(single._base, index, replacement),
-    final _SinglePatchedRows single => _MultiPatchedRows(single._base, {single._index: single._row, index: replacement}),
+    final _SinglePatchedRows single => _MultiPatchedRows(single._base, {
+      single._index: single._row,
+      index: replacement,
+    }),
     final _MultiPatchedRows multi => _MultiPatchedRows(multi._base, {...multi._patches, index: replacement}),
     _ => _SinglePatchedRows(rows, index, replacement),
   };

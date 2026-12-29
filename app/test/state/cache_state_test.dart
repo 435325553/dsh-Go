@@ -132,6 +132,20 @@ void main() {
     container.read(_connection.notifier).set(_host(client, id));
   }
 
+  test('workspace follow ending fails the initial load but keeps an existing baseline', () async {
+    container.listen(workspacesProvider, (_, _) {}, fireImmediately: true);
+    expect(container.read(workspacesProvider).status, WorkspacesStatus.loading);
+    await a.workspaces.close();
+    expect(container.read(workspacesProvider).status, WorkspacesStatus.failed);
+
+    switchTo(b, 'b');
+    expect(container.read(workspacesProvider).status, WorkspacesStatus.loading);
+    b.workspaces.add(const WorkspaceBaseline([], [], ['pinned']));
+    await b.workspaces.close();
+    expect(container.read(workspacesProvider).status, WorkspacesStatus.ready);
+    expect(container.read(workspacesProvider).pinnedSessionIds, ['pinned']);
+  });
+
   test('late A list cannot overwrite B, including B workspace-before-list', () async {
     a.rows = [_row('a1')];
     container.listen(sessionsProvider, (_, _) {});

@@ -93,6 +93,7 @@ String? humanizeRuntimeError(String? raw) {
       'base' => appL10n.phoneRuntimeUpgradeBase,
       'running' => appL10n.phoneRuntimeUpgradeRunning,
       'observation_failed' => appL10n.phoneRuntimeUpgradeObservationFailed,
+      'archive_checksum' => appL10n.phoneEngineRuntimeCorrupt,
       'symlink' => appL10n.phoneRuntimeUpgradeSymlink,
       'transaction' || 'legacy_interrupted' => appL10n.phoneRuntimeUpgradeInterrupted,
       _ => appL10n.phoneRuntimeUpgradeManifest,
@@ -111,7 +112,7 @@ String? humanizeRuntimeError(String? raw) {
   final sizes = RegExp(r'^存储空间不足：需要约 ([0-9]+) MB，当前可用 ([0-9]+) MB$').firstMatch(text);
   if (sizes != null) return appL10n.phoneEngineStorageDetails(sizes.group(1)!, sizes.group(2)!);
   // l10n:keep native engine checksum error marker
-  if (text.contains('校验失败')) return appL10n.phoneEngineRuntimeCorrupt;
+  if (text.startsWith('运行时包校验失败')) return appL10n.phoneEngineRuntimeCorrupt;
   if (text.contains('No space left') || text.contains('ENOSPC')) {
     return appL10n.commonStorageFull;
   }

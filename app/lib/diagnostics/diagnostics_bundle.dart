@@ -125,6 +125,7 @@ abstract final class DiagnosticsBundle {
         if (s.phone.ready) ...{
           'enabled': s.phone.enabled,
           'bridgeListening': s.phone.bridgeListening,
+          if (s.iosLink == null) 'confirmMode': ?s.phone.confirmMode?.name,
           if (s.phone.parkedDisplayCounts case final parked? when s.iosLink == null)
             'background': {
               'mode': s.phone.background.effectiveMode.name,

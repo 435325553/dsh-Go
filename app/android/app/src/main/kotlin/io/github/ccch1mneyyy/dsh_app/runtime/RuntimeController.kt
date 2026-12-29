@@ -240,7 +240,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "directEngineEnabled" to direct.enabled,
             "directEngineAvailable" to direct.available,
             "directEngineActive" to (process?.executionMode == "direct"),
-            "directEngineFallbackReason" to lastLaunch?.fallbackReason,
+            "directEngineFallbackReason" to lastLaunch?.fallbackReason?.let { reason ->
+                if (reason == DirectLaunch.FAILED && prefs.getBoolean(K_DIRECT_FILTERED, false)) "directSyscallFilter"
+                else reason
+            },
             "tawcEngineEnabled" to tawc.enabled,
             "tawcEngineAvailable" to tawc.available,
             "tawcEngineActive" to (process?.executionMode == "tawcroot"),
@@ -296,7 +299,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     @Synchronized fun setDirectEngine(enabled: Boolean) {
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
         check(!enabled || directEngineAvailable()) { "this bundled runtime does not support direct launch" }
-        val edit = prefs.edit().putBoolean(K_DIRECT_ENGINE, enabled).remove(K_DIRECT_FAILED)
+        val edit = prefs.edit().putBoolean(K_DIRECT_ENGINE, enabled).remove(K_DIRECT_FAILED).remove(K_DIRECT_FILTERED)
         if (enabled) edit.putBoolean(K_TAWC_ENGINE, false)
         edit.apply()
         emitStatus()
@@ -1452,7 +1455,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             if (SafePolicy.directLaunchFailed(f, source.direct)) {
                 // Direct can't launch on this device: PRoot from now on with this runtime, no failure card,
                 // no strike. A new runtime, or the user turning Direct on again, gives it another try.
-                prefs.edit().putString(K_DIRECT_FAILED, manifest.runtimeVersion).apply()
+                prefs.edit().putString(K_DIRECT_FAILED, manifest.runtimeVersion)
+                    .putBoolean(K_DIRECT_FILTERED, CrashClassifier.isDirectSyscallFilterFailure(f)).apply()
                 log("[dsh-app] direct launch failed (${f.summary}); starting again with compatible launch", "system")
                 scheduleRestart("with compatible launch")
                 return
@@ -1565,6 +1569,8 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_DIRECT_ENGINE = "directEngine"
         /** Runtime version Direct failed to launch with (see [SafePolicy.directLaunchFailed]). */
         private const val K_DIRECT_FAILED = "directEngineFailedRuntime"
+        /** Diagnostic detail for K_DIRECT_FAILED only. It never selects the launch method. */
+        private const val K_DIRECT_FILTERED = "directEngineSyscallFiltered"
         private const val K_TAWC_ENGINE = "tawcEngine"
         /** Runtime version tawcroot failed to start DSH with. */
         private const val K_TAWC_FAILED = "tawcEngineFailedRuntime"

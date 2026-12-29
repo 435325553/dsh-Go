@@ -781,6 +781,12 @@ class RuntimeBridge {
   Future<void> setRootMaintenance(bool enabled) =>
       _methods.invokeMethod<void>('setRootMaintenance', {'enabled': enabled});
 
+  /// Null when the user cancels the Android document picker.
+  Future<({int files, int skipped})?> backupHome() async {
+    final summary = await _methods.invokeMapMethod<String, int>('backupHome');
+    return summary == null ? null : (files: summary['files']!, skipped: summary['skipped']!);
+  }
+
   /// Tries to open the system SAF file browser for [scope] (`workspace` or `rootfs`).
   /// Returns false when the device hides DocumentsUI or the host doesn't support it.
   Future<bool> openDocumentsUi({String scope = 'workspace'}) async {

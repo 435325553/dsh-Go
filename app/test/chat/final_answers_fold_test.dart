@@ -40,6 +40,26 @@ void _expectUniqueKeys(List<ChatRow> rows) {
 }
 
 void main() {
+  test('live fold length invalidates the cache but draft updates reuse the summary', () {
+    final trace = TurnTrace(turn: 1, startSeq: 0, start: _time, spans: const []);
+    final prefix = [user(1, 'q'), assistant(2, 'update'), tool('read', 'read', {})];
+    ChatState state(String text) => ChatState(
+      loading: false,
+      running: true,
+      turns: [trace],
+      items: [...prefix, assistant(4, text, streaming: true)],
+    );
+    final cache = ChatRowsCache();
+    final first = state('hello');
+    expect(cache.update(first, foldTurns: true).whereType<TurnProcessRow>(), isEmpty);
+    final folded = cache.update(first, foldTurns: true, liveProcessCount: 0);
+    final next = cache.update(state('hello world'), foldTurns: true, liveProcessCount: 0);
+    expect(next.whereType<TurnProcessRow>().single, same(folded.whereType<TurnProcessRow>().single));
+    expect(cache.onlyDraftChanged, isTrue);
+    expect(_visibleText(next), ['hello world']);
+    expect(_visibleText(cache.update(first, foldTurns: true)), ['update', 'hello']);
+  });
+
   test('switching to all replies unfolds only text and refreshes cached rows without new events', () {
     final turn = _trace(0, 8);
     final state = ChatState(

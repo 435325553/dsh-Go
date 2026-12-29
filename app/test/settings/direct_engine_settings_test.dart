@@ -211,6 +211,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('#885 a system call filter fallback explains the switch without offering an immediate retry', (tester) async {
+    final runtime = _Runtime(const RuntimeStatus(
+      phase: RuntimePhase.running,
+      directEngineAvailable: true,
+      currentExecutionMode: 'proot',
+      launchSelectedMode: 'proot',
+      launchSpawned: true,
+      directEngineFallbackReason: 'directSyscallFilter',
+    ));
+    final bridge = _Bridge();
+    await show(tester, runtime, bridge);
+    expect(tile(tester).value, isFalse);
+    expect(tile(tester).subtitle, lookupL10n(AppLocale.zhCN).phoneDirectSyscallFilter);
+    expect(bridge.changes, isEmpty);
+  });
+
   testWidgets('after Direct failed to launch the switch is off with its reason, and turning it on retries', (
     tester,
   ) async {

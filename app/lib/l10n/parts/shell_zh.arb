@@ -726,5 +726,7 @@
   "autoResumeUntitled": "未命名会话",
   "shellChooseShareChat": "接收分享时选择对话",
   "shellChooseShareChatHint": "在原生界面接收文件或文字时，选择加入新对话或已有对话的草稿。",
-  "shellChooseShareChatTitle": "将分享内容加入哪个对话？"
+  "shellChooseShareChatTitle": "将分享内容加入哪个对话？",
+  "shellMovePinUp": "上移置顶对话",
+  "shellMovePinDown": "下移置顶对话"
 }

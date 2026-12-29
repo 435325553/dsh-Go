@@ -193,7 +193,7 @@ data class PetPush(
         val CALLING = setOf("attention", "error", "notification")
         private const val MAX_TEXT = 48
         private const val MAX_TITLE = 40
-        private const val MAX_DETAIL = 120
+        private const val MAX_DETAIL = 200 // The masked Quick ask preview sent by ChatAlerts.
         private const val MAX_HOSTS = 8
         private const val MAX_ID = 300
         private val ID = Regex("[a-z0-9][a-z0-9._-]*")

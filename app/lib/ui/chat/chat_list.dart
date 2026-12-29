@@ -87,6 +87,42 @@ part 'chat_row_list.dart';
 /// Sends [text] with [images] in conversation [sessionId] (a fork just made).
 typedef ResendPrompt = Future<void> Function(String sessionId, String text, List<DraftAttachment> images, {bool send});
 
+/// Selects the separate chat and offers a way back on the same host.
+void openChatFork(
+  WidgetRef ref,
+  String source,
+  ForkOutcome outcome,
+  String message, {
+  ComposerToast? toast,
+  ScaffoldMessengerState? messenger,
+}) {
+  final container = ProviderScope.containerOf(ref.context, listen: false);
+  final host = ref.read(activeHostProvider);
+  final current = ref.read(currentSessionProvider.notifier);
+  unawaited(ref.read(sessionsProvider.notifier).refresh());
+  current.select(outcome.sessionId);
+  final selected = current.selectionRevision;
+  final left = outcome.leftQueued;
+  final text = outcome.queueStateUnknown || left == 0 ? message : appL10n.chatForkQueuedLeft(message, left);
+  void back() {
+    if (current.selectionRevision == selected && container.read(activeHostProvider) == host) {
+      current.select(source);
+    }
+  }
+
+  if (toast != null) {
+    toast(text, actionLabel: appL10n.chatReturnToOriginal, onAction: back);
+    return;
+  }
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(text),
+      persist: false,
+      action: SnackBarAction(label: appL10n.chatReturnToOriginal, onPressed: back),
+    ),
+  );
+}
+
 /// 消息列表:最新在底部,流式时跟随,用户上翻后不打扰。
 ///
 /// ## 为什么是"居中锚定"的 CustomScrollView
@@ -433,6 +469,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     ChatState s, {
     required bool foldTurns,
     required bool keepFoldedReplies,
+    required int liveProcessCount,
     List<TurnArtifacts> artifacts = const [],
     bool compactTools = false,
   }) {
@@ -450,6 +487,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     final inputs = (
       foldTurns,
       keepFoldedReplies,
+      liveProcessCount,
       _searchKey,
       compactTools,
       _expandDetails,
@@ -505,6 +543,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       s,
       foldTurns: foldTurns,
       keepFoldedReplies: keepFoldedReplies,
+      liveProcessCount: liveProcessCount,
       revealReply: _searchKey,
       artifacts: artifacts,
       compactTools: compactTools,
@@ -1008,6 +1047,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       s,
       foldTurns: fold,
       keepFoldedReplies: fold && !_hers && ref.watch(settingsProvider.select((s) => s.keepFoldedReplies)),
+      liveProcessCount: fold && !_hers ? ref.watch(settingsProvider.select((s) => s.liveProcessCount)) : 0,
       artifacts: ref.watch(sessionArtifactsProvider(widget.sessionId)),
       compactTools: _hers,
     );
@@ -1598,27 +1638,8 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         edited: edited,
       );
 
-  /// Switches to the fork; the toast offers the way back.
-  void _openFork(ForkOutcome outcome, ScaffoldMessengerState? messenger, String message) {
-    final source = widget.sessionId;
-    final current = ref.read(currentSessionProvider.notifier);
-    unawaited(ref.read(sessionsProvider.notifier).refresh());
-    current.select(outcome.sessionId);
-    final left = outcome.leftQueued;
-    final text = outcome.queueStateUnknown || left == 0 ? message : appL10n.chatForkQueuedLeft(message, left);
-    void back() => current.select(source);
-    if (widget.onToast case final toast?) {
-      toast(text, actionLabel: appL10n.chatReturnToOriginal, onAction: back);
-      return;
-    }
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(text),
-        persist: false,
-        action: SnackBarAction(label: appL10n.chatReturnToOriginal, onPressed: back),
-      ),
-    );
-  }
+  void _openFork(ForkOutcome outcome, ScaffoldMessengerState? messenger, String message) =>
+      openChatFork(ref, widget.sessionId, outcome, message, toast: widget.onToast, messenger: messenger);
 
   /// 「子代理 · …」: that child's conversation, once the host lists it.
   bool _openSubagent(String id) {

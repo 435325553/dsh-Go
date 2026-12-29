@@ -8,6 +8,7 @@ import 'package:dsh_app/ui/pets/overlay_settings_tile.dart';
 import 'package:dsh_app/ui/phone/restricted_settings_guide.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -133,6 +134,8 @@ void main() {
     FakeOverlayNative(permission: 'granted', enabled: true, platform: 'ios').install();
     await _pump(tester);
     expect(find.text('悬浮不透明度'), findsNothing);
+    expect(find.text('单击悬浮宠物提问'), findsNothing);
+    expect(find.text('应用快捷方式'), findsNothing);
   });
 
   testWidgets('悬浮窗里显示: the pixel pet by default; she can be picked and taken back', (tester) async {
@@ -168,6 +171,61 @@ void main() {
     expect(_prefs(tester).screenshotHere, isTrue);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(PetPrefsController.keys.screenshotHere), isTrue);
+  });
+
+  testWidgets('#909 single tap ask is opt-in and independent of display timing', (tester) async {
+    final native = FakeOverlayNative(permission: 'granted', enabled: true)..install();
+    await _pump(tester, height: 1000);
+    final tile = find.widgetWithText(SettingsSwitchTile, '单击悬浮宠物提问');
+    expect(tester.widget<SettingsSwitchTile>(tile).value, isFalse);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(native.tapAsk, isTrue);
+    await native.emitStatus();
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsSwitchTile>(tile).value, isTrue);
+    expect(native.alwaysShow, isFalse);
+  });
+
+  testWidgets('#984 load launcher apps on demand, save two in order and remove a stale app', (tester) async {
+    final native = FakeOverlayNative(permission: 'granted', enabled: true)..install();
+    const channel = MethodChannel('dsh/phone/skydive');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final apps = {'app.a': 'Alpha', 'app.b': 'Beta', 'app.c': 'Gamma'};
+    int reads = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'launchableApps');
+      reads++;
+      return apps;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await _pump(tester, height: 1000);
+    expect(reads, 0);
+    final row = find.widgetWithText(SettingsTile, '应用快捷方式');
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    await tester.tap(find.text('Beta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alpha'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Gamma')).onChanged, isNull);
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(native.appShortcuts, ['app.b', 'app.a']);
+    apps.remove('app.b');
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('app.b'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'gam');
+    await tester.pumpAndSettle();
+    expect(find.text('Alpha'), findsNothing);
+    await tester.tap(find.text('Gamma'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(native.appShortcuts, ['app.a', 'app.c']);
   });
 
   testWidgets('a pixel pet can keep moving without changing its fade preference', (tester) async {
@@ -246,14 +304,22 @@ void main() {
   ]) {
     testWidgets('#1163 the companion choice explains $code', (tester) async {
       _companionChosen();
-      FakeOverlayNative(permission: 'granted', enabled: true, companionFallback: retry, companionProblem: code).install();
+      FakeOverlayNative(
+        permission: 'granted',
+        enabled: true,
+        companionFallback: retry,
+        companionProblem: code,
+      ).install();
       await _pump(
         tester,
         companionProblem: null,
         float: _QuietFloatController(const CompanionFloatState(configured: true)),
       );
       expect(find.textContaining(reason), findsOneWidget);
-      expect(find.descendant(of: _renderer, matching: find.widgetWithText(TextButton, '重试')), retry ? findsOneWidget : findsNothing);
+      expect(
+        find.descendant(of: _renderer, matching: find.widgetWithText(TextButton, '重试')),
+        retry ? findsOneWidget : findsNothing,
+      );
     });
   }
 
@@ -461,7 +527,7 @@ void main() {
     testWidgets('golden: on, 有事时显示, snoozed ($mode)', (tester) async {
       await tester.runAsync(loadGoldenFonts);
       FakeOverlayNative(permission: 'granted', enabled: true, snoozed: true).install();
-      await _pump(tester, brightness: brightness, height: 660);
+      await _pump(tester, brightness: brightness, height: 700);
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/overlay_settings_$mode.png'));
     });

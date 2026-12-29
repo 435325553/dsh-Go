@@ -315,6 +315,19 @@ void main() {
     expect(find.widgetWithText(PhoneNote, reason), findsNothing);
   });
 
+  testWidgets('a connected Root process does not claim readiness while the display channel is unavailable', (tester) async {
+    const reason = '正在切换后台通道';
+    final native = FakePhoneNative(
+      status: privilegedStatus(mode: 'root', reason: reason, root: {'checked': true, 'connected': true}),
+    );
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    expect(inRow('Root', appL10n.phoneDndStateNotReady), findsOneWidget);
+    expect(find.widgetWithText(PhoneNote, reason), findsOneWidget);
+    expect(find.text(appL10n.phoneDndRootConnected), findsNothing);
+    expect(find.text(appL10n.phoneGateRetest), findsOneWidget);
+    expect(acting(native), isEmpty);
+  });
+
   testWidgets('a failing channel shows its own reason and stays picked', (tester) async {
     const reason = 'root 通道已断开，请重新选择以连接';
     final h = await pumpPhone(

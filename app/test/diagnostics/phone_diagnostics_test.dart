@@ -143,6 +143,32 @@ void main() {
     });
   }
 
+  test('exports only a known screen confirmation mode from the status sample', () async {
+    for (final mode in ['ask', 'task', 'always', 'PRIVATE_UNKNOWN', null]) {
+      calls.clear();
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return {
+          'enabled': true,
+          'confirmMode': mode,
+          'alwaysAllowPackages': ['PRIVATE_APP'],
+        };
+      });
+      final snapshot = await collect();
+      final phone = summary(snapshot)['phone'] as Map;
+      final markdown = diagnosticsMarkdown(snapshot);
+      if (mode != null && mode != 'PRIVATE_UNKNOWN') {
+        expect(phone['confirmMode'], mode);
+        expect(markdown, contains('屏幕确认方式（设置值）：$mode'));
+      } else {
+        expect(phone, isNot(contains('confirmMode')));
+        expect(markdown, isNot(contains('屏幕确认方式')));
+      }
+      expect('$phone $markdown', isNot(contains('PRIVATE_')));
+      expect(calls, ['status']);
+    }
+  });
+
   test('#3527 reports background readiness and parked resources without exporting task identities', () async {
     messenger.setMockMethodCallHandler(channel, (call) async {
       calls.add(call.method);

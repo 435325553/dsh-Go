@@ -74,6 +74,12 @@ void main() {
     expect(steps[1]['attrs'], isNot(contains('data-dsh-app-drawer')));
   }, skip: skip);
 
+  test('both drawers give the conversation the first two tracks and leave the right panel alone', () {
+    final css = File('assets/web/dsh_web_phone.css').readAsStringSync();
+    const center = ':root[data-dsh-app-layout="drawer"] [data-slot="root"] > [class*="_frame"] > [class*="_centerCol"]';
+    expect(css, contains('$center {\n  grid-column: 1 / 3 !important;'));
+  });
+
   test('the app\'s drawer and settings rules stand down for the official drawer', () {
     final css = File('assets/web/dsh_web_phone.css').readAsStringSync();
     expect(

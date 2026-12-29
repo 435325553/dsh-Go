@@ -14,6 +14,25 @@ import 'support.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('tablet accepts taps after rapid alternating flings during a running task', (tester) async {
+    final native = FakePhoneNative(status: phoneStatus(a11y: true, taskActive: true));
+    await pumpPhone(tester, const PhoneControlScreen(), size: const Size(1280, 800), native: native);
+    final scrollable = find.byType(Scrollable).first;
+    for (var i = 0; i < 8; i++) {
+      await tester.fling(scrollable, Offset(0, i.isEven ? -400 : 400), 6000);
+      native.push(phoneStatus(a11y: true, taskActive: true));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 16),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 5),
+    );
+    await openPhoneFold(tester, 'phone-more-options');
+    expect(find.byKey(const ValueKey('android-shell-entry')), findsOneWidget);
+    expect(phoneOf(tester).status.task.active, isTrue);
+  });
+
   for (final fluid in [false, true]) {
     testWidgets('phone page settles at the bottom while status refreshes, fluid=$fluid', (tester) async {
       tester.view.devicePixelRatio = 3;

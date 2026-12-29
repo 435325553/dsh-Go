@@ -57,12 +57,15 @@ After a system force-stop, reopen DSH Go before it can recover. Repeated failure
 ## Android Shell (separate authorization)
 
 <!-- nav: commonSettings,hubSettingsPhoneControl,androidShellTitle -->
-`Settings › Phone control › Android Shell`. Off by default: enable Phone control, then separately accept the Shell risk notice. Commands run in Android `sh` on this phone, not Ubuntu bash. Accessibility, the background display, and Android 14 are not required.
+`Settings › Phone control › Android Shell`. Expand **More settings** on the Phone control page to find it. This is off by default. Enable Phone control, then read and accept the separate Shell risk notice. Commands run in Android `sh` on this phone, independently of Ubuntu bash. You do not need Accessibility, the background display or Android 14.
 
 - Shizuku: install and start Shizuku yourself, explicitly request authorization here, then connect. The actual service identity may be shell (UID 2000) or root (UID 0); check the status and each command confirmation.
 - **Self-ADB**: enable Wireless debugging in Android Developer options, open its pairing-code dialog, and enter the six-digit code and pairing port here (or use discovery). Connect after pairing. The connection port differs from the pairing port; leave it blank to discover a local endpoint. If your device does not offer a pairing code, you cannot use this pairing method. A connection port cannot replace the code. Pairing codes are not saved or logged. This feature does not contact other devices.
+- **Root** appears only when the local Root plugin is enabled and the channel is available. Select Root, review the risk notice, turn on Android Shell and tap **Connect the Root channel**. Your root manager may request authorization. Check that the connection reports UID 0. Disabling or removing the plugin makes this channel unavailable.
 
-Every `android_shell` tool call requires native confirmation of the complete command and actual identity, with the same **Allow once** / **Allow this turn** / **Cancel**: Allow once passes only this command; after Allow this turn the rest of this turn's commands don't ask; Cancel drops only this command. Screen-control exemptions and **Always allow** don't apply, and the next turn asks for each command again. System authorization, background-display authorization, and accessibility-restoration authorization do not authorize arbitrary commands. App rules cannot constrain every Shell operation. Do not rewrite a cancelled command or switch channels to bypass the decision.
+By default, each `android_shell` command opens a native confirmation card. Check the full command, channel and actual UID. **Allow once** approves only that command. **Allow this turn** also approves later commands on the same channel with the same UID until the turn ends. That approval does not cover a different channel, a different UID or a new turn. **Cancel** drops only the current command. Do not reword it or switch channels to bypass the decision.
+
+Screen control exemptions and **Always allow** do not apply to Shell. System, background display and accessibility recovery permissions do not authorize arbitrary commands. App rules cannot limit every Shell operation.
 
 If the confirmation prompt is unavailable or times out, the command does not run. Return to the app and check notification access and the phone control status before making a new request.
 
@@ -118,8 +121,10 @@ A stop affects this turn only: the rest of this turn's phone actions don't run, 
 `Settings › Phone control › Confirmation` · [Open](dshgo://open/phone-confirm)
 
 - **Always ask** (default): asks before entering a new app or performing real outgoing sends, deletions or payments (ordinary search submissions don't prompt repeatedly).
-- **This task**: asks once this turn. Choose **Allow this turn** on the card to let the rest of the turn proceed; task approval expires after 30 idle minutes.
-- **Always skip**: acts without asking. Asks you to confirm before turning on.
+- With **This task**, choose **Allow this turn** on the card to skip prompts for the remaining ordinary actions this turn. Approval expires after 30 idle minutes.
+- **Always skip** skips prompts for ordinary actions. You will be asked to confirm before enabling it.
+
+On Android, a screenshot may be visible even when the system cannot read the controls on the page. In that case, each available coordinate tap, long press or swipe needs separate approval, even with **This task** or **Always skip**. If the only approval option is **Allow once**, it covers just that step.
 
 For ordinary actions, the card and notification usually offer these choices:
 

@@ -165,6 +165,12 @@ void main() {
       expect(out['clicks'], ['open settings:true', 'section:memo']);
     }, skip: skip);
 
+    test('a section in the plugin manager behind settings is not the requested outlet', () async {
+      final out = await open(section([general, memo], {'pluginManagerSection': 'background'}));
+      opened(out, cell: 'memo', content: 'memo');
+      expect(out['clicks'], ['open settings:true', 'section:memo']);
+    }, skip: skip);
+
     test('a longer name before it that starts with its name is another section', () async {
       final out = await open(
         section([
@@ -192,6 +198,7 @@ void main() {
     test('no section by its name: no ready over the first section', () async {
       final out = await open(section([general]));
       fellBack(out);
+      expect(messages(out).single['reason'], 'none by its name');
       expect(out['shown'], 'general');
     }, skip: skip);
 

@@ -647,6 +647,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     final l10n = context.l10n;
     final r = bg.root;
     final using = bg.effectiveMode == PhonePrivilegedMode.root;
+    final ready = using && r.connected && bg.effectiveReady;
     return [
       _Next(
         // A lost connection says why above the picker; here it is only asked for again.
@@ -654,10 +655,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
             ? l10n.phoneDndRootWaiting
             : !using
             ? l10n.phonePrivilegedRootDescription
-            : r.connected
+            : ready
             ? (bg.keep.enabled ? l10n.phoneDndRootConnectedKept : l10n.phoneDndRootConnected)
             : null,
-        button: r.starting || (using && r.connected && bg.effectiveReady)
+        button: r.starting || ready
             ? null
             : using
             ? FilledButton(

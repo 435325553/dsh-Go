@@ -10,6 +10,7 @@ import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/state/recents_preview.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -261,7 +262,15 @@ void main() {
       SettingsPageId.pets,
       () => _app(tester, const PetSettingsPage(), _running()),
       // Once 「App 外显示」 is on.
-      absent: {'pet-display-when', 'pet-overlay-fade', 'pet-screenshot-here', 'pet-overlay-shows', 'pet-overlay-framing'},
+      absent: {
+        'pet-display-when',
+        'pet-overlay-fade',
+        'pet-screenshot-here',
+        'pet-tap-ask',
+        'pet-app-shortcuts',
+        'pet-overlay-shows',
+        'pet-overlay-framing',
+      },
     );
   });
 
@@ -285,7 +294,14 @@ void main() {
   });
 
   testWidgets('后台运行', (tester) async {
-    await _check(tester, SettingsPageId.background, () => _app(tester, const BackgroundGuidePage(), _running()));
+    await _check(
+      tester,
+      SettingsPageId.background,
+      () => _app(tester, const BackgroundGuidePage(), [
+        ..._running(),
+        recentsTaskHiddenProvider.overrideWithBuild((ref, notifier) => false),
+      ]),
+    );
   });
 
   testWidgets('本机引擎', (tester) async {

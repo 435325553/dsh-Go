@@ -206,6 +206,7 @@
   }
 
   function miss(what, why) {
+    st.lastMiss = why;
     step(what + ' miss: ' + why);
     return false;
   }
@@ -263,7 +264,11 @@
   }
 
   function outlets(slot) {
-    return Array.prototype.slice.call(document.querySelectorAll('[data-slot="' + cssEscape(slot) + '"]'));
+    // PluginManagerPage also draws settings.section for the installed
+    // plugin behind the settings dialog. Only the dialog owns our nav.
+    var root = slot === 'settings.section'
+      ? document.querySelector('[data-shortcut-modal="settings"]') : document;
+    return root ? Array.prototype.slice.call(root.querySelectorAll('[data-slot="' + cssEscape(slot) + '"]')) : [];
   }
 
   function findSlot(slot) {
@@ -848,18 +853,18 @@
       if (more) more.click();
       return null;
     }, 3500);
-    if (!card) return false;
+    if (!card) return miss('plugin', 'no plugin card');
     if (!card.matches(detail)) {
       var open = card.querySelector('button[aria-label]') || card.querySelector('button');
-      if (!open) return false;
+      if (!open) return miss('plugin', 'no plugin button');
       open.click();
-      if (!(await waitFor(function () { return document.querySelector(detail); }, 3000))) return false;
+      if (!(await waitFor(function () { return document.querySelector(detail); }, 3000))) return miss('plugin', 'no plugin detail');
     }
     if (!row) return true;
     var rowEl = await waitFor(function () {
       return document.querySelector(detail + ' [data-plugin-row="' + cssEscape(row) + '"]');
     }, 3000);
-    if (!rowEl) return false;
+    if (!rowEl) return miss('plugin', 'no plugin row');
     var hit = rowEl.matches('button,a') ? rowEl : (rowEl.querySelector('button,a') || rowEl);
     hit.click();
     return true;
@@ -1467,8 +1472,11 @@
     var opened = true;
     var outlet = null;
     for (var attempt = 0; attempt < 3 && !outlet; attempt++) {
+      st.lastMiss = '';
       try { opened = await navigate(cfg.target, attempt); } catch (e) { opened = false; }
       if (opened === 'hop') return; // the page reloads into the conversation
+      // No retry left: a failed navigation cannot accept any outlet.
+      if (!opened && attempt === 2) break;
       // A keyed slot swaps its occupant a render after the click: let it, so
       // the previous one (the conversation in `main`) isn't taken for ours.
       if (cfg.target && (cfg.target.web || cfg.target.then)) await sleep(cfg.settleMs || 150);
@@ -1488,6 +1496,7 @@
         slot: cfg.slot,
         code: exists ? 'empty' : 'slot-missing',
         detail: opened ? '' : 'navigation',
+        reason: !opened && st.lastMiss ? st.lastMiss : undefined,
       });
     }
     if (filtered) {

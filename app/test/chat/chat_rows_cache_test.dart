@@ -140,6 +140,36 @@ void main() {
     }
   });
 
+  test('long runs of peer lookups stay folded and streaming updates reuse the process', () {
+    final calls = [for (var i = 0; i < 4000; i++) tool('p$i', 'peers', {})];
+    final turn = TurnTrace(turn: 1, startSeq: 1, start: DateTime(2026), spans: const []);
+    final prompt = user(2, 'status');
+    final cache = ChatRowsCache();
+    List<ChatRow> update(int i) => cache.update(
+      ChatState(
+        loading: false,
+        running: true,
+        turns: [turn],
+        items: [prompt, ...calls, assistant(3, 'Reply $i', streaming: true)],
+      ),
+      foldTurns: true,
+      liveProcessCount: 7,
+    );
+
+    final first = update(0);
+    final process = first.whereType<TurnProcessRow>().single;
+    expect(process.toolCalls, calls.length - 7);
+    expect(process.rows.single, isA<ToolGroupRow>());
+    expect(process.liveTail, hasLength(7));
+    final before = cache.index;
+    for (var i = 1; i <= 10; i++) {
+      final rows = update(i);
+      expect(rows.whereType<TurnProcessRow>().single, same(process));
+      expect(cache.index, same(before));
+      expect((rows.last as AssistantRow).item.text, 'Reply $i');
+    }
+  });
+
   test('streaming tool arguments keep every other row: alone, after thinking, in a live group', () {
     ToolChatItem call(String id, String args, {ToolStatus status = ToolStatus.streaming}) =>
         ToolChatItem(callId: id, name: 'bash', arguments: args, status: status);

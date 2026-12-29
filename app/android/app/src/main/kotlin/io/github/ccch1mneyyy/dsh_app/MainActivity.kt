@@ -1,6 +1,7 @@
 package io.github.ccch1mneyyy.dsh_app
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -88,6 +89,7 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         // The cached Flutter engine can outlive this Activity and its snapshot policy.
         syncRecentsPreview()
+        if (getPreferences(MODE_PRIVATE).getBoolean(HIDE_RECENTS_TASK, false)) setTaskHidden(true)
         // Fully transparent system bars, no OEM scrim behind the gesture handle.
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
@@ -112,6 +114,20 @@ class MainActivity : FlutterActivity() {
         setRecentsScreenshotEnabled(!hide)
         if (hidden != null) prefs.edit().putBoolean(HIDE_RECENTS_PREVIEW, hide).apply()
         return hide
+    }
+
+    // Only the main task, never a separate picker, shortcut or phone-control task.
+    @Suppress("DEPRECATION") // RecentTaskInfo.taskId arrived in API 29.
+    private fun setTaskHidden(hidden: Boolean): Boolean {
+        return try {
+            val tasks = getSystemService(ActivityManager::class.java)?.appTasks ?: return false
+            val task = tasks.firstOrNull { it.taskInfo.id == taskId } ?: return false
+            task.setExcludeFromRecents(hidden)
+            true
+        } catch (e: RuntimeException) {
+            android.util.Log.w("MainActivity", "Cannot change this task's Recents visibility", e)
+            false
+        }
     }
 
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
@@ -277,6 +293,12 @@ class MainActivity : FlutterActivity() {
         appChannel!!.setMethodCallHandler { call, result ->
             when (call.method) {
                 "getTimeZoneId" -> result.success(TimeZone.getDefault().id)
+                "recentsTaskHidden" -> {
+                    val prefs = getPreferences(MODE_PRIVATE)
+                    val hidden = call.arguments as Boolean?
+                    if (hidden != null && setTaskHidden(hidden)) prefs.edit().putBoolean(HIDE_RECENTS_TASK, hidden).apply()
+                    result.success(prefs.getBoolean(HIDE_RECENTS_TASK, false))
+                }
                 "recentsPreviewHidden" -> result.success(syncRecentsPreview(call.arguments as Boolean?))
                 "companionAssistantStatus" -> result.success(mapOf(
                     "selected" to CompanionAssistant.selected(this),
@@ -364,6 +386,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val ENGINE_ID = "dsh-main"
+        private const val HIDE_RECENTS_TASK = "hide_recents_task"
         private const val HIDE_RECENTS_PREVIEW = "hide_recents_preview"
         private const val CALENDAR_PERMISSION_REQUEST = 441
 

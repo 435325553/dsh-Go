@@ -8,12 +8,21 @@ import 'settings_state.dart';
 /// Portable display and input choices. Never serialize the settings object,
 /// the preferences database or a full SSH config (it can contain shell code).
 class AppSettingsBackup {
-  AppSettingsBackup._(this.theme, this.textScale, this.avatarSize, this.foldAfterLines, this.flags, this.hosts);
+  AppSettingsBackup._(
+    this.theme,
+    this.textScale,
+    this.avatarSize,
+    this.foldAfterLines,
+    this.liveProcessCount,
+    this.flags,
+    this.hosts,
+  );
 
   final ThemeMode theme;
   final double textScale;
   final double avatarSize;
   final int? foldAfterLines;
+  final int? liveProcessCount;
   final Map<String, bool> flags;
   final List<SshHostConfig> hosts;
 
@@ -41,6 +50,7 @@ class AppSettingsBackup {
     'textScale': settings.chatTextScale,
     'avatarSize': settings.assistantAvatarSize,
     'foldAfterLines': settings.foldAfterLines,
+    'liveProcessCount': settings.liveProcessCount,
     'options': {for (final flag in _switches.entries) flag.key: flag.value.$1(settings)},
     'ssh': [
       for (final h in hosts)
@@ -89,11 +99,14 @@ class AppSettingsBackup {
       if (lines != null && (lines is! int || !SettingsController.foldLineOptions.contains(lines))) {
         throw const FormatException();
       }
+      final count = data['liveProcessCount'];
+      if (count != null && (count is! int || count < 0)) throw const FormatException();
       return AppSettingsBackup._(
         theme,
         scale.toDouble(),
         size.toDouble(),
         lines as int?,
+        count as int?,
         flags,
         ssh.map(_address).toList(),
       );
@@ -149,6 +162,9 @@ class AppSettingsBackup {
     if (!await settings.setAssistantAvatarSize(avatarSize)) return false;
     if (foldAfterLines case final lines?) {
       if (!await settings.setFoldAfterLines(lines)) return false;
+    }
+    if (liveProcessCount case final count?) {
+      if (!await settings.setLiveProcessCount(count)) return false;
     }
     for (final entry in flags.entries) {
       if (!await _switches[entry.key]!.$2(settings, entry.value)) return false;

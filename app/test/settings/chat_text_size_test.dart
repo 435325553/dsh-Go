@@ -62,10 +62,12 @@ void main() {
     expect(container.read(settingsProvider).expandProcessDetails, isFalse);
     expect(container.read(settingsProvider).translateOnExpand, isFalse);
     expect(container.read(settingsProvider).keepFoldedReplies, isFalse);
+    expect(container.read(settingsProvider).liveProcessCount, 7);
     expect(container.read(settingsProvider).foldAfterLines, 0);
     await settings.setAssistantAvatarSize(46);
     await settings.setChatFollowWindow(true);
     await settings.setKeepFoldedReplies(true);
+    await settings.setLiveProcessCount(0);
     await settings.setFoldAfterLines(8);
     await settings.setFoldCompletedTurns(false);
     await settings.setExpandProcessDetails(true);
@@ -78,6 +80,7 @@ void main() {
     expect(restored.translateOnExpand, isTrue);
     expect(restored.foldCompletedTurns, isFalse);
     expect(restored.keepFoldedReplies, isTrue);
+    expect(restored.liveProcessCount, 0);
     expect(restored.foldAfterLines, 8);
     expect(restored.assistantAvatarSize, 46);
     expect(restored.chatFollowWindow, isTrue);

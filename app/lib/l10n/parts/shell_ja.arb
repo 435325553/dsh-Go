@@ -325,5 +325,7 @@
   "autoResumeUntitled": "無題のセッション",
   "shellChooseShareChat": "共有の受信時にチャットを選択",
   "shellChooseShareChatHint": "ネイティブ画面で受け取ったファイルやテキストを、新規または既存のチャットの下書きに追加します。",
-  "shellChooseShareChatTitle": "どのチャットに共有内容を追加しますか？"
+  "shellChooseShareChatTitle": "どのチャットに共有内容を追加しますか？",
+  "shellMovePinUp": "固定したチャットを上へ移動",
+  "shellMovePinDown": "固定したチャットを下へ移動"
 }

@@ -55,6 +55,7 @@ class TurnProcess extends StatefulWidget {
 /// The host reports how a turn ended, not whether its tools fulfilled the user's goal.
 (String, IconData) _turnSummary(TurnProcessRow row) {
   final (status, icon) = switch (row.trace.endReason?.kind) {
+    null when row.trace.running => (appL10n.chatGenerating, AppIcons.loading),
     'completed' => (appL10n.chatTurnCompleted, AppIcons.completed),
     'aborted' => (appL10n.commonStopped, AppIcons.stopped),
     'error' => (appL10n.commonFailed, AppIcons.error),
@@ -111,16 +112,32 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
   /// Automatic completion follows ChatList's content boundary, without the
   /// title compensation used when the person manually expands the process.
   late bool _settling = widget.settle;
+  List<ChatRow>? _settlingTail;
 
   bool get _open => _reveal.status == AnimationStatus.forward || _reveal.status == AnimationStatus.completed;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _settle();
+  }
+
+  @override
+  void didUpdateWidget(TurnProcess oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.settle && oldWidget.row.trace.running && _reveal.isDismissed && oldWidget.row.liveTail.isNotEmpty) {
+      _settling = true;
+      _settlingTail = oldWidget.row.liveTail;
+      _settle();
+    }
+  }
+
+  void _settle() {
     _reveal.duration = AppMotion.of(context, _settling ? AppMotion.standard : AppMotion.collapse);
     if (!_settling || !_reveal.isDismissed) return;
     if (_reveal.duration == Duration.zero) {
       _settling = false;
+      _settlingTail = null;
       return;
     }
     // Match the reply action row's reveal: the old process shrinks while
@@ -131,6 +148,7 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
     _reveal.reverse().whenCompleteOrCancel(() {
       if (!mounted) return;
       _settling = false;
+      _settlingTail = null;
       _factor.reverseCurve = null;
       _reveal.duration = AppMotion.of(context, AppMotion.collapse);
     });
@@ -180,7 +198,7 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final (label, icon) = _turnSummary(widget.row);
-    final rows = widget.row.rows;
+    final rows = _settlingTail ?? widget.row.rows;
     final open = _open;
     final stripImages = open ? const <ToolImageRef>[] : collectToolImageRefs(_toolsInRows(rows));
 
@@ -197,7 +215,17 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
               onTap: _toggle,
               child: Row(
                 children: [
-                  StreamLead(child: Icon(icon, size: 18, color: DshColors.of(context).textTertiary)),
+                  StreamLead(
+                    child: widget.row.trace.running && !MediaQuery.disableAnimationsOf(context)
+                        ? SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.6,
+                              color: DshColors.of(context).textTertiary,
+                            ),
+                          )
+                        : Icon(icon, size: 18, color: DshColors.of(context).textTertiary),
+                  ),
                   const SizedBox(width: StreamRow.gap),
                   Expanded(
                     child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: StreamRow.label(context)),
@@ -206,10 +234,7 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
               ),
             ),
           ),
-          if (stripImages.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            ToolImageStrip(images: stripImages),
-          ],
+          if (stripImages.isNotEmpty) ...[const SizedBox(width: 8), ToolImageStrip(images: stripImages)],
           const SizedBox(width: 4),
           ExcludeSemantics(child: StreamChevron(open: open)),
         ],
@@ -223,7 +248,9 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
         for (var i = 0; i < rows.length; i++)
           Padding(
             key: ValueKey(rows[i].key),
-            padding: EdgeInsets.only(top: i == 0 ? 0 : widget.gapBefore(rows[i], rows[i - 1])),
+            padding: EdgeInsets.only(
+              top: widget.gapBefore(rows[i], i > 0 ? rows[i - 1] : _settlingTail == null ? null : widget.row),
+            ),
             child: widget.buildRow(rows[i]),
           ),
       ],
@@ -236,7 +263,10 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizeTransition(
+          if (_settlingTail != null)
+            IgnorePointer(child: header)
+          else
+            SizeTransition(
             sizeFactor: _summaryFactor,
             alignment: AlignmentDirectional.topCenter,
             child: FadeTransition(

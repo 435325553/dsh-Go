@@ -122,10 +122,11 @@ app/lib/main.dart (帧探针 -> preloadFirstFrame 并行加载语言/LaunchContr
 - 原生对话由 `app/lib/ui/shell/system_entry_host.dart` 接收 `dshgo://ask?q=…`，只将文本送入当前草稿。目的对话由 App 决定，链接不能指定会话、调用语音或发送消息。
 - HAP 以构建标识 `DSH_OHOS_BUILD` 和 `appOperatingSystem` 识别鸿蒙。iOS、鸿蒙的首帧并行预载共用 `StartupTrace.step` 的单项时限，启动页超时后丢弃迟到的遮罩。只有 iOS 上报 `dsh/startup`。鸿蒙本机连接在当前 isolate 读取列表。
 - Android 的 `dsh/app.setTaskScreenOn` 由当前可见、执行回合中的原生聊天页按需调用。性能设置默认关闭此项。MainActivity 只释放自己设置的视图常亮请求，保留通话的窗口标记。
-- `dsh/app` 的 `recentsPreviewHidden` 仅 Android 13 及以上支持，按 Activity 保存最近任务预览开关。应用设置文件由 `app_settings_backup.dart` 选择可迁移项，SSH 地址默认排除，不还原凭据、主机信任或命令。
+- `dsh/app` 的 `recentsPreviewHidden` 仅 Android 13 及以上支持，按 Activity 保存最近任务预览开关。Android 的 `recentsTaskHidden` 独立控制主任务卡片，重建 Activity 时按需恢复，不停止前台服务。应用设置文件由 `app_settings_backup.dart` 选择可迁移项，SSH 地址默认排除，不还原凭据、主机信任或命令。
 - **平台通道按域分组**（完整覆盖与未实现降级见 `tooling/ios/CHANNEL_COVERAGE.md` 和 `app/ohos/README.md`）：
   - **核心跨端**：`dsh/runtime`（+ `/events`）、`dsh/app`、`dsh/files`、`dsh/media`、`dsh/native-files`、`dsh/native-media`（+ `/events`）、`dsh/notify`（+ `/actions`、`/taps`）、`dsh/links`、`dsh/share`、`dsh/shortcuts`、`dsh/launch`、`dsh/launch_clip`、`dsh/launcher_icon`、`dsh/islands`、`dsh/performance`（+ `/events`）、`dsh/diagnostics`、`dsh/usage`、`dsh/voice`（+ `/events`）、`dsh/speech`、`dsh/companion_voice`、`dsh/companion_widget`。
   - **Android 专有/特权**：`dsh/phone`（+ `/events`、`/preview`、`/operator`、`/trace`）、`dsh/update`、`dsh/root`（+ `/events`，插件门控 Root：门控状态、审批策略与 UID 0 PTY）、`dsh/pet_overlay`（iOS 仅支持 PiP 子集）、`dsh/dynamic_color`、`dsh/companion`、`dsh/companion/always_on`、`dsh/companion_embeddings`、`dsh/companion_maps`、`dsh/companion_reminders`、`dsh/companion_screen/state`、`dsh/feel`（iOS 亦有）、`dsh/media_video`（OHOS 亦有）、`dsh/picture_shortcut`（OHOS 亦有）、`dsh/web-files`（OHOS 亦有），以及 `io.github.ccch1mneyyy.dsh_app/remote_background`。
+  - Android 的 `dsh/runtime.backupHome` 仅在 Ubuntu 维护模式下可用。经用户确认后由系统选择 ZIP 目的地。Android `HomeBackup` 和 `SafHomeArchive` 复用共享目录的维护代次、停机状态和文件访问规则，按文件流式导出，返回保存及跳过数量。取消返回空值。iOS 和鸿蒙不提供这个入口。
   - **Android 文件拖放**沿用 `dsh/share`。收到 `ACTION_DROP` 时，`SharePlugin` 先向 Dart 查询 `dropTarget`，把当前可见原生对话的草稿键跟随复制结果送回 `share`。普通系统分享不带草稿键。
   - **桌面原生通道** `dsh/desktop` 在 Windows 上由 `app/windows/runner/flutter_window.cpp` 接收 `openDshWeb` 与 `closeDshWeb`。仅本机引擎向 InPrivate WebView2 传入当前环回端口、内存会话 Cookie 和页面目标。切换主机或断开连接时关闭窗口。`app/windows/runner/webview2.cmake` 固定 SDK 版本及摘要，运行时使用系统 WebView2。
   - **iOS 专有**：`dsh/guest`（+ `/events`）、`dsh/phone_link`（+ `/events`）、`dsh/startup`（以及 `dsh/phone` 子集）。
@@ -163,14 +164,14 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - `packages/dsh_client/lib/src/session_api.dart` 的历史页只属于发起请求的连接。重连后可以立即订阅新快照，旧页迟到不再推进进度。分叉首次落盘由 `runtime/patches/dsh-session-persistence-jsonl.diff` 按完整事件分帧，单条大事件不拆分，文件同步后再发布。
    - DSH Remote 的传输偏好由 `app/lib/remote/relay/dsh_remote_backend.dart` 在连接时应用。可选 `cellularRelay` 仅对蜂窝网络使用服务器中继，Wi-Fi、以太网及网络未知时沿用自动选择。切换偏好不会中断正在使用的连接。
    - OpenAI 兼容渠道可在表单指定 system 角色。`packages/dsh_client/lib/src/providers_api.dart` 只设置 `compat.supportsDeveloperRole=false`，恢复自动时只移除此字段，保留主机其他兼容项。
-2. **原生插件流**：宿主插件按 `sdk/plugin-kit` 契约注册 → `runtime/bridge/dsh-go-bridge/lib/index.js` 暴露 `/dsh-go/v1/{capabilities,inventory,occupancy,contributions,views,invoke,assets,stream,media,files,plugin-config}`（统一错误 `{error:{code,message}}`，未知路由 404 `route-not-found` 作为旧桥降级判据）→ `app/lib/plugins/native/` 与 `app/lib/plugins/seams/`（`cordis` / `dsh_ui_panel` / `pet` / `schema_config` 适配器 + `seat_planner`）→ 渲染于 `app/lib/ui/chat/dsh_ui/` 及 `app/lib/ui/plugins/`（含 `islands/` WebView 沙箱）。
+2. **原生插件流**：宿主插件按 `sdk/plugin-kit` 契约注册 → `runtime/bridge/dsh-go-bridge/lib/index.js` 暴露 `/dsh-go/v1/{capabilities,inventory,occupancy,contributions,views,invoke,assets,stream,media,files,plugin-config}`（统一错误 `{error:{code,message}}`，未知路由 404 `route-not-found` 作为旧桥降级判据）→ `app/lib/plugins/native/` 与 `app/lib/plugins/seams/`（`cordis` / `dsh_ui_panel` / `pet` / `schema_config` 适配器 + `seat_planner`）→ 渲染于 `app/lib/ui/chat/dsh_ui/` 及 `app/lib/ui/plugins/`（含 `islands/` WebView 沙箱）。聊天工具卡由 `app/lib/ui/chat/tool_view.dart` 读取。没有 `dsh-go/view` 时，`app/lib/ui/chat/dsh_ui/intelligent_ui_card.dart` 可把 Intelligent UI 的静态 `ui_render` 或 `ui_compose` 快照转换为只读原生卡，无需加载插件脚本。
    - `app/lib/plugins/seams/seat_preferences.dart` 按主机和插件保存对话中的网页入口显隐，不停用主机插件，也不影响独立的原生入口。安装成功后 `installed_plugins.dart` 重新读取主机列表。市场缓存与来源配对，缓存损坏时重新获取索引。
    - `app/lib/state/engine_settings/schema_sections.dart` 统一判断条件可见性。插件可以给同级渠道和模型字段添加选择器，原生页保留手填，写入方式见 [插件配置](design/plugin-config.md)。
    - `app/lib/state/token_prices.dart` 按主机类型、主机 ID、渠道和模型保存本地估算单价。只在可确定单一来源的用量上套用单价。模型列表的隐藏偏好也按主机和渠道保存，搜索仍保留恢复入口。
    - `app/lib/ui/settings/app_storage_section.dart` 通过 `dsh/diagnostics` 的 `appStorage` 在 Android 按需读取本应用 UID 的存储用量。缓存是数据的一部分，页面不重复累加，也不将此查询加入诊断导出。
    - *`ui.json` 现状*：`app/lib/ui_config/` 解析完整，当前主要消费点为 `theme.mode`、`composer.quickActions`、`hide.pluginCapsule`、`hide.companionRow`（仅隐藏会话侧栏的小屋入口）、`plugins.seats`、`density`（原生 DSH 对话消息间距）（改 parser 前先搜 provider 消费者；`app/assets/skills/dsh-go-ui/schema.json` 须与 `app/lib/ui_config/ui_config_schema.dart` 同步）。支持项说明维护在 `docs/ui-skill/SKILL.md`，通过 `app/tool/guide_sync.py` 同步到 `dsh-go-ui`，保留同目录的校验器、示例和清单。
 3. **手机操控流**：引擎发出 MCP 工具调用 → 三端分叉执行并按任务所有者结算，**失败结果不自动跨路线重放**：
-   - Android：`PhoneGuest.kt` 写入 `/opt/dsh-app/phone/{relay.cjs,phone.patch.yml}` 挂载 MCP → `McpServer`/`PhonePlugin`（`dsh/phone`）→ `PhoneCore`/`PhoneTasks` → **`SafetyGate`（最终审批门）** → `a11y/`（无障碍+OCR+浮层）/ `background/`（Shizuku/ADB 虚拟屏）/ `shell/`。诊断预设按 `/opt/dsh` 中实际安装的包选择原生工具注册器或旧执行器，升级与回退均保留禁用继承工具、完整 persona 和不注入运行时上下文的约束。
+   - Android：`PhoneGuest.kt` 写入 `/opt/dsh-app/phone/{relay.cjs,phone.patch.yml}` 挂载 MCP → `McpServer`/`PhonePlugin`（`dsh/phone`）→ `PhoneCore`/`PhoneTasks` → **`SafetyGate`（最终审批门）** → `a11y/`（无障碍+OCR+浮层）/ `background/`（Shizuku/ADB 虚拟屏）/ `shell/`。`dsh/phone` 的 `status` 通过可选字段 `confirmMode` 提供已配置的屏幕确认方式。诊断只采集 `ask`、`task` 或 `always`，不读取应用名单，也不表示某次操作已获授权。诊断预设按 `/opt/dsh` 中实际安装的包选择原生工具注册器或旧执行器，升级与回退均保留禁用继承工具、完整 persona 和不注入运行时上下文的约束。
    - iOS：`runtime/ios/phone/`（+ `browser/`、`system/`）→ `IOSPhoneBridge`/`IOSPhoneRunner` + `IOSPhoneTaskConsent`（首次前台授权最长 30 分钟；离屏尝试 iOS 26 `ContinuedRun`）→ CoreDevice 或签名独立 `PhoneRunner/`（XCTest）。
    - HarmonyOS：`app/ohos/entry/src/main/ets/phone/` 系统操作（应用/系统页/提醒/剪贴板），无跨 App 读屏。
    - Android caller 扩展按运行时 manifest 的 `dsh-mcp-client.diff`（兼容旧 caller 补丁名）启用，再与 MCP 服务端协商。工具批次捕获 Agent/turn，PTC 嵌套调用保留父目标和取消信号；仅未确认的 run-end 请求可重试，已接纳工具调用不重放。对应 `runtime/tests/phone-caller-context.test.mjs`、`runtime/tests/phone-caller-batch.mjs`。
@@ -238,6 +239,8 @@ OpenAI 官方登录（`openai-siwc`）由 `app/assets/engine/auth/siwc/provider.
 Gemini 工具调用签名通过 `lib/agents/gateway.js` 和 `gateway-translate.js` 透传。兼容旧客户端的进程内记录按后端、渠道、端点、模型及已有会话标识隔离，按工具名和调用 ID 找回。进程重启后不合成缺失签名。
 
 问卷由 `packages/dsh_client/lib/src/session_api.dart` 与 `app/lib/state/chat_state.dart` 联合处理。回答属于发出请求的连接和问题。`TOOL_OUTCOME_UNKNOWN` 或限时工具仅返回同一调用的 `pending: true` 时，在当前对话内保留可编辑的待发副本，不会重新提交旧问卷。
+
+Android `dsh/pet_overlay` 的 `setTapAsk` 和 `setAppShortcuts` 只写入本机浮窗偏好。应用快捷方式复用 `dsh/phone/skydive.launchableApps`，仅打开选择页时枚举桌面应用。菜单按包名解析启动入口，不携带对话参数。
 
 鸿蒙的 `dsh/notify` 通道在 `live` 方法上接收可选 `petPng`。普通工作和等待通知在系统支持时展示图片，系统实况窗能力单独报告。Android 宠物页和通知设置共用 `notifyPrefsProvider` 的实时活动开关。
 

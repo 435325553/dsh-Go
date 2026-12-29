@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../diagnostics/app_error_log.dart';
 import '../../../plugins/seams/seat_models.dart';
 import '../../web/web_file_chooser.dart';
 import '../../web/web_view_background.dart';
@@ -166,6 +167,7 @@ class IslandHandle extends ChangeNotifier {
   /// message, so what a document the page already left still says (a
   /// session hop's first half) is dropped.
   int _load = 0;
+  String _stage = 'loading';
   bool _navigating = false;
   Timer? _requestGate;
   Timer? _themeTimer;
@@ -214,14 +216,12 @@ class IslandHandle extends ChangeNotifier {
             onPageStarted: (_) => _pageStarted(),
             onPageFinished: (_) => unawaited(_inject()),
             onWebResourceError: (error) {
+              // URLs and descriptions may contain the Host's token.
+              final reason = 'code=${error.errorCode} type=${error.errorType?.name ?? 'unknown'}';
               if (kDebugMode) {
-                // URLs and descriptions may contain the Host's token.
-                debugPrint(
-                  '[island] ${spec.slot} resource: code=${error.errorCode} '
-                  'type=${error.errorType?.name ?? 'unknown'} mainFrame=${error.isForMainFrame}',
-                );
+                debugPrint('[island] ${spec.slot} resource: $reason mainFrame=${error.isForMainFrame}');
               }
-              if (error.isForMainFrame ?? true) _fail(IslandFailure.load);
+              if (error.isForMainFrame ?? true) _fail(IslandFailure.load, reason: reason);
             },
           ),
         ),
@@ -264,6 +264,7 @@ class IslandHandle extends ChangeNotifier {
   void _pageStarted() {
     _files.invalidate();
     _navigating = true;
+    _stage = 'loading';
     _hitRects = const [];
     _contentHeight = null;
     if (_phase != IslandPhase.ready) return;
@@ -304,6 +305,7 @@ class IslandHandle extends ChangeNotifier {
   Future<void> _inject() async {
     if (_phase == IslandPhase.closed || _phase == IslandPhase.failed) return;
     _navigating = false;
+    _stage = 'inject';
     try {
       final load = ++_load;
       final config = await initConfig();
@@ -311,6 +313,7 @@ class IslandHandle extends ChangeNotifier {
       await controller.runJavaScript(await _assets.runtime);
       if (_navigating || load != _load) return;
       await controller.runJavaScript('window.__dshGoIsland && window.__dshGoIsland.init(${jsonEncode(config)});');
+      if (!_navigating && load == _load) _stage = 'runtime';
     } catch (_) {
       // A page without a DOM (an error page): the load error handles it.
     }
@@ -348,9 +351,8 @@ class IslandHandle extends ChangeNotifier {
         _ready = message;
         _readyAfter = clock.elapsed;
         _setPhase(IslandPhase.ready);
-      case IslandGaveUp(:final failure, :final detail):
-        if (kDebugMode && detail.isNotEmpty) debugPrint('[island] ${spec.slot} says: ${failure.name} $detail');
-        _fail(failure);
+      case IslandGaveUp():
+        _fail(message.failure, reason: message.diagnostic);
       case IslandSize(:final height):
         if (_contentHeight == height) return;
         _contentHeight = height;
@@ -390,11 +392,20 @@ class IslandHandle extends ChangeNotifier {
     onPhase?.call(this);
   }
 
-  void _fail(IslandFailure failure) {
+  void _fail(IslandFailure failure, {String reason = ''}) {
     if (_phase == IslandPhase.closed || _phase == IslandPhase.failed) return;
     _files.invalidate();
     _readyTimer?.cancel();
     _failure = failure;
+    if (failure != IslandFailure.evicted) {
+      final slot = book.slots.containsKey(spec.slot) ? spec.slot : spec.form.name;
+      appErrorLog.record(
+        AppErrorSource.platform,
+        'DSH Web island $slot ${failure.name} stage=$_stage elapsedMs=${clock.elapsedMilliseconds}'
+        "${reason.isEmpty ? '' : ' $reason'}",
+        StackTrace.empty,
+      );
+    }
     if (kDebugMode) {
       debugPrint('[island] ${spec.slot} ${spec.cell ?? ''} gave up: ${failure.name}');
       // What island.js got to before giving up (debug builds only).

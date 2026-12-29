@@ -4135,7 +4135,7 @@ class L10nZh extends L10n {
   String get androidShellEntryHint => '独立的系统命令通道，默认关闭';
 
   @override
-  String get androidShellSubtitle => '经 Shizuku 或自连 ADB 执行本机 Android 系统命令（独立于 Ubuntu 里的 bash）。';
+  String get androidShellSubtitle => '通过所选通道在本机执行 Android 系统命令，独立于 Ubuntu 的 bash。';
 
   @override
   String get androidShellEnable => '允许 Android Shell';
@@ -4144,7 +4144,7 @@ class L10nZh extends L10n {
   String get androidShellEnableHint => '独立开关，不随不打扰模式或屏幕免确认联动。\n\n仅新增 Android 命令通道，不影响 Ubuntu 的 bash / run_code，可同时使用。';
 
   @override
-  String get androidShellConfirmationNote => '每条命令均需确认，可能修改系统和文件。';
+  String get androidShellConfirmationNote => '命令可能修改系统和文件。默认逐条确认。选「本轮允许」后，本轮同一通道、同一 UID 的后续命令不再询问。';
 
   @override
   String get androidShellMasterOff => '先在上一页打开「手机操控」。';
@@ -4153,7 +4153,8 @@ class L10nZh extends L10n {
   String get androidShellRiskTitle => '允许执行 Android 系统命令？';
 
   @override
-  String get androidShellRiskBody => '按所选通道的实际 UID 执行，可改应用、系统设置和共享文件，不受屏幕应用名单完整保护。\n\n每条命令仍需原生确认，请只放行可信命令。';
+  String get androidShellRiskBody =>
+      '命令按所选通道的实际 UID 执行，可修改应用、系统设置和共享文件。屏幕操控的应用名单无法限制所有命令。\n\n请核对命令和身份。选「本轮允许」后，本轮同一通道、同一 UID 的后续命令不再询问。';
 
   @override
   String get androidShellRiskAction => '允许 Android Shell';
@@ -5961,6 +5962,18 @@ class L10nZh extends L10n {
 
   @override
   String get botsPetOverlayGraphics => '伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。';
+
+  @override
+  String get botsPetTapAsk => '单击悬浮宠物提问';
+
+  @override
+  String get botsPetTapAskHint => '点一下打开「问一句」，双击仍打开对话。';
+
+  @override
+  String get botsPetAppShortcuts => '应用快捷方式';
+
+  @override
+  String get botsPetAppShortcutsHint => '为悬浮宠物的长按菜单选择常用应用。';
 
   @override
   String get brandXiaomi => '小米 / Redmi';
@@ -7958,6 +7971,15 @@ class L10nZh extends L10n {
 
   @override
   String get chatTranslateOnExpandHint => '在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。';
+
+  @override
+  String get chatBranchCurrent => '带当前上下文另开对话';
+
+  @override
+  String get chatBranchCurrentHint => '只复制已保存的记录，不含正在输出的文字。新对话会出现在列表里，原对话继续运行。';
+
+  @override
+  String get chatBranchQueueCheck => '已另开对话，发送前请检查是否带入了排队消息';
 
   @override
   String get chatQuestionContinued => '仍可补答';
@@ -15152,6 +15174,30 @@ class L10nZh extends L10n {
   String get fileSharingErrorFailed => '操作未完成，请查看引擎状态和日志。';
 
   @override
+  String get fileSharingBackupTitle => '备份家目录';
+
+  @override
+  String get fileSharingBackupHint => '将 /root 下的文件另存为 ZIP，包含隐藏文件。';
+
+  @override
+  String get fileSharingBackupBody =>
+      'ZIP 未加密，可能包含聊天记录、密钥和登录信息。请选择你信任的位置，不要把备份发给别人。\n\n会跳过符号链接和特殊文件。保存完成前请保持维护模式，避免编辑文件。';
+
+  @override
+  String fileSharingBackupSaved(int files, int skipped) {
+    return '已备份 $files 个文件，跳过 $skipped 项。';
+  }
+
+  @override
+  String get fileSharingBackupFailed => '未完成备份。请检查维护模式和可用空间，删除不完整的 ZIP 后重试。';
+
+  @override
+  String get fileSharingBackupDestination => '请选择 DSH Go 共享目录以外的位置。';
+
+  @override
+  String get fileSharingBackupUnavailable => '无法选择保存位置。请确认维护模式已开启，或用文件管理器手动复制。';
+
+  @override
   String get harmonyUnknownResults => '有工具调用中断、结果未知（可能已执行）。先处理它们，才能继续在此对话调用工具。';
 
   @override
@@ -17472,6 +17518,18 @@ class L10nZh extends L10n {
 
   @override
   String get themeFontBudget => '字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。';
+
+  @override
+  String get hubRecentsTask => '从最近任务中隐藏';
+
+  @override
+  String get hubRecentsTaskHint => '隐藏整张任务卡，仍可从桌面图标或通知打开。不会关闭常驻通知，也不能阻止系统结束应用。';
+
+  @override
+  String get hubSettingsLiveProcessCount => '生成中保留条数';
+
+  @override
+  String get hubSettingsLiveProcessCountHint => '保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。';
 
   @override
   String get iosSaveToFiles => '存到「文件」';
@@ -20378,7 +20436,7 @@ class L10nZh extends L10n {
   String get phoneEngineError => '出错了';
 
   @override
-  String get phoneEngineRuntimeCorrupt => 'App 内的运行环境包已损坏，请重新安装 App';
+  String get phoneEngineRuntimeCorrupt => '内置运行环境包未通过 SHA-256 校验。请从官方发布页重新下载并覆盖安装，保留现有数据。请勿卸载或重置环境。';
 
   @override
   String get phoneEngineExited => '引擎意外退出了';
@@ -20806,10 +20864,10 @@ class L10nZh extends L10n {
   String get phoneConfirmAskHint => '进新 App、发送、删除、付款前先问你';
 
   @override
-  String get phoneConfirmTaskHint => '本轮只问一次';
+  String get phoneConfirmTaskHint => '选「本轮允许」后，本轮普通操作不再问';
 
   @override
-  String get phoneConfirmAlwaysHint => '从不询问，直接操作';
+  String get phoneConfirmAlwaysHint => '普通操作不再问，读不到页面内容时仍逐次确认坐标手势';
 
   @override
   String get phoneConfirmTitle => '确认方式';
@@ -20818,7 +20876,7 @@ class L10nZh extends L10n {
   String get phoneConfirmAlwaysTitle => '始终免确认？';
 
   @override
-  String get phoneConfirmAlwaysBody => '打开 App、点按、发送、删除都直接做，不再问你。';
+  String get phoneConfirmAlwaysBody => '打开 App、点按、发送和删除都可直接执行。读不到页面内容时，每次坐标手势仍需确认。Android Shell 需单独授权。';
 
   @override
   String get phoneConfirmSaveFailed => '没改成，稍后再试';
@@ -20929,7 +20987,7 @@ class L10nZh extends L10n {
   String get phoneControlAccessibilityBlocked => '无障碍开关点不动？';
 
   @override
-  String get phoneControlRestrictedAfterAttempt => '看起来没开成。侧载的 App 要先「允许受限制的设置」';
+  String get phoneControlRestrictedAfterAttempt => '开关自动关闭时，请先查看系统安全通知。开关变灰时，请检查「受限制的设置」。';
 
   @override
   String get phoneControlRestrictedHint => '侧载安装的 App 要先「允许受限制的设置」';
@@ -22215,6 +22273,9 @@ class L10nZh extends L10n {
 
   @override
   String get phoneSelfCheckNoReport => '尚无自检结果。请点「开始检查」，再保存报告。';
+
+  @override
+  String get phoneDirectSyscallFilter => '系统拦截了直接启动所需的系统调用（SIGSYS），已切回兼容启动。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -27719,7 +27780,7 @@ class L10nZh extends L10n {
   String get androidShellRootRiskTitle => '让 AI Shell 用 Root 运行命令？';
 
   @override
-  String get androidShellRootRiskBody => 'AI 发起的命令将以 UID 0 执行，能改动任何系统文件。每条命令仍需你确认，但确认前请看清内容。';
+  String get androidShellRootRiskBody => 'AI 发起的命令以 UID 0 执行，能改动任何系统文件。请核对命令。选「本轮允许」后，本轮通过 Root 通道执行的后续命令不再询问。';
 
   @override
   String get androidShellRootRiskAction => '使用 Root';
@@ -27746,7 +27807,7 @@ class L10nZh extends L10n {
   String get androidShellErrorRootStartFailed => 'Root 通道没有启动，看看 Root 管理器是否已授权';
 
   @override
-  String get androidShellRootHint => 'Root 后端以 UID 0 运行命令，仍需逐条确认；只在 Root 插件启用时可用。';
+  String get androidShellRootHint => 'Root 通道以 UID 0 执行命令。仅在本机启用 Root 插件后可用，屏幕免确认不适用。';
 
   @override
   String get androidShellConnectRoot => '连接 Root 通道';
@@ -29581,6 +29642,12 @@ class L10nZh extends L10n {
 
   @override
   String get shellChooseShareChatTitle => '将分享内容加入哪个对话？';
+
+  @override
+  String get shellMovePinUp => '上移置顶对话';
+
+  @override
+  String get shellMovePinDown => '下移置顶对话';
 
   @override
   String get skydiveTitle => 'Skydive';

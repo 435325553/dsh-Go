@@ -4438,7 +4438,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellSubtitle =>
-      'Выполнение системных команд Android на этом телефоне через Shizuku или прямой ADB (отдельно от bash в Ubuntu).';
+      'Системные команды Android выполняются на этом телефоне через выбранный канал независимо от bash в Ubuntu.';
 
   @override
   String get androidShellEnable => 'Разрешить Android Shell';
@@ -4449,7 +4449,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellConfirmationNote =>
-      'Каждая команда требует подтверждения и может изменять системные настройки и файлы.';
+      'Команды могут менять систему и файлы. По умолчанию нужно подтвердить каждую. «На этот ход» разрешает дальнейшие команды по тому же каналу с тем же UID до конца хода.';
 
   @override
   String get androidShellMasterOff => 'Сначала включите «Управление телефоном» на предыдущем экране.';
@@ -4459,7 +4459,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRiskBody =>
-      'Команды выполняются с фактическим UID выбранного канала и могут менять приложения, системные настройки и общие файлы — правила экранного доступа защищают не полностью.\n\nКаждая команда по-прежнему требует системного подтверждения. Разрешайте только те команды, которым доверяете.';
+      'Команды выполняются с фактическим UID выбранного канала и могут менять приложения, настройки и общие файлы. Правила для приложений при управлении экраном ограничивают не все команды.\n\nПроверьте команду и UID. «На этот ход» разрешает дальнейшие команды по тому же каналу с тем же UID до конца хода.';
 
   @override
   String get androidShellRiskAction => 'Разрешить Android Shell';
@@ -6501,6 +6501,18 @@ class L10nRu extends L10n {
   @override
   String get botsPetOverlayGraphics =>
       'Не удалось отобразить компаньона. Пока показывается пиксельный питомец. Повторите попытку или обновите системный WebView.';
+
+  @override
+  String get botsPetTapAsk => 'Вопрос по нажатию на питомца';
+
+  @override
+  String get botsPetTapAskHint => 'Одно нажатие открывает поле вопроса, двойное — чат.';
+
+  @override
+  String get botsPetAppShortcuts => 'Ярлыки приложений';
+
+  @override
+  String get botsPetAppShortcutsHint => 'Выберите приложения для меню долгого нажатия на питомца.';
 
   @override
   String get brandXiaomi => 'Xiaomi / Redmi';
@@ -8816,6 +8828,17 @@ class L10nRu extends L10n {
   @override
   String get chatTranslateOnExpandHint =>
       'В нативном чате вручную раскрытые рассуждения отправляются в службу перевода текущего хоста. При автоматическом раскрытии текст не отправляется.';
+
+  @override
+  String get chatBranchCurrent => 'Новый чат с текущим контекстом';
+
+  @override
+  String get chatBranchCurrentHint =>
+      'Копируется только сохранённая история, без генерируемого текста. Новый чат появится в списке, а исходный продолжит работу.';
+
+  @override
+  String get chatBranchQueueCheck =>
+      'Новый чат открыт. Перед отправкой проверьте, нет ли в очереди сообщений из исходного чата.';
 
   @override
   String get chatQuestionContinued => 'Можно ответить';
@@ -16576,6 +16599,32 @@ class L10nRu extends L10n {
   String get fileSharingErrorFailed => 'Операция не завершена. Проверьте статус движка и логи.';
 
   @override
+  String get fileSharingBackupTitle => 'Копия домашней папки';
+
+  @override
+  String get fileSharingBackupHint => 'Сохранить файлы из /root, включая скрытые, в ZIP.';
+
+  @override
+  String get fileSharingBackupBody =>
+      'ZIP не зашифрован и может содержать чаты, ключи и данные для входа. Выберите надёжное место и не передавайте архив другим людям.\n\nСимволические ссылки и специальные файлы пропускаются. До конца сохранения не отключайте режим обслуживания и не меняйте файлы.';
+
+  @override
+  String fileSharingBackupSaved(int files, int skipped) {
+    return 'Файлов сохранено: $files. Пропущено: $skipped.';
+  }
+
+  @override
+  String get fileSharingBackupFailed =>
+      'Копия не завершена. Проверьте режим обслуживания и свободное место. Перед повторной попыткой удалите неполный ZIP.';
+
+  @override
+  String get fileSharingBackupDestination => 'Выберите место вне общих папок DSH Go.';
+
+  @override
+  String get fileSharingBackupUnavailable =>
+      'Не удалось выбрать место. Проверьте режим обслуживания или скопируйте файлы вручную через файловый менеджер.';
+
+  @override
   String get harmonyUnknownResults =>
       'Часть вызовов инструментов прервалась с неизвестным результатом (возможно, они уже выполнились). Разберите их, прежде чем продолжать вызовы инструментов в этом чате.';
 
@@ -19084,6 +19133,20 @@ class L10nRu extends L10n {
   @override
   String get themeFontBudget =>
       'Общий размер шрифтов и изображений — до 32 МиБ. Повторно используемый шрифт учитывается один раз.';
+
+  @override
+  String get hubRecentsTask => 'Скрыть из недавних приложений';
+
+  @override
+  String get hubRecentsTaskHint =>
+      'Скрывает всю карточку. Открыть приложение можно по значку или из уведомления. Постоянное уведомление остаётся, но система по-прежнему может завершить приложение.';
+
+  @override
+  String get hubSettingsLiveProcessCount => 'Число видимых шагов при генерации';
+
+  @override
+  String get hubSettingsLiveProcessCountHint =>
+      'Оставьте последние завершённые шаги, а предыдущие сверните в одну строку. Введите 0, чтобы видеть только текущие шаги и ответ.';
 
   @override
   String get iosSaveToFiles => 'Сохранить в «Файлы»';
@@ -22146,7 +22209,8 @@ class L10nRu extends L10n {
   String get phoneEngineError => 'Произошла ошибка';
 
   @override
-  String get phoneEngineRuntimeCorrupt => 'Встроенный пакет среды выполнения повреждён — переустановите приложение';
+  String get phoneEngineRuntimeCorrupt =>
+      'Встроенная среда не прошла проверку SHA-256. Снова скачайте приложение с официальной страницы релиза и установите поверх текущей версии. Не удаляйте приложение и не сбрасывайте среду.';
 
   @override
   String get phoneEngineExited => 'Движок неожиданно завершил работу';
@@ -22590,10 +22654,12 @@ class L10nRu extends L10n {
   String get phoneConfirmAskHint => 'Спрашивает перед новым приложением, отправкой, удалением и оплатой';
 
   @override
-  String get phoneConfirmTaskHint => 'Спросит один раз за этот запуск';
+  String get phoneConfirmTaskHint =>
+      'После выбора «На этот ход» обычные действия до конца хода не требуют подтверждения.';
 
   @override
-  String get phoneConfirmAlwaysHint => 'Действует сразу, без вопросов';
+  String get phoneConfirmAlwaysHint =>
+      'Обычные действия без запроса. Если экран не читается, каждый жест по координатам нужно подтвердить.';
 
   @override
   String get phoneConfirmTitle => 'Подтверждение';
@@ -22603,7 +22669,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneConfirmAlwaysBody =>
-      'Открытие приложений, нажатия, отправка и удаление будут выполняться без вашего подтверждения.';
+      'Приложения можно открывать, нажимать кнопки, отправлять и удалять данные без запроса. Если экран не читается, каждый жест по координатам нужно подтвердить. Для Android Shell нужно отдельное разрешение.';
 
   @override
   String get phoneConfirmSaveFailed => 'Не удалось изменить — повторите позже';
@@ -22718,7 +22784,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneControlRestrictedAfterAttempt =>
-      'Похоже, включить не удалось. Для сторонних приложений сначала нужно «Разрешить ограниченные настройки».';
+      'Если переключатель сам выключается, проверьте уведомления системы безопасности. Если он неактивен, проверьте настройки с ограниченным доступом.';
 
   @override
   String get phoneControlRestrictedHint => 'Для сторонних приложений сначала нужно «Разрешить ограниченные настройки»';
@@ -24133,6 +24199,10 @@ class L10nRu extends L10n {
 
   @override
   String get phoneSelfCheckNoReport => 'Результатов пока нет. Начните проверку перед сохранением отчёта.';
+
+  @override
+  String get phoneDirectSyscallFilter =>
+      'Система заблокировала системный вызов для прямого запуска (SIGSYS). Восстановлен совместимый режим запуска.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -30248,7 +30318,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRootRiskBody =>
-      'Команды, запущенные ИИ, будут выполняться от UID 0 и смогут менять любые системные файлы. Каждую всё равно нужно подтвердить — прочитайте её перед этим.';
+      'Команды ИИ выполняются с UID 0 и могут менять любые системные файлы. Внимательно проверьте команду. «На этот ход» разрешает дальнейшие команды через канал Root до конца хода.';
 
   @override
   String get androidShellRootRiskAction => 'Использовать Root';
@@ -30278,7 +30348,7 @@ class L10nRu extends L10n {
 
   @override
   String get androidShellRootHint =>
-      'Бэкенд Root выполняет команды от UID 0, каждую нужно подтвердить; доступен, только пока включён плагин Root.';
+      'Канал Root запускает команды с UID 0 и доступен только при включённом локальном плагине Root. Пропуск подтверждений для управления экраном здесь не действует.';
 
   @override
   String get androidShellConnectRoot => 'Подключить канал Root';
@@ -32378,6 +32448,12 @@ class L10nRu extends L10n {
 
   @override
   String get shellChooseShareChatTitle => 'В какой чат добавить полученное?';
+
+  @override
+  String get shellMovePinUp => 'Переместить закреплённый чат вверх';
+
+  @override
+  String get shellMovePinDown => 'Переместить закреплённый чат вниз';
 
   @override
   String get skydiveTitle => 'Skydive';

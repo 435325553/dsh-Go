@@ -287,6 +287,20 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
         ViewConfiguration.getDoubleTapTimeout().toLong(),
         ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat(),
     )
+    // A focusable ask bar would intercept the second tap before it could open the conversation.
+    private var pendingAsk: Runnable? = null
+
+    fun afterSingleTap(ask: () -> Unit) {
+        val action = Runnable { pendingAsk = null; ask() }
+        pendingAsk = action
+        postDelayed(action, ViewConfiguration.getDoubleTapTimeout().toLong())
+    }
+
+    private fun cancelAsk() {
+        pendingAsk?.let { removeCallbacks(it) }
+        pendingAsk = null
+    }
+
     private val longPress = Runnable {
         if (touching && !dragging) {
             longPressed = true
@@ -303,6 +317,7 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
                 // Off the body (a thought cloud, the air over a jump): not the pet's, and the rest
                 // of the gesture isn't either.
                 if (!onBody(event.x, event.y)) return false
+                cancelAsk()
                 downX = event.rawX
                 downY = event.rawY
                 lastX = downX
@@ -389,6 +404,7 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
     fun cancelInteraction() = cancelGesture()
 
     private fun cancelGesture() {
+        cancelAsk()
         taps.clear()
         val held = touching && longPressed
         val dragged = touching && dragging
@@ -424,8 +440,8 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
     }
 
     override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean = when (action) {
-        AccessibilityNodeInfo.ACTION_CLICK -> { listener.onTap(false); true }
-        AccessibilityNodeInfo.ACTION_LONG_CLICK -> { listener.onLongPress(null, null); true }
+        AccessibilityNodeInfo.ACTION_CLICK -> { cancelAsk(); listener.onTap(false); true }
+        AccessibilityNodeInfo.ACTION_LONG_CLICK -> { cancelAsk(); listener.onLongPress(null, null); true }
         else -> super.performAccessibilityAction(action, arguments)
     }
 

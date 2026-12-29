@@ -16,6 +16,9 @@ abstract final class FileSharingActions {
     PlatformException(code: 'runtime_not_stopped') => l10n.phoneSafeStopIncomplete,
     PlatformException(code: 'saf_share_save_failed') => l10n.fileSharingSaveFailed,
     PlatformException(code: 'root_maintenance_active') => l10n.fileSharingErrorLocked,
+    PlatformException(code: 'home_backup_unavailable') => l10n.fileSharingBackupUnavailable,
+    PlatformException(code: 'home_backup_destination') => l10n.fileSharingBackupDestination,
+    PlatformException(code: 'home_backup_failed') => l10n.fileSharingBackupFailed,
     _ => l10n.fileSharingErrorFailed,
   };
 
@@ -75,6 +78,31 @@ abstract final class FileSharingActions {
       }
       if (!showErrorNotice) rethrow;
       return false;
+    }
+  }
+
+  static Future<void> backupHome(BuildContext context) async {
+    final l10n = context.l10n;
+    final confirmed = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.fileSharingBackupTitle),
+        content: SingleChildScrollView(child: Text(l10n.fileSharingBackupBody)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
+          FilledButton(
+            key: const ValueKey('saf-backup-confirm'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.commonContinue),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await ProviderScope.containerOf(context, listen: false).read(runtimeBridgeProvider).backupHome();
+    if (result != null && messenger.mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.fileSharingBackupSaved(result.files, result.skipped))));
     }
   }
 

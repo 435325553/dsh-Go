@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import io.github.ccch1mneyyy.dsh_app.files.saf.HomeBackup
 import io.github.ccch1mneyyy.dsh_app.files.saf.RootMaintenanceActiveException
 import io.github.ccch1mneyyy.dsh_app.files.saf.SafDocumentsUi
 import android.net.Uri
@@ -43,6 +44,7 @@ class RuntimePlugin :
     private var sink: RuntimeController.EventSink? = null
     private var listenGen = 0L
     private var activity: ActivityPluginBinding? = null
+    private val homeBackup by lazy { HomeBackup(appContext) }
     private var pendingStorageResult: MethodChannel.Result? = null
     private var pendingLocationResult: (() -> Unit)? = null
     private var remoteCoarseRequested = false
@@ -122,16 +124,21 @@ class RuntimePlugin :
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding
         binding.addRequestPermissionsResultListener(this)
+        binding.addActivityResultListener(homeBackup)
     }
 
-    override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
+    override fun onDetachedFromActivityForConfigChanges() {
+        activity?.removeActivityResultListener(homeBackup)
+        activity?.removeRequestPermissionsResultListener(this)
+        activity = null
+        finishLocationRequest()
+    }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) = onAttachedToActivity(binding)
 
     override fun onDetachedFromActivity() {
-        activity?.removeRequestPermissionsResultListener(this)
-        activity = null
-        finishLocationRequest()
+        onDetachedFromActivityForConfigChanges()
+        homeBackup.cancelPicker()
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -260,6 +267,7 @@ class RuntimePlugin :
                     else controller.setRootMaintenance(enabled, done)
                 }
             }
+            "backupHome" -> homeBackup.choose(activity?.activity, result)
             "openDocumentsUi" -> {
                 val raw = (call.arguments as? Map<*, *>)?.get("scope")
                 val scope = raw ?: "workspace"

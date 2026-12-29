@@ -2980,6 +2980,21 @@ class ChatController extends Notifier<ChatState> {
     });
   }
 
+  /// An exact stored prefix can end in an open turn: DSH closes only the
+  /// fork's copy. Streaming deltas are not log events and stay on the source.
+  bool get canBranchCurrent =>
+      _canControl &&
+      !state.loading &&
+      state.items.isNotEmpty &&
+      header?.origin != 'subagent' &&
+      header?.origin != 'side' &&
+      _transcript.newestSeq != null;
+
+  Future<ForkOutcome?> branchCurrent() async {
+    if (!canBranchCurrent) return null;
+    return _forkAt(_transcript.newestSeq!);
+  }
+
   /// "从这里分叉": a new conversation with everything through [item]'s turn.
   /// Null on failure (the reason is in [ChatState.error]).
   Future<ForkOutcome?> branchAfter(AssistantChatItem item) async {

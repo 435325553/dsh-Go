@@ -474,8 +474,10 @@ private struct LocalEngineFiles {
         // Never recurse into or publish a symlink from the output scan.
         if type == .typeDirectory {
           if level < maxDepth { walk(entry, level: level + 1) }
-        } else if type == .typeRegular, let path = resolve(entry.path),
-          path.hasPrefix(expected + "/"),
+        } else if type == .typeRegular, let path = canonical(entry.path),
+          // Entries already use the current root. Reuse their attributes only
+          // if resolving the path still identifies the same output location.
+          path == entry.path, path.hasPrefix(expected + "/"), manager.isReadableFile(atPath: path),
           let size = values[.size] as? NSNumber, let modified = values[.modificationDate] as? Date
         {
           rows.append(["path": path, "bytes": size.int64Value, "modified": Int64(modified.timeIntervalSince1970 * 1000)])

@@ -82,6 +82,71 @@ void _expectSane(List<ChatRow> rows) {
 }
 
 void main() {
+  test('a long active tool run shows the latest seven and the running call outside the fold', () {
+    final tools = [for (var i = 0; i < 9; i++) _tool(i + 2, 'call-$i')];
+    final draft = tool('running', 'bash', {}, status: ToolStatus.running);
+    final items = [user(1, 'test'), ...tools, draft];
+    final rows = deriveRows(items: items, turns: [_running(0)], running: true, foldTurns: true);
+    final fold = rows.whereType<TurnProcessRow>().single;
+    expect(fold.stable, isFalse);
+    expect(turnProcessLabel(fold), '生成中 · 2 次工具调用');
+    expect(_calls(fold.rows), ['call-0', 'call-1']);
+    expect(_calls(rows.skip(2).toList()), [...tools.skip(2).map((tool) => tool.callId), 'running']);
+    _expectSane(rows);
+
+    final short = deriveRows(
+      items: [user(1, 'test'), ...tools.take(7), draft],
+      turns: [_running(0)],
+      running: true,
+      foldTurns: true,
+    );
+    expect(short.whereType<TurnProcessRow>(), isEmpty);
+    expect(deriveRows(items: items, turns: [_running(0)], running: true).whereType<TurnProcessRow>(), isEmpty);
+    final done = deriveRows(
+      items: [user(1, 'test'), ...tools, assistant(12, 'answer')],
+      turns: [_trace(0, 13)],
+      foldTurns: true,
+    );
+    expect(done.whereType<TurnProcessRow>().single.key, fold.key);
+    expect(done.whereType<TurnProcessRow>().single.toolCalls, tools.length);
+    expect((done.last as AssistantRow).item.text, 'answer');
+    for (final reason in ['aborted', 'error']) {
+      final stopped = deriveRows(
+        items: items,
+        turns: [_trace(0, 13, reason: reason)],
+        foldTurns: true,
+      );
+      expect(stopped.whereType<TurnProcessRow>(), isEmpty);
+    }
+  });
+
+  test('zero keeps parallel calls, approval and the streaming answer outside the fold', () {
+    final rows = deriveRows(
+      items: [
+        user(1, 'test'),
+        assistant(2, 'step'),
+        _tool(3, 'old'),
+        tool('call-test', 'bash', {}, status: ToolStatus.awaitingApproval, pending: approval),
+        _tool(4, 'second'),
+        tool('running', 'bash', {}, status: ToolStatus.running),
+        assistant(5, 'draft', reasoning: 'live', streaming: true),
+      ],
+      turns: [_running(0)],
+      approvals: [approval],
+      running: true,
+      foldTurns: true,
+      liveProcessCount: 0,
+    );
+    final process = rows.whereType<TurnProcessRow>().single;
+    expect(process.messages, 1);
+    expect(_calls(process.rows), ['old', 'second']);
+    expect(_calls(rows.skip(2).toList()), ['call-test', 'running']);
+    expect(rows.whereType<ToolCallRow>().first.item.pendingApproval, same(approval));
+    expect((rows.last as AssistantRow).item.reasoning, 'live');
+    expect(rows.whereType<ApprovalRow>(), isEmpty);
+    _expectSane(rows);
+  });
+
   group('a turn steered into while it ran', () {
     // turn/start 0, the opening prompt 1, a steer at 6, turn/end 12.
     final steered = <ChatItem>[

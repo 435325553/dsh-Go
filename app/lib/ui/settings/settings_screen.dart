@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/platform.dart';
@@ -32,6 +33,7 @@ import '../../state/update_state.dart';
 import '../account/account_page.dart';
 import '../account/account_widgets.dart';
 import '../chat/balance_widgets.dart' show formatMoney;
+import '../common/app_dialog.dart';
 import '../common/ask_ai.dart';
 import '../common/overview_card.dart';
 import '../common/search_capsule.dart';
@@ -310,15 +312,25 @@ class SettingsScreen extends ConsumerWidget {
               value: settings.foldCompletedTurns,
               onChanged: (v) => unawaited(notifier.setFoldCompletedTurns(v)),
             ),
-            if (settings.foldCompletedTurns)
+            if (settings.foldCompletedTurns) ...[
+              SettingsTile(
+                icon: AppIcons.tool,
+                tint: SettingsHues.appearance,
+                spot: Spots.liveProcessCount,
+                value: Text('${settings.liveProcessCount}'),
+                onTap: () async {
+                  final value = await _editLiveProcessCount(context, settings.liveProcessCount);
+                  if (value != null && context.mounted) await notifier.setLiveProcessCount(value);
+                },
+              ),
               SettingsSwitchTile(
                 icon: AppIcons.reply,
                 tint: SettingsHues.appearance,
                 spot: Spots.keepFoldedReplies,
                 value: settings.keepFoldedReplies,
                 onChanged: (v) => unawaited(notifier.setKeepFoldedReplies(v)),
-              )
-            else
+              ),
+            ] else
               SettingsSwitchTile(
                 icon: AppIcons.expand,
                 tint: SettingsHues.appearance,
@@ -483,10 +495,9 @@ class SettingsScreen extends ConsumerWidget {
     );
     final themedPage = desktop
         ? Theme(
-            data: Theme.of(context).copyWith(
-              hoverColor: desktopHoverFill(context),
-              highlightColor: desktopHoverFill(context, pressed: true),
-            ),
+            data: Theme.of(
+              context,
+            ).copyWith(hoverColor: desktopHoverFill(context), highlightColor: desktopHoverFill(context, pressed: true)),
             child: page,
           )
         : page;
@@ -689,4 +700,36 @@ class _DesktopSettingsSearch extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<int?> _editLiveProcessCount(BuildContext context, int initial) {
+  final l10n = context.l10n;
+  int? count = initial;
+  return showAppDialog<int>(
+    context: context,
+    builder: (dialog) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.hubSettingsLiveProcessCount),
+        content: TextFormField(
+          initialValue: '$initial',
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(helperText: l10n.hubSettingsLiveProcessCountHint, helperMaxLines: 8),
+          onChanged: (text) => setState(() => count = int.tryParse(text)),
+          onFieldSubmitted: (_) {
+            if (count != null) Navigator.pop(dialog, count);
+          },
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
+          FilledButton(
+            onPressed: count == null ? null : () => Navigator.pop(dialog, count),
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    ),
+  );
 }

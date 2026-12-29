@@ -110,6 +110,12 @@ object CrashClassifier {
     private val PROOT_ASSERT_FAILED = Regex(
         """\./tracee/event\.c:[0-9]+: int handle_tracee_event\(Tracee \*, int\): assertion "IS_IN_SYSENTER\(tracee\)" failed""",
     )
+    private const val TRACE_DENIED = "proot error: ptrace(TRACEME): Permission denied"
+    // Some builds emit the ptrace and execve diagnostics on one line.
+    private fun isProotTraceFailure(line: String): Boolean =
+        PROOT_ASSERT_FAILED.matches(line) || line == TRACE_DENIED ||
+            line.startsWith("${TRACE_DENIED}proot error: execve(\"/usr/bin/env\"): Permission denied")
+
     private val DIRECT_FAILED = listOf(
         Regex("^\\[dsh-app-direct] launch failed: .+"),
         Regex("^/.*/opt/node/bin/node: (?:error while loading shared libraries: .+|.+: version [`'].+['`] not found.*)$"),
@@ -123,6 +129,8 @@ object CrashClassifier {
      */
     const val SIGSYS_EXIT = 128 + 31
     private const val SECCOMP_KILLED = "killed by the system's syscall filter (SIGSYS)"
+    fun isDirectSyscallFilterFailure(failure: RunFailure): Boolean =
+        failure.kind == FailureKind.LAUNCH_FAILED && failure.exitCode == SIGSYS_EXIT && failure.summary == SECCOMP_KILLED
     private val DIAGNOSTICS = Regex("^Full diagnostics: (\\S+)")
     private val REQUIRED_ROW = Regex("^\\s{2}(\\S+) \\(required\\)")
     private val PACKAGE = Regex("^\\s+Package: (\\S+)")
@@ -150,9 +158,9 @@ object CrashClassifier {
             .any { NO_SPACE.containsMatchIn(it.message.orEmpty()) }
 
     fun isProotCompatibilityFailure(failure: RunFailure, tail: List<String>): Boolean =
-        failure.kind == FailureKind.LAUNCH_FAILED && failure.exitCode == 126 &&
-            "sh: 0: getcwd() failed: Function not implemented" in tail &&
-            "/bin/sh: 1: exec: /usr/local/bin/dsh: Bad address" in tail
+        failure.kind == FailureKind.LAUNCH_FAILED && (tail.any(::isProotTraceFailure) ||
+            (failure.exitCode == 126 && "sh: 0: getcwd() failed: Function not implemented" in tail &&
+                "/bin/sh: 1: exec: /usr/local/bin/dsh: Bad address" in tail))
 
     fun redact(line: String): String = TOKEN.replace(line) { "${it.groupValues[1]}=•••" }
 
@@ -176,7 +184,7 @@ object CrashClassifier {
         val fatal = tail.firstOrNull(::isFatal) ?: heapFailure?.takeIf { early }
         val launch = if (readyAt == null && exitCode != 0) tail.firstOrNull {
             it.startsWith(WEB_OVERLAY) || EXEC_FAILED.matches(it) || it.trimStart() == NODE_THREAD_FAILED ||
-                (!directEngine && (PROOT_EXEC_FAILED.matches(it) || PROOT_ASSERT_FAILED.matches(it) ||
+                (!directEngine && (PROOT_EXEC_FAILED.matches(it) || isProotTraceFailure(it) ||
                 (exitCode == 127 && it == ENV_SHELL_EXEC_FAILED))) ||
                 (directEngine && DIRECT_FAILED.any { pattern -> pattern.matches(it) })
         } ?: (if (directEngine && exitCode == SIGSYS_EXIT) SECCOMP_KILLED else null) else null

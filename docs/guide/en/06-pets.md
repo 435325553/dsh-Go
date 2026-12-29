@@ -53,10 +53,12 @@ Under [Phone control settings](dshgo://open/phone), pet picture in picture is op
 ## Action wheel, screenshot questions and quick ask (Android)
 
 - Action wheel: hold the floating pet to fan out round buttons, slide to an action and release to run (slide back or outside to cancel; release in place to keep open and tap). Falls back to a scrollable list on small screens or large fonts.
+- Under **Show outside the app**, enable **Tap the floating pet to ask** to open Quick ask with one tap on a pixel pet. This is off by default. Double-tapping still opens the chat.
+- Open **App shortcuts**, select up to two apps in the order you want and tap **Save**. Hold the floating pet and tap an app icon to launch it. Deselect and reselect apps to change their order. Uninstalled apps disappear from the menu.
 - **Screenshot & ask DSH-Go**: hides the pet and wheel, captures the screen and drops the image into a new-chat draft (never sends automatically or overwrites existing drafts; stored only in private temp cache, not the gallery). Requires Android 11+ and phone control accessibility; protected screens are not bypassed.
   - In pet settings, turn on **Add screenshots to current chat** to append screenshots to the open DSH chat without replacing text or attachments. With no chat open, the image goes into a new-chat draft.
 - Quick ask and bubble decisions: hold the pet and pick Quick ask for a floating input bar (can switch to a new chat; reopen if the host changes). Its mic uses the offline speech model only. Ordinary tool approvals and simple single-choice questions can be answered in the bubble; complex or expired requests open the app.
-- When a phone task started from Quick ask ends, the bubble can show the first two lines of the reply. Tap it to read the full reply in its chat. Combined alerts omit reply text. If the pet receives no confirmation, your draft stays in the input bar. Tap the notice to open the draft in a new chat, where you can review and send it.
+- When a task started from Quick ask ends, scroll inside the bubble to read a preview of the reply. Tap **Open chat** in the heading for the full reply or **Ask** to follow up. Combined alerts omit reply text. If the pet receives no confirmation, your draft stays in the input bar. Tap the notice to open the draft in a new chat, where you can review and send it.
 
 ## Workshop
 

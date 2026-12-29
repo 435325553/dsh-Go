@@ -304,6 +304,17 @@ class FakeChatController extends ChatController {
   String? replyMessageId(AssistantChatItem item) => replyIds[item.seq];
 
   @override
+  bool canBranchCurrent = false;
+
+  int currentBranchRequests = 0;
+
+  @override
+  Future<ForkOutcome?> branchCurrent() async {
+    currentBranchRequests++;
+    return forkOutcome;
+  }
+
+  @override
   Future<ForkOutcome?> branchAfter(AssistantChatItem item) async {
     branched.add(item.seq!);
     return forkOutcome;
