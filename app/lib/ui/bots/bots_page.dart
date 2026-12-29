@@ -8,12 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/app_mode_state.dart';
 import '../../state/bots_state.dart';
+import '../../state/slim_mode_state.dart';
 import '../common/app_sheet.dart';
 import '../common/fluid_bits.dart';
 import '../common/list_page_row.dart';
 import '../features/feature_kit.dart';
 import '../features/feature_widgets.dart';
+import '../modes/mode_switch.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -38,6 +41,10 @@ class BotsPage extends ConsumerWidget {
     return AppPage.list(
       title: 'DS Bot',
       subtitle: Text(_summary(status)),
+      actions: [
+        if (ref.watch(slimModeProvider.select((s) => s.showsMode(AppMode.bots))))
+          const ModeKey(current: AppMode.bots, size: 44, tier: GlassTier.chrome),
+      ],
       children: [
         if (status.ready && team != null)
           _Team(status: status, team: team)

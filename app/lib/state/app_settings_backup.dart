@@ -51,6 +51,7 @@ class AppSettingsBackup {
           'user': h.user,
           'auth': h.auth.name,
           'dshMode': h.dshMode.name,
+          if (h.customDshHost) 'remoteHost': h.remoteHost,
           'remotePort': h.remotePort,
           'compression': h.compression,
         },
@@ -113,6 +114,7 @@ class AppSettingsBackup {
     }) {
       final method = SshAuthMethod.values.asNameMap()[auth];
       final dshMode = SshDshMode.values.asNameMap()[mode];
+      final dshHost = dshMode?.resolveRemoteHost(entry['remoteHost']);
       final dshPort = dshMode?.resolveRemotePort(remotePort);
       if (host.trim().isEmpty ||
           user.trim().isEmpty ||
@@ -120,6 +122,7 @@ class AppSettingsBackup {
           dshMode == null ||
           port < 1 ||
           port > 65535 ||
+          dshHost == null ||
           dshPort == null) {
         throw const FormatException();
       }
@@ -131,6 +134,7 @@ class AppSettingsBackup {
         user: user.trim(),
         auth: method,
         dshMode: dshMode,
+        remoteHost: dshHost,
         remotePort: dshPort,
         compression: compression,
       );

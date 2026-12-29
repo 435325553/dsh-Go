@@ -14,10 +14,18 @@ import '../shell/golden_harness.dart';
 import 'support/fake_ssh.dart';
 
 void main() {
-  Future<ProviderContainer> pump(WidgetTester tester, SshHostConfig config, FakeSshServer server) async {
+  Future<ProviderContainer> pump(
+    WidgetTester tester,
+    SshHostConfig config,
+    FakeSshServer server, {
+    String? savedToken,
+  }) async {
     usePhoneSurface(tester);
     SharedPreferences.setMockInitialValues({HostsController.prefsKey: jsonEncode([config.toJson()])});
-    final secrets = MemorySecretStore({SshSecrets.passwordKey(config.id): 'synthetic-password'});
+    final secrets = MemorySecretStore({
+      SshSecrets.passwordKey(config.id): 'synthetic-password',
+      SshSecrets.attachTokenKey(config.id): ?savedToken,
+    });
     await tester.pumpWidget(goldenApp(
       brightness: Brightness.light,
       overrides: [
@@ -93,12 +101,42 @@ void main() {
     expect(raw, isNot(contains('synthetic-token')));
   });
 
+  testWidgets('changing the DSH destination requires its own token and preserves the old one until save', (tester) async {
+    final server = FakeSshServer();
+    final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);
+    final container = await pump(tester, config, server, savedToken: 'old-token');
+    final host = find.byKey(const ValueKey('ssh-dsh-host'));
+    await tester.ensureVisible(host);
+    await tester.enterText(host, ' DSH.lan ');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '测试连接'));
+    await tester.pumpAndSettle();
+    expect(server.connects, isEmpty);
+    expect(find.text('请填写有效的远端 DSH 端口和登录令牌'), findsOneWidget);
+    final store = container.read(hostsProvider.notifier);
+    expect((await store.loadSecrets(config.id)).attachToken, 'old-token');
+    final token = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.obscureText && widget.keyboardType != TextInputType.visiblePassword,
+    );
+    await tester.ensureVisible(token);
+    await tester.enterText(token, 'new-token');
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    final saved = container.read(hostsProvider).ssh.single;
+    expect(saved.remoteHost, 'dsh.lan');
+    expect(SshHostConfig.fromJson(saved.toJson()), saved);
+    expect(saved.connectionKey, isNot(config.connectionKey));
+    expect((await store.loadSecrets(config.id)).attachToken, 'new-token');
+    expect(jsonEncode(saved.toJson()), isNot(contains('new-token')));
+  });
+
   testWidgets('switching to managed DSH ignores an invalid port left in the hidden attach form', (tester) async {
     final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);
     final container = await pump(tester, config, FakeSshServer());
     final port = find.widgetWithText(TextField, '4080');
     await tester.ensureVisible(port);
     await tester.enterText(port, '0');
+    await tester.enterText(find.byKey(const ValueKey('ssh-dsh-host')), 'https://invalid/');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('托管 DSH'));
     await tester.pumpAndSettle();

@@ -355,6 +355,38 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
+    testWidgets('selected advice goes to the current draft only, without sending or replacing text', (tester) async {
+      final harness = ChatHarness(session: 's1', states: {
+        's1': ChatState(items: [_user(1, 'next?'), _assistant(2, 'Continue')], loading: false),
+      });
+      await _pump(tester, harness);
+      tester.view.physicalSize = const Size(1500, 1688);
+      await pumpFrames(tester, 3);
+      final composer = tester.widget<TextField>(find.byType(TextField).last).controller!;
+      composer.value = const TextEditingValue(text: 'first\nlast', selection: TextSelection.collapsed(offset: 6));
+      await tester.pump();
+      await tester.longPress(find.textContaining('Continue', findRichText: true).first);
+      await pumpFrames(tester);
+      await tester.tap(find.widgetWithText(TextSelectionToolbarTextButton, '填入输入框'));
+      await pumpFrames(tester);
+      expect(composer.text, 'first\nContinue last');
+      expect(composer.selection.extentOffset, 'first\nContinue '.length);
+      expect(harness.controllers['s1']!.sent, isEmpty);
+      expect(harness.controllers['s1']!.commandLines, isEmpty);
+
+      await tester.longPress(find.textContaining('Continue', findRichText: true).first);
+      await pumpFrames(tester);
+      final stale = tester.widget<TextSelectionToolbarTextButton>(
+        find.widgetWithText(TextSelectionToolbarTextButton, '填入输入框'),
+      ).onPressed!;
+      final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+      container.read(currentSessionProvider.notifier).select('s2');
+      await pumpFrames(tester);
+      stale();
+      await pumpFrames(tester);
+      expect(composer.text, isEmpty);
+    });
+
     testWidgets('long-press menu: copy, select text, share, branch', (tester) async {
       final platform = _platform(tester);
       final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});

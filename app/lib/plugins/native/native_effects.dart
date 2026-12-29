@@ -400,6 +400,7 @@ Map<String, Object?>? _validateOpenParams(String page, Object? raw) {
       for (final MapEntry(:key, :value) in map.entries) {
         if (key == 'sessionId') continue;
         if (key == 'messageId' && _validScopeText(value)) continue;
+        if (key == 'turn' && value is int && value > 0 && !map.containsKey('messageId')) continue;
         return null;
       }
       return Map.unmodifiable(map);

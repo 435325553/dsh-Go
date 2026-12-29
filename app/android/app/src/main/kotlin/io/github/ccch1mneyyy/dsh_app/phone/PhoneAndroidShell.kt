@@ -78,7 +78,11 @@ object PhoneAndroidShell {
                 if (live()) decision else Decision.STOP
             }
         }
-        return if (result["errorCode"] == "confirmationTimeout")
-            result + ("message" to "用户未回应确认卡；命令没有执行。") else result // l10n:keep agent tool result
+        val message = when (result["errorCode"]) {
+            "confirmationTimeout" -> "用户未回应确认卡；命令没有执行。" // l10n:keep agent tool result
+            "confirmationUnavailable" -> "当前无法完成确认，命令未执行。请用户回到应用并检查通知权限。" // l10n:keep agent tool result
+            else -> return result
+        }
+        return result + ("message" to message)
     }
 }

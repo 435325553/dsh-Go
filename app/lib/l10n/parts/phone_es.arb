@@ -593,5 +593,7 @@
   "phoneIosNeedsSetup": "El ejecutor no está listo; revisa el motor local y la configuración de desarrollador.",
   "phoneRuntimeUpgradeObservationFailed": "No se pudo comprobar que el motor anterior se haya detenido. La actualización está en pausa. Reinicia el teléfono y vuelve a intentarlo. Si el problema persiste, exporta el diagnóstico. No restablezcas el entorno ni desinstales la aplicación.",
   "phoneEngineUpdateHint": "DSH local se actualiza con la app. Consulta los cambios del motor integrado en las notas de la versión.",
-  "phoneEngineBundledVersion": "Versión incluida"
+  "phoneEngineBundledVersion": "Versión incluida",
+  "phoneScreenshotLabelsTitle": "Mostrar números de elementos en capturas",
+  "phoneScreenshotLabelsSummary": "Desactiva para ocultar los recuadros y números en capturas de la pantalla principal. La lista de texto conserva los números y se siguen ocultando los datos privados."
 }

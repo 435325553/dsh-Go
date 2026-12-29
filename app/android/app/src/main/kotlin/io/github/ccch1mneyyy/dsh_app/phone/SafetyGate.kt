@@ -16,6 +16,8 @@ data class PhonePolicies(
     val alwaysAllowPackages: List<String> = emptyList(),
     /** Allows local dismissal of known ordinary prompts during a wait. */
     val autoDismissEnabled: Boolean = true,
+    /** Main screen image annotations only. Secret masking and text IDs are independent. */
+    val screenshotLabelsEnabled: Boolean = true,
 ) {
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "denyPackages" to denyPackages,
@@ -25,6 +27,7 @@ data class PhonePolicies(
         "alwaysAllowEnabled" to alwaysAllowEnabled,
         "alwaysAllowPackages" to alwaysAllowPackages,
         "autoDismissEnabled" to autoDismissEnabled,
+        "screenshotLabelsEnabled" to screenshotLabelsEnabled,
     )
 
     companion object {
@@ -42,6 +45,7 @@ data class PhonePolicies(
                 alwaysAllowEnabled = map?.get("alwaysAllowEnabled") as? Boolean ?: base.alwaysAllowEnabled,
                 alwaysAllowPackages = list("alwaysAllowPackages", base.alwaysAllowPackages),
                 autoDismissEnabled = map?.get("autoDismissEnabled") as? Boolean ?: base.autoDismissEnabled,
+                screenshotLabelsEnabled = map?.get("screenshotLabelsEnabled") as? Boolean ?: base.screenshotLabelsEnabled,
             )
         }
 

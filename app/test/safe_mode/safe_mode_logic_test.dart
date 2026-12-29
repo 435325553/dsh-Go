@@ -124,6 +124,20 @@ void main() {
       expect(description, contains('不会卸载插件'));
     });
 
+    test('a damaged bundled overlay offers engine-only repair where available', () {
+      final failure = RuntimeFailure(
+        kind: FailureKind.launchFailed,
+        at: failedAt,
+        summary: 'failed to parse overlay /opt/dsh/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml: YAMLException:',
+      );
+      final card = FailureCardModel.of(failure, lkgUseful: false, engineRepairAvailable: true);
+      expect(card.body, contains('仅重装引擎层'));
+      expect(card.secondary, contains(FailureAction.reinstallEngine));
+      final unavailable = FailureCardModel.of(failure, lkgUseful: false);
+      expect(unavailable.body, isNot(contains('仅重装引擎层')));
+      expect(unavailable.secondary, isNot(contains(FailureAction.reinstallEngine)));
+    });
+
     test('zero exit after readiness alone cannot identify a system kill', () {
       final failure = RuntimeFailure.fromMap({
         'kind': 'killed',

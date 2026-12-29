@@ -11,6 +11,20 @@ internal object WindowContent {
     fun unavailable(hidden: Boolean, unreadable: Boolean, windows: List<UiWindow>): Boolean =
         hidden || unreadable || windows.isEmpty()
 
+    /** The accessibility tree alone never establishes screenshot protection. */
+    fun readIssue(hiddenTitle: String?, unreadableTitle: String?, windows: List<UiWindow>): Pair<String, String>? {
+        val name = (hiddenTitle ?: unreadableTitle)?.takeIf { it.isNotBlank() }?.let { "「$it」" } ?: ""
+        return when {
+            // l10n:keep agent screen result
+            hiddenTitle != null -> "hidden" to "提示：无障碍未返回前台窗口${name}的根节点。无法读取或操作，请 handoff 交给用户。"
+            // l10n:keep agent screen result
+            unreadableTitle != null -> "unreadable" to "提示：无障碍返回了窗口${name}的节点，但没有可读取的有效内容。可用 screen 加 image 获取截图，再经确认使用 tap_xy；没有可用截图时请 handoff。"
+            // l10n:keep agent screen result
+            windows.isEmpty() -> "empty" to "提示：无障碍没有返回可读取的前台窗口。请检查屏幕和服务连接状态。"
+            else -> null
+        }
+    }
+
     fun usable(root: UiNode?): Boolean {
         if (root == null) return false
         if (root.bounds.isEmpty) return root.children.any(::usable)

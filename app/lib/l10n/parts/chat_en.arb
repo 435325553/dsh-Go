@@ -668,5 +668,8 @@
   "chatPhotoUseOriginal": "Use original",
   "chatContextExcerpt": "Show possible context in the original reply",
   "chatTranslateOnExpand": "Translate reasoning when I open it",
-  "chatTranslateOnExpandHint": "In native chats, reasoning you open by hand goes to the current host’s translation service. Automatically expanded text stays untranslated."
+  "chatTranslateOnExpandHint": "In native chats, reasoning you open by hand goes to the current host’s translation service. Automatically expanded text stays untranslated.",
+  "chatQuestionContinued": "Still open",
+  "chatQuestionNoLongerPending": "This question is no longer open",
+  "chatInsertInDraft": "Insert into message"
 }

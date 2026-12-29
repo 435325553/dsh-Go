@@ -74,6 +74,8 @@ void main() {
             final open = find.text(entry == 'settings' ? '打开网页版' : 'open SSH');
             if (entry == 'settings') {
               await tester.scrollUntilVisible(open, 250, scrollable: find.byType(Scrollable).first);
+              await Scrollable.ensureVisible(tester.element(open), alignment: 0.5);
+              await tester.pump();
             }
             await tester.tap(open);
             await tester.pump();

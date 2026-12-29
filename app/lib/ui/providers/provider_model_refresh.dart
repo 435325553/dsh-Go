@@ -58,3 +58,28 @@ Widget? _refreshRow(
     children: options,
   );
 }
+
+Widget _omittedRow(
+  BuildContext context,
+  List<ProviderModelSpec> models,
+  Set<String> removed,
+  ValueChanged<String> toggle,
+) => ExpansionTile(
+  key: const PageStorageKey('provider-omitted-models'),
+  tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+  title: Text('${context.l10n.engineModelsNotListed} (${models.length})', style: settingsTitleStyle(context)),
+  children: [
+    Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Text(context.l10n.engineModelsNotListedHint, style: Theme.of(context).textTheme.bodySmall),
+    ),
+    for (final model in models)
+      CheckboxListTile(
+        key: ValueKey('remove-omitted:${model.id}'),
+        value: removed.contains(model.id),
+        onChanged: (_) => toggle(model.id),
+        title: Text(model.id),
+        subtitle: model.label == model.id ? null : Text(model.label),
+      ),
+  ],
+);

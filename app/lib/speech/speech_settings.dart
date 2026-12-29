@@ -147,6 +147,7 @@ class CallSettings {
     this.pause = CallPause.normal,
     this.background = true,
     this.idleMinutes = 0,
+    this.volumeGate = false,
   });
 
   /// Hide entry points independently of the chosen recognizer and call preferences.
@@ -182,6 +183,9 @@ class CallSettings {
   static const idleChoices = [0, 5, 10, 30, 60];
   final int idleMinutes;
 
+  /// Android only. Select the existing volume gate at the start of a call.
+  final bool volumeGate;
+
   CallSettings copyWith({
     bool? showInput,
     bool? showCall,
@@ -195,6 +199,7 @@ class CallSettings {
     CallPause? pause,
     bool? background,
     int? idleMinutes,
+    bool? volumeGate,
   }) => CallSettings(
     showInput: showInput ?? this.showInput,
     showCall: showCall ?? this.showCall,
@@ -208,6 +213,7 @@ class CallSettings {
     pause: pause ?? this.pause,
     background: background ?? this.background,
     idleMinutes: idleMinutes ?? this.idleMinutes,
+    volumeGate: volumeGate ?? this.volumeGate,
   );
 }
 
@@ -239,6 +245,7 @@ class CallSettingsController extends Notifier<CallSettings> {
         visual: CallVisual.values.asNameMap()[json['visual']] ?? CallVisual.glass,
         pause: CallPause.values.asNameMap()[json['pause']] ?? CallPause.normal,
         background: json['background'] != false,
+        volumeGate: json['volumeGate'] == true,
         idleMinutes: switch (json['idleMinutes']) {
           final int value when CallSettings.idleChoices.contains(value) => value,
           _ => 0,
@@ -287,6 +294,7 @@ class CallSettingsController extends Notifier<CallSettings> {
         'pause': next.pause.name,
         'background': next.background,
         'idleMinutes': next.idleMinutes,
+        'volumeGate': next.volumeGate,
       }),
     );
   }

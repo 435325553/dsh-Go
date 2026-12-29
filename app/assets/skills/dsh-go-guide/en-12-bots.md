@@ -1,10 +1,13 @@
 # DS Bot
 
+Choose **Switch mode** → DS Bot above the conversation list. To go straight to the team at startup, choose DS Bot under **Open on launch** in the same sheet. Use the top right of the team page to switch back to Work, Companion or Tavern.
+
 DS Bot is a plugin on the host. Each Bot has its own role, chat and memory. Open DS Bot from All features, or tap [Open](dshgo://open/ds-bot). Check the host name at the top: the Bots and group chats below belong to that host.
 
 Tap DS Bot in the chat sidebar to open the team. Hold it to check activity and unread messages, then choose a bot to open its chat.
 
 In a writable one-to-one chat, hosts that support images show a + button. Choose a photo or use the camera. You can send a picture without a caption.
+When a tool asks for approval in a direct chat, review the action. Confirm **Allow all in this chat** to allow pending and subsequent regular tool requests in this conversation. Tap **Auto-approving** above the composer to turn it off. Switching hosts or restarting the app resets it. Other Bots, group approvals and system permissions stay separate.
 
 ## Mobile support
 

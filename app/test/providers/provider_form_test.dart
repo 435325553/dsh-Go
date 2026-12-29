@@ -180,6 +180,62 @@ void main() {
       inputModalities: ['text', 'image'],
     );
 
+    testWidgets('omitted models are removed only when checked, confirmed and saved', (tester) async {
+      final backend = FakeProviderBackend(profiles: const [profile], discoverResult: const [updated]);
+      await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
+      Future<void> markAbsent() async {
+        await tester.tap(find.text('获取模型'));
+        await settle(tester);
+        await tester.tap(find.text('本次未返回 (1)'));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('remove-omitted:other')));
+        await settle(tester);
+      }
+
+      await markAbsent();
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byTooltip('移除 other'), findsOneWidget);
+      await markAbsent();
+      await tester.tap(find.widgetWithText(FilledButton, '确认'));
+      await settle(tester);
+      expect(find.byTooltip('移除 other'), findsNothing);
+      expect(backend.profiles.single.models, hasLength(2));
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      final keep = backend.profiles.single.models.single;
+      expect(keep.id, 'flash');
+      expect(keep.name, 'Flash 1017');
+      expect(keep.extra['custom'], isTrue);
+    });
+
+    testWidgets('filtering never marks a listed model as absent or selects removals with select all', (tester) async {
+      final backend = FakeProviderBackend(
+        profiles: const [profile],
+        discoverResult: [
+          updated,
+          for (var i = 0; i < 8; i++) DiscoveredModel(id: 'new-$i'),
+        ],
+      );
+      await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
+      await tester.tap(find.text('获取模型'));
+      await settle(tester);
+      final search = find.widgetWithText(TextField, '搜索模型');
+      await tester.enterText(search, 'My other');
+      await settle(tester);
+      expect(find.text('本次未返回 (1)'), findsOneWidget);
+      await tester.enterText(search, 'new-3');
+      await settle(tester);
+      expect(find.textContaining('本次未返回'), findsNothing);
+      await tester.tap(find.text('全选'));
+      await settle(tester);
+      await tester.tap(find.text('添加 1 个模型'));
+      await settle(tester);
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(backend.profiles.single.models.map((m) => m.id), ['other', 'flash', 'new-3']);
+    });
+
     testWidgets('only checked metadata changes, keeping position and custom fields alongside additions', (
       tester,
     ) async {

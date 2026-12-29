@@ -42,6 +42,7 @@ class EvidenceStoreTest {
 
     @Test
     fun unknownStagesAndBackendsAreRejected() {
+        assertNotNull(EvidenceStore.sanitize("voiceStages", mapOf("stage" to "recognizing", "backend" to "remote"), 1))
         assertNull(EvidenceStore.sanitize("voiceStages", mapOf("stage" to "PRIVATE_CHAT"), 1))
         assertNull(EvidenceStore.sanitize("voiceStages", mapOf("stage" to "failed", "backend" to "https://private"), 1))
         assertNotNull(EvidenceStore.sanitize("voiceStages", mapOf("stage" to "failed", "backend" to "deepseek", "code" to 5), 1))

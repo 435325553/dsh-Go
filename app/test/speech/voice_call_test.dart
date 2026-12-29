@@ -4,9 +4,12 @@ import 'package:dsh_app/speech/call/voice_call.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_out.dart';
+import 'package:dsh_app/speech/voice_cloud.dart';
+import 'package:dsh_client/dsh_client.dart' show DshClient, SpeechCatalog;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../chat/support/composer_fakes.dart' show FakeRpcCarrier, readySpeechCatalog;
 import 'speech_fakes.dart';
 
 // The native audio stream can change volume only after playback has opened.
@@ -51,7 +54,7 @@ class _Rig {
         outs.add(out);
         return out;
       },
-      choices: () async => (bargeIn: bargeIn, speaker: true, spokenHint: '（语音通话）', pause: pause),
+      choices: () async => (bargeIn: bargeIn, speaker: true, spokenHint: '（语音通话）', pause: pause, volumeGate: false),
       keepInBackground: () async => background,
       callTitle: title,
       cutNote: (heard) => '（被打断在：$heard）',
@@ -68,7 +71,7 @@ class _Rig {
   FakeCloud? next;
 
   /// Or, answered later: the recognizer as the provider would find it.
-  Future<FakeCloud> Function()? pick;
+  Future<VoiceCloud?> Function()? pick;
   final conversation = FakeConversation();
   final outs = <FakeOut>[];
   int cues = 0;
@@ -207,6 +210,42 @@ void main() {
     await tester.pump(const Duration(minutes: 5));
     expect(rig.call.ended, CallEnd.idle);
     rig.call.dispose();
+  });
+
+  test('diagnostics record the recognizer actually used, including failures', () async {
+    const channel = MethodChannel('dsh/diagnostics');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final events = <(String, String)>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final fields = call.arguments as Map;
+      final stage = fields['stage'] as String;
+      if (const {'recognizing', 'recognized', 'failed'}.contains(stage)) {
+        events.add((stage, fields['backend'] as String));
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final client = DshClient.withCarrier(
+      FakeRpcCarrier({
+        'speech/transcribe': (_) => {'text': 'test', 'audioSeconds': 1.0},
+      }),
+    );
+    addTearDown(client.close);
+    final catalog = SpeechCatalog.fromJson(readySpeechCatalog())!;
+    final local = _Rig()..pick = () async => EngineVoiceCloud(client, catalog);
+    await local.call.start();
+    await local.say();
+    local.call.dispose();
+    final unavailable = _Rig()..pick = () async => DeepSeekVoiceCloud(() async => null);
+    await unavailable.call.start();
+    await unavailable.say();
+    unavailable.call.dispose();
+    expect(events, [
+      ('recognizing', 'local'),
+      ('recognized', 'local'),
+      ('recognizing', 'deepseek'),
+      ('failed', 'deepseek'),
+    ]);
   });
 
   test('persistent call stages contain no transcript, reply or audio content', () async {
@@ -539,6 +578,46 @@ void main() {
     expect(rig.call.turns.last.her, isEmpty);
     rig.call.hangUp();
   });
+
+  for (final starting in [true, false]) {
+    test('a failed recognizer lookup ends the call without uploading, starting=$starting', () async {
+      final rig = _Rig();
+      if (!starting) await rig.call.start();
+      rig.pick = () async => throw Exception('unavailable');
+      if (starting) {
+        await rig.call.start();
+      } else {
+        await rig.call.refreshRecognizer();
+      }
+      expect(rig.call.ended, CallEnd.noRecognizer);
+      await rig.say();
+      expect(rig.cloud.heard, isEmpty);
+      rig.call.dispose();
+    });
+  }
+
+  for (final available in [true, false]) {
+    test('a pending recognition change never sends new audio to the previous service, ready=$available', () async {
+      final rig = _Rig();
+      await rig.call.start();
+      final next = Completer<VoiceCloud?>();
+      rig.pick = () => next.future;
+      final changing = rig.call.refreshRecognizer();
+      await rig.say();
+      expect(rig.cloud.heard, isEmpty);
+      final selected = FakeCloud('新服务');
+      next.complete(available ? selected : null);
+      await changing;
+      await pumpEventQueue();
+      expect(rig.cloud.heard, isEmpty);
+      if (available) {
+        expect(selected.heard, hasLength(1));
+      } else {
+        expect(rig.call.ended, CallEnd.noRecognizer);
+      }
+      rig.call.dispose();
+    });
+  }
 
   test('another recognition setting during the call takes the next sentence', () async {
     final rig = _Rig();

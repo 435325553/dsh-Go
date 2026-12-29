@@ -35,6 +35,11 @@ Continuing uses your configured tavern model and key (billed by API), requests a
 - **Chats**: every conversation newest first, with **New group chat** at the top (requires at least two characters); long-press a chat to delete.
 - Character page tabs: **Chats** (swipe **Greeting**s, tap **Start** or **Continue where you left off**), **Card** (portrait and definition) and **Setup** (lorebooks, Live2D model and import report). **Edit character** preserves uneditable card fields and leaves existing chats untouched.
 
+<!-- nav: tavernCharacterTabSetup,tavernReport -->
+`Setup › Import check`
+
+If a regex or script from an imported card has no effect, open **Setup** on the character page and tap **Import check**. The report shows which features run and which are only preserved. Tap **Check again** after editing the card.
+
 ## Library
 
 <!-- nav: tavernTitle,tavernSectionLibrary,tavernLorebooks -->

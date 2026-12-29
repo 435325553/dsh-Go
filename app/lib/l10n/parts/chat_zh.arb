@@ -1133,5 +1133,8 @@
   "chatPhotoUseOriginal": "使用原图",
   "chatContextExcerpt": "疑似混入上下文，查看原文",
   "chatTranslateOnExpand": "手动展开思考时翻译",
-  "chatTranslateOnExpandHint": "在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。"
+  "chatTranslateOnExpandHint": "在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。",
+  "chatQuestionContinued": "仍可补答",
+  "chatQuestionNoLongerPending": "这个问题已结束",
+  "chatInsertInDraft": "填入输入框"
 }

@@ -101,6 +101,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   bool _testing = false;
   bool _ocrSaving = false;
   bool _dismissSaving = false;
+  bool _labelsSaving = false;
   bool _interruptionBusy = false;
   bool _backgroundGuideShown = false;
   int _resumeRead = 0;
@@ -146,6 +147,14 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     if (!mounted) return;
     setState(() => _ocrSaving = false);
     _toast(ok ? context.l10n.commonSaved : context.l10n.phoneActionFailedLater);
+  }
+
+  Future<void> _setScreenshotLabels(bool enabled) async {
+    setState(() => _labelsSaving = true);
+    final ok = await _phone.setScreenshotLabelsEnabled(enabled);
+    if (!mounted) return;
+    setState(() => _labelsSaving = false);
+    if (!ok) _toast(context.l10n.phoneActionFailedLater);
   }
 
   Future<void> _setAutoDismiss(bool enabled) async {
@@ -592,6 +601,23 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                     title: l10n.phoneSelfCheckTitle,
                     onTap: () => _push(const PhoneSelfCheckPage()),
                   ),
+                  if (state.policies?.screenshotLabelsEnabled case final labels?)
+                    MergeSemantics(
+                      child: ListPageRow(
+                        icon: AppIcons.image,
+                        title: l10n.phoneScreenshotLabelsTitle,
+                        subtitle: l10n.phoneScreenshotLabelsSummary,
+                        subtitleMaxLines: 4,
+                        trailing: Switch(
+                          key: const ValueKey('phone-screenshot-labels'),
+                          value: labels,
+                          onChanged: feelToggle(
+                            _labelsSaving ? null : (value) => unawaited(_setScreenshotLabels(value)),
+                          ),
+                        ),
+                        chevron: false,
+                      ),
+                    ),
                   if (dismiss != null || ref.watch(operatingSystemProvider) == 'android')
                     MergeSemantics(
                       child: ListPageRow(
@@ -808,7 +834,8 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
               ),
           ],
         ),
-      if (a11y.ok && confirmationReady)
+      // A local check can refresh a stale disconnected status after the service reconnects.
+      if (a11y.enabled && confirmationReady)
         ListPageCard(
           title: context.l10n.phoneControlTry,
           children: [

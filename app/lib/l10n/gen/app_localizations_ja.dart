@@ -4349,6 +4349,9 @@ class L10nJa extends L10n {
   String get androidShellErrorUnknown => '操作結果を確認できませんでした。先に結果を確認し、送信済みコマンドを自動で再試行しないでください。';
 
   @override
+  String get androidShellErrorConfirmationTimeout => '確認待ちがタイムアウトし、コマンドは実行されませんでした。必要な場合は再度リクエストしてください。';
+
+  @override
   String get androidBackgroundProtectionTitle => 'バックグラウンド保護の強化';
 
   @override
@@ -7964,6 +7967,15 @@ class L10nJa extends L10n {
 
   @override
   String get chatTranslateOnExpandHint => 'ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。';
+
+  @override
+  String get chatQuestionContinued => 'あとから回答';
+
+  @override
+  String get chatQuestionNoLongerPending => 'この質問は終了しました';
+
+  @override
+  String get chatInsertInDraft => '入力欄に挿入';
 
   @override
   String get commonCancel => 'キャンセル';
@@ -13718,6 +13730,16 @@ class L10nJa extends L10n {
 
   @override
   String get engineSearchBillingHint => 'ウェブ検索はここで設定したサービスとキーを使用します。別のモデルで会話していても、検索の料金が発生する場合があります。';
+
+  @override
+  String get engineModelsNotListed => '今回取得できなかったモデル';
+
+  @override
+  String get engineModelsNotListedHint => '一覧は一部のみの場合があります。削除するモデルにチェックを入れ、プロバイダーを保存してください。';
+
+  @override
+  String get engineBundledOverlayInvalid =>
+      '内蔵 DSH のウェブ設定を読み取れません。エンジン層のみ再インストールすると、ワークスペース、個人設定、プラグインを保持できます。Linux の初期化は不要です。';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -22225,6 +22247,12 @@ class L10nJa extends L10n {
   String get phoneEngineBundledVersion => '内蔵バージョン';
 
   @override
+  String get phoneScreenshotLabelsTitle => 'スクリーンショットに要素番号を表示';
+
+  @override
+  String get phoneScreenshotLabelsSummary => 'オフにするとメイン画面の画像に枠や番号を表示しません。テキスト一覧の番号と個人情報のマスクは維持されます。';
+
+  @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
 
   @override
@@ -25347,7 +25375,7 @@ class L10nJa extends L10n {
   String get remoteManagedHelp => 'アプリ管理の DSH を自動起動または再利用します。再利用できない既存インスタンスを自動で置き換えることはありません。';
 
   @override
-  String get remoteAttachOnlyHelp => 'リモートの 127.0.0.1 の指定ポートへ転送のみ行い、DSH の起動・停止・再起動は行いません。';
+  String get remoteAttachOnlyHelp => 'SSH 経由で指定した DSH のアドレスとポートに転送します。DSH の起動、停止、再起動は行いません。';
 
   @override
   String get remoteAgentsOnlyConnected => 'SSH 接続済み（Agent のみ）';
@@ -27303,6 +27331,12 @@ class L10nJa extends L10n {
 
   @override
   String get remoteSshCredentialsRequired => 'このサーバーには SSH 認証が必要です。パスワードか秘密鍵を選んでください。';
+
+  @override
+  String get remoteDshHost => 'リモート DSH アドレス';
+
+  @override
+  String get remoteDshHostHint => 'SSH ホストからこのアドレスに HTTP でログイントークンを送信します。信頼できるネットワーク上の DSH のみ使用してください。';
 
   @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
@@ -30943,6 +30977,15 @@ class L10nJa extends L10n {
 
   @override
   String get speechShowCall => '音声通話ボタンを表示';
+
+  @override
+  String get speechCallEngineUnavailable => '選択した音声モデルはまだ使用できません。音声設定でモデルを確認するか、別の認識方法を選んでください。';
+
+  @override
+  String get speechCallVolumeGate => '音量で発話を検出';
+
+  @override
+  String get speechCallVolumeGateHint => '話しても反応がない場合、次の通話から音量と間で発話を区切ります。周囲の音も選択した認識サービスに送られることがあります。';
 
   @override
   String starPromptTitle(int hours) {
@@ -36782,6 +36825,9 @@ class L10nJa extends L10n {
   String get updateDesktopOpenInstaller => 'インストーラーを手動で開く';
 
   @override
+  String get updateCopyDownloadLink => 'インストーラーのリンクをコピー';
+
+  @override
   String get usageStatsTitle => '匿名の利用統計を送信';
 
   @override
@@ -39317,6 +39363,9 @@ class L10nJa extends L10n {
   String get voiceSendOnReleaseHint => '空の入力欄で長押しして話します。離すと認識したテキストを送信し、上にスライドするとキャンセルします。';
 
   @override
+  String get voiceErrorRecognizerUnresponsive => 'システムの音声認識が応答しません。もう一度試すか、認識方法を変更してください。';
+
+  @override
   String get voiceScribeReadFailed => '音声設定を読み込めませんでした。もう一度お試しください。';
 
   @override
@@ -39486,7 +39535,8 @@ class L10nJa extends L10n {
   String get wallpaperSampleTool => '3つの天気ソースを確認しました';
 
   @override
-  String get searchKwWallpaper => '背景,背景画像,チャット背景,カスタム背景,背景変更,ぼかし,壁紙画像,アニメーション,ライブ壁紙,GIF,動画壁紙,MP4,壁紙音声';
+  String get searchKwWallpaper =>
+      '背景,背景画像,チャット背景,カスタム背景,背景変更,ぼかし,壁紙画像,アニメーション,ライブ壁紙,GIF,動画壁紙,MP4,壁紙音声,背景の明るさ,壁紙の明るさ,オーバーレイの不透明度,明るくする,暗くする,文字の視認性を自動で保つ';
 
   @override
   String get webTitle => 'DSH Web';

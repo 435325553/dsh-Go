@@ -76,7 +76,7 @@ abstract class CallConversation {
 
 /// The person's choices for a call: speaking over her stops her; the
 /// loudspeaker or the earpiece; [spokenHint] goes before the first message.
-typedef CallChoices = ({bool bargeIn, bool speaker, String? spokenHint, CallPause pause});
+typedef CallChoices = ({bool bargeIn, bool speaker, String? spokenHint, CallPause pause, bool volumeGate});
 
 /// One exchange of the call as it reads: what the person said, and her reply
 /// as far as it is known (all of it, or, [cut], as far as she got).
@@ -266,19 +266,36 @@ class VoiceCallController extends ChangeNotifier {
   /// Whether [error] came from speech recognition rather than TTS / playback output.
   bool get errorListening => _errorListening;
 
-  /// The recognition setting changed: what is said next goes to what it names
-  /// now (if that can listen; else to the one already in use).
+  Future<VoiceCloud?> _resolveRecognizer() async {
+    try {
+      return await recognizer();
+    } on Exception {
+      // A failed credential or model lookup leaves no selected recognizer.
+      return null;
+    }
+  }
+
+  /// Hold the next utterance until the latest choice resolves. Never send it
+  /// to a provider the caller has just switched away from.
   Future<void> refreshRecognizer() async {
     if (_phase == CallPhase.ended) return;
     final mine = ++_refreshing;
     // Still starting: start() looks again with the new setting.
     if (_cloud == null) return;
-    final next = await recognizer();
-    // A later change has the last word, whichever answer comes back first.
-    if (next != null && mine == _refreshing && _phase != CallPhase.ended) _cloud = next;
+    _changingRecognizer ??= Completer<void>();
+    final next = await _resolveRecognizer();
+    if (mine != _refreshing || _phase == CallPhase.ended) return;
+    if (next == null) {
+      _end(CallEnd.noRecognizer);
+      return;
+    }
+    _cloud = next;
+    _changingRecognizer?.complete();
+    _changingRecognizer = null;
   }
 
   int _refreshing = 0;
+  Completer<void>? _changingRecognizer;
 
   Future<void> start() async {
     unawaited(const DiagnosticsChannel().recordVoiceStage('call_started'));
@@ -301,7 +318,7 @@ class VoiceCallController extends ChangeNotifier {
     do {
       // Changed while this looked (refreshRecognizer during start): look again.
       mine = ++_refreshing;
-      cloud = await recognizer();
+      cloud = await _resolveRecognizer();
       if (_disposed || _phase == CallPhase.ended) return;
     } while (mine != _refreshing);
     if (cloud == null) {
@@ -332,7 +349,13 @@ class VoiceCallController extends ChangeNotifier {
             background: startedBackground,
             title: callTitle,
           )
-        : await audio.startCall(bargeIn: _bargeIn, pause: _pause, background: startedBackground, title: callTitle);
+        : await audio.startCall(
+            bargeIn: _bargeIn,
+            pause: _pause,
+            background: startedBackground,
+            title: callTitle,
+            volumeGate: chosen.volumeGate,
+          );
     if (_disposed || _phase == CallPhase.ended) {
       // OH already retired this native generation in _end. Its old success
       // acknowledgement must not issue a global stop after a newer call starts.
@@ -447,8 +470,7 @@ class VoiceCallController extends ChangeNotifier {
     final played = _playedOver;
     final echo = _liveEcho;
     _overSpeaker = false;
-    final cloud = _cloud;
-    if (cloud == null || _muted) return;
+    if (_cloud == null || _muted) return;
     // Said over her (she may already have stopped, if they talked on).
     final over = _over || _cutAt != null;
     // Too short to be words (a cough, a knock).
@@ -464,13 +486,19 @@ class VoiceCallController extends ChangeNotifier {
     _transcribing = true;
     _error = null;
     if (!_over) _set(CallPhase.thinking);
+    while (_changingRecognizer != null) {
+      await _changingRecognizer!.future;
+      if (_phase == CallPhase.ended || mine != _recognizing) return;
+    }
+    final cloud = _cloud!;
+    final backend = cloud.diagnosticBackend;
     String text;
     try {
-      unawaited(const DiagnosticsChannel().recordVoiceStage('recognizing', backend: 'cloud'));
+      unawaited(const DiagnosticsChannel().recordVoiceStage('recognizing', backend: backend));
       text = await cloud.transcribe(wav);
-      unawaited(const DiagnosticsChannel().recordVoiceStage('recognized', backend: 'cloud'));
+      unawaited(const DiagnosticsChannel().recordVoiceStage('recognized', backend: backend));
     } catch (error) {
-      unawaited(const DiagnosticsChannel().recordVoiceStage('failed', backend: 'cloud'));
+      unawaited(const DiagnosticsChannel().recordVoiceStage('failed', backend: backend));
       if (_phase == CallPhase.ended || mine != _recognizing) return;
       _transcribing = false;
       if (_over) {
@@ -879,6 +907,8 @@ class VoiceCallController extends ChangeNotifier {
     _nativeBackground = null;
     unawaited(const DiagnosticsChannel().recordVoiceStage('call_ended', code: why.index));
     _ended = why;
+    _changingRecognizer?.complete();
+    _changingRecognizer = null;
     _overTimer?.cancel();
     _cueTimer?.cancel();
     _stopVoice();

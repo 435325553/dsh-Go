@@ -66,6 +66,10 @@ Normal engine updates replace only app-managed engine components without rebuild
 
 Upgrades verify architecture, Ubuntu version and Python before adopting an existing runtime. If compatibility cannot be confirmed, the manifest is invalid or leftover processes are running, the update stops and explains why without wiping the environment. Retry an interrupted upgrade instead of deleting recovery directories manually.
 
+If an upgrade cannot confirm the old processes have exited, look for `first missing` in the runtime log. It counts unavailable fields. For example, `uid=1` means one process owner could not be identified. This alone does not establish that the engine is still running.
+
+On Android, a startup error that names `/opt/dsh/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml` and `YAMLException` can offer an engine-only reinstall. This replaces edits to bundled components and keeps your workspaces and personal settings. If you use a cloned app, use the affected instance.
+
 Before a base-system change, take a full external backup while the engine is stopped (diagnostics bundles and exported chat logs are not environment backups). On a compatibility warning, keep the environment intact rather than resetting or uninstalling the app.
 
 ### Codex reports a missing platform package
@@ -152,7 +156,9 @@ The host needs SSH enabled and DSH installed (`npm i -g @deepseek-ai/dsh`).
 5. Tap **Test connection**. The first time, **Trust this host?** appears: check the fingerprint on the host, and tap **Trust and connect** if it matches.
 6. Tap **Save**, then select the host in the list.
 
-In managed mode, testing starts or reuses DSH on the host, and it keeps running afterwards. **Existing DSH** opens an SSH tunnel to the specified port on remote `127.0.0.1`. It never discovers instances, starts, stops or restarts DSH, or reads/writes managed state files. Start the instance yourself first and keep it running. If connection fails, check the port and token; the app never restarts it as a repair. A manually entered token stays in secure storage on this phone along with the SSH password and private key.
+In managed mode, testing starts or reuses DSH on the host, and it keeps running afterwards. **Existing DSH** opens an SSH tunnel to the chosen address and port. The address defaults to `127.0.0.1` on the SSH host. It never discovers instances, starts, stops or restarts DSH, or reads/writes managed state files. Start the instance yourself first and keep it running. If connection fails, check the port and token; the app never restarts it as a repair. A manually entered token stays in secure storage on this phone along with the SSH password and private key.
+
+For DSH on another computer, enter an IP address or hostname reachable from the SSH host in **Remote DSH address**. Set the port separately. The destination must accept that address. The SSH host sends the login token to DSH over HTTP, so use this only on a trusted network. A token file path still refers to the SSH host.
 
 To open the same instance in the web view, use a DSH Web token accepted by that instance. Your SSH password connects to the computer. A desktop SSH token may only work in the native app. If you see HTTP 401, check the instance and token. When the desktop app provides no web token, use its own pairing or remote connection option if available. Starting managed DSH can open a different instance.
 

@@ -83,5 +83,6 @@
   "voiceCloudModelHelper": "Por ejemplo: whisper-1 o FunAudioLLM/SenseVoiceSmall",
   "voiceSlideCancel": "Desliza hacia arriba para cancelar",
   "voiceSendOnRelease": "Enviar el texto dictado al soltar",
-  "voiceSendOnReleaseHint": "Mantén pulsado para hablar en un borrador vacío. Suelta para enviar la transcripción o desliza hacia arriba para cancelar."
+  "voiceSendOnReleaseHint": "Mantén pulsado para hablar en un borrador vacío. Suelta para enviar la transcripción o desliza hacia arriba para cancelar.",
+  "voiceErrorRecognizerUnresponsive": "El reconocimiento de voz del sistema no respondió. Vuelve a intentarlo o cambia de método."
 }

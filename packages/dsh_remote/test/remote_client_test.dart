@@ -816,6 +816,35 @@ void main() {
       expect(host.rpcMethods.where((m) => m == 'harness.transport.describe'), hasLength(2));
     });
 
+    test('a workspace denial during a delayed probe leaves the tunnel usable', () async {
+      final target = await signInAndFindHost();
+      final client = await account.connectHost(target, muxOptions: fastMux);
+      final carrier = client.remoteCarrier!;
+      final session = carrier.session!;
+      final generation = client.mux.generation;
+      host.handlers['workspaceFiles/read'] = (_) => {
+        'ok': false,
+        'error': {
+          'code': 'WORKSPACE_PATH_DENIED',
+          'message': 'outside workspace',
+          'details': {'reason': 'outside-root'},
+        },
+      };
+      host.stallDescribe = true;
+      final probe = carrier.probe(timeout: const Duration(milliseconds: 500));
+      await expectLater(
+        client.readWorkspaceText('s', 'C:/Users/other/note.txt'),
+        throwsA(isA<DshRemoteException>()
+            .having((e) => e.code, 'code', 'WORKSPACE_PATH_DENIED')
+            .having((e) => e.details['reason'], 'reason', 'outside-root')),
+      );
+      expect(await probe, isTrue);
+      expect(await client.listSessions(), hasLength(1));
+      expect(carrier.session, same(session));
+      expect(session.isClosed, isFalse);
+      expect(client.mux.generation, same(generation));
+    });
+
     test('probe detects a stalled tunnel, shares its RPC, and reconnects', () async {
       final target = await signInAndFindHost();
       final client = await account.connectHost(target, muxOptions: fastMux);

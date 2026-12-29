@@ -33,6 +33,7 @@ String androidShellErrorText(L10n l10n, String code, {AndroidShellBackend? backe
   'cancelled' => l10n.androidShellErrorCancelled,
   'timeout' || 'rootTimeout' => l10n.androidShellErrorTimeout,
   'confirmationDenied' => l10n.androidShellErrorConfirmationDenied,
+  'confirmationTimeout' => l10n.androidShellErrorConfirmationTimeout,
   'cleanupFailed' when backend == AndroidShellBackend.shizuku => l10n.androidShellErrorShizukuCleanup,
   'cleanupFailed' => l10n.androidShellErrorCleanupFailed,
   'locked' => l10n.androidShellErrorLocked,

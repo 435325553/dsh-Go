@@ -120,6 +120,7 @@ import 'composer_toast.dart';
 import 'reply_feel.dart';
 import 'dock/chat_dock.dart';
 import 'dock/dock_stack.dart';
+import 'dock/question_bar.dart';
 import 'dock/timeline_bar.dart';
 import 'empty_state.dart';
 import 'new_chat_options.dart';
@@ -330,7 +331,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (_sendToolbar != null && text != _sendToolbar!.text) {
       setState(() => _sendToolbar = null);
     }
-    final slash = text.trimLeft().startsWith('/');
+    final slash = text.trimLeft().startsWith('/') ||
+        (value.selection.isCollapsed && inlineSkillStart(text, value.selection.extentOffset) != null);
     if (slash && _slashDraft.value == null) {
       // The first slash opts an otherwise passive history into command discovery.
       setState(() => _slashDraft.value = value);
@@ -339,12 +341,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
     final dismissed = _dismissedSlashText;
     if (dismissed == null) return;
-    final newSlash = text.trim() == '/' && dismissed.trim() != '/';
+    final newSlash = text.trimRight().endsWith('/') && !dismissed.trimRight().endsWith('/');
     _dismissedSlashText = !slash || newSlash ? null : text;
   }
 
   void _dismissSlashPalette() {
-    if (_dismissedSlashText != null || parseSlashInput(_input.text) == null) return;
+    if (_dismissedSlashText != null || _slashDraft.value == null) return;
     setState(() => _dismissedSlashText = _input.text);
   }
 
@@ -353,6 +355,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       : PaletteContent.of(
           commands,
           _input.text,
+          inlineSkills: true,
           caret: _input.selection.isCollapsed ? _input.selection.extentOffset : -1,
         );
 
@@ -2752,6 +2755,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           ],
                           // It gives the activity strip its place while a reply generates.
                           if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
+                          if (!readOnly && sessionId != null) QuestionDockSlot(sessionId: sessionId),
                         ],
                         accessory: pillsBesideStrip
                             ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)

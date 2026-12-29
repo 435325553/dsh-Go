@@ -1000,9 +1000,10 @@ class ModelCardGrid<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget card(ModelCardEntry<T> entry) => _ModelCard(
+    Widget card(ModelCardEntry<T> entry, {int? nameLines = 2}) => _ModelCard(
       key: entry.key,
       name: entry.name,
+      nameLines: nameLines,
       description: entry.description,
       selected: entry.key == selected,
       onTap: onPick == null ? null : () => onPick!(entry.value),
@@ -1017,7 +1018,10 @@ class ModelCardGrid<T> extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (var i = 0; i < entries.length; i++) ...[if (i > 0) const SizedBox(height: gap), card(entries[i])],
+              for (var i = 0; i < entries.length; i++) ...[
+                if (i > 0) const SizedBox(height: gap),
+                card(entries[i], nameLines: null),
+              ],
             ],
           );
         }
@@ -1075,18 +1079,20 @@ class ModelCardGrid<T> extends StatelessWidget {
   }
 }
 
-/// 一张模型卡:短名(最多两行)+ 一行描述,右上角选择圈。选中时卡面染一层
+/// 一张模型卡:短名(双列最多两行)+ 一行描述,右上角选择圈。选中时卡面染一层
 /// 很淡的主色、描一圈主色细边、圈里是实心对勾 —— 这一屏唯一的实心主色。
 class _ModelCard extends StatelessWidget {
   const _ModelCard({
     super.key,
     required this.name,
+    this.nameLines,
     required this.description,
     required this.selected,
     required this.onTap,
   });
 
   final String name;
+  final int? nameLines;
   final String? description;
   final bool selected;
   final VoidCallback? onTap;
@@ -1146,7 +1152,7 @@ class _ModelCard extends StatelessWidget {
                     // 390 dp phone, so "GPT 5.6 Terra" at titleMedium's 16 was
                     // cut after the first words.
                     Expanded(
-                      child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle(theme)),
+                      child: Text(name, maxLines: nameLines, style: nameStyle(theme)),
                     ),
                     const SizedBox(width: 8),
                     _CheckMark(selected: selected),

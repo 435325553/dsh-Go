@@ -166,13 +166,18 @@ void main() {
       await frames(tester);
 
       await tester.tap(find.byKey(const ValueKey('slim-feature-tavern')));
+      await tester.tap(find.byKey(const ValueKey('slim-feature-botMode')));
       await tester.tap(find.byKey(const ValueKey('slim-feature-community')));
       await frames(tester, 3);
       expect(find.widgetWithText(FilledButton, '收起所选'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('access-primary')));
       await frames(tester);
       expect(find.byType(AppearanceStepPage), findsOneWidget);
-      expect(rig.container.read(slimModeProvider).hidden, {SlimFeature.tavern, SlimFeature.community});
+      expect(rig.container.read(slimModeProvider).hidden, {
+        SlimFeature.tavern,
+        SlimFeature.botMode,
+        SlimFeature.community,
+      });
       expect(rig.prefs.setupStep, SetupStep.appearance);
     });
 

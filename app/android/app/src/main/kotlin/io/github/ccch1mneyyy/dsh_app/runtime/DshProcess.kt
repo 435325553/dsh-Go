@@ -458,7 +458,11 @@ class DshProcess(
         override fun uid(pid: Int): Int? = try {
             Os.stat("/proc/$pid").st_uid
         } catch (error: ErrnoException) {
-            if (error.errno == OsConstants.ENOENT || error.errno == OsConstants.ESRCH) null else throw error
+            when (error.errno) {
+                OsConstants.ENOENT, OsConstants.ESRCH -> null
+                OsConstants.EACCES, OsConstants.EPERM -> RuntimeProcessOwnership.statusUid(text(pid, "status")) ?: throw error
+                else -> throw error
+            }
         } catch (_: NoSuchFileException) { null }
         private fun text(pid: Int, name: String): String = Files.readAllBytes(File("/proc/$pid/$name").toPath()).toString(Charsets.UTF_8)
         override fun stat(pid: Int): String = text(pid, "stat")
@@ -518,6 +522,7 @@ class DshProcess(
             if ((!ownedRemaining && allowObservationGap) || System.nanoTime() >= deadline) {
                 listener.onLog("[dsh-app] cleanup incomplete: ${owned.size} owned process(es) remain; " +
                     "${snapshot.uncertain.size} process observation(s) unavailable" +
+                    (if (snapshot.uncertain.isNotEmpty()) "; first missing: ${snapshot.missingSummary}" else "") +
                     if (snapshot.enumerationFailed) "; /proc enumeration unavailable" else "", "system")
                 return CleanupResult(false, ownedRemaining)
             }

@@ -54,6 +54,33 @@ class VoicePolicyTest {
         for (code in listOf(1, 2, 3, 4, 5, 8, 10, 11, 14, 15, 777)) assertTrue(VoicePolicy.serviceFailure(code))
     }
 
+    @Test fun noCallbackFailsButListeningHasNoDeadline() {
+        val pending = mutableMapOf<Runnable, Long>()
+        var failed = 0
+        fun listen() = RecognitionWatch(
+            post = { task, ms -> pending[task] = ms },
+            remove = { pending.remove(it) },
+            fail = { failed++ },
+        )
+        val silent = listen()
+        pending.keys.single().run()
+        assertEquals(1, failed)
+        silent.close()
+        val active = listen()
+        active.responded()
+        assertTrue(pending.isEmpty())
+        active.awaitFinal()
+        active.responded() // A late level is not the final text.
+        assertEquals(1, pending.size)
+        active.awaitFinal(stopped = true)
+        assertTrue(pending.values.single() < 6000L)
+        active.close()
+        assertTrue(pending.isEmpty())
+        assertEquals(1, failed)
+        assertTrue(VoicePolicy.serviceFailure(VoicePolicy.UNRESPONSIVE))
+        assertEquals("RECOGNIZER_UNRESPONSIVE", VoicePolicy.errorName(VoicePolicy.UNRESPONSIVE))
+    }
+
     @Test fun allPublicErrorCodesHaveDistinctDiagnosticNames() {
         val names = (1..15).map(VoicePolicy::errorName)
         assertEquals(15, names.toSet().size)

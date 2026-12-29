@@ -673,6 +673,26 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a full-width model card also keeps names longer than two lines', (tester) async {
+      const label = 'Gateway Qwen 3 Coder Plus 480B A35B Instruct long context 256K · experimental · X1.20';
+      await tester.pumpWidget(
+        testApp(
+          const Scaffold(
+            body: SizedBox(
+              width: 222,
+              child: ModelCardGrid<String>(
+                entries: [(value: 'long', key: ValueKey('long'), name: label, description: null)],
+                selected: null,
+                onPick: null,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.renderObject<RenderParagraph>(find.text(label)).didExceedMaxLines, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a name with its price after it gets the whole row (#1627)', (tester) async {
       await _openSheetAlone(tester, priceTagCatalog, textScale: 1.3);
       for (final name in const ['GLM 5.3 · X0.79', 'Qwen3 Coder 480B A35B Instruct · X1.20']) {

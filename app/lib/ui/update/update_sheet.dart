@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -179,6 +179,15 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     );
   }
 
+  Future<void> _copyInstallerLink(BuildContext context, Uri url) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: url.toString()));
+      if (context.mounted) showBriefNotice(context, context.l10n.commonCopied);
+    } on PlatformException {
+      if (context.mounted) showBriefNotice(context, context.l10n.commonFailedTryAgain);
+    }
+  }
+
   Future<void> _openPage(BuildContext context, Uri? page) async {
     final messenger = ScaffoldMessenger.maybeOf(context);
     final uri = page ?? githubReleasesPage;
@@ -248,7 +257,24 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SheetTitleBar(update.checkFailure == null ? l10n.updateNewVersionFound : l10n.updateTileUnavailable),
+          SheetTitleBar(
+            update.checkFailure == null ? l10n.updateNewVersionFound : l10n.updateTileUnavailable,
+            actions: [
+              if (update.installerLink case final installer?) ...[
+                if (update.task != UpdateTaskPhase.failed || !_browserOnly.contains(update.problem))
+                  SheetIconButton(
+                    icon: AppIcons.openExternal,
+                    tooltip: l10n.updateOpenReleasePage,
+                    onPressed: () => _openPage(context, update.releasePage),
+                  ),
+                SheetIconButton(
+                  icon: AppIcons.copy,
+                  tooltip: l10n.updateCopyDownloadLink,
+                  onPressed: () => _copyInstallerLink(context, installer),
+                ),
+              ],
+            ],
+          ),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 8),
@@ -573,7 +599,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     final l10n = context.l10n;
     final controller = ref.read(appUpdateProvider.notifier);
     void close() => Navigator.of(context).pop();
-    final page = update.latest?.pageUrl;
+    final page = update.releasePage;
 
     Widget pair(String secondary, VoidCallback? onSecondary, String primary, VoidCallback? onPrimary) => Row(
       children: [

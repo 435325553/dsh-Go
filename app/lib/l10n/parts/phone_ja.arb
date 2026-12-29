@@ -593,5 +593,7 @@
   "phoneIosNeedsSetup": "ランナーの準備ができていません。ローカルエンジンと開発者環境の設定を確認してください。",
   "phoneRuntimeUpgradeObservationFailed": "旧エンジンの終了を確認できないため、更新を一時停止しました。端末を再起動してから再試行し、解決しない場合は診断情報をエクスポートしてください。環境のリセットやアプリのアンインストールはお控えください。",
   "phoneEngineUpdateHint": "端末の DSH はアプリと一緒に更新されます。変更点はリリースノートで確認できます。",
-  "phoneEngineBundledVersion": "内蔵バージョン"
+  "phoneEngineBundledVersion": "内蔵バージョン",
+  "phoneScreenshotLabelsTitle": "スクリーンショットに要素番号を表示",
+  "phoneScreenshotLabelsSummary": "オフにするとメイン画面の画像に枠や番号を表示しません。テキスト一覧の番号と個人情報のマスクは維持されます。"
 }

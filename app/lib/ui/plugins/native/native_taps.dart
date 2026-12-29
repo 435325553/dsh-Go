@@ -1254,8 +1254,11 @@ Future<void> openNativePage(
       navigator.popUntil((route) => route.isFirst);
       onReveal?.call();
       sessions.select(effectiveSession);
+      final turn = params['turn'];
       if (messageId != null) {
         ref.read(chatRevealProvider.notifier).reveal(effectiveSession, messageId: messageId, toTurn: true);
+      } else if (turn is int && turn > 0) {
+        ref.read(chatRevealProvider.notifier).reveal(effectiveSession, turnNumber: turn, toTurn: true);
       }
       return;
     case 'session-detail':

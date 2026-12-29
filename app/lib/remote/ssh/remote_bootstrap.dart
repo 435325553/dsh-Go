@@ -18,6 +18,7 @@ const _tag = 'DSHAPP';
 /// A `dsh web` on the remote that dsh-app can reach through a tunnel.
 class RemoteDshEndpoint {
   const RemoteDshEndpoint({
+    this.host = defaultDshHost,
     required this.port,
     required this.token,
     this.pid,
@@ -26,7 +27,8 @@ class RemoteDshEndpoint {
     this.dshPath,
   });
 
-  /// Port on the remote's loopback (`--host 127.0.0.1`).
+  /// Managed instances always use the SSH server's loopback.
+  final String host;
   final int port;
 
   /// Launch token from the `dsh web: http://…/?token=` line; good for this
@@ -43,8 +45,8 @@ class RemoteDshEndpoint {
   /// Resolved `dsh` binary (default command only).
   final String? dshPath;
 
-  /// `127.0.0.1:<port>`: the Host header DSH's fence accepts.
-  String get authority => '127.0.0.1:$port';
+  /// Present the destination to DSH's Host fence, including brackets around IPv6 addresses.
+  String get authority => Uri(host: host, port: port).authority;
 }
 
 /// What the probe found on the remote.

@@ -47,6 +47,7 @@ class PhoneRuntimeCoreTest {
         val ledger = PhoneTaskObservations(tasks)
         val actions = mutableListOf<PhoneAction>()
         val prompts = mutableListOf<ConfirmRequest>()
+        val statuses = mutableListOf<String>()
         var locked = false
         var enabled = true
         var policies = PhonePolicies()
@@ -431,7 +432,7 @@ class PhoneRuntimeCoreTest {
             override fun gate() = object : UserGate {
                 override fun confirm(request: ConfirmRequest): Decision { prompts += request; return answer(request) }
                 override fun handoff(reason: String, timeoutMs: Long) = HandoffResult.STOP
-                override fun status(text: String?) {}
+                override fun status(text: String?) { if (text != null) statuses += text }
             }
             override fun a11yState() = A11yState.CONNECTED
             override fun backgroundUnavailable() = "background unavailable"
@@ -1768,6 +1769,18 @@ class PhoneRuntimeCoreTest {
             assertEquals(1, f.prompts.size)
             assertEquals(listOf(0 to 0), readsBeforePrompt)
             assertEquals(1, f.actions.size)
+        }
+    }
+
+    @Test fun overlayShowsTheCurrentPlanStepWithoutCarryingItIntoTheNextCall() {
+        Fixture().use { f ->
+            assertEquals("done", f.run(tap("继续"), tap("继续"))["outcome"])
+            assertTrue(f.statuses.toString(), f.statuses.any { it.contains("1/2") })
+            assertTrue(f.statuses.toString(), f.statuses.any { it.contains("2/2") })
+            f.statuses.clear()
+            assertEquals("done", f.run(tap("继续"))["outcome"])
+            assertTrue(f.statuses.isNotEmpty())
+            assertTrue(f.statuses.none { it.contains("/2") || it.contains("1/1") })
         }
     }
 

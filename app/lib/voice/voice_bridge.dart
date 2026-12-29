@@ -60,7 +60,7 @@ final class VoiceFinal extends VoiceEvent {
   final String text;
 }
 
-/// `SpeechRecognizer.ERROR_*` codes; 100+ are the recorder's own.
+/// `SpeechRecognizer.ERROR_*` codes; 100+ belong to the app.
 final class VoiceError extends VoiceEvent {
   const VoiceError(this.code);
   final int code;
@@ -77,6 +77,9 @@ final class VoiceError extends VoiceEvent {
 
   /// The recorder could not open the microphone.
   static const recorderFailed = 100;
+
+  /// The system service accepted the request but never responded.
+  static const unresponsive = 101;
 }
 
 /// The recorder reached its length limit and stopped on its own.

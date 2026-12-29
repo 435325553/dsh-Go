@@ -6,6 +6,7 @@ import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
+import 'package:dsh_client/dsh_client.dart' show AssistantChatItem;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -301,6 +302,37 @@ void main() {
       await attachFrom(tester, '拍照');
       expect(harness.picker.calls, ['camera']);
       expect(find.byType(ComposerTray), findsNothing);
+    });
+
+    testWidgets('stream refreshes neither create nor restore a removed keyboard image', (tester) async {
+      final harness = ChatHarness(session: 's1');
+      await pumpScreen(tester, harness);
+      final tray = find.byType(ComposerTray);
+      Future<void> reply(String text, {bool streaming = true}) async {
+        harness.controllers['s1']!.emit(
+          ChatState(
+            loading: false,
+            running: streaming,
+            items: [AssistantChatItem(id: 'a', seq: 4, text: text, reasoning: '', streaming: streaming)],
+          ),
+        );
+        await pumpFrames(tester, 3);
+      }
+
+      await reply('first');
+      expect(tray, findsNothing);
+      await tester.showKeyboard(find.byType(TextField));
+      final editable = tester.state<EditableTextState>(find.byType(EditableText));
+      editable.insertContent(KeyboardInsertedContent(mimeType: 'image/png', uri: 'content://image', data: tinyPng));
+      await pumpFrames(tester);
+      expect(tester.widget<ComposerTray>(tray).items.single.bytes, tinyPng);
+      await tester.tap(find.descendant(of: tray, matching: find.byIcon(AppIcons.close)));
+      await pumpFrames(tester);
+      expect(tray, findsNothing);
+      await reply('first update');
+      await reply('first update done', streaming: false);
+      expect(tray, findsNothing);
+      expect(harness.controllers['s1']!.sent, isEmpty);
     });
 
     testWidgets('cold start advertises image insertion before the engine connects', (tester) async {

@@ -488,5 +488,8 @@
   "chatPhotoUseOriginal": "元の写真を使う",
   "chatContextExcerpt": "返信に含まれる可能性のあるコンテキストを表示",
   "chatTranslateOnExpand": "手動で開いた思考を翻訳",
-  "chatTranslateOnExpandHint": "ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。"
+  "chatTranslateOnExpandHint": "ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。",
+  "chatQuestionContinued": "あとから回答",
+  "chatQuestionNoLongerPending": "この質問は終了しました",
+  "chatInsertInDraft": "入力欄に挿入"
 }

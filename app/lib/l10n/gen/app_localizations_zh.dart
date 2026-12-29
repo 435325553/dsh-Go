@@ -4337,6 +4337,9 @@ class L10nZh extends L10n {
   String get androidShellErrorUnknown => '未能确认操作结果。先核实结果；已派发的命令不要自动重试。';
 
   @override
+  String get androidShellErrorConfirmationTimeout => '等待确认超时，命令未执行。仍需执行时请重新发起请求。';
+
+  @override
   String get androidBackgroundProtectionTitle => '增强保活';
 
   @override
@@ -7946,6 +7949,15 @@ class L10nZh extends L10n {
 
   @override
   String get chatTranslateOnExpandHint => '在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。';
+
+  @override
+  String get chatQuestionContinued => '仍可补答';
+
+  @override
+  String get chatQuestionNoLongerPending => '这个问题已结束';
+
+  @override
+  String get chatInsertInDraft => '填入输入框';
 
   @override
   String get commonCancel => '取消';
@@ -13675,6 +13687,15 @@ class L10nZh extends L10n {
 
   @override
   String get engineSearchBillingHint => '联网搜索单独使用这里的服务和密钥。即使对话选用其他模型，搜索仍可能产生费用。';
+
+  @override
+  String get engineModelsNotListed => '本次未返回';
+
+  @override
+  String get engineModelsNotListedHint => '渠道可能只返回部分模型。勾选要移除的模型，保存渠道后生效。';
+
+  @override
+  String get engineBundledOverlayInvalid => '内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -22143,6 +22164,12 @@ class L10nZh extends L10n {
   String get phoneEngineBundledVersion => '应用内置版本';
 
   @override
+  String get phoneScreenshotLabelsTitle => '截图显示元素编号';
+
+  @override
+  String get phoneScreenshotLabelsSummary => '关闭后，主屏截图不画蓝框和编号，文字列表仍保留编号。隐私遮挡不变。';
+
+  @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
 
   @override
@@ -25259,7 +25286,7 @@ class L10nZh extends L10n {
   String get remoteManagedHelp => '自动启动或复用托管 DSH；若已有实例无法复用，不会自动替换。';
 
   @override
-  String get remoteAttachOnlyHelp => '仅转发到远端 127.0.0.1 指定端口，不启停或重启 DSH。';
+  String get remoteAttachOnlyHelp => '通过 SSH 转发到指定的 DSH 地址和端口，不启停或重启 DSH。';
 
   @override
   String get remoteAgentsOnlyConnected => '已连接 SSH（仅 Agent）';
@@ -27211,6 +27238,12 @@ class L10nZh extends L10n {
 
   @override
   String get remoteSshCredentialsRequired => '这台服务器不接受免凭据登录，请改用密码或私钥';
+
+  @override
+  String get remoteDshHost => '远端 DSH 地址';
+
+  @override
+  String get remoteDshHostHint => '从 SSH 主机到此地址的连接使用 HTTP，登录令牌会发到该地址。仅连接可信网络中的 DSH。';
 
   @override
   String get remotePairEntry => '扫码配对电脑';
@@ -30826,6 +30859,15 @@ class L10nZh extends L10n {
 
   @override
   String get speechShowCall => '显示语音通话入口';
+
+  @override
+  String get speechCallEngineUnavailable => '所选语音模型尚未就绪。请在语音设置中检查模型或更换识别方式。';
+
+  @override
+  String get speechCallVolumeGate => '按音量判断说话';
+
+  @override
+  String get speechCallVolumeGateHint => '若说完话仍无反应，可从下次通话起按音量和停顿分句。嘈杂时，环境音也可能发给所选识别服务。';
 
   @override
   String starPromptTitle(int hours) {
@@ -36648,6 +36690,9 @@ class L10nZh extends L10n {
   String get updateDesktopOpenInstaller => '手动打开安装程序';
 
   @override
+  String get updateCopyDownloadLink => '复制安装包链接';
+
+  @override
   String get usageStatsTitle => '发送匿名使用统计';
 
   @override
@@ -39182,6 +39227,9 @@ class L10nZh extends L10n {
   String get voiceSendOnReleaseHint => '空白草稿按住说话，松手后自动发送识别结果。上滑取消。';
 
   @override
+  String get voiceErrorRecognizerUnresponsive => '系统语音识别没有响应，请重试或更换识别方式';
+
+  @override
   String get voiceScribeReadFailed => '没能读取语音设置，请重试。';
 
   @override
@@ -39350,7 +39398,8 @@ class L10nZh extends L10n {
   String get wallpaperSampleTool => '查了 3 个天气来源';
 
   @override
-  String get searchKwWallpaper => '背景,背景图,聊天背景,自定义背景,换背景,模糊,壁纸图片,动图,动态壁纸,GIF,视频壁纸,MP4,壁纸声音';
+  String get searchKwWallpaper =>
+      '背景,背景图,聊天背景,自定义背景,换背景,模糊,壁纸图片,动图,动态壁纸,GIF,视频壁纸,MP4,壁纸声音,背景亮度,壁纸亮度,蒙版透明度,遮罩透明度,压暗,提亮,自动保证文字清晰';
 
   @override
   String get webTitle => 'DSH 网页版';

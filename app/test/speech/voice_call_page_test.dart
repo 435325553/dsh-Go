@@ -549,6 +549,16 @@ void main() {
     expect(audio.calls, contains('callStop'));
   });
 
+  for (final os in ['android', 'ios']) {
+    testWidgets('the saved volume gate applies only to Android calls ($os)', (tester) async {
+      SharedPreferences.setMockInitialValues({'speech_call_v1': '{"volumeGate":true}'});
+      final (audio, _) = await pumpCall(tester, extra: [operatingSystemProvider.overrideWithValue(os)]);
+      expect(audio.calls.contains('callStart:volumeGate=true'), os == 'android');
+      await tester.tap(find.byKey(const ValueKey('call-hang-up')));
+      await tester.pump(const Duration(milliseconds: 800));
+    });
+  }
+
   testWidgets('the first call after launch keeps the saved earpiece and no barge-in', (tester) async {
     SharedPreferences.setMockInitialValues({'speech_call_v1': '{"speaker":false,"bargeIn":false}'});
     final (audio, _) = await pumpCall(tester);

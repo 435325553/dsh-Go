@@ -9,7 +9,7 @@
   "remoteAttachOnly": "既存 DSH",
   "remoteAgentsOnly": "Agent のみ",
   "remoteManagedHelp": "アプリ管理の DSH を自動起動または再利用します。再利用できない既存インスタンスを自動で置き換えることはありません。",
-  "remoteAttachOnlyHelp": "リモートの 127.0.0.1 の指定ポートへ転送のみ行い、DSH の起動・停止・再起動は行いません。",
+  "remoteAttachOnlyHelp": "SSH 経由で指定した DSH のアドレスとポートに転送します。DSH の起動、停止、再起動は行いません。",
   "remoteAgentsOnlyConnected": "SSH 接続済み（Agent のみ）",
   "remoteDshPort": "リモート DSH ポート",
   "remoteDshToken": "DSH ログイントークン",
@@ -595,5 +595,7 @@
   "remoteCellularRelayHint": "次回からモバイル通信では直接接続と TURN をスキップします。Wi-Fi と有線 LAN は自動のままです。",
   "remoteSshNoCredentials": "なし",
   "remoteSshNoCredentialsHelp": "ユーザー名だけでログインできるサーバー専用です。保存すると、このホストの SSH パスワードと秘密鍵が削除されます。",
-  "remoteSshCredentialsRequired": "このサーバーには SSH 認証が必要です。パスワードか秘密鍵を選んでください。"
+  "remoteSshCredentialsRequired": "このサーバーには SSH 認証が必要です。パスワードか秘密鍵を選んでください。",
+  "remoteDshHost": "リモート DSH アドレス",
+  "remoteDshHostHint": "SSH ホストからこのアドレスに HTTP でログイントークンを送信します。信頼できるネットワーク上の DSH のみ使用してください。"
 }

@@ -262,7 +262,8 @@ void main() {
         conversation: ChatCallConversation(container, () async => 'one'),
         recognizer: () async => cloud,
         voice: () => out,
-        choices: () async => (bargeIn: true, speaker: true, spokenHint: null, pause: CallPause.normal),
+        choices: () async =>
+            (bargeIn: true, speaker: true, spokenHint: null, pause: CallPause.normal, volumeGate: false),
       );
       Future<void> say(String text) async {
         cloud.text = text;

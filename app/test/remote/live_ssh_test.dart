@@ -156,6 +156,27 @@ void main() {
     timeout: const Timeout(Duration(minutes: 2)),
   );
 
+  test(
+    'attach forwards to the configured hostname through sshd and signs in to the same DSH',
+    () async {
+      final endpoint = await RemoteDshBootstrap(LocalProcessShell(), environment: remoteEnv).ensureRunning();
+      final attached = SshHostLink(
+        config: config.copyWith(
+          dshMode: SshDshMode.attachOnly,
+          remoteHost: 'localhost',
+          remotePort: endpoint.port,
+        ),
+        loadSecrets: () async => SshSecrets(privateKey: secrets.privateKey, attachToken: endpoint.token),
+      );
+      addTearDown(attached.close);
+      final client = await attached.open().timeout(const Duration(seconds: 60));
+      expect(attached.endpoint!.authority, 'localhost:${endpoint.port}');
+      expect(await client.listSessions(), isNotEmpty);
+    },
+    skip: skip,
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
   test('a wrong pinned key fails closed', () async {
     final l = link(config.copyWith(hostKeyFingerprint: () => 'SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'));
     await expectLater(

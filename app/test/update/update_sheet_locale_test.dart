@@ -10,6 +10,7 @@ import 'package:dsh_app/ui/update/update_sheet.dart';
 import 'package:dsh_app/update/release.dart';
 import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart';
@@ -108,6 +109,22 @@ void main() {
       );
       await tester.pump();
     }
+
+    testWidgets('an offer links to its release and copies the complete installer, even for beta builds', (tester) async {
+      final release = _release();
+      await pump(tester, release);
+      final copied = <String>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      expect(find.byTooltip('打开发布页'), findsOneWidget);
+      await tester.tap(find.byTooltip('复制安装包链接'));
+      await tester.pump();
+      expect(copied, ['https://go.dshtui.com/beta/0.9.2/dsh-go-0.9.2-arm64.apk']);
+    });
 
     testWidgets('Chinese app: only the Chinese notes', (tester) async {
       await pump(tester, _release(byLocale: {'zh': '- 内测通道', 'en': '- Beta channel'}));

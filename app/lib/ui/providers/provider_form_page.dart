@@ -315,11 +315,12 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
         defaults: _editing?.defaults ?? const ModelDefaults(),
         added: {for (final m in _models) m.id: m},
       );
-      if (picked == null || picked.isEmpty || !isCurrent()) return;
-      final selected = {for (final m in picked) m.id: m};
+      if (picked == null || !isCurrent()) return;
+      final selected = {for (final m in picked.models) m.id: m};
       setState(() {
         _models = [
-          for (final m in _models) selected.remove(m.id) ?? m,
+          for (final m in _models)
+            if (!picked.removed.contains(m.id)) selected.remove(m.id) ?? m,
           for (final m in selected.values) _withModelDefaults(m),
         ];
         _errors = {..._errors}..remove(_F.models);
@@ -853,16 +854,18 @@ class _ManualModelDialogState extends State<_ManualModelDialog> {
 
 // ── Model picker ─────────────────────────────────────────────────────────────
 
+typedef ModelPickerResult = ({List<ProviderModelSpec> models, Set<String> removed});
+
 /// Short lists start with new models ticked. Changes to existing models
 /// always need an explicit choice, including when selecting all new models.
-Future<List<ProviderModelSpec>?> showModelPicker(
+Future<ModelPickerResult?> showModelPicker(
   BuildContext context, {
   required List<DiscoveredModel> candidates,
   required Map<String, ProviderModelSpec> added,
   ModelDefaults defaults = const ModelDefaults(),
   Set<String>? picked,
   String Function(int count)? confirmLabel,
-}) => showAppSheet<List<ProviderModelSpec>>(
+}) => showAppSheet<ModelPickerResult>(
   context,
   dismissal: SheetDismissal.button,
   isScrollControlled: true,
@@ -913,6 +916,10 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
         }
       : {};
   final _updates = <String, Set<_ModelField>>{};
+  final _removed = <String>{};
+  // A provider can return a partial list. Search and “select all” must never
+  // mark an existing route for removal.
+  late final _omitted = widget.added.keys.toSet().difference({for (final m in widget.candidates) m.id});
   String _query = '';
 
   void _toggleField(String id, _ModelField field) => setState(() {
@@ -933,6 +940,8 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
     ];
   }
 
+  void _toggleRemoval(String id) => setState(() => _removed.contains(id) ? _removed.remove(id) : _removed.add(id));
+
   void _toggle(String id) => setState(() => _picked.contains(id) ? _picked.remove(id) : _picked.add(id));
 
   @override
@@ -942,6 +951,11 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
     final colors = DshColors.of(context);
     const inset = SheetTitleBar.inset;
     final visible = _visible;
+    final query = _query.trim().toLowerCase();
+    final omitted = [
+      for (final id in _omitted)
+        if (id.toLowerCase().contains(query) || widget.added[id]!.label.toLowerCase().contains(query)) widget.added[id]!,
+    ];
     final selectable = [
       for (final m in visible)
         if (!widget.added.containsKey(m.id)) m.id,
@@ -957,7 +971,7 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetTitleBar(l10n.engineProviderSelectModels),
-            if (widget.candidates.length > ModelPickerSheet.shortList)
+            if (widget.candidates.length + _omitted.length > ModelPickerSheet.shortList)
               Padding(
                 padding: const EdgeInsets.fromLTRB(inset, 0, inset, 8),
                 child: TextField(
@@ -975,7 +989,10 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.engineProviderCandidateCount(widget.candidates.length),
+                      [
+                        l10n.engineProviderCandidateCount(widget.candidates.length),
+                        if (_removed.isNotEmpty) '${l10n.engineFieldRemove} ${_removed.length}',
+                      ].join(' · '),
                       style: theme.textTheme.labelMedium?.copyWith(color: colors.textTertiary),
                     ),
                   ),
@@ -991,7 +1008,7 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
             Flexible(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: maxList),
-                child: visible.isEmpty
+                child: visible.isEmpty && omitted.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.symmetric(vertical: 32),
                         child: Text(
@@ -1003,9 +1020,12 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
                     : ListView.builder(
                         shrinkWrap: true,
                         padding: const EdgeInsets.symmetric(horizontal: inset - SettingsMetrics.inset + 4),
-                        itemCount: visible.length,
+                        itemCount: visible.length + (omitted.isEmpty ? 0 : 1),
                         itemBuilder: (context, i) {
-                          final m = visible[i];
+                          if (omitted.isNotEmpty && i == 0) {
+                            return _omittedRow(context, omitted, _removed, _toggleRemoval);
+                          }
+                          final m = visible[omitted.isEmpty ? i : i - 1];
                           final current = widget.added[m.id];
                           if (current != null) {
                             final row = _refreshRow(
@@ -1032,17 +1052,20 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
             Padding(
               padding: const EdgeInsets.fromLTRB(inset, 12, inset, 12),
               child: FilledButton(
-                onPressed: _picked.isEmpty && _updates.isEmpty
+                onPressed: _picked.isEmpty && _updates.isEmpty && _removed.isEmpty
                     ? null
-                    : () => Navigator.of(context).pop([
-                        for (final m in widget.candidates)
-                          if (_picked.contains(m.id))
-                            m.toSpec()
-                          else if (_updates[m.id] case final fields?)
-                            _refreshModel(widget.added[m.id]!, m, fields),
-                      ]),
+                    : () => Navigator.of(context).pop<ModelPickerResult>((
+                        models: [
+                          for (final m in widget.candidates)
+                            if (_picked.contains(m.id))
+                              m.toSpec()
+                            else if (_updates[m.id] case final fields?)
+                              _refreshModel(widget.added[m.id]!, m, fields),
+                        ],
+                        removed: _removed,
+                      )),
                 child: Text(
-                  _updates.isNotEmpty
+                  _updates.isNotEmpty || _removed.isNotEmpty
                       ? l10n.commonConfirm
                       : _picked.isEmpty
                       ? l10n.commonAdd

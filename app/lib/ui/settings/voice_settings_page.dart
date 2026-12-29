@@ -308,6 +308,7 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(background: on))),
             ),
             const CallIdleTile(),
+            if (ref.watch(operatingSystemProvider) == 'android') const CallVolumeGateTile(),
           ],
         ),
       ],

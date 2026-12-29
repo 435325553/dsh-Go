@@ -400,5 +400,8 @@
   "engineProviderHideModel": "Hide from model list",
   "engineProviderShowModel": "Show in model list",
   "engineProviderFindHidden": "Find hidden models in search",
-  "engineSearchBillingHint": "Web search uses the service and key configured here. Searches may incur charges even when the chat uses a different model."
+  "engineSearchBillingHint": "Web search uses the service and key configured here. Searches may incur charges even when the chat uses a different model.",
+  "engineModelsNotListed": "Not returned this time",
+  "engineModelsNotListedHint": "The provider may return a partial list. Check models to remove them when you save the provider.",
+  "engineBundledOverlayInvalid": "The bundled DSH web configuration could not be parsed. Try reinstalling only the engine layer to keep your workspaces, settings and plugins. You do not need to reset Linux."
 }

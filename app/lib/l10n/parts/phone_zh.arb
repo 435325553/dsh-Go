@@ -967,5 +967,7 @@
   "phoneIosNeedsSetup": "运行器未就绪，请检查本机引擎和开发者环境配置。",
   "phoneRuntimeUpgradeObservationFailed": "无法确认旧引擎是否已经退出，更新已暂停。请重启手机后再试，仍失败可导出诊断。请勿重置环境或卸载应用。",
   "phoneEngineUpdateHint": "本机 DSH 随应用更新。查看新版本的更新说明，了解内置引擎的变化。",
-  "phoneEngineBundledVersion": "应用内置版本"
+  "phoneEngineBundledVersion": "应用内置版本",
+  "phoneScreenshotLabelsTitle": "截图显示元素编号",
+  "phoneScreenshotLabelsSummary": "关闭后，主屏截图不画蓝框和编号，文字列表仍保留编号。隐私遮挡不变。"
 }

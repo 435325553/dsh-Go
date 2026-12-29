@@ -6,7 +6,9 @@ import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart' show appForegroundProvider;
+import 'package:dsh_app/ui/bots/bot_chat_page.dart';
 import 'package:dsh_app/ui/chat/widgets/approval_card.dart';
+import 'package:dsh_app/ui/chat/widgets/auto_approve_pill.dart';
 import 'package:dsh_app/ui/chat/widgets/chat_sync_banner.dart';
 import 'package:dsh_app/ui/chat/widgets/question_card.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -15,7 +17,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'support/harness.dart' show testApp;
+import '../bots/support.dart' show FakeDsBotTransport, dsBotOverrides, sampleTeam;
+import '../shell/golden_harness.dart' show goldenApp;
+import 'support/harness.dart' show testApp, usePhoneView;
 import 'support/session_sync_host.dart' show syncEvent;
 
 // One Host survives replacement client objects. Only still-pending waterfalls
@@ -595,6 +599,55 @@ void main() {
     await h.replace(tester, alreadyReady: true);
     expect(h.host.answers, isEmpty);
     expect(h.state.approvals.single.eventId, 'a');
+  });
+
+  testWidgets('Bot chat asks first, shares consent only with its DSH session, and can turn it off', (tester) async {
+    usePhoneView(tester);
+    final host = _Host();
+    final client = host.client();
+    await client.mux.ready();
+    addTearDown(client.close);
+    final team = sampleTeam();
+    ((team['bots'] as List)[1] as Map)['sessionId'] = 's';
+    final connection = HostConnection(client: client, isLocal: true);
+    await tester.pumpWidget(goldenApp(
+      home: const BotChatPage(botId: 'b2'),
+      brightness: Brightness.light,
+      overrides: dsBotOverrides(FakeDsBotTransport(team: team), connection: connection),
+    ));
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    expect(host.follows, 0, reason: 'opening a Bot alone does not follow its ordinary chat history');
+    host.ask('approval', 'other', sessionId: 'other');
+    host.ask('approval', 'first');
+    await settle();
+    expect(find.byType(ApprovalCard), findsOneWidget);
+    await tester.tap(find.text('本对话都允许'));
+    await settle();
+    expect(host.answers, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('risk-confirm')));
+    await settle();
+    expect(find.byType(AutoApprovePill), findsOneWidget);
+    host.ask('approval', 'second');
+    await settle();
+    expect(host.answers.map((a) => a['eventId']), ['first', 'second']);
+    expect(host.pending.keys, ['other']);
+    await tester.tap(find.byType(AutoApprovePill));
+    await settle();
+    host.ask('approval', 'third');
+    await settle();
+    expect(find.byType(AutoApprovePill), findsNothing);
+    expect(find.byType(ApprovalCard), findsOneWidget);
+    expect(host.answers, hasLength(2));
+    await tester.tap(find.text('拒绝'));
+    await settle();
+    expect(host.answers.last['eventId'], 'third');
+    expect(host.pending.keys, ['other']);
   });
 
   for (final external in [false, true]) {

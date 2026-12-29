@@ -59,6 +59,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
   final _attachToken = TextEditingController();
   late final _tokenFile = TextEditingController(text: widget.existing?.attachTokenFile ?? '');
   late bool _useTokenFile = widget.existing?.attachTokenFile != null;
+  late final _remoteHost = TextEditingController(text: widget.existing?.remoteHost ?? defaultDshHost);
   late final _remotePort = TextEditingController(text: '${widget.existing?.remotePort ?? 3080}');
   late SshDshMode _dshMode = widget.existing?.dshMode ?? widget.initialDshMode ?? SshDshMode.managed;
   late bool _joinHive = widget.existing?.joinHive ?? (widget.initialDshMode == SshDshMode.none);
@@ -88,7 +89,9 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
   bool get _hasSavedPassword => _savedPassword != null && _savedPassword!.isNotEmpty;
   bool get _hasSavedPrivateKey => _savedPrivateKey != null && _savedPrivateKey!.isNotEmpty && !_clearSavedPrivateKey;
   bool get _hasSavedPassphrase => _savedPassphrase != null && _savedPassphrase!.isNotEmpty && !_clearSavedPassphrase;
-  bool get _hasSavedAttachToken => _savedAttachToken != null && _savedAttachToken!.isNotEmpty;
+  // A new destination must not receive an earlier host's saved login token.
+  bool get _hasSavedAttachToken =>
+      _savedAttachToken != null && _dshMode.resolveRemoteHost(_remoteHost.text) == widget.existing?.remoteHost;
 
   String get _effectivePassword => _password.text.isNotEmpty ? _password.text : (_savedPassword ?? '');
   String get _effectivePrivateKey =>
@@ -96,7 +99,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
   String get _effectivePassphrase =>
       _passphrase.text.isNotEmpty ? _passphrase.text : (_hasSavedPassphrase ? _savedPassphrase! : '');
   String get _effectiveAttachToken =>
-      _attachToken.text.trim().isNotEmpty ? _attachToken.text.trim() : (_savedAttachToken ?? '');
+      _attachToken.text.trim().isNotEmpty ? _attachToken.text.trim() : (_hasSavedAttachToken ? _savedAttachToken! : '');
 
   /// A problem that isn't about one field (saving failed).
   String? _formError;
@@ -127,6 +130,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
     _passphrase,
     _attachToken,
     _tokenFile,
+    _remoteHost,
     _remotePort,
   ]);
 
@@ -145,6 +149,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
     'auth': _auth.name,
     'dshMode': _dshMode.name,
     'joinHive': _joinHive,
+    'remoteHost': _remoteHost.text,
     'remotePort': _remotePort.text,
     'attachToken': _attachToken.text,
     'tokenFile': _useTokenFile ? _tokenFile.text : null,
@@ -209,6 +214,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
       _passphrase,
       _attachToken,
       _tokenFile,
+      _remoteHost,
       _remotePort,
     ]) {
       c.dispose();
@@ -221,6 +227,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
     final host = _host.text.trim();
     final user = _user.text.trim();
     final port = int.tryParse(_port.text.trim());
+    final remoteHost = _dshMode.resolveRemoteHost(_remoteHost.text);
     final remotePort = _dshMode.resolveRemotePort(int.tryParse(_remotePort.text.trim()));
     final errors = <_F, String>{
       if (host.isEmpty) _F.host: context.l10n.remoteSshAddressRequired,
@@ -229,6 +236,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
       if (_auth == SshAuthMethod.password && _effectivePassword.isEmpty)
         _F.password: context.l10n.remoteSshPasswordRequired,
       if (_auth == SshAuthMethod.privateKey && _effectivePrivateKey.isEmpty) _F.key: context.l10n.remoteSshKeyRequired,
+      if (remoteHost == null) _F.remoteHost: context.l10n.remoteSshAddressRequired,
       if (remotePort == null) _F.remotePort: '1–65535',
       if (_dshMode == SshDshMode.attachOnly && _useTokenFile && _tokenFile.text.trim().isEmpty)
         _F.attachToken: context.l10n.remoteTokenFileRequired,
@@ -264,6 +272,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
       user: user,
       auth: _auth,
       dshMode: _dshMode,
+      remoteHost: remoteHost!,
       remotePort: remotePort!,
       attachTokenFile: _dshMode == SshDshMode.attachOnly && _useTokenFile ? _tokenFile.text.trim() : null,
       compression: _compression,
@@ -804,6 +813,27 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
                       )
                     else if (_dshMode == SshDshMode.attachOnly) ...[
                       FormFieldBlock(
+                        key: _fieldKeys[_F.remoteHost],
+                        error: _errors[_F.remoteHost],
+                        label: l10n.remoteDshHost,
+                        helper: _dshMode.resolveRemoteHost(_remoteHost.text) == defaultDshHost
+                            ? null
+                            : l10n.remoteDshHostHint,
+                        child: TextField(
+                          key: const ValueKey('ssh-dsh-host'),
+                          controller: _remoteHost,
+                          keyboardType: TextInputType.url,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          decoration: const InputDecoration(hintText: defaultDshHost),
+                          style: mono,
+                          onChanged: (_) => setState(() {
+                            _errors = {..._errors}..remove(_F.remoteHost);
+                            _testStatus = null;
+                          }),
+                        ),
+                      ),
+                      FormFieldBlock(
                         key: _fieldKeys[_F.remotePort],
                         error: _errors[_F.remotePort],
                         label: l10n.remoteDshPort,
@@ -1006,7 +1036,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
 }
 
 /// The fields of a form page.
-enum _F { host, user, port, password, key, remotePort, attachToken }
+enum _F { host, user, port, password, key, remoteHost, remotePort, attachToken }
 
 /// A compact text action in a field label row; its label ends flush with the
 /// field's edge.

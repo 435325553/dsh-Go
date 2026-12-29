@@ -250,7 +250,8 @@ presentationMeta: (args, value) => {
   - 工作台与输入：`files.actions` / `artifacts.actions`（可按 `extensions` 过滤）、`diff.actions`（可配合 `wants: ["diff"]`）、`terminal.toolbar`、`composer.commands`（自定义 `/cmd`，避开内置保留名）、`composer.mentions`（自定义 `@prefix`，配合 `ctx.dshGo.mention(id, fn)`）、`message.fences`（自定义代码块围栏渲染为 v2 视图，配合 `ctx.dshGo.fence(id, fn)`）、`composer.docks`（可折叠停靠视图，≤ 12 KiB，配合 `ctx.dshGo.dock`）。
 - **多后端过滤**：所有交互插槽均支持可选 `backends`（如 `["dsh"]`、`["external"]`、`["*"]` 或 `["claude"]` 等具体后端 id 数组）；省略时默认仅在 `dsh` 后端显示。
 - **扩展 Effects**：
-  - `effects.open(page, params)`：白名单页面支持结构化 `params`（`terminal` 含 `cwd`/`initialInput` 且禁换行/控制符；`session` 含 `sessionId`/`messageId`；`session-detail`、`files`/`artifacts`、`settings`、`panel:<id>`、`canvas:<id>`），需协商 `open-params`。
+  - `effects.open(page, params)`：白名单页面支持结构化 `params`（`terminal` 含 `cwd`/`initialInput` 且禁换行/控制符；`session` 必填 `sessionId`，可选 `messageId` 或正整数 `turn`，两者互斥；`session-detail`、`files`/`artifacts`、`settings`、`panel:<id>`、`canvas:<id>`），需协商 `open-params`。
+    在支持回合定位的主机和 App 上，面板行可用 `effects.open('session', { sessionId, turn: 3 })` 跳到当前主机该对话的第 3 轮。兼容旧版时只传 `sessionId`。
   - `effects.attach(src, name, mediaType?)`：需声明 `"attach"` 能力，挂入待发送附件（`asset:<path>` 或 `ctx.dshGo.stageAttachment({ name, body, mediaType })` 生成的一次性 `stage:<token>`），绝不自动发送。
   - `effects.prompt({ action, title, fields, description?, submitLabel? })`：需显式点按且协商 `prompt`，收集 1–3 个字段（`text|number|toggle|select`）后通过带 `promptId` 的 `invoke` 续调，禁止嵌套弹层。
 - **生命周期钩子与私有存储**：

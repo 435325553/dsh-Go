@@ -291,25 +291,28 @@ class PetSpriteState extends State<PetSprite> with WidgetsBindingObserver, Singl
       return;
     }
     final (nextFrame, delayMs) = _nextStep(anim, _frame, widget.minFrameMs);
+    // A full loop without a visible step needs no timer.
+    if (nextFrame == _frame) return;
     _pendingNextFrame = nextFrame;
     _arm(Duration(milliseconds: delayMs), _advance);
   }
 
   static (int?, int) _nextStep(PetAnimation anim, int current, int minFrameMs) {
     final frames = anim.frames;
-    if (minFrameMs <= 0 || !anim.loop || frames.length <= 1) {
-      final next = current + 1 >= frames.length ? (anim.loop ? 0 : null) : current + 1;
-      return (next, frames[current].ms);
-    }
+    final striding = anim.loop && minFrameMs > 0;
     var index = current;
     var totalMs = 0;
-    var steps = 0;
-    while (steps < frames.length) {
+    do {
       totalMs += frames[index].ms;
-      index = (index + 1) % frames.length;
-      steps++;
-      if (totalMs >= minFrameMs) break;
-    }
+      index++;
+      if (index == frames.length) {
+        if (!anim.loop) return (null, totalMs);
+        index = 0;
+      }
+      // Keep desktop pacing intact. At native speed, sleep through repeats
+      // of this exact picture, including across the end of a looping sheet.
+      if (striding ? totalMs >= minFrameMs : frames[index].i != frames[current].i) break;
+    } while (index != current);
     return (index, totalMs);
   }
 
@@ -363,7 +366,7 @@ class PetSpriteState extends State<PetSprite> with WidgetsBindingObserver, Singl
       return;
     }
     _frame = next % anim.frames.length;
-    // Repeated cells still advance on their original clock, without repainting.
+    // A desktop stride can land on the same picture.
     if (anim.frames[_frame].i != previousCell) _repaint.value++;
     _schedule();
   }

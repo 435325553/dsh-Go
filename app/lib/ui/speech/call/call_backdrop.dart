@@ -19,6 +19,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../speech/speech_audio.dart';
 import '../../../speech/speech_settings.dart';
+import '../../../state/android_features.dart' show operatingSystemProvider;
 import '../../../state/voice_settings.dart';
 import '../../common/app_sheet.dart';
 import '../../companion/companion_stage.dart';
@@ -342,6 +343,7 @@ class _BackdropChooserState extends ConsumerState<_BackdropChooser> {
                   ),
                 ),
                 const CallIdleTile(),
+                if (ref.watch(operatingSystemProvider) == 'android') const CallVolumeGateTile(),
               ],
             ),
             const SizedBox(height: 20),
@@ -512,6 +514,19 @@ class _Placeholder extends StatelessWidget {
       ),
     ),
     child: Center(child: Icon(icon, color: Colors.white70, size: 28)),
+  );
+}
+
+class CallVolumeGateTile extends ConsumerWidget {
+  const CallVolumeGateTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SettingsSwitchTile(
+    key: const ValueKey('speech-call-volume-gate'),
+    title: context.l10n.speechCallVolumeGate,
+    subtitle: context.l10n.speechCallVolumeGateHint,
+    value: ref.watch(callSettingsProvider.select((s) => s.volumeGate)),
+    onChanged: (on) => unawaited(ref.read(callSettingsProvider.notifier).edit((s) => s.copyWith(volumeGate: on))),
   );
 }
 

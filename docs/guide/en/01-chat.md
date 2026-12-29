@@ -21,7 +21,7 @@ If a send times out and the app says the host may have received your message, ch
 
 ## Choose a model
 
-On a phone, tap into the composer, then tap the model under it. On a tablet or wider screen, tap the model capsule at the top right. Either way opens **Choose model**. Tap a model to switch right away; if it supports levels, pick one under **Thinking effort**. Typing `/model` in the composer opens it too. **Manage models** at the bottom goes straight to the models page in Settings; to add and manage models, see [Models and providers](02-models.md).
+On a phone, tap into the composer, then tap the model under it. On a tablet or wider screen, tap the model capsule at the top right. Either way opens **Choose model**. Tap a model to switch right away; if it supports levels, pick one under **Thinking effort**. Typing `/model` in the composer opens it too. **Manage models** at the bottom goes straight to the models page in Settings; to add and manage models, see [Models and providers](02-models.md). Long model names wrap and the list switches to one column when needed.
 
 ## Images, files and voice
 
@@ -31,7 +31,7 @@ Tap the plus button next to the composer and choose **Photos**, **Take photo** o
 
 After taking a photo, tap **Use original** to add it to the draft or **Retake** to try again. Drag the edges or corners to crop, or choose a fixed ratio. Drag inside the frame to move it. The rotate button turns the photo 90° clockwise. Tap **Done** to add the result to your draft. Send it when ready.
 
-Before sending, tap a still image in the draft and choose **Crop**. Drag an edge or corner and tap **Done**. Only that attachment changes. The original stays intact.
+Before sending, tap a still image in the draft and choose **Crop**. Drag an edge or corner and tap **Done**. Only that attachment changes. The original stays intact. A square thumbnail with an × above your draft is an unsent attachment, including screenshots inserted by your keyboard. Tap it to preview or tap × to remove it.
 
 To keep the entire image, select **Highlight area** in the crop editor and move the red box over the detail. On iPhone, copy an image and tap **Paste image** in the plus panel.
 
@@ -59,7 +59,7 @@ To dictate hands-free, tap the microphone, then tap Stop when you’re done. Wit
 
 On iPhone and iPad, dictation uses the system recognizer by default. You can select a different service in Voice settings. In **Automatic** mode, the app prefers DeepSeek when you’re signed in or have an API key. It tells you before sending audio to DeepSeek for the first time. Otherwise it uses a voice model or the phone’s service. If unavailable, **Change** on the notice opens Voice settings.
 
-On Android, **System** dictation follows the app language. If the app follows the system, dictation uses the language and region configured for DSH Go in Android. If the recognizer reports that a language is unavailable, check its language pack.
+On Android, **System** dictation follows the app language. If the app follows the system, dictation uses the language and region configured for DSH Go in Android. If the recognizer reports that a language is unavailable, check its language pack. If the recognition service stops responding, tap **Change**. You can dismiss the brief message above the composer with a tap or tap the microphone to retry immediately.
 
 ## Read aloud and voice calls
 
@@ -77,6 +77,10 @@ In an existing DSH chat on your phone, tap the plus button and turn on **Read re
 `Settings › Voice › Reading voice` · [Open](dshgo://open/voice-reading)
 
 **Voice call** in the plus panel opens a call: speak and pause to send, and answers are read as they stream. Speaking while the AI talks interrupts it to listen (if speaker echo interrupts a reply, turn off **Interrupt by speaking** in call settings); tap the center orb to skip a reply. Controls at the bottom are **Mute**, **Hang up** and **Speaker** / **Earpiece**, and approval or question cards appear right on the call screen. The top-right button changes **Call background** (**Deep sea**, **My picture**, or your **Companion**). **Keep call in background** is on by default so calls stay live when switching apps or locking the screen (Android shows an ongoing call notification with mute and hang-up); turn it off in Settings or Call settings to end calls in the background.
+
+Calls need a service that accepts a recorded utterance. With **Voice model** or **Another cloud service**, calls use only your chosen service. If it is unavailable, check its settings or choose a different method. With **Automatic** or **System**, calls try DeepSeek first and then the engine’s voice model. The phone’s system dictation works in the composer.
+
+If an Android call misses your speech, turn on **Detect speech by volume** in call settings and start another call. This option is off by default. It uses volume and pauses to detect speech. Background noise can also reach the selected recognition service, so try it in a quiet place.
 
 Choose **End idle calls after (minutes)** in [Voice settings](dshgo://open/voice) or in the call settings. It is off by default. Choose 5, 10, 30 or 60 minutes. The timer runs only while the call waits for you to speak. Speech resets it, and time spent recognizing speech, waiting for a reply or playing it back does not count.
 
@@ -100,6 +104,8 @@ If the host lacks the plugin, **Create** offers **Install on this host**. Config
 Turn on **Equal-width shortcuts** on the Interface page in Settings to share the space above the composer evenly. Scroll sideways for longer labels. Permissions stay on the left. Each host remembers this setting and the recent-first order separately.
 
 In a new chat, type `/` or open Skills from All features to preview skills recently read on this connection for the same account, working directory and preset. Choosing one fills in the composer. With no preview, you can type `/skill-name task` directly. The host reads the full list once a chat exists.
+
+To insert a skill while writing, type `/` after a space, line break or Chinese character and pick a skill. The composer keeps the text around the cursor and adds any needed spaces. Only skills appear here, and the text goes out as a regular message.
 
 Type `/` in the composer for commands, or `@` to reference a file or another chat. Common commands:
 
@@ -140,6 +146,8 @@ When the host reports tool calls inside `run_code`, expand the step to see them.
 
 If a question is interrupted with an unknown outcome or expires without an answer, the app keeps the matching reply as an editable draft in this chat. It checks the host’s result even if the connection dropped before the receipt arrived. Review the conversation before resending. The app never resends the reply automatically.
 
+If the host still accepts an answer after a timeout, tap **Still open** above the composer and submit your answer in the original chat. The card hides while the answer is queued and returns if the answer is withdrawn. You can keep sending new messages as usual.
+
 - Question cards: choose an option or tap **Other answer**, then **Submit**. Tap a selected single-choice option again to clear it and keep your typed answer. When exactly one question is waiting and there is no pending approval, attachment, quote or create mode, you can reply directly in the composer (**Send text as an answer** stays shown); with attachments, a quote, create mode or another hold-Send mode it sends a normal message. An **Answered** receipt stays in the chat.
 - Approval cards: review the command, files and reason, then tap **Allow once** or **Decline**. **Allow for chat** approves waiting and future ordinary tool approvals in this chat and shows **Auto-approving** above the composer (tap to turn off; resets on app restart). Chats in **Full access** or **Auto review** also show a permission pill above the composer; new-chat defaults live in [Settings](10-settings.md).
 - Scheduled-task authorization: creating or editing a scheduled task on the patched engine always asks for a separate "授权 / Authorize" confirmation — **Full access**, **Auto review** and chat auto-approval do not bypass it. See [Automations](18-schedules.md).
@@ -148,7 +156,7 @@ If a question is interrupted with an unknown outcome or expires without an answe
 
 If a reply contains a host snapshot or a timestamped role marker, tap **Show possible context in the original reply** to read and copy the hidden text. Collapsing it leaves the host record intact.
 
-The action row under a reply copies, shares, branches and regenerates in one tap. Tap any message to reveal or hide its timestamp (and model name on AI replies) without interfering with text selection, links, or code actions. When an AI reply contains a complete `html` code block, the card renders an inline interactive web page preview, with one-tap fix if the page hits errors. Hold an AI reply for **Copy**, **Select text**, **Quote**, **Share**, **Regenerate** and **Branch here** (plus any native plugin actions). You can also select any passage in a message and tap **Quote** to quote just that excerpt. See [Sharing and replay](07-sharing.md) for sharing rules.
+The action row under a reply copies, shares, branches and regenerates in one tap. Tap any message to reveal or hide its timestamp (and model name on AI replies) without interfering with text selection, links, or code actions. When an AI reply contains a complete `html` code block, the card renders an inline interactive web page preview, with one-tap fix if the page hits errors. Hold an AI reply for **Copy**, **Select text**, **Quote**, **Share**, **Regenerate** and **Branch here** (plus any native plugin actions). You can also select any passage in a message and tap **Quote** to quote just that excerpt. See [Sharing and replay](07-sharing.md) for sharing rules. To follow up on a suggestion, select the part you want and tap **Insert into message**. The composer adds the selection at the cursor. Edit it before sending. Inserting it does not run anything.
 
 <!-- nav: commonSettings,hubSettingsInterface,chatFoldLongMessages -->
 `Settings › Interface › Collapse long messages`
@@ -203,7 +211,7 @@ Swipe right to left over a chat to slide in **Shortcuts** (horizontally scrollab
 
 With a chat open, the panel shows **Info** and **Plugins** tabs, with terminal and full chat details at the top right:
 
-- **Basics**: full title (tap to rename), time, steps, changed files, output speed (tokens/sec), context use and tokens spent — each number jumps to its tab in chat details. The cache bar under **Context** shows the share of input tokens served from cache. On the Trajectory tab of **Chat details**, finished turns start collapsed with their start time; tap a turn card to jump straight back to that turn in chat, or tap the right-hand arrow to expand its steps. Tap **Go to turn**, enter a turn number such as 96 and confirm to jump to its prompt. Earlier history loads as needed. Tap the down arrow in chat to return to the latest message. When the loaded turns span multiple days, use the calendar to jump to the first loaded prompt on a day. To reach older dates, load earlier turns at the bottom of the tab.
+- **Basics**: full title (tap to rename), time, steps, changed files, output speed (tokens/sec), context use and tokens spent — each number jumps to its tab in chat details. The cache bar under **Context** shows the share of input tokens served from cache. On the Trajectory tab of **Chat details**, finished turns start collapsed with their start time; tap a turn card to jump straight back to that turn in chat, or tap the right-hand arrow to expand its steps. Tap **Go to turn**, enter a turn number such as 96 and confirm to jump to its prompt. Earlier history loads as needed. Tap the down arrow in chat to return to the latest message. When the loaded turns span multiple days, use the calendar to jump to the first loaded prompt on a day. To reach older dates, load earlier turns at the bottom of the tab. The bottom of the turn timeline also shows tokens per second when the host reports the output count and generation time.
 - Quick controls: workspace, **Runs on** (choose whether this chat runs commands and reads/writes files on this host or a chosen folder on an SSH host), model, thinking depth, permissions, plan mode, agent preset, host and DSH version; model, thinking depth, permissions and plan mode can be changed right here.
 - GitHub PR tracking: when the workspace is a GitHub repo and its branch has a pull request, a **PR** row shows state (open/draft/closed/merged) and CI status dot. Tap for failed checks (with the rest folded up to 100), review/merge status and Open on GitHub; closed or merged PRs show only while the branch's current commit is in them. Public repos need no sign-in (60 req/hr, 5-minute refresh); private repos can sign in to GitHub (`repo` scope, token kept on device, refreshes every minute and after each turn).
 - Open **Usage** or **Context** in chat details and tap **Set token prices**. Enter prices per million tokens for uncached input, cache hits and output in CNY or USD. The device stores rates separately for each host, provider and model. They apply to past usage too. Totals are omitted for mixed models or incomplete history. Check your provider’s bill for extras such as search.

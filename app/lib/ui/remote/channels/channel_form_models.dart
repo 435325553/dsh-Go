@@ -158,7 +158,7 @@ class _ChannelModelsSectionState extends ConsumerState<ChannelModelsSection> {
       confirmLabel: context.l10n.modelChannelModelsUse,
     );
     if (chosen == null || !mounted || !widget.enabled || source != _listedFor) return;
-    final ids = [for (final model in chosen) model.id];
+    final ids = [for (final model in chosen.models) model.id];
     // What was chosen before keeps its place, so the default stays first.
     _draft.edit(() => _draft.models = [...before.where(ids.contains), ...ids.where((id) => !before.contains(id))]);
     widget.onModelsEdited();

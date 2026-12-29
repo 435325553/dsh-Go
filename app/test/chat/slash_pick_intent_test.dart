@@ -124,6 +124,40 @@ void main() {
     expect(harness.sessions.creates, 0);
   });
 
+  testWidgets('an inline or later-line slash offers skills only and preserves the draft', (tester) async {
+    final harness = await mount(tester);
+    await enter(tester, '帮我/检查这段', caret: 3);
+    expectIntent('code-review', '技能 · 填入');
+    expect(find.textContaining('/compact'), findsNothing);
+    await tester.tap(row('code-review'));
+    await pumpFrames(tester, 3);
+    expect(input(tester).text, '帮我 /code-review 检查这段');
+    expect(input(tester).selection.extentOffset, '帮我 /code-review '.length);
+    expect(find.byType(SlashPalette), findsNothing);
+
+    await enter(tester, 'First line\n/cod more', caret: 'First line\n/cod'.length);
+    await tester.tap(row('code-review'));
+    await pumpFrames(tester, 3);
+    expect(input(tester).text, 'First line\n/code-review more');
+    expect(harness.controllers['s1']!.sent, isEmpty);
+    await tester.tap(find.byIcon(AppIcons.send));
+    await pumpFrames(tester, 3);
+    expect(harness.controllers['s1']!.sent, ['First line\n/code-review more']);
+    expect(harness.controllers['s1']!.commandLines, isEmpty);
+  });
+
+  testWidgets('ordinary slashes and command arguments do not trigger inline skills', (tester) async {
+    final harness = await mount(tester);
+    for (final draft in ['https://example.test/code', '9/10', 'open /src/code', '/compact /code', 'hello /compact']) {
+      await enter(tester, draft);
+      expect(find.byType(SlashPalette), findsNothing, reason: draft);
+    }
+    await tester.tap(find.byIcon(AppIcons.send));
+    await pumpFrames(tester, 3);
+    expect(harness.controllers['s1']!.sent, ['hello /compact']);
+    expect(harness.controllers['s1']!.commandLines, isEmpty);
+  });
+
   testWidgets('a skill describes insertion and is sent as a message', (tester) async {
     final harness = await mount(tester);
     await enter(tester, '/code');

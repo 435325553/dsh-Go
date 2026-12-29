@@ -2874,12 +2874,12 @@ class ChatController extends Notifier<ChatState> {
       // Same window as the official web client: back to a turn start (at
       // least 50 messages, two turns), so the oldest loaded turn keeps its
       // `turn/start` (footnote, fold); 500 caps one giant turn.
-      final page = await client.history(
+      final page = await HistoryWindow(turnWindow: const TurnWindow(50, 2)).read(
+        client,
         sessionId,
         throughSeq: _transcript.newestSeq ?? oldest,
         beforeSeq: oldest,
-        maxMessages: 500,
-        turnWindow: const TurnWindow(50, 2),
+        current: current,
       );
       if (!current()) return;
       _transcript.prependHistory(page);

@@ -61,7 +61,7 @@ class HostLinkError implements Exception {
         _ => message,
       },
       detail: rejected ? null : '$error',
-      retryable: retryable && !error.isUnauthorized,
+      retryable: retryable && !rejected,
     );
   }
 

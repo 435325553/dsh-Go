@@ -62,6 +62,7 @@ String voiceErrorText(int code) => switch (code) {
   14 => appL10n.voiceErrorSupportCheck,
   15 => appL10n.voiceErrorDownloadEvents,
   VoiceError.recorderFailed => appL10n.chatVoiceMicrophoneFailed,
+  VoiceError.unresponsive => appL10n.voiceErrorRecognizerUnresponsive,
   _ => appL10n.voiceErrorUnknown(code),
 };
 
@@ -478,6 +479,12 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       await cancel();
       return;
     }
+    // Replace the provisional words only once the replacement recorder is
+    // actually running. A missing model or a failed mic leaves them editable.
+    if (fallback) {
+      _restoreDraft();
+      _heard = '';
+    }
     unawaited(_startLive(operation));
     Feel.moment(Haptic.micOn, Cue.micOn);
     _setPhase(VoicePhase.listening);
@@ -583,8 +590,11 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _finalTimeout = null;
     unawaited(_events?.cancel());
     _events = null;
-    _restoreDraft();
-    _heard = '';
+    // A failed transcription must not erase the text that was selected.
+    if (_anchorStart != _anchorEnd) {
+      _restoreDraft();
+      _heard = '';
+    }
     _setPhase(VoicePhase.starting);
     try {
       await bridge.cancel();
@@ -752,7 +762,9 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       if (_apply(heard, provisional: false)) onRecognized?.call();
     }
     _finish();
-    if (!VoiceError.noSpeech.contains(code) || heard.trim().isEmpty) _say(VoiceMessage(voiceErrorText(code)));
+    if (!VoiceError.noSpeech.contains(code) || heard.trim().isEmpty) {
+      _say(VoiceMessage(voiceErrorText(code), change: code == VoiceError.unresponsive));
+    }
   }
 
   void _onEvent(int operation, VoiceEvent event) {

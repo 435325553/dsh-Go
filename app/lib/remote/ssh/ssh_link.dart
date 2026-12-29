@@ -52,9 +52,8 @@ HostLinkError hostKeyMismatchError(SshHostConfig config, PresentedHostKey key) =
 /// SSH remote host: connect → verify host key → start/reuse `dsh web` →
 /// local forward → DshClient login; then keepalive and reconnect.
 ///
-/// The remote server binds 127.0.0.1 only, the token comes from its log, and
-/// the client presents `Host: 127.0.0.1:<remote port>` so DSH's Host fence
-/// accepts requests that arrive through the tunnel.
+/// Managed DSH listens on loopback. An existing DSH can live on another
+/// machine reachable by the SSH host. Its HTTP authority follows that destination.
 class SshHostLink implements HostLink {
   SshHostLink({
     required this._config,
@@ -304,7 +303,12 @@ class SshHostLink implements HostLink {
           throw HostLinkError(HostLinkErrorKind.loginFailed, appL10n.remoteErrAttachSettings);
         }
         // Attach-only never runs DSH bootstrap commands or touches managed DSH state.
-        endpoint = RemoteDshEndpoint(port: _config.remotePort, token: token, reused: true);
+        endpoint = RemoteDshEndpoint(
+          host: _config.remoteHost,
+          port: _config.remotePort,
+          token: token,
+          reused: true,
+        );
       } else {
         endpoint = await RemoteDshBootstrap(
           transport,
@@ -319,12 +323,12 @@ class SshHostLink implements HostLink {
       }
       _checkOpen();
 
-      at(HostLinkStep.tunnel, detail: '127.0.0.1:${endpoint.port}');
+      at(HostLinkStep.tunnel, detail: endpoint.authority);
       try {
         // Destroy a late channel too: Future.timeout does not cancel the
         // underlying SSH channel-open request.
         await transport
-            .openTunnel('127.0.0.1', endpoint.port)
+            .openTunnel(endpoint.host, endpoint.port)
             .then((channel) => channel.destroy())
             .timeout(tunnelProbeTimeout);
       } catch (e) {
@@ -401,7 +405,7 @@ class SshHostLink implements HostLink {
 
   Future<DshClient> _ensureClient(RemoteDshEndpoint endpoint, RemoteDshEndpoint? previous) async {
     final existing = _client;
-    final sameServer = previous != null && previous.port == endpoint.port && previous.token == endpoint.token;
+    final sameServer = previous != null && previous.authority == endpoint.authority && previous.token == endpoint.token;
     if (existing != null && sameServer && !_needsRelogin) {
       // Same process behind the same port: the cookie still works and the mux
       // reconnects through the forwarder by itself. Skip its backoff.
@@ -459,7 +463,7 @@ class SshHostLink implements HostLink {
     if (transport == null || endpoint == null || !_status.isConnected) return;
     try {
       // A channel that opens after the timeout is still closed.
-      final probe = transport.openTunnel('127.0.0.1', endpoint.port).then((channel) => channel.destroy());
+      final probe = transport.openTunnel(endpoint.host, endpoint.port).then((channel) => channel.destroy());
       await probe.timeout(const Duration(seconds: 5));
     } catch (_) {
       // Restarting the engine replaces the endpoint even when SSH stays up.
@@ -515,12 +519,12 @@ class SshHostLink implements HostLink {
     _checkOpen();
     final transport = _transport ?? await _ready.future.timeout(const Duration(seconds: 20));
     _checkOpen();
-    final port = _endpoint?.port;
-    if (port == null) throw StateError('no remote endpoint yet');
+    final endpoint = _endpoint;
+    if (endpoint == null) throw StateError('no remote endpoint yet');
     var abandoned = false;
     try {
       return await transport
-          .openTunnel('127.0.0.1', port)
+          .openTunnel(endpoint.host, endpoint.port)
           .then((channel) {
             if (abandoned || _closed || !identical(transport, _transport)) {
               channel.destroy();

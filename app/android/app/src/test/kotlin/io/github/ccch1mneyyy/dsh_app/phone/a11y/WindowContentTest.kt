@@ -41,6 +41,19 @@ class WindowContentTest {
             assertTrue(screen.elements.isEmpty())
             assertTrue(screen.text.contains(ScreenFormat.POOR_TREE_NOTE))
             assertFalse(WindowContent.unavailable(false, false, windows))
+            assertTrue(WindowContent.readIssue(null, null, windows) == null)
+        }
+    }
+
+    @Test fun aMissingRootAnEmptyLayoutAndNoWindowGiveDistinctEvidence() {
+        val missingRoot = WindowContent.readIssue("Demo", null, emptyList())!!
+        val emptyLayout = WindowContent.readIssue(null, "", emptyList())!!
+        val noWindow = WindowContent.readIssue(null, null, emptyList())!!
+        assertTrue(missingRoot.second.contains("Demo") && missingRoot.second.contains("根节点"))
+        assertTrue(emptyLayout.second.contains("节点") && emptyLayout.second.contains("有效内容"))
+        assertTrue(noWindow.second.contains("前台窗口"))
+        for ((_, text) in listOf(missingRoot, emptyLayout, noWindow)) {
+            assertFalse(text.contains("安全窗口") || text.contains("禁止截图"))
         }
     }
 

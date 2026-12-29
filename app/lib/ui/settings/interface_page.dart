@@ -79,7 +79,7 @@ class InterfacePage extends ConsumerWidget {
       title: l10n.hubSettingsInterface,
       children: [
         const SlimModeSection(),
-        // Nothing to choose with 伙伴 and 酒馆 both put away.
+        // Nothing to choose when only 工作 remains.
         if (modes.length > 1)
           SettingsSection(
             title: l10n.modeSheetTitle,

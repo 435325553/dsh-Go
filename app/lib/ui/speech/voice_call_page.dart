@@ -239,6 +239,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
           speaker: saved.speaker,
           spokenHint: saved.spoken ? appNote(appL10n.speechCallHint) : null,
           pause: saved.pause,
+          volumeGate: saved.volumeGate && mounted && ref.read(operatingSystemProvider) == 'android',
         );
       },
       permission: () async => await bridge.requestPermission() == VoicePermission.granted,
@@ -514,6 +515,9 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
         switch (_call.ended) {
           CallEnd.permission => l10n.speechCallEndPermission,
           CallEnd.microphone => l10n.speechCallEndMicrophone,
+          CallEnd.noRecognizer when ref.read(voiceSettingsProvider) == VoiceMode.engine =>
+            l10n.speechCallEngineUnavailable,
+          CallEnd.noRecognizer when ref.read(voiceSettingsProvider) == VoiceMode.cloud => l10n.speechCloudNotSetUp,
           CallEnd.noRecognizer =>
             wordsForIos
                 ? (ref.read(accountProvider).signedIn

@@ -83,5 +83,6 @@
   "voiceCloudModelHelper": "例：whisper-1、FunAudioLLM/SenseVoiceSmall",
   "voiceSlideCancel": "上にスライドでキャンセル",
   "voiceSendOnRelease": "離すと文字起こしを送信",
-  "voiceSendOnReleaseHint": "空の入力欄で長押しして話します。離すと認識したテキストを送信し、上にスライドするとキャンセルします。"
+  "voiceSendOnReleaseHint": "空の入力欄で長押しして話します。離すと認識したテキストを送信し、上にスライドするとキャンセルします。",
+  "voiceErrorRecognizerUnresponsive": "システムの音声認識が応答しません。もう一度試すか、認識方法を変更してください。"
 }

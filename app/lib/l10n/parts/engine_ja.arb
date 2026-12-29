@@ -393,5 +393,8 @@
   "engineProviderHideModel": "モデル一覧から非表示",
   "engineProviderShowModel": "モデル一覧に表示",
   "engineProviderFindHidden": "検索から非表示のモデルを戻す",
-  "engineSearchBillingHint": "ウェブ検索はここで設定したサービスとキーを使用します。別のモデルで会話していても、検索の料金が発生する場合があります。"
+  "engineSearchBillingHint": "ウェブ検索はここで設定したサービスとキーを使用します。別のモデルで会話していても、検索の料金が発生する場合があります。",
+  "engineModelsNotListed": "今回取得できなかったモデル",
+  "engineModelsNotListedHint": "一覧は一部のみの場合があります。削除するモデルにチェックを入れ、プロバイダーを保存してください。",
+  "engineBundledOverlayInvalid": "内蔵 DSH のウェブ設定を読み取れません。エンジン層のみ再インストールすると、ワークスペース、個人設定、プラグインを保持できます。Linux の初期化は不要です。"
 }

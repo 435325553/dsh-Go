@@ -4,12 +4,28 @@ import 'dart:math' as math;
 /// [SecretStore] under [SshSecrets] keys, never in this config.
 enum SshAuthMethod { password, privateKey, none }
 
+const defaultDshHost = '127.0.0.1';
+
 /// Whether the app owns the remote DSH process, attaches to one, or skips DSH
 /// completely (pure agent-host mode over SSH).
 enum SshDshMode {
   managed,
   attachOnly,
   none;
+
+  /// A bare host as seen by sshd. The port and login token are separate fields.
+  String? resolveRemoteHost(Object? value) {
+    if (this != attachOnly || value == null) return defaultDshHost;
+    if (value is! String) return null;
+    final input = value.trim();
+    if (input.isEmpty) return defaultDshHost;
+    try {
+      final host = Uri(host: input).host;
+      return host.isEmpty || host.contains('%') ? null : host;
+    } on FormatException {
+      return null;
+    }
+  }
 
   /// Only attach mode needs a port. An unfinished entry in the hidden field
   /// must not make a managed or agent-only host impossible to restore.
@@ -33,6 +49,7 @@ class SshHostConfig {
     this.auth = SshAuthMethod.password,
     this.launchCommand = defaultDshLaunchCommand,
     this.dshMode = SshDshMode.managed,
+    this.remoteHost = defaultDshHost,
     this.remotePort = 3080,
     this.attachTokenFile,
     this.compression = true,
@@ -53,8 +70,11 @@ class SshHostConfig {
   final SshAuthMethod auth;
   final SshDshMode dshMode;
 
-  /// Fixed remote loopback port in attach-only mode.
+  /// Destination reached from the SSH host in attach-only mode.
+  final String remoteHost;
   final int remotePort;
+
+  bool get customDshHost => dshMode == SshDshMode.attachOnly && remoteHost != defaultDshHost;
 
   /// Optional SFTP path on the SSH host, never the contents of that file.
   final String? attachTokenFile;
@@ -85,7 +105,7 @@ class SshHostConfig {
   /// Fields that require a new SSH session when they change (name and the
   /// pinned key don't).
   String get connectionKey => [
-    host, port, user, auth.name, dshMode.name, remotePort, compression, launchCommand.trim(),
+    host, port, user, auth.name, dshMode.name, if (customDshHost) remoteHost, remotePort, compression, launchCommand.trim(),
     if (dshMode == SshDshMode.attachOnly && attachTokenFile != null) attachTokenFile,
   ].join('\u0000');
 
@@ -99,6 +119,7 @@ class SshHostConfig {
     SshAuthMethod? auth,
     String? launchCommand,
     SshDshMode? dshMode,
+    String? remoteHost,
     int? remotePort,
     String? Function()? attachTokenFile,
     bool? compression,
@@ -117,6 +138,7 @@ class SshHostConfig {
       auth: auth ?? this.auth,
       launchCommand: launchCommand ?? this.launchCommand,
       dshMode: dshMode ?? this.dshMode,
+      remoteHost: remoteHost ?? this.remoteHost,
       remotePort: remotePort ?? this.remotePort,
       attachTokenFile: attachTokenFile != null ? attachTokenFile() : this.attachTokenFile,
       compression: compression ?? this.compression,
@@ -136,6 +158,7 @@ class SshHostConfig {
     'auth': auth.name,
     'launchCommand': launchCommand,
     'dshMode': dshMode.name,
+    if (customDshHost) 'remoteHost': remoteHost,
     'remotePort': remotePort,
     if (attachTokenFile != null) 'attachTokenFile': attachTokenFile,
     'compression': compression,
@@ -160,8 +183,9 @@ class SshHostConfig {
       'none' || 'agentHost' => SshDshMode.none,
       _ => SshDshMode.managed,
     };
+    final remoteHost = mode.resolveRemoteHost(raw['remoteHost']);
     final remotePort = mode.resolveRemotePort(raw['remotePort']);
-    if (remotePort == null) return null;
+    if (remoteHost == null || remotePort == null) return null;
     final tokenFile = raw['attachTokenFile'];
     return SshHostConfig(
       id: id,
@@ -173,6 +197,7 @@ class SshHostConfig {
       launchCommand: command is String && command.trim().isNotEmpty ? command : defaultDshLaunchCommand,
       workingDirectory: cwd is String && cwd.trim().isNotEmpty ? cwd : null,
       dshMode: mode,
+      remoteHost: remoteHost,
       remotePort: remotePort,
       attachTokenFile: tokenFile is String && tokenFile.trim().isNotEmpty ? tokenFile.trim() : null,
       compression: raw['compression'] is bool ? raw['compression'] as bool : true,

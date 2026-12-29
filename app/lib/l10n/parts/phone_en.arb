@@ -731,5 +731,7 @@
   "phoneIosNeedsSetup": "Runner not ready. Verify the local engine and developer setup.",
   "phoneRuntimeUpgradeObservationFailed": "Could not verify that the old engine has stopped. The update is paused. Restart your phone and try again. If it still fails, export diagnostics. Do not reset the environment or uninstall the app.",
   "phoneEngineUpdateHint": "Local DSH updates with the app. Check the release notes for changes to the bundled engine.",
-  "phoneEngineBundledVersion": "Bundled version"
+  "phoneEngineBundledVersion": "Bundled version",
+  "phoneScreenshotLabelsTitle": "Show element numbers on screenshots",
+  "phoneScreenshotLabelsSummary": "Turn off to hide boxes and numbers on main screen images. The text list keeps its numbers and privacy masking stays on."
 }

@@ -75,6 +75,52 @@ class TurnWindow {
   Map<String, Object?> toJson() => {'minMessages': minMessages, 'minTurns': minTurns};
 }
 
+/// One history traversal. Keep the turn boundaries and normal page size
+/// unless the carrier has explicitly refused a response as too large.
+class HistoryWindow {
+  HistoryWindow({int? maxMessages = 500, TurnWindow? turnWindow}) : _max = maxMessages, _turns = turnWindow;
+
+  int? _max;
+  TurnWindow? _turns;
+
+  bool _shrink(Object error) {
+    final max = _max;
+    if (error is! DshRemoteException || error.code != 'RESPONSE_TOO_LARGE' || max == null || max <= 1) {
+      return false;
+    }
+    final next = max ~/ 2;
+    _max = next;
+    // The Host rejects a minimum above the hard cap. Keep minTurns so
+    // small enough turns still start at their actual turn/start record.
+    final turns = _turns;
+    if (turns != null && turns.minMessages > next) _turns = TurnWindow(next, turns.minTurns);
+    return true;
+  }
+
+  /// Retry only while this page belongs to the same active reader.
+  Future<HistoryPage> read(
+    DshClient client,
+    String sessionId, {
+    required int throughSeq,
+    required int beforeSeq,
+    required bool Function() current,
+  }) async {
+    while (true) {
+      try {
+        return await client.history(
+          sessionId,
+          throughSeq: throughSeq,
+          beforeSeq: beforeSeq,
+          maxMessages: _max,
+          turnWindow: _turns,
+        );
+      } on DshRemoteException catch (error) {
+        if (!current() || !_shrink(error)) rethrow;
+      }
+    }
+  }
+}
+
 class WatchOptions {
   const WatchOptions({
     this.assistantStream = true,
@@ -1397,11 +1443,13 @@ class _SessionWatch {
     }
   }
 
+  late final _followWindow = HistoryWindow(maxMessages: options.maxMessages, turnWindow: options.turnWindow);
+
   Map<String, Object?> _followRequest() => {
     'address': client.sessionAddressOf(sessionId),
     if (options.assistantStream) 'assistantStream': true,
-    if (options.maxMessages != null) 'maxMessages': options.maxMessages,
-    if (options.turnWindow != null) 'turnWindow': options.turnWindow!.toJson(),
+    'maxMessages': ?_followWindow._max,
+    'turnWindow': ?_followWindow._turns?.toJson(),
   };
 
   /// Sleeps [delay]; false when the watch stopped meanwhile.
@@ -1480,8 +1528,8 @@ class _SessionWatch {
       if (_stopped) break;
       MuxStream? stream;
       Timer? snapshotWait;
+      var receivedFrame = false;
       try {
-        var opened = false;
         // A healthy mux can still have a silent follow. Only time the initial
         // snapshot for interactive readers. Progress buys another full interval,
         // and a quiet chat after its snapshot can stay open indefinitely.
@@ -1497,7 +1545,7 @@ class _SessionWatch {
           'session/follow',
           {'request': _followRequest()},
           onTransfer: (progress) {
-            if (opened || !epoch.isCurrent) return;
+            if (receivedFrame || !epoch.isCurrent) return;
             waitForSnapshot();
             _emit(SessionSyncEvent(epoch, transfer: progress, retry: retry));
           },
@@ -1506,12 +1554,12 @@ class _SessionWatch {
         waitForSnapshot();
         await for (final item in stream.items) {
           if (_stopped) break;
-          if (!opened) {
+          if (!receivedFrame) {
+            receivedFrame = true;
             snapshotWait?.cancel();
             final first = parseFollowFrame(sessionId, item, isResync: _lastSeq >= 0);
             if (first is! SessionSnapshotEvent) throw const _Resync('follow opened without snapshot');
             await _onSnapshot(first);
-            opened = true;
             if (options.activate) {
               unawaited(
                 client.activateSessionForInteraction(
@@ -1528,7 +1576,7 @@ class _SessionWatch {
           }
         }
         if (_stopped) break;
-        if (!opened && options.includeSyncEvents) {
+        if (!receivedFrame && options.includeSyncEvents) {
           throw const DshTransportException('session/follow ended before the first snapshot');
         }
         // The Host ended the follow without an error: reopen shortly.
@@ -1567,6 +1615,9 @@ class _SessionWatch {
         await stream?.cancel();
         if (_stopped) break;
         if (!identical(epoch.generation, client.mux.generation)) continue;
+        // An oversized later event or history repair is not an oversized
+        // initial snapshot. Reopening that stream cannot make it smaller.
+        if (!receivedFrame && _followWindow._shrink(error)) continue;
         // A subagent child opened without its parent route: route it, retry.
         if (await client.adoptSubagentRoute(sessionId, error)) continue;
         if (!identical(epoch.generation, client.mux.generation)) continue;
@@ -1697,12 +1748,19 @@ class _SessionWatch {
     required int through,
   }) async {
     final out = <SessionLogEvent>[];
+    final window = HistoryWindow();
     var beforeSeq = before;
     while (beforeSeq > from) {
       _checkHistoryOwner(epoch);
       final HistoryPage page;
       try {
-        page = await client.history(sessionId, throughSeq: through, beforeSeq: beforeSeq, maxMessages: 500);
+        page = await window.read(
+          client,
+          sessionId,
+          throughSeq: through,
+          beforeSeq: beforeSeq,
+          current: () => !_stopped && epoch.isCurrent && identical(epoch.generation, client.mux.generation),
+        );
       } catch (_) {
         // Closing the client keeps the original terminal error contract;
         // only a live successor must be protected from stale recovery.

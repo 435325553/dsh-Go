@@ -225,6 +225,15 @@ test("effects v1.5: open params anti-injection, canvas fallback, attach and prom
   assert.equal(okSess.violation, false);
   assert.deepEqual(okSess.effects[0].params, { sessionId: "s1", messageId: "m1" });
 
+  const turn = normalizeEffects({ open: { page: "session", params: { sessionId: "s1", turn: 3 } } }, { panels, capabilities: fullCaps });
+  assert.equal(turn.violation, false);
+  assert.deepEqual(turn.effects[0].params, { sessionId: "s1", turn: 3 });
+  for (const params of [{ turn: 0 }, { turn: 1.5 }, { turn: "3" }, { turn: 3, messageId: "m1" }]) {
+    const result = normalizeEffects({ type: "open", page: "session", params: { sessionId: "s1", ...params } }, { panels, capabilities: fullCaps });
+    assert.equal(result.violation, true);
+    assert.equal(result.effects.length, 0);
+  }
+
   // Terminal anti-injection: reject \n, \r, Ctrl-C (\x03), Ctrl-D (\x04), ESC (\x1b)
   for (const bad of ["ls\n", "ls\r", "ls\x03", "ls\x04", "\x1b[31mhi"]) {
     const r = normalizeEffects({ type: "open", page: "terminal", params: { initialInput: bad } }, { panels });

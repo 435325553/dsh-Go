@@ -4353,6 +4353,9 @@ class L10nKo extends L10n {
   String get androidShellErrorUnknown => '작업 결과를 확인하지 못했어요. 먼저 결과를 확인하세요. 이미 전송된 명령은 자동으로 재시도하지 마세요.';
 
   @override
+  String get androidShellErrorConfirmationTimeout => '확인 대기 시간이 초과되어 명령이 실행되지 않았습니다. 여전히 필요한 경우 다시 요청하세요.';
+
+  @override
   String get androidBackgroundProtectionTitle => '강화 백그라운드 보호';
 
   @override
@@ -7979,6 +7982,15 @@ class L10nKo extends L10n {
 
   @override
   String get chatTranslateOnExpandHint => '기본 채팅에서 직접 펼친 사고 과정은 현재 호스트에 설정된 번역 서비스로 전송됩니다. 자동으로 펼친 내용은 전송되지 않습니다.';
+
+  @override
+  String get chatQuestionContinued => '지금도 답변 가능';
+
+  @override
+  String get chatQuestionNoLongerPending => '이미 종료된 질문입니다';
+
+  @override
+  String get chatInsertInDraft => '입력란에 삽입';
 
   @override
   String get commonCancel => '취소';
@@ -13741,6 +13753,16 @@ class L10nKo extends L10n {
 
   @override
   String get engineSearchBillingHint => '웹 검색은 여기에 설정한 서비스와 키를 사용합니다. 다른 모델과 대화할 때도 검색 비용이 발생할 수 있습니다.';
+
+  @override
+  String get engineModelsNotListed => '이번에 반환되지 않음';
+
+  @override
+  String get engineModelsNotListedHint => '일부 모델만 표시될 수 있습니다. 삭제할 모델을 선택하고 제공업체를 저장하세요.';
+
+  @override
+  String get engineBundledOverlayInvalid =>
+      '내장 DSH 웹 설정을 읽을 수 없습니다. 작업 공간, 개인 설정 및 플러그인을 유지하려면 엔진 계층만 다시 설치해 보세요. Linux를 초기화할 필요가 없습니다.';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -22258,6 +22280,12 @@ class L10nKo extends L10n {
   String get phoneEngineBundledVersion => '내장 버전';
 
   @override
+  String get phoneScreenshotLabelsTitle => '스크린샷에 요소 번호 표시';
+
+  @override
+  String get phoneScreenshotLabelsSummary => '끄면 기본 화면 스크린샷의 테두리와 번호를 숨깁니다. 텍스트 목록 번호와 개인정보 가리기는 유지됩니다.';
+
+  @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
 
   @override
@@ -25385,7 +25413,7 @@ class L10nKo extends L10n {
   String get remoteManagedHelp => '앱에서 관리하는 DSH를 자동으로 시작하거나 재사용해요. 재사용할 수 없는 기존 인스턴스는 자동으로 교체하지 않아요.';
 
   @override
-  String get remoteAttachOnlyHelp => '원격 127.0.0.1의 지정 포트에만 포워딩하며, DSH를 시작·중지·재시작하지 않아요.';
+  String get remoteAttachOnlyHelp => 'SSH를 통해 지정한 DSH 주소와 포트로 전달합니다. DSH를 시작, 중지 또는 다시 시작하지 않습니다.';
 
   @override
   String get remoteAgentsOnlyConnected => 'SSH 연결됨(Agent 전용)';
@@ -27349,6 +27377,12 @@ class L10nKo extends L10n {
 
   @override
   String get remoteSshCredentialsRequired => '이 서버에는 SSH 인증 정보가 필요합니다. 비밀번호 또는 개인 키를 선택하세요.';
+
+  @override
+  String get remoteDshHost => '원격 DSH 주소';
+
+  @override
+  String get remoteDshHostHint => 'SSH 호스트가 HTTP로 이 주소에 로그인 토큰을 보냅니다. 신뢰할 수 있는 네트워크의 DSH에만 연결하세요.';
 
   @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
@@ -30996,6 +31030,15 @@ class L10nKo extends L10n {
 
   @override
   String get speechShowCall => '음성 통화 버튼 표시';
+
+  @override
+  String get speechCallEngineUnavailable => '선택한 음성 모델이 아직 준비되지 않았습니다. 음성 설정에서 모델을 확인하거나 다른 인식 방식을 선택하세요.';
+
+  @override
+  String get speechCallVolumeGate => '음량으로 발화 감지';
+
+  @override
+  String get speechCallVolumeGateHint => '말을 해도 반응이 없으면 다음 통화부터 음량과 쉼으로 문장을 구분합니다. 주변 소리도 선택한 인식 서비스로 전송될 수 있습니다.';
 
   @override
   String starPromptTitle(int hours) {
@@ -36840,6 +36883,9 @@ class L10nKo extends L10n {
   String get updateDesktopOpenInstaller => '설치 프로그램 직접 열기';
 
   @override
+  String get updateCopyDownloadLink => '설치 파일 링크 복사';
+
+  @override
   String get usageStatsTitle => '익명 사용 통계 보내기';
 
   @override
@@ -39375,6 +39421,9 @@ class L10nKo extends L10n {
   String get voiceSendOnReleaseHint => '빈 입력란에서 길게 눌러 말하세요. 손을 떼면 인식된 텍스트를 보내고 위로 밀면 취소합니다.';
 
   @override
+  String get voiceErrorRecognizerUnresponsive => '시스템 음성 인식이 응답하지 않습니다. 다시 시도하거나 인식 방식을 변경하세요.';
+
+  @override
   String get voiceScribeReadFailed => '음성 설정을 불러오지 못했어요. 다시 시도해 주세요.';
 
   @override
@@ -39543,7 +39592,8 @@ class L10nKo extends L10n {
   String get wallpaperSampleTool => '날씨 출처 3곳 확인함';
 
   @override
-  String get searchKwWallpaper => '배경,배경화면,채팅 배경,사용자 지정 배경,배경 변경,블러,배경 이미지,움짤,동적 배경,GIF,동영상 배경,MP4,배경 소리,wallpaper';
+  String get searchKwWallpaper =>
+      '배경,배경화면,채팅 배경,사용자 지정 배경,배경 변경,블러,배경 이미지,움짤,동적 배경,GIF,동영상 배경,MP4,배경 소리,wallpaper,배경 밝기,배경화면 밝기,오버레이 불투명도,밝게,어둡게,텍스트 가독성 자동 유지';
 
   @override
   String get webTitle => 'DSH Web';

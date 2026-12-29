@@ -14,7 +14,9 @@ Tap **Pets** in the Appearance group of Settings, or hold the pet in a chat and 
 - **Quiet mode**: animations only, no bubbles.
 - **Make a pet with AI**: turns GIFs, stickers or a theme into an importable pixel pet pack.
 
-Pet choice, size and Quiet mode apply both inside and outside the app.
+If you have a pet pack, tap **Import** in the pet list and select a ZIP with `pack.json` and the animation sheets. For a GIF or sticker, use **Make a pet with AI** to create a pack first.
+
+Pet choice, size and Quiet mode apply both inside and outside the app. On Android, the floating pet outside the app scales down if its animations need more space than the screen allows.
 
 ## In chats
 
@@ -58,7 +60,7 @@ Under [Phone control settings](dshgo://open/phone), pet picture in picture is op
 
 ## Workshop
 
-The Workshop hosts community-made theme packs, pixel pets and companions. Open it from "Theme Workshop" in theme settings, or **Workshop** in pet settings or the Companion room.
+The Workshop hosts community-made theme packs, pixel pets and companions. Open it from "Theme Workshop" in theme settings, or **Workshop** in pet settings or the Companion room. If all three entries are missing, check whether your build includes the Workshop. Builds with an empty `DSH_WORKSHOP_ORIGIN` hide these entries. You can still import local files.
 
 - **Browse**: explore a two-column visual card grid; search by name, author, description, tags or category; filter by **Themes**, **Pixel pets** or **Companions**, then refine with **Sort** (**Default**, **Trending**, **Most installed**, **Most liked**, **Newest**), per-kind **Category** chips and popular tags (tap **Reset filters** if nothing matches). Cards show install and like counts; item details show cover, description, author (with a Whale Island number badge if claimed), license, size and clickable tags. Without signing in, tap **Like** or pick up to 2 tags under **Community impressions** (**Great look**, **Polished**, **Fun**, **Well adapted**, **Reliable**, **Useful**). Theme packs offer **Preview theme** (**Chat**/**New chat** in **Light**/**Dark**, or **Try across the app** without saving settings or leaving temporary files; closing or tapping **Exit preview** restores automatically, or tap **Install now**). Tap **Get** to install (asks before overwriting local items); browsing, liking, previewing and installing need no sign-in.
 - **Installed**: manage items installed from the Workshop, update or uninstall, and see withdrawn notices; works offline. Tap **Share my setup** to pack installed Workshop creations (and optional plugins) into a link, QR code or file; recipients can install the Workshop items even with no host connected.

@@ -355,7 +355,9 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                 else -> {
                     val window = if (cap.windows.size == 1) cap.windows[0] else null
                     val secrets = secretFieldBounds(cap.windows)
-                    val shot = shooter.shoot(window, cap.screen, snap.screen.elements, secrets, minOf(left - 300, 3_000),
+                    val marks = if (PhoneControl.peek()?.policies()?.screenshotLabelsEnabled == false) emptyList()
+                        else snap.screen.elements
+                    val shot = shooter.shoot(window, cap.screen, marks, secrets, minOf(left - 300, 3_000),
                         image = publicImage,
                         readLocalText = readLocal,
                         localTextPrivacyAllowed = ocrAllowed(cap, snap, generation),
@@ -388,7 +390,9 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                         snap.ocrOnlyEpoch = null
                         snap.image = shot.observation
                         // l10n:keep agent screen result
-                        text.append("\n截图上的数字是元素编号；tap_xy 用截图像素（${shot.geometry!!.width}×${shot.geometry.height}）。")
+                        if (marks.isNotEmpty()) text.append("\n截图上的数字是元素编号。")
+                        // l10n:keep agent screen result
+                        text.append("\ntap_xy 用截图像素（${shot.geometry!!.width}×${shot.geometry.height}）。")
                         // l10n:keep agent screen result
                         shot.takenAtMillis?.let { text.append("\n截图时间：${shotClock.format(Date(it))}（系统截图时间戳，设备时钟）。") }
                     // l10n:keep agent screen result
@@ -2410,17 +2414,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         if (cap.truncated) notes += "truncated" to "提示：页面元素太多，只读了一部分。"
         // l10n:keep agent screen result
         if (cap.partial) notes += "partial" to "提示：部分窗口或元素读不到，当前观测不完整。"
-        if (cap.hiddenWindowTitle != null) {
-            val name = cap.hiddenWindowTitle.takeIf { it.isNotBlank() }?.let { "「$it」" } ?: ""
-            // l10n:keep agent screen result
-            note("hidden", "提示：当前无法读取前台页面${name}（可能受敏感视图策略限制）。读不到也点不了，需要就 handoff。")
-        // l10n:keep agent screen result
-        } else if (cap.unreadableWindowTitle != null) {
-            val name = cap.unreadableWindowTitle.takeIf { it.isNotBlank() }?.let { "「$it」" } ?: ""
-            // l10n:keep agent screen result
-            note("unreadable", "提示：当前无法读取这一屏${name}的有效内容。可用 screen 加 image 获取截图，再经确认使用 tap_xy；没有可用截图时请 handoff。")
-        // l10n:keep agent screen result
-        } else if (cap.windows.isEmpty()) note("empty", "提示：读不到前台界面（可能是锁屏、安全页面或系统界面）。")
+        WindowContent.readIssue(cap.hiddenWindowTitle, cap.unreadableWindowTitle, cap.windows)?.let { notes += it }
         val previous = latest?.takeIf { it.packageName == pkg }?.screen?.keys
         fun format(notes: List<Pair<String, String>>) = ScreenFormat.format(
             ScreenInput(

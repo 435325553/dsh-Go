@@ -490,6 +490,29 @@ void main() {
     expect(rig.voice.phase, VoicePhase.idle);
   });
 
+  testWidgets('an unheard message leaves the field and microphone free to retry', (tester) async {
+    final rig = _Rig();
+    await rig.pump(tester);
+    await tester.tap(_mic);
+    await _settle(tester);
+    rig.bridge.emit(const VoiceError(7));
+    await _settle(tester);
+    final note = find.text('没有听清，再说一次');
+    final card = find.descendant(of: find.byType(SnackBar), matching: find.byType(Material)).first;
+    expect(tester.getBottomLeft(card).dy, lessThan(tester.getTopLeft(find.byType(Composer)).dy));
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    expect(tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus, isTrue);
+    await tester.tap(_mic);
+    await _settle(tester);
+    expect(rig.voice.phase, VoicePhase.listening);
+    expect(note, findsOneWidget);
+    await tester.tap(note);
+    await tester.pump();
+    expect(note, findsNothing);
+    await rig.voice.cancel();
+  });
+
   testWidgets('permission: denied explains, blocked offers Settings', (tester) async {
     final rig = _Rig(bridge: FakeVoiceBridge(permission: VoicePermission.denied));
     await rig.pump(tester);

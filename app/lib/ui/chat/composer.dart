@@ -28,6 +28,7 @@ import '../settings/voice_settings_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'android_draft_selection.dart';
+import 'composer_toast.dart';
 import 'fullscreen_draft.dart';
 import 'voice/voice_controller.dart';
 import 'voice/voice_widgets.dart';
@@ -545,23 +546,28 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   void _voiceMessage(VoiceMessage message) {
     if (!mounted) return;
     final voice = widget.voice;
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message.text),
-          persist: false,
-          action: message.openSettings && voice != null
-              ? SnackBarAction(label: appL10n.chatGoToSettings, onPressed: () => voice.bridge.openSettings())
-              : message.change
-              ? SnackBarAction(
-                  label: appL10n.nearbyChange,
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VoiceSettingsPage())),
-                )
-              : null,
-        ),
-      );
+    final permission = message.openSettings ? voice?.bridge : null;
+    // The composer includes the tray. Keep the field and mic free to retry,
+    // even on pages without the main chat's measured bottom dock.
+    showComposerToast(
+      context,
+      message.text,
+      composerHeight: widget.fullscreen
+          ? 0
+          : context.size!.height + math.max(16.0, MediaQuery.paddingOf(context).bottom),
+      actionLabel: permission != null
+          ? appL10n.chatGoToSettings
+          : message.change
+          ? appL10n.nearbyChange
+          : null,
+      onAction: () {
+        if (permission != null) {
+          permission.openSettings();
+        } else if (mounted) {
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const VoiceSettingsPage()));
+        }
+      },
+    );
   }
 
   void _endVoiceHold(bool interrupted) {

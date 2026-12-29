@@ -156,5 +156,6 @@
   "voiceCloudModelHelper": "例如 whisper-1、FunAudioLLM/SenseVoiceSmall",
   "voiceSlideCancel": "上滑取消",
   "voiceSendOnRelease": "松手发送语音转写",
-  "voiceSendOnReleaseHint": "空白草稿按住说话，松手后自动发送识别结果。上滑取消。"
+  "voiceSendOnReleaseHint": "空白草稿按住说话，松手后自动发送识别结果。上滑取消。",
+  "voiceErrorRecognizerUnresponsive": "系统语音识别没有响应，请重试或更换识别方式"
 }

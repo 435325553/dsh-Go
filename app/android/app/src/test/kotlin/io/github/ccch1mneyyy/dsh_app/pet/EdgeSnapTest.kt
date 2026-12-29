@@ -15,6 +15,26 @@ class EdgeSnapTest {
     private val h = 198
     private val m = 16
 
+    @Test fun aWideImportedPetFitsAtEitherEdgeAndKeepsItsRequestedSizeWithRoom() {
+        val pack = PetPack.parse(
+            """{"schema": 1, "id": "wide", "pixelArt": true, "scale": 1, "canvas": {"w": 180, "h": 36},
+                "contentBox": {"x": 0, "y": 0, "w": 180, "h": 36},
+                "animations": {"idle": {"sheet": "idle.png", "frameW": 180, "frameH": 36, "cols": 1,
+                  "box": {"x": 0, "y": 0, "w": 180, "h": 36}, "frames": [{"i": 0, "ms": 50}]}}}""",
+        )
+        for (area in listOf(portrait, landscape, portrait.copy(screenW = 168))) {
+            val k = pack.overlayScale("custom:90", 3f, area, m)
+            val frames = PetFrames.of(pack, pack.windowBox(), k)
+            for (side in Side.entries) {
+                val rest = EdgeSnap.position(Dock(side, .5f), frames.reach, area, m)
+                val drawn = frames.rest.at(rest)
+                assertTrue(drawn.left >= area.left + m)
+                assertTrue(drawn.right <= area.screenW - area.right - m)
+            }
+        }
+        assertEquals(pack.screenScale("medium", 3f), pack.overlayScale("medium", 3f, portrait, m))
+    }
+
     @Test fun releaseSnapsToTheNearerSide() {
         assertEquals(Side.LEFT, EdgeSnap.sideFor(100, w, portrait, 0f))
         assertEquals(Side.RIGHT, EdgeSnap.sideFor(800, w, portrait, 0f))

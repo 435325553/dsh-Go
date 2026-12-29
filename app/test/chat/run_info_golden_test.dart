@@ -144,6 +144,10 @@ void main() {
       await tester.tap(find.byType(TurnFootnote));
       await pumpFrames(tester, 8);
       expect(find.byType(TrajectorySheet), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(TraceUsageFooter), matching: find.textContaining('117 tokens/秒')),
+        findsOneWidget,
+      );
       expect(find.text('等待确认'), findsOneWidget);
       expect(find.text('等你 48 秒'), findsOneWidget);
 

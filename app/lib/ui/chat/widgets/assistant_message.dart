@@ -22,6 +22,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../dsh_ui/dsh_ui.dart';
 import '../../plugins/native/message_plugin_menu.dart';
+import '../../plugins/native/native_taps.dart' show NativeComposerScope;
 import '../../share/share_entry.dart' show shareReply;
 import '../render/markdown_body.dart';
 import 'foldable_message.dart';
@@ -327,13 +328,34 @@ class _AssistantMessageState extends State<AssistantMessage> {
               onMore: () => _menu(text),
               onTap: widget.onTap,
               live: streaming,
-              extraActions: (selected, clearSelection) => nativeSelectionToolbarItems(
-                context,
-                resolveMessageId: (ref, sessionId) =>
-                    ref.read(chatProvider(sessionId).notifier).replyMessageId(widget.item),
-                selected: selected,
-                clearSelection: clearSelection,
-              ),
+              extraActions: (selected, clearSelection) {
+                final composer = widget.onQuote == null ? null : NativeComposerScope.maybeOf(context);
+                final owner = composer?.draftOwner;
+                final sessionId = composer?.sessionId;
+                return [
+                  if (composer != null && sessionId != null)
+                    ContextMenuButtonItem(
+                      label: l10n.chatInsertInDraft,
+                      onPressed: () {
+                        if (!mounted ||
+                            widget.onQuote == null ||
+                            composer.sessionId != sessionId ||
+                            !identical(owner, composer.draftOwner)) {
+                          return;
+                        }
+                        clearSelection();
+                        composer.insert(selected);
+                      },
+                    ),
+                  ...nativeSelectionToolbarItems(
+                    context,
+                    resolveMessageId: (ref, sessionId) =>
+                        ref.read(chatProvider(sessionId).notifier).replyMessageId(widget.item),
+                    selected: selected,
+                    clearSelection: clearSelection,
+                  ),
+                ];
+              },
               child: textAfterThinking
                   ? _FirstTextIn(child: _markdown(display, streaming))
                   : _markdown(display, streaming),

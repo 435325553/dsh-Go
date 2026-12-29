@@ -1026,8 +1026,10 @@ internal object PetOverlay {
         loadingKey = key
         val request = ++loadRequest
         val density = app.resources.displayMetrics.density
+        val area = safeArea()
+        val margin = edge(app)
         worker.execute {
-            val l = sprites.load(id, worker) { pack -> pack.screenScale(size, density) }
+            val l = sprites.load(id, worker) { pack -> pack.overlayScale(size, density, area, margin) }
             l?.warmResident()
             main.post {
                 if (request != loadRequest || loadingKey != key || packKey(machine.last) != key) {
@@ -2770,7 +2772,12 @@ internal object PetOverlay {
             if (diff and relevant == 0) return
             capture.invalidate()
             removeWindows()
-            if (diff and ActivityInfo.CONFIG_DENSITY != 0) {
+            val resized = diff and (ActivityInfo.CONFIG_ORIENTATION or ActivityInfo.CONFIG_SCREEN_SIZE) != 0
+            val scaleChanged = resized && (loadingKey != null || loaded?.let { old ->
+                val size = machine.last?.size ?: return@let false
+                old.pack.overlayScale(size, app.resources.displayMetrics.density, safeArea(), edge(app)) != old.screenScale
+            } == true)
+            if (diff and ActivityInfo.CONFIG_DENSITY != 0 || scaleChanged) {
                 loadRequest++
                 loadingKey = null
                 loaded?.release()

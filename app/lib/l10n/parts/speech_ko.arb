@@ -123,5 +123,8 @@
   "speechInsecure": "서비스 URL이 HTTPS가 아니라 유출 방지를 위해 키를 전송하지 않아요.",
   "speechCallType": "메시지 입력",
   "speechShowInput": "음성 입력 버튼 표시",
-  "speechShowCall": "음성 통화 버튼 표시"
+  "speechShowCall": "음성 통화 버튼 표시",
+  "speechCallEngineUnavailable": "선택한 음성 모델이 아직 준비되지 않았습니다. 음성 설정에서 모델을 확인하거나 다른 인식 방식을 선택하세요.",
+  "speechCallVolumeGate": "음량으로 발화 감지",
+  "speechCallVolumeGateHint": "말을 해도 반응이 없으면 다음 통화부터 음량과 쉼으로 문장을 구분합니다. 주변 소리도 선택한 인식 서비스로 전송될 수 있습니다."
 }

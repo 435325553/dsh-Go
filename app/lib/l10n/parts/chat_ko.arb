@@ -488,5 +488,8 @@
   "chatPhotoUseOriginal": "원본 사용",
   "chatContextExcerpt": "답변에 포함된 것으로 보이는 문맥 보기",
   "chatTranslateOnExpand": "직접 펼친 사고 과정 번역",
-  "chatTranslateOnExpandHint": "기본 채팅에서 직접 펼친 사고 과정은 현재 호스트에 설정된 번역 서비스로 전송됩니다. 자동으로 펼친 내용은 전송되지 않습니다."
+  "chatTranslateOnExpandHint": "기본 채팅에서 직접 펼친 사고 과정은 현재 호스트에 설정된 번역 서비스로 전송됩니다. 자동으로 펼친 내용은 전송되지 않습니다.",
+  "chatQuestionContinued": "지금도 답변 가능",
+  "chatQuestionNoLongerPending": "이미 종료된 질문입니다",
+  "chatInsertInDraft": "입력란에 삽입"
 }

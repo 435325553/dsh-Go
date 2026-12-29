@@ -223,7 +223,10 @@ class PhoneAndroidShellTest {
             f.decision = Decision.UNAVAILABLE
             val out = f.call()
             assertTrue(out.isError)
-            assertEquals("confirmationUnavailable", (Json.parse(out.text) as Map<*, *>)["errorCode"])
+            val result = Json.parse(out.text) as Map<*, *>
+            assertEquals("confirmationUnavailable", result["errorCode"])
+            assertEquals(false, result["started"])
+            assertTrue((result["message"] as? String)?.contains("未执行") == true)
             assertEquals(0, f.dispatches)
         }
         Fixture().use { f ->

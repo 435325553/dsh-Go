@@ -8035,6 +8035,12 @@ abstract class L10n {
   /// **'未能确认操作结果。先核实结果；已派发的命令不要自动重试。'**
   String get androidShellErrorUnknown;
 
+  /// No description provided for @androidShellErrorConfirmationTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待确认超时，命令未执行。仍需执行时请重新发起请求。'**
+  String get androidShellErrorConfirmationTimeout;
+
   /// No description provided for @androidBackgroundProtectionTitle.
   ///
   /// In zh, this message translates to:
@@ -14568,6 +14574,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。'**
   String get chatTranslateOnExpandHint;
+
+  /// No description provided for @chatQuestionContinued.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍可补答'**
+  String get chatQuestionContinued;
+
+  /// No description provided for @chatQuestionNoLongerPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个问题已结束'**
+  String get chatQuestionNoLongerPending;
+
+  /// No description provided for @chatInsertInDraft.
+  ///
+  /// In zh, this message translates to:
+  /// **'填入输入框'**
+  String get chatInsertInDraft;
 
   /// No description provided for @commonCancel.
   ///
@@ -25288,6 +25312,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'联网搜索单独使用这里的服务和密钥。即使对话选用其他模型，搜索仍可能产生费用。'**
   String get engineSearchBillingHint;
+
+  /// No description provided for @engineModelsNotListed.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次未返回'**
+  String get engineModelsNotListed;
+
+  /// No description provided for @engineModelsNotListedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'渠道可能只返回部分模型。勾选要移除的模型，保存渠道后生效。'**
+  String get engineModelsNotListedHint;
+
+  /// No description provided for @engineBundledOverlayInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。'**
+  String get engineBundledOverlayInvalid;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -40763,6 +40805,18 @@ abstract class L10n {
   /// **'应用内置版本'**
   String get phoneEngineBundledVersion;
 
+  /// No description provided for @phoneScreenshotLabelsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'截图显示元素编号'**
+  String get phoneScreenshotLabelsTitle;
+
+  /// No description provided for @phoneScreenshotLabelsSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后，主屏截图不画蓝框和编号，文字列表仍保留编号。隐私遮挡不变。'**
+  String get phoneScreenshotLabelsSummary;
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:
@@ -46316,7 +46370,7 @@ abstract class L10n {
   /// No description provided for @remoteAttachOnlyHelp.
   ///
   /// In zh, this message translates to:
-  /// **'仅转发到远端 127.0.0.1 指定端口，不启停或重启 DSH。'**
+  /// **'通过 SSH 转发到指定的 DSH 地址和端口，不启停或重启 DSH。'**
   String get remoteAttachOnlyHelp;
 
   /// No description provided for @remoteAgentsOnlyConnected.
@@ -49834,6 +49888,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'这台服务器不接受免凭据登录，请改用密码或私钥'**
   String get remoteSshCredentialsRequired;
+
+  /// No description provided for @remoteDshHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'远端 DSH 地址'**
+  String get remoteDshHost;
+
+  /// No description provided for @remoteDshHostHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 SSH 主机到此地址的连接使用 HTTP，登录令牌会发到该地址。仅连接可信网络中的 DSH。'**
+  String get remoteDshHostHint;
 
   /// No description provided for @remotePairEntry.
   ///
@@ -56554,6 +56620,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'显示语音通话入口'**
   String get speechShowCall;
+
+  /// No description provided for @speechCallEngineUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选语音模型尚未就绪。请在语音设置中检查模型或更换识别方式。'**
+  String get speechCallEngineUnavailable;
+
+  /// No description provided for @speechCallVolumeGate.
+  ///
+  /// In zh, this message translates to:
+  /// **'按音量判断说话'**
+  String get speechCallVolumeGate;
+
+  /// No description provided for @speechCallVolumeGateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'若说完话仍无反应，可从下次通话起按音量和停顿分句。嘈杂时，环境音也可能发给所选识别服务。'**
+  String get speechCallVolumeGateHint;
 
   /// The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.
   ///
@@ -67151,6 +67235,12 @@ abstract class L10n {
   /// **'手动打开安装程序'**
   String get updateDesktopOpenInstaller;
 
+  /// No description provided for @updateCopyDownloadLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制安装包链接'**
+  String get updateCopyDownloadLink;
+
   /// No description provided for @usageStatsTitle.
   ///
   /// In zh, this message translates to:
@@ -71341,6 +71431,12 @@ abstract class L10n {
   /// **'空白草稿按住说话，松手后自动发送识别结果。上滑取消。'**
   String get voiceSendOnReleaseHint;
 
+  /// No description provided for @voiceErrorRecognizerUnresponsive.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统语音识别没有响应，请重试或更换识别方式'**
+  String get voiceErrorRecognizerUnresponsive;
+
   /// No description provided for @voiceScribeReadFailed.
   ///
   /// In zh, this message translates to:
@@ -71674,7 +71770,7 @@ abstract class L10n {
   /// No description provided for @searchKwWallpaper.
   ///
   /// In zh, this message translates to:
-  /// **'背景,背景图,聊天背景,自定义背景,换背景,模糊,壁纸图片,动图,动态壁纸,GIF,视频壁纸,MP4,壁纸声音'**
+  /// **'背景,背景图,聊天背景,自定义背景,换背景,模糊,壁纸图片,动图,动态壁纸,GIF,视频壁纸,MP4,壁纸声音,背景亮度,壁纸亮度,蒙版透明度,遮罩透明度,压暗,提亮,自动保证文字清晰'**
   String get searchKwWallpaper;
 
   /// No description provided for @webTitle.

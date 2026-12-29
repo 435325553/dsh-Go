@@ -88,6 +88,8 @@ Future<void> showAppSettingsBackup(BuildContext context, WidgetRef ref) async {
   String address(SshHostConfig h) => switch (h.dshMode) {
     SshDshMode.managed => '${h.address} · ${l.remoteManaged}',
     SshDshMode.none => '${h.address} · ${l.remoteAgentsOnly}',
+    SshDshMode.attachOnly when h.customDshHost =>
+      '${h.address} → ${Uri(host: h.remoteHost, port: h.remotePort).authority}',
     SshDshMode.attachOnly => '${h.address} · ${l.remoteDshPort} ${h.remotePort}',
   };
 

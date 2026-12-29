@@ -488,6 +488,7 @@ void main() {
         'cancelled',
         'timeout',
         'confirmationDenied',
+        'confirmationTimeout',
         'cleanupFailed',
         'locked',
         'confirmationUnavailable',

@@ -151,5 +151,8 @@
   "speechInsecure": "服务地址非 HTTPS，为防泄露不会发送 Key。",
   "speechCallType": "打字发送",
   "speechShowInput": "显示语音输入按钮",
-  "speechShowCall": "显示语音通话入口"
+  "speechShowCall": "显示语音通话入口",
+  "speechCallEngineUnavailable": "所选语音模型尚未就绪。请在语音设置中检查模型或更换识别方式。",
+  "speechCallVolumeGate": "按音量判断说话",
+  "speechCallVolumeGateHint": "若说完话仍无反应，可从下次通话起按音量和停顿分句。嘈杂时，环境音也可能发给所选识别服务。"
 }

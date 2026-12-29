@@ -331,6 +331,14 @@ object PhoneToolCatalog {
         return !(choice?.get("provider") as? String).isNullOrBlank() && !(choice?.get("model") as? String).isNullOrBlank()
     }
 
+    /** Only the regular MCP catalog. Diagnostics and the companion's own grants are independent. */
+    internal fun unavailableTool(name: String, enabled: Boolean, operatorModel: () -> String?): ToolOutput? {
+        if (name == DIAGNOSTICS) return null
+        if (!enabled) return ToolOutput("手机操控已关闭，本次调用未执行。请刷新工具列表。", isError = true) // l10n:keep agent tool result
+        if (name == TASK && !hasOperatorModel(operatorModel())) return PhoneOperatorBridge.unavailable()
+        return null
+    }
+
     fun listJson(): List<Map<String, Any?>> = tools.map { it.toJson() } + task.toJson()
 
     /** Tools that act on a screen through a [PhoneDriver] (need accessibility or the background display). */

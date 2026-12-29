@@ -300,11 +300,10 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         }
     }
 
-    private fun unavailableTool(name: String): ToolOutput? {
-        if (name != PhoneToolCatalog.TASK) return null
-        val selection = try { flutterPrefs.getString(OPERATOR_MODEL_KEY, null) } catch (_: ClassCastException) { null }
-        return if (PhoneToolCatalog.hasOperatorModel(selection)) null else PhoneOperatorBridge.unavailable()
-    }
+    private fun unavailableTool(name: String): ToolOutput? =
+        PhoneToolCatalog.unavailableTool(name, isEnabled()) {
+            try { flutterPrefs.getString(OPERATOR_MODEL_KEY, null) } catch (_: ClassCastException) { null }
+        }
 
     // SharedPreferences keeps only a weak reference to its listeners.
     private val operatorPreferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -588,6 +587,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             tasks.clearStop()
             ticker.execute(::keep)
         }
+        bridge.toolsChanged()
         emitStatus()
         scheduleSyncTicker()
         return true

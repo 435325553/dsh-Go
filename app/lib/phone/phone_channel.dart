@@ -1068,6 +1068,7 @@ class PhonePolicies {
     this.unlocks = const {},
     this.localOcrEnabled,
     this.autoDismissEnabled,
+    this.screenshotLabelsEnabled,
   });
 
   factory PhonePolicies.fromMap(Map<Object?, Object?> m) {
@@ -1088,6 +1089,7 @@ class PhonePolicies {
       confirmMode: PhoneConfirmMode.parse(m['confirmMode']),
       localOcrEnabled: _maybeFlag(m['localOcrEnabled']),
       autoDismissEnabled: _maybeFlag(m['autoDismissEnabled']),
+      screenshotLabelsEnabled: _maybeFlag(m['screenshotLabelsEnabled']),
       // Only an explicit true lifts a rule.
       unlocks: {
         for (final u in PhoneUnlock.values)
@@ -1121,6 +1123,9 @@ class PhonePolicies {
   /// Native dismissal policy; null until a Boolean value is read successfully.
   final bool? autoDismissEnabled;
 
+  /// Android main screen annotations. Null when the host does not expose this switch.
+  final bool? screenshotLabelsEnabled;
+
   Map<String, Object?> toWire() => {
     'denyPackages': denyPackages,
     'confirmEveryWritePackages': confirmEveryWritePackages,
@@ -1141,6 +1146,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
+    screenshotLabelsEnabled: screenshotLabelsEnabled,
   );
 
   PhonePolicies withUnlock(PhoneUnlock unlock, bool on) => PhonePolicies(
@@ -1155,6 +1161,7 @@ class PhonePolicies {
     unlocks: on ? {...unlocks, unlock} : ({...unlocks}..remove(unlock)),
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
+    screenshotLabelsEnabled: screenshotLabelsEnabled,
   );
 
   PhonePolicies withLocalOcrEnabled(bool? enabled) => PhonePolicies(
@@ -1169,6 +1176,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: enabled,
     autoDismissEnabled: autoDismissEnabled,
+    screenshotLabelsEnabled: screenshotLabelsEnabled,
   );
 
   PhonePolicies withAutoDismissEnabled(bool? enabled) => PhonePolicies(
@@ -1183,6 +1191,22 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: enabled,
+    screenshotLabelsEnabled: screenshotLabelsEnabled,
+  );
+
+  PhonePolicies withScreenshotLabelsEnabled(bool? enabled) => PhonePolicies(
+    denyPackages: denyPackages,
+    confirmEveryWritePackages: confirmEveryWritePackages,
+    alwaysAllowEnabled: alwaysAllowEnabled,
+    alwaysAllowPackages: alwaysAllowPackages,
+    labels: labels,
+    defaultDeny: defaultDeny,
+    defaultConfirm: defaultConfirm,
+    confirmMode: confirmMode,
+    unlocks: unlocks,
+    localOcrEnabled: localOcrEnabled,
+    autoDismissEnabled: autoDismissEnabled,
+    screenshotLabelsEnabled: enabled,
   );
 
   AppRule ruleFor(String package) {
@@ -1226,6 +1250,7 @@ class PhonePolicies {
       unlocks: unlocks,
       localOcrEnabled: localOcrEnabled,
       autoDismissEnabled: autoDismissEnabled,
+      screenshotLabelsEnabled: screenshotLabelsEnabled,
     );
   }
 
@@ -1242,6 +1267,7 @@ class PhonePolicies {
     unlocks: unlocks,
     localOcrEnabled: localOcrEnabled,
     autoDismissEnabled: autoDismissEnabled,
+    screenshotLabelsEnabled: screenshotLabelsEnabled,
   );
 }
 
@@ -1637,6 +1663,8 @@ class PhoneChannel {
 
   Future<bool> setAutoDismissEnabled(bool enabled) =>
       _bool('setPolicies', {'autoDismissEnabled': enabled});
+
+  Future<bool> setScreenshotLabelsEnabled(bool enabled) => _bool('setPolicies', {'screenshotLabelsEnabled': enabled});
 
   /// Lifts or restores one hard rule, and nothing else (`setPolicies` keeps
   /// what it isn't sent).

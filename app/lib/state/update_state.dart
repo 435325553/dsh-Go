@@ -136,15 +136,20 @@ class AppUpdateState {
 
   /// The notice can open only a real web page, without embedded credentials.
   /// A newer feed version alone does not establish an OH installable artifact.
-  Uri? get noticePage {
-    if (!noticeOnly) return null;
-    final page = latest?.pageUrl;
+  Uri? get noticePage => noticeOnly ? releasePage : null;
+  Uri? get releasePage => _webLink(latest?.pageUrl);
+
+  /// Always share the complete installer, even if the updater uses a delta.
+  Uri? get installerLink => _webLink(asset?.url);
+
+  static Uri? _webLink(Uri? page) {
     if (page == null || (page.scheme != 'https' && page.scheme != 'http') ||
         page.host.isEmpty || page.userInfo.isNotEmpty) {
       return null;
     }
     return page;
   }
+
   final bool autoCheck;
 
   /// Installed version (native versionName + versionCode).

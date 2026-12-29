@@ -90,5 +90,6 @@
   "voiceCloudModelHelper": "For example whisper-1 or FunAudioLLM/SenseVoiceSmall",
   "voiceSlideCancel": "Slide up to cancel",
   "voiceSendOnRelease": "Send dictated text on release",
-  "voiceSendOnReleaseHint": "Hold to talk in an empty draft. Release to send the transcription or slide up to cancel."
+  "voiceSendOnReleaseHint": "Hold to talk in an empty draft. Release to send the transcription or slide up to cancel.",
+  "voiceErrorRecognizerUnresponsive": "System speech recognition didn’t respond. Try again or switch recognition methods."
 }

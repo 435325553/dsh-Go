@@ -258,6 +258,17 @@ void main() {
       expect(issues, hasLength(5));
     });
 
+    test('session opens accept a positive turn number or a message, not both', () {
+      final issues = <NativeIssue>[];
+      final effects = parseNativeEffects([
+        for (final turn in [3, 0, 1.5, '3'])
+          {'type': 'open', 'page': 'session', 'params': {'sessionId': 's2', 'turn': turn}},
+        {'type': 'open', 'page': 'session', 'params': {'sessionId': 's2', 'turn': 2, 'messageId': 'm'}},
+      ], issues);
+      expect((effects.single as OpenEffect).params, {'sessionId': 's2', 'turn': 3});
+      expect(issues, hasLength(4));
+    });
+
     test('capability discovery toggles canvas by WebView availability on v1.5 bridge', () async {
       debugNativeCanvasWebView = false;
       final bridge = FakeBridge(_v15Contributions([_v15Plugin('p', capabilities: ['canvas', 'hooks'])]));
@@ -987,6 +998,15 @@ void main() {
       expect(reveal?.sessionId, 's2');
       expect(reveal?.messageId, 'm42');
       expect(reveal?.toTurn, isTrue);
+
+      await openNativePage(capturedCtx, capturedRef, 'session', params: const {'sessionId': 's3', 'turn': 3});
+      await pumpFrames(tester, 4);
+      expect(container.read(currentSessionProvider), 's3');
+      final turn = container.read(chatRevealProvider);
+      expect(turn?.sessionId, 's3');
+      expect(turn?.turnNumber, 3);
+      expect(turn?.messageId, isNull);
+      expect(turn?.toTurn, isTrue);
     });
   });
 }

@@ -52,6 +52,9 @@ void main() {
     expect(restored[key(a.copyWith(hostKeyFingerprint: () => 'another'))], isNull);
     expect(restored[key(a.copyWith(port: 2222))], isNull);
     expect(restored[key(a.copyWith(launchCommand: 'other'))], isNull);
+    final attached = a.copyWith(dshMode: SshDshMode.attachOnly);
+    expect(key(attached), isNot(key(attached.copyWith(remoteHost: 'dsh.lan'))));
+    expect(key(a), key(a.copyWith(remoteHost: 'unused.lan')));
   });
 
   testWidgets('an existing SSH chat follows its account, not just its saved host id', (tester) async {

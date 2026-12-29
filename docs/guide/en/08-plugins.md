@@ -64,6 +64,8 @@ Some plugins show fields based on your unsaved choices. Hiding a field leaves it
 
 Enable the plugin, then open **Settings** in its details. When the plugin supplies supported settings, the app shows switches, choices, text or number inputs directly, without switching to the web. Some changes take effect at once. If the page shows **Unsaved**, tap **Save** at the bottom and wait for **Applied**. For fields that need typing, tap **Done** in the sheet, then check whether the page still shows **Unsaved**. These changes apply to the plugin on the current host.
 
+If the host has `@furongjun1999/dsh-memory` installed, its settings let you choose whether to keep user messages, assistant messages and tool results, and whether to recall entries automatically. Check the storage scope and database location first. Configure each host separately.
+
 Some items can only be edited on the web. Their rows say **Edit this item on the web**; tap one to open the plugin's web settings. Other supported items on the same page remain editable in the app. If the plugin has no usable native settings page, follow its entry to the web interface.
 
 Locked settings, read-only hosts and disconnected hosts can't be edited. If a save fails, check the reason shown on the page and try again. If DSH Web can't be opened over DSH Remote, make the change in DSH Web on that computer.
@@ -77,7 +79,7 @@ Plugins with a native UI can appear in these places:
 - **Composer buttons** appear above the composer. Tapping one fills in the composer or runs an action without sending a message. Press and hold a plugin button and drag it left or right to reorder it. Each host keeps its own order. Shortcuts from `ui.json` stay ahead of plugin buttons.
 - **Status line**: a live line above the capsules; several plugins take turns. Tap it to open the plugin's panel or run its action.
 - **Message menu**: touch and hold an AI reply; plugin actions are below, grouped by plugin.
-- **Panels** are available on the **Plugins** tab of the right sidebar and in All features. To reorder panels in the sidebar, hold a panel name at the top and drag it. Each host remembers its own order. You can also open a panel from its status line during a reply.
+- **Panels** are available on the **Plugins** tab of the right sidebar and in All features. To reorder panels in the sidebar, hold a panel name at the top and drag it. Each host remembers its own order. You can also open a panel from its status line during a reply. If a plugin links a row to a chat turn, tap the row to jump to that turn’s prompt.
 - **Plus panel tools**: a plugin's tools in the composer's plus panel.
 - **Chat actions**: actions on this chat in the side panel's **Info**, with the plugin's name on the right.
 - **Turn notes**: a few words at the end of a reply's footnote.

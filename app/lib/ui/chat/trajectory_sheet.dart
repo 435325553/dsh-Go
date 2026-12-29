@@ -982,6 +982,7 @@ class TraceUsageFooter extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: Text(
             [
+              ?turnSpeedLabel(trace),
               if (cost != null) l10n.activityTraceEstimatedCost(cost),
               if (usage.reasoning > 0) l10n.activityTraceReasoningTokens(formatTokens(usage.reasoning)),
               l10n.activityUsageInputIncludesCache,

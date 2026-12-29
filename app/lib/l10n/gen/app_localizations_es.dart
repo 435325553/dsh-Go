@@ -4560,6 +4560,10 @@ class L10nEs extends L10n {
       'No se pudo confirmar el resultado. Verifícalo primero y nunca reintentes automáticamente un comando ya enviado.';
 
   @override
+  String get androidShellErrorConfirmationTimeout =>
+      'Se agotó el tiempo de confirmación. El comando no se ejecutó. Si aún lo necesitas, haz una nueva solicitud.';
+
+  @override
   String get androidBackgroundProtectionTitle => 'Protección en segundo plano mejorada';
 
   @override
@@ -8453,6 +8457,15 @@ class L10nEs extends L10n {
   @override
   String get chatTranslateOnExpandHint =>
       'En el chat nativo, el razonamiento que abras se enviará al servicio de traducción configurado en el host actual. Si se despliega automáticamente, no se enviará.';
+
+  @override
+  String get chatQuestionContinued => 'Aún puedes responder';
+
+  @override
+  String get chatQuestionNoLongerPending => 'La pregunta ya está cerrada';
+
+  @override
+  String get chatInsertInDraft => 'Insertar en el mensaje';
 
   @override
   String get commonCancel => 'Cancelar';
@@ -14504,6 +14517,17 @@ class L10nEs extends L10n {
   @override
   String get engineSearchBillingHint =>
       'La búsqueda web usa el servicio y la clave configurados aquí. Puede generar cargos aunque el chat use otro modelo.';
+
+  @override
+  String get engineModelsNotListed => 'No devueltos esta vez';
+
+  @override
+  String get engineModelsNotListedHint =>
+      'La lista puede estar incompleta. Marca los modelos que quieras quitar al guardar el proveedor.';
+
+  @override
+  String get engineBundledOverlayInvalid =>
+      'No se pudo leer la configuración web de DSH incluida. Prueba a reinstalar solo el motor para conservar tus espacios de trabajo, ajustes y complementos. No hace falta restablecer Linux.';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -23496,6 +23520,13 @@ class L10nEs extends L10n {
   String get phoneEngineBundledVersion => 'Versión incluida';
 
   @override
+  String get phoneScreenshotLabelsTitle => 'Mostrar números de elementos en capturas';
+
+  @override
+  String get phoneScreenshotLabelsSummary =>
+      'Desactiva para ocultar los recuadros y números en capturas de la pantalla principal. La lista de texto conserva los números y se siguen ocultando los datos privados.';
+
+  @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
 
   @override
@@ -26780,7 +26811,7 @@ class L10nEs extends L10n {
 
   @override
   String get remoteAttachOnlyHelp =>
-      'Solo reenvía a un puerto fijo en 127.0.0.1 remoto; nunca inicia, detiene ni reinicia DSH.';
+      'Reenvía por SSH a la dirección y el puerto de DSH indicados sin iniciar, detener ni reiniciar DSH.';
 
   @override
   String get remoteAgentsOnlyConnected => 'Conectado por SSH (solo agentes)';
@@ -28899,6 +28930,13 @@ class L10nEs extends L10n {
   @override
   String get remoteSshCredentialsRequired =>
       'Este servidor requiere credenciales SSH. Elige una contraseña o una clave privada.';
+
+  @override
+  String get remoteDshHost => 'Dirección de DSH remoto';
+
+  @override
+  String get remoteDshHostHint =>
+      'El servidor SSH envía el token de acceso a esta dirección por HTTP. Usa DSH solo en una red de confianza.';
 
   @override
   String get remotePairEntry => 'Emparejar equipo con QR';
@@ -32779,6 +32817,17 @@ class L10nEs extends L10n {
 
   @override
   String get speechShowCall => 'Mostrar los botones de llamada de voz';
+
+  @override
+  String get speechCallEngineUnavailable =>
+      'El modelo de voz seleccionado aún no está listo. Revísalo en los ajustes de voz o elige otro método de reconocimiento.';
+
+  @override
+  String get speechCallVolumeGate => 'Detectar el habla por volumen';
+
+  @override
+  String get speechCallVolumeGateHint =>
+      'Si la llamada no detecta tu voz, usa el volumen y las pausas desde la próxima llamada. El ruido de fondo también podría enviarse al servicio de reconocimiento elegido.';
 
   @override
   String starPromptTitle(int hours) {
@@ -39044,6 +39093,9 @@ class L10nEs extends L10n {
   String get updateDesktopOpenInstaller => 'Abrir instalador manualmente';
 
   @override
+  String get updateCopyDownloadLink => 'Copiar enlace del instalador';
+
+  @override
   String get usageStatsTitle => 'Enviar estadísticas anónimas de uso';
 
   @override
@@ -41842,6 +41894,10 @@ class L10nEs extends L10n {
       'Mantén pulsado para hablar en un borrador vacío. Suelta para enviar la transcripción o desliza hacia arriba para cancelar.';
 
   @override
+  String get voiceErrorRecognizerUnresponsive =>
+      'El reconocimiento de voz del sistema no respondió. Vuelve a intentarlo o cambia de método.';
+
+  @override
   String get voiceScribeReadFailed => 'No se pudo leer la configuración de voz. Inténtalo de nuevo.';
 
   @override
@@ -42016,7 +42072,7 @@ class L10nEs extends L10n {
 
   @override
   String get searchKwWallpaper =>
-      'fondo,imagen de fondo,fondo de chat,fondo personalizado,desenfoque,foto,animado,gif,fondo animado,fondo de video,mp4,sonido de fondo';
+      'fondo,imagen de fondo,fondo de chat,fondo personalizado,desenfoque,foto,animado,gif,fondo animado,fondo de video,mp4,sonido de fondo,brillo del fondo,opacidad de la capa,aclarar,oscurecer,mantener texto legible';
 
   @override
   String get webTitle => 'DSH Web';

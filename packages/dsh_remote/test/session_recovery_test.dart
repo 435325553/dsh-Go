@@ -28,6 +28,7 @@ class _Rpc implements RemoteRpcClient {
   final _done = Completer<SecureChannelClosed>();
   final reads = <Map<String, Object?>>[];
   final follows = <String>[];
+  final followRequests = <Map<String, Object?>>[];
   final closes = <String>[];
   final openBudgets = <String, Duration?>{};
   Duration? closeBudget;
@@ -116,6 +117,9 @@ class _Rpc implements RemoteRpcClient {
     } else {
       expect(request['endpoint'], 'session/follow');
       follows.add(id);
+      if (request['payload'] case {'args': {'request': final Map<String, Object?> args}}) {
+        followRequests.add(args);
+      }
       if (beforeFollow != null) await beforeFollow!();
       if (follows.length == 1 && firstFailure != null) throw firstFailure!;
       if (follows.length == 1 && firstTransferFailure != null) {
@@ -378,6 +382,27 @@ void main() {
     expect(host.closes, contains(host.follows.first));
   });
 
+  test('oversize initial history narrows the window on the same live relay', () async {
+    final client = await connect(legacy: true);
+    final generation = client.mux.generation;
+    host.firstFailure = const RemoteRpcException('RESPONSE_TOO_LARGE', 'snapshot');
+    const options = WatchOptions(maxMessages: 60);
+    expect(await client.watch('s', options: options).first, isA<SessionSnapshotEvent>());
+    expect(host.followRequests.map((r) => r['maxMessages']), [60, 30]);
+    expect(host.followRequests.last['turnWindow'], {'minMessages': 30, 'minTurns': 2});
+    expect(host.followRequests.last['address'], host.followRequests.first['address']);
+    expect(host.closes, contains(host.follows.first));
+    expect(client.mux.generation, same(generation));
+  });
+
+  test('an oversized single message cannot be split by retrying', () async {
+    final client = await connect(legacy: true);
+    host.firstFailure = const RemoteRpcException('RESPONSE_TOO_LARGE', 'single message');
+    const options = WatchOptions(maxMessages: 1, turnWindow: TurnWindow(1, 1));
+    await expectLater(client.watch('s', options: options).drain<void>(), throwsA(isA<DshRemoteException>()));
+    expect(host.follows, hasLength(1));
+  });
+
   test('a terminal refusal does not reopen the stream', () async {
     final client = await connect();
     host.firstFailure = const RemoteRpcException('FORBIDDEN', 'denied');
@@ -424,6 +449,45 @@ void main() {
       expect(page.hasMore, isTrue);
     });
   }
+
+  test('an oversize page keeps both cursors, then reuses the smaller budget', () async {
+    final client = await connect(legacy: true);
+    final window = HistoryWindow(turnWindow: const TurnWindow(50, 2));
+    host.read = (r) {
+      final request = ((r['payload'] as Map)['args'] as Map)['request'] as Map;
+      if (request['maxMessages'] as int > 40) throw const RemoteRpcException('RESPONSE_TOO_LARGE', 'page');
+      return {
+        'ok': true,
+        'value': {
+          'records': [
+            logRecord((request['beforeSeq'] as int) - 1, 'turn/start', {'turn': 1}),
+          ],
+          'hasMore': true,
+        },
+      };
+    };
+    final page = await window.read(client, 's', throughSeq: 200, beforeSeq: 98, current: () => true);
+    expect(page.events.single.seq, 97);
+    expect(page.hasMore, isTrue);
+    await window.read(client, 's', throughSeq: 200, beforeSeq: 97, current: () => true);
+    final pages = host.reads.map((r) => ((r['payload'] as Map)['args'] as Map)['request'] as Map);
+    expect(pages.map((r) => r['maxMessages']), [500, 250, 125, 62, 31, 31]);
+    expect(pages.map((r) => r['throughSeq']), everyElement(200));
+    expect(pages.map((r) => r['beforeSeq']), [98, 98, 98, 98, 98, 97]);
+    expect(pages.last['turnWindow'], {'minMessages': 31, 'minTurns': 2});
+  });
+
+  test('a retired page never starts another read after an explicit size refusal', () async {
+    final client = await connect(legacy: true);
+    var current = true;
+    host.read = (_) {
+      current = false;
+      throw const RemoteRpcException('RESPONSE_TOO_LARGE', 'page');
+    };
+    final page = HistoryWindow().read(client, 's', throughSeq: 40, beforeSeq: 20, current: () => current);
+    await expectLater(page, throwsA(isA<DshRemoteException>()));
+    expect(host.reads, hasLength(1));
+  });
 
   test('unknown version falls forward only for the missing page endpoint', () async {
     final client = await connect();

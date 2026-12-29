@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CrashClassifierTest {
+    @Test fun onlyAStartupExitWithABrokenBundledWebOverlayOffersEngineRepair() {
+        val line = """dsh: skipping profile bundle "@deepseek-ai/dsh-web-app": Error: dsh: failed to parse overlay /opt/dsh/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml: YAMLException: unexpected line (593:1)"""
+        fun failure(log: String, ready: Long? = null, code: Int = 1) =
+            CrashClassifier.classify(code, ready, 200, 200, listOf(log), safeMode = false)
+        val broken = failure(line)
+        assertEquals(FailureKind.LAUNCH_FAILED, broken.kind)
+        assertTrue(broken.summary!!.contains("dsh-web-app/cordis.patch.yml"))
+        assertTrue(CrashClassifier.classifyAfterTokenTimeout(true, broken))
+        assertNotEquals(FailureKind.LAUNCH_FAILED, failure(line.replace("/opt/dsh/", "/root/.dsh/profiles/web/")).kind)
+        assertNotEquals(FailureKind.LAUNCH_FAILED, failure(line, ready = 100).kind)
+        assertNotEquals(FailureKind.LAUNCH_FAILED, failure(line, code = 0).kind)
+        assertEquals(FailureKind.NO_SPACE, failure("$line ENOSPC").kind)
+    }
+
     @Test fun launchTokensDoNotHideCountsOrPaginationCursors() {
         val readable = "max_token=1024 prompt_token=5 next_token=page-cursor-123 maxOutputToken=1024 nextPageToken=page-cursor-123"
         assertEquals(readable, CrashClassifier.redact(readable))

@@ -217,8 +217,13 @@ class HostsController extends Notifier<HostsState> {
     return _persist(hosts);
   });
 
-  static (String, int, String, SshDshMode, int?) _endpoint(SshHostConfig h) =>
-      (h.host.toLowerCase(), h.port, h.user, h.dshMode, h.dshMode == SshDshMode.attachOnly ? h.remotePort : null);
+  static (String, int, String, SshDshMode, (String, int)?) _endpoint(SshHostConfig h) => (
+    h.host.toLowerCase(),
+    h.port,
+    h.user,
+    h.dshMode,
+    h.dshMode == SshDshMode.attachOnly ? (h.remoteHost, h.remotePort) : null,
+  );
 
   Future<bool> _saveLoaded(SshHostConfig config, {SshSecrets? secrets}) async {
     final previous = state.sshById(config.id);

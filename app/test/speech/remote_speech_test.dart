@@ -154,6 +154,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(scope.read(voiceSettingsProvider), VoiceMode.engine);
     expect((await SharedPreferences.getInstance()).getString(VoiceSettingsController.preferenceKey), 'engine');
+    expect((await scope.read(callRecognizerProvider)())?.diagnosticBackend, 'remote');
     expect(carrier.argsOf('speech/transcribe'), isEmpty);
   });
 
@@ -218,8 +219,9 @@ void main() {
     });
     final call = await scope.read(callRecognizerProvider)();
     expect(call, isA<EngineVoiceCloud>());
+    expect(call!.diagnosticBackend, 'remote');
     await settings.setMode(VoiceMode.system);
-    await expectLater(call!.transcribe(wav), throwsA(isA<DeepSeekSpeechError>()));
+    await expectLater(call.transcribe(wav), throwsA(isA<DeepSeekSpeechError>()));
     expect(host.calls.where((c) => c.$1 == 'speech/transcribe'), hasLength(1));
     voice.dispose();
     input.dispose();
@@ -250,15 +252,39 @@ void main() {
     await _close(tester, host);
   });
 
+  test('only automatic and system calls use the default when a custom cloud is missing', () async {
+    final requests = <VoiceMode>[];
+    final fallback = FakeCloud();
+    final scope = ProviderContainer(
+      overrides: [
+        voiceCloudProvider.overrideWithValue((mode) async {
+          requests.add(mode);
+          return mode == VoiceMode.deepseek ? fallback : null;
+        }),
+      ],
+    );
+    addTearDown(scope.dispose);
+    final settings = scope.read(voiceSettingsProvider.notifier);
+    await settings.setMode(VoiceMode.cloud);
+    expect(await scope.read(callRecognizerProvider)(), isNull);
+    expect(requests, [VoiceMode.cloud]);
+    for (final mode in [VoiceMode.auto, VoiceMode.system]) {
+      await settings.setMode(mode);
+      expect(await scope.read(callRecognizerProvider)(), same(fallback));
+    }
+    expect(requests, [VoiceMode.cloud, VoiceMode.deepseek, VoiceMode.deepseek]);
+  });
+
   for (final error in ['METHOD_NOT_ALLOWED', 'gateway/lookup-not-found']) {
-    testWidgets('no preparation controls and calls keep the existing fallback on $error', (tester) async {
+    testWidgets('the default keeps its fallback but a chosen remote model stays private on $error', (tester) async {
       final host = _Host()..unavailable = error;
       final fallback = FakeCloud();
       final scope = await _page(tester, host, fallback: fallback);
       expect(find.text(appL10n.voiceRemoteUnavailable), findsOneWidget);
       expect(find.byKey(const ValueKey('remote-speech-$_model')), findsNothing);
-      await scope.read(voiceSettingsProvider.notifier).setMode(VoiceMode.engine, remote: host.client);
       expect(await scope.read(callRecognizerProvider)(), same(fallback));
+      await scope.read(voiceSettingsProvider.notifier).setMode(VoiceMode.engine, remote: host.client);
+      expect(await scope.read(callRecognizerProvider)(), isNull);
       expect(host.calls.map((call) => call.$1), ['speech/catalog', 'speech/catalog']);
       await _close(tester, host);
     });

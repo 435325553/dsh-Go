@@ -393,5 +393,8 @@
   "engineProviderHideModel": "Ocultar en la lista de modelos",
   "engineProviderShowModel": "Mostrar en la lista de modelos",
   "engineProviderFindHidden": "Buscar modelos ocultos",
-  "engineSearchBillingHint": "La búsqueda web usa el servicio y la clave configurados aquí. Puede generar cargos aunque el chat use otro modelo."
+  "engineSearchBillingHint": "La búsqueda web usa el servicio y la clave configurados aquí. Puede generar cargos aunque el chat use otro modelo.",
+  "engineModelsNotListed": "No devueltos esta vez",
+  "engineModelsNotListedHint": "La lista puede estar incompleta. Marca los modelos que quieras quitar al guardar el proveedor.",
+  "engineBundledOverlayInvalid": "No se pudo leer la configuración web de DSH incluida. Prueba a reinstalar solo el motor para conservar tus espacios de trabajo, ajustes y complementos. No hace falta restablecer Linux."
 }

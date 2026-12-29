@@ -35,9 +35,11 @@ The accessibility, floating bar, non-disruptive mode, phone skills and lifted-li
 1. Turn on the switch at the top. The first time, you'll see what's read and where it goes; tap **Agree**. Turning it on or off restarts a running engine, interrupting any reply in progress.
 2. Under **Setup**, tap **Turn on** next to **Accessibility service**, and turn on "DSH Phone Control" in Android's accessibility settings. If the switch won't turn on for a sideloaded app, tap **Accessibility switch disabled?** for brand-specific steps to allow restricted settings.
 3. Tap **Turn on** next to **Notifications** and allow notifications in App info. Approvals and the stop button need them.
-4. Tap **Read current screen** to see what DSH can read. This reading isn't sent to the model.
+4. Tap **Read current screen** to see what DSH can read. This reading stays on your device. If accessibility is on and confirmation notifications are available but the service still appears disconnected, tap here to recheck the connection.
 
 During a task, text on the screen is sent to the model you chose; with a vision model, a screenshot may be included. Bank card and ID numbers are masked first.
+
+Turning **Phone control** off removes phone actions from the tools available to regular chats. Calls to cached tools are also rejected. Diagnostics and separate Companion permissions are unaffected.
 
 ## Restore accessibility automatically
 
@@ -62,6 +64,8 @@ After a system force-stop, reopen DSH Go before it can recover. Repeated failure
 
 Every `android_shell` tool call requires native confirmation of the complete command and actual identity, with the same **Allow once** / **Allow this turn** / **Cancel**: Allow once passes only this command; after Allow this turn the rest of this turn's commands don't ask; Cancel drops only this command. Screen-control exemptions and **Always allow** don't apply, and the next turn asks for each command again. System authorization, background-display authorization, and accessibility-restoration authorization do not authorize arbitrary commands. App rules cannot constrain every Shell operation. Do not rewrite a cancelled command or switch channels to bypass the decision.
 
+If the confirmation prompt is unavailable or times out, the command does not run. Return to the app and check notification access and the phone control status before making a new request.
+
 The default command deadline is 30 seconds, with a 60-second maximum. Commands are limited to 2048 UTF-8 bytes, with a shared 64 KiB text-output cap and explicit truncation. Results include the actual exit code, stdout, stderr and timeout/cancellation status. Output goes to the current model: do not run commands that print secrets, login state or other content you do not want sent. Interactive terminals, binary transfer and persistent background jobs are not supported. Ubuntu paths, working directories and environment are not inherited.
 
 **Stop Android Shell** cancels commands. Turning off Phone control, ending the task, turning off the screen or stopping the engine also invalidates execution. Cancellation attempts to terminate the owned process group; it cannot undo changes or requests already sent to Android services, nor guarantee cleanup of scripts that deliberately detach from the group. After timeout, disconnection or an unknown result, inspect the outcome rather than automatically retrying or replaying through another backend. This is not a sandbox: shell is not root and cannot arbitrarily read other apps’ private data.
@@ -80,7 +84,7 @@ Alarms, events, maps and sharing don't need the accessibility service.
 
 When a task starts, a floating bar appears at the top center and a light band runs around the screen edge. The bar has three shapes, switches only when tapped by default, and closes when the turn ends:
 
-- Capsule: shows the active app icon on the left, the current step and elapsed time in the center, and **Pause** (becomes **Continue** when paused; hold 1 second to stop) plus **Back to DSH Go** on the right. Drag to reposition, or drag off a side edge to shrink into a ball.
+- Capsule: shows the active app icon on the left, the current step and elapsed time in the center, and **Pause** (becomes **Continue** when paused; hold 1 second to stop) plus **Back to DSH Go** on the right. Drag to reposition, or drag off a side edge to shrink into a ball. During a multi-step plan on Android, action updates include the step number and total, such as `2/3`.
 - Card: tap the capsule text to expand the two latest assistant updates and actions in this turn, type a steer, or tap **Shrink to a ball** / **Stop**; tap the text again to fold.
 - Ball: tap the app icon on the capsule or **Shrink to a ball** in the card; fades and tucks half off-edge after 3 seconds idle. Tap to open, or hold 1 second to stop.
 - You can see progress in the island or a status bar chip on devices that support Android Live Updates or Xiaomi Focus notifications. Expand it for **Pause** and **Stop phone control**. Turn off **Show in the system island** if you prefer the steps card.
@@ -206,6 +210,8 @@ Check the applicable apps and the redacted procedure before confirming. The skil
 Expand **More settings**. **Recent actions** logs every step, without screen contents. Tap **All actions** to see them. The log lasts until the app closes.
 
 **Non-disruptive mode** is directly available on the main page. **More settings** holds the floating bar, accessibility restoration, background running, **Fast phone control**, **Check phone control**, **Close pop-ups automatically**, text recognition, Android Shell and recent actions.
+
+If blue boxes and numbers obscure part of the main screen, open **More settings** and turn off **Show element numbers on screenshots**. The text list keeps the element numbers and privacy masking stays in place.
 
 - **Fast phone control**: pick a fast model dedicated to step-by-step phone actions (minimal thinking) while your main model plans the goal; leave it **Off** if your main model is already fast enough. If you change the address, protocol or request headers of a custom provider, re-enter the API key on this device and save to use the new settings for fast phone control. If a request fails, use the HTTP status code to check the provider and headers.
 - **Close pop-ups automatically**: dismisses remembered pop-ups like "Skip", "Later" or "Got it" while waiting on a page without asking the model.

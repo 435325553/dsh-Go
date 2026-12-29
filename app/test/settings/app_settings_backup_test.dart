@@ -151,6 +151,18 @@ void main() {
     }
   });
 
+  test('attached DSH accepts a bare address and a separate port, with a loopback default', () {
+    SshHostConfig parse(String address) => AppSettingsBackup.parse(
+      AppSettingsBackup.encode(_settings, hosts: [_host.copyWith(remoteHost: address)]),
+    ).hosts.single;
+    expect(parse('').remoteHost, '127.0.0.1');
+    expect(parse('[2001:db8::7]').remoteHost, '2001:db8::7');
+    expect(parse('DSH.lan').remoteHost, 'dsh.lan');
+    for (final invalid in ['https://dsh.lan/', 'host:4111', 'user@host', 'bad host']) {
+      expect(() => parse(invalid), throwsFormatException);
+    }
+  });
+
   test('repeated imports merge with existing SSH entries, keeping pins and distinct remote ports', () async {
     SharedPreferences.setMockInitialValues({
       HostsController.prefsKey: jsonEncode([_host.toJson()]),
@@ -160,6 +172,7 @@ void main() {
       _settings,
       hosts: [
         _host.copyWith(host: 'LAPTOP.test', name: 'Duplicate'),
+        _host.copyWith(remoteHost: 'dsh.lan'),
         _host.copyWith(remotePort: 4222),
       ],
     );
@@ -169,7 +182,9 @@ void main() {
     final fresh = ProviderContainer.test();
     await fresh.read(hostsProvider.notifier).ready;
     final hosts = fresh.read(hostsProvider).ssh;
-    expect(hosts, hasLength(2));
+    expect(hosts, hasLength(3));
+    expect(hosts[1].remoteHost, 'dsh.lan');
+    expect(hosts[1].remotePort, _host.remotePort);
     expect(hosts.first.toJson(), _host.toJson());
     expect(hosts.last.remotePort, 4222);
     expect(hosts.last.id, isNot(_host.id));

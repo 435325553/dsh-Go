@@ -9,7 +9,7 @@
   "remoteAttachOnly": "DSH existente",
   "remoteAgentsOnly": "Agentes",
   "remoteManagedHelp": "Inicia o reutiliza un DSH gestionado por la app; nunca reemplaza automáticamente una instancia activa que no se pueda reutilizar.",
-  "remoteAttachOnlyHelp": "Solo reenvía a un puerto fijo en 127.0.0.1 remoto; nunca inicia, detiene ni reinicia DSH.",
+  "remoteAttachOnlyHelp": "Reenvía por SSH a la dirección y el puerto de DSH indicados sin iniciar, detener ni reiniciar DSH.",
   "remoteAgentsOnlyConnected": "Conectado por SSH (solo agentes)",
   "remoteDshPort": "Puerto DSH remoto",
   "remoteDshToken": "Token de inicio de DSH",
@@ -595,5 +595,7 @@
   "remoteCellularRelayHint": "En la próxima conexión con datos móviles se omitirán la conexión directa y TURN. Wi-Fi y Ethernet seguirán en modo automático.",
   "remoteSshNoCredentials": "Ninguno",
   "remoteSshNoCredentialsHelp": "Solo para servidores que aceptan el nombre de usuario sin credenciales. Al guardar, se eliminan la contraseña y la clave privada SSH guardadas para este equipo.",
-  "remoteSshCredentialsRequired": "Este servidor requiere credenciales SSH. Elige una contraseña o una clave privada."
+  "remoteSshCredentialsRequired": "Este servidor requiere credenciales SSH. Elige una contraseña o una clave privada.",
+  "remoteDshHost": "Dirección de DSH remoto",
+  "remoteDshHostHint": "El servidor SSH envía el token de acceso a esta dirección por HTTP. Usa DSH solo en una red de confianza."
 }

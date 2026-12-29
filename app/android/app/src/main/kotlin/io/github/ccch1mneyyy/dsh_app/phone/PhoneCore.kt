@@ -84,13 +84,17 @@ class PhoneCore(
 
     // An abandoned body may overlap a later execution of the same Owner. Keep its display
     // serial with that body, not a mutable Core-wide field or a fresh lookup when say runs.
-    private val executionStatus = ThreadLocal<((() -> Unit) -> Boolean)>()
+    private class ExecutionStatus(val guard: (() -> Unit) -> Boolean) {
+        var stepPrefix = ""
+    }
+    private val executionStatus = ThreadLocal<ExecutionStatus>()
 
     /** The overlay's status line; 免确认 stays visible the whole time nothing is asked. */
     private fun say(owner: PhoneTasks.Owner, text: String) {
         if (!current(owner)) return
-        val guard = executionStatus.get() ?: return
-        env.gate()?.status(if (safety.waived()) ui.get("phone_waived_status", "免确认 · %1\$s", text) else text, guard) // l10n:keep test default
+        val status = executionStatus.get() ?: return
+        val line = status.stepPrefix + text
+        env.gate()?.status(if (safety.waived()) ui.get("phone_waived_status", "免确认 · %1\$s", line) else line, status.guard) // l10n:keep test default
     }
 
     /** The screen of the last screen-based call, for `handoff`. */
@@ -677,7 +681,7 @@ class PhoneCore(
         }
         if (!current(owner)) return stoppedOut(name)
         val displayGuard = onExecution(owner) ?: return stoppedOut(name)
-        executionStatus.set(displayGuard)
+        executionStatus.set(ExecutionStatus(displayGuard))
         try {
             if (tasks.isPaused && prepared?.userTakeover == null) {
                 if (admitted != null) return Out("用户已暂停本任务，没有执行。请等待用户恢复。", error = true, summary = name, decision = "paused") // l10n:keep agent pause result
@@ -865,6 +869,8 @@ class PhoneCore(
         }
         fun updateProgress(state: RuntimeProgress) {
             latestProgress = state
+            // Only the plan's own counts. Keep the existing redacted action text.
+            if (plan.steps.size > 1) executionStatus.get()?.stepPrefix = "${state.currentStep}/${plan.steps.size} · "
             val receipt = inputReceipt?.takeIf { it.step == state.currentStep }?.message()
             // The caller can return while the worker is still alive. Publish acknowledgement and
             // completed-row status together, and retire this receipt when the interpreter advances.

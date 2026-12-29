@@ -83,7 +83,7 @@ function validateOpenParams(page, raw) {
       out.initialInput = raw.initialInput;
     }
   } else if (page === "session") {
-    for (const k of keys) if (k !== "sessionId" && k !== "messageId") return { error: `open(session) does not accept params.${k}` };
+    for (const k of keys) if (k !== "sessionId" && k !== "messageId" && k !== "turn") return { error: `open(session) does not accept params.${k}` };
     if (typeof raw.sessionId !== "string" || raw.sessionId.length === 0 || raw.sessionId.length > 256 || CTRL.test(raw.sessionId)) {
       return { error: "open(session).params.sessionId is required" };
     }
@@ -93,6 +93,12 @@ function validateOpenParams(page, raw) {
         return { error: "open(session).params.messageId is invalid" };
       }
       out.messageId = raw.messageId;
+    }
+    if (raw.turn !== undefined) {
+      if (!Number.isSafeInteger(raw.turn) || raw.turn < 1 || raw.messageId !== undefined) {
+        return { error: "open(session) expects a positive turn number or a messageId" };
+      }
+      out.turn = raw.turn;
     }
   } else if (page === "session-detail") {
     for (const k of keys) if (k !== "sessionId" && k !== "tab") return { error: `open(session-detail) does not accept params.${k}` };

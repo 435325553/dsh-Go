@@ -217,6 +217,24 @@ void main() {
     expect(server.remote.pid, 500);
   });
 
+  test('a forbidden DSH upgrade waits for an explicit retry over the open SSH transport', () async {
+    server.remote.pid = 500;
+    connector.failNext.add(const DshHttpException(403, 'private detail', stage: DshHttpStage.webSocketUpgrade));
+    final l = link();
+    await expectLater(l.open(), throwsA(isA<HostLinkError>()));
+    expect(l.status.error!.retryable, isFalse);
+    expect(l.status.error!.message, contains('WebSocket'));
+    expect(l.status.error!.message, contains('403'));
+    expect(l.status.error!.detail, isNull);
+    expect(connector.calls, hasLength(1));
+
+    await l.open();
+    expect(connector.calls, hasLength(2));
+    expect(server.connects, hasLength(1));
+    expect(server.remote.pid, 500);
+    expect(server.remote.launches, 0);
+  });
+
   for (final stage in [...DshHttpStage.values, null]) {
     test('attach distinguishes a 401 at $stage', () async {
       server.remote.pid = 500;
@@ -368,6 +386,30 @@ void main() {
     expect(server.remote.pid, 500);
     expect(server.transports.expand((t) => t.scripts), isEmpty);
   });
+
+  for (final (destination, authority) in [('dsh.lan', 'dsh.lan'), ('2001:db8::1', '[2001:db8::1]')]) {
+    test('attach probes and forwards to $destination through SSH on a local loopback socket', () async {
+      server.remote.pid = 500;
+      final config = sampleSsh.copyWith(
+        dshMode: SshDshMode.attachOnly,
+        remoteHost: destination,
+        remotePort: server.remote.port,
+      );
+      final l = link(config: config, secrets: const SshSecrets(password: 'pw', attachToken: 'existing-token'));
+      await l.open();
+      expect(connector.calls.single.baseUri.host, '127.0.0.1');
+      expect(connector.calls.single.hostHeader, '$authority:${server.remote.port}');
+      final socket = await Socket.connect('127.0.0.1', l.localPort!);
+      addTearDown(socket.destroy);
+      socket.add([1, 2, 3]);
+      expect(await socket.first.timeout(const Duration(seconds: 2)), [1, 2, 3]);
+      final target = (destination, server.remote.port);
+      expect(server.last.tunnels, [target, target]);
+      expect(server.last.scripts, isEmpty);
+      await l.close();
+      expect(server.remote.pid, 500);
+    });
+  }
 
   test('attach-only reads just the selected file on each SSH connection and uses the rotated token', () async {
     const path = r'C:\Program Files\DSH\current.token';

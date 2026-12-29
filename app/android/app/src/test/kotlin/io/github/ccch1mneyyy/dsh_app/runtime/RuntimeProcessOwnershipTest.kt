@@ -44,6 +44,25 @@ class RuntimeProcessOwnershipTest {
         override fun cwd(pid: Int): String { read(pid, "cwd"); return "/owned/root" }
     }
 
+    @Test fun statusFallbackRequiresAllFourUidsToAgree() {
+        assertEquals(11006, RuntimeProcessOwnership.statusUid("Name:\tapp\nUid:\t11006\t11006\t11006\t11006\nGid:\t10"))
+        assertEquals(0, RuntimeProcessOwnership.statusUid("Uid: 0 0 0 0"))
+        for (bad in listOf("Gid: 101 101 101 101", "Uid: 101 101 101", "Uid: 101 0 101 101", "Uid: x x x x")) {
+            assertNull(RuntimeProcessOwnership.statusUid(bad))
+        }
+    }
+
+    @Test fun incompleteScanReportsFirstUnavailableFieldsWithoutProcessDetails() {
+        val reader = Reader().apply {
+            listed = listOf(10, 11, 12, 13, 14, 15)
+            listed.forEach { rows[it] = 101 }
+            denied += listOf("10/uid", "11/uid", "12/stat", "13/command", "13/environment", "14/environment", "15/cwd")
+        }
+        val snapshot = RuntimeProcessOwnership.scan(reader, 101, 20)
+        assertEquals(6, snapshot.uncertain.size)
+        assertEquals("uid=2, stat=1, cmdline=1, environ=1, cwd=1", snapshot.missingSummary)
+    }
+
     @Test fun unreadableUidIsUnknownAndCannotMeanSuccessfulCleanup() {
         val reader = Reader().apply { denied += "10/uid" }
         val snapshot = RuntimeProcessOwnership.scan(reader, 101, 20)
@@ -122,6 +141,7 @@ class RuntimeProcessOwnershipTest {
             }
             val snapshot = RuntimeProcessOwnership.scan(reader, 101, 20, setOf(10))
             assertTrue(snapshot.observed)
+            assertTrue(snapshot.missingSummary.isEmpty())
             assertEquals(setOf(10), snapshot.retired)
             assertTrue(snapshot.records.isEmpty())
         }

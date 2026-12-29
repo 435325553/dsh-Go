@@ -9,7 +9,7 @@
   "remoteAttachOnly": "已有 DSH",
   "remoteAgentsOnly": "仅 Agent",
   "remoteManagedHelp": "自动启动或复用托管 DSH；若已有实例无法复用，不会自动替换。",
-  "remoteAttachOnlyHelp": "仅转发到远端 127.0.0.1 指定端口，不启停或重启 DSH。",
+  "remoteAttachOnlyHelp": "通过 SSH 转发到指定的 DSH 地址和端口，不启停或重启 DSH。",
   "remoteAgentsOnlyConnected": "已连接 SSH（仅 Agent）",
   "remoteDshPort": "远端 DSH 端口",
   "remoteDshToken": "DSH 登录令牌",
@@ -1324,5 +1324,7 @@
   "remoteCellularRelayHint": "下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网仍自动选路。",
   "remoteSshNoCredentials": "免凭据",
   "remoteSshNoCredentialsHelp": "仅适用于接受用户名直接登录的服务器。保存时移除此主机已存的 SSH 密码和私钥。",
-  "remoteSshCredentialsRequired": "这台服务器不接受免凭据登录，请改用密码或私钥"
+  "remoteSshCredentialsRequired": "这台服务器不接受免凭据登录，请改用密码或私钥",
+  "remoteDshHost": "远端 DSH 地址",
+  "remoteDshHostHint": "从 SSH 主机到此地址的连接使用 HTTP，登录令牌会发到该地址。仅连接可信网络中的 DSH。"
 }

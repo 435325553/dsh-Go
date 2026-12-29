@@ -20,6 +20,7 @@ import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.nativemedia.MicArbiter
 import io.github.ccch1mneyyy.dsh_app.nativemedia.NativeTrial
 import io.github.ccch1mneyyy.dsh_app.nativemedia.SpeechGates
+import io.github.ccch1mneyyy.dsh_app.nativemedia.callGate
 import io.github.ccch1mneyyy.dsh_app.nativemedia.TurnPause
 
 internal fun voiceUsage(forCall: Boolean, active: Boolean, speaker: Boolean): Int =
@@ -39,7 +40,7 @@ internal fun speakerAfterRoute(previous: Boolean, acceptedType: Int?, currentTyp
  * the bytes waiting to play, -1 when the stream is gone), `waiting` {id}, `end` {id}, `stop`. Opening a stream stops the one before. A `call` stream plays as voice
  * communication (so the echo canceller hears it); others as media, ducking other apps.
  *
- * Calls — `callStart` {bargeIn, pause} answers "ok", "permission" or "microphone"; `callStop`; `callMute`
+ * Calls — `callStart` {bargeIn, pause, volumeGate?} answers "ok", "permission" or "microphone"; `callStop`; `callMute`
  * {on}; `callBargeIn` {on}; `callPause` {pause: quick|normal|patient}; `callPlaying` {on} (another player of the app's voice, such as the phone's
  * own text-to-speech, started or stopped); `callSpeaker` {on}. A call holds the app's one microphone
  * ([MicArbiter]) and puts audio in communication mode, on the loudspeaker unless a headset is there;
@@ -141,6 +142,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                     TurnPause.of(call.argument<String>("pause")),
                     call.argument<Boolean>("background") == true,
                     call.argument<String>("title"),
+                    call.argument<Boolean>("volumeGate") == true,
                 ),
             )
             "callBackground" -> result.success(
@@ -246,14 +248,16 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
 
     // ── Calls ─────────────────────────────────────────────────────────────
 
-    private fun startCall(bargeIn: Boolean, pause: TurnPause, background: Boolean, title: String?): String {
+    private fun startCall(bargeIn: Boolean, pause: TurnPause, background: Boolean, title: String?, volumeGate: Boolean): String {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return "permission"
         }
         endCall()
         mic = MicArbiter.beginDictation()
         val marks = NativeTrial.marks(context.getSharedPreferences("speech_native", Context.MODE_PRIVATE))
-        val c = CallCapture(main, captureListener) { SpeechGates.create(context.assets, it, marks) }
+        val c = CallCapture(main, captureListener) { echo ->
+            callGate(volumeGate, echo) { SpeechGates.create(context.assets, echo, marks) }
+        }
         c.bargeIn = bargeIn
         c.pause = pause
         val am = audio

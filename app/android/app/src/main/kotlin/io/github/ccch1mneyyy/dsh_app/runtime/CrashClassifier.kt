@@ -88,6 +88,11 @@ object CrashClassifier {
             "Allocation failed - JavaScript heap out of memory$",
     )
     private val NO_SPACE = Regex("ENOSPC|No space left on device")
+    // This overlay ships in the engine layer. A skipped bundle is only
+    // evidence of launch failure if the engine never became ready.
+    private const val WEB_OVERLAY =
+        """dsh: skipping profile bundle "@deepseek-ai/dsh-web-app": Error: dsh: failed to parse overlay """ +
+            "/opt/dsh/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml: YAMLException:"
     // Fixed executable and shell prefix: a plugin's generic error is not launch evidence.
     private val EXEC_FAILED = Regex(
         "^(?:/bin/)?(?:sh|bash|dash): (?:[0-9]+: )?exec: /usr/local/bin/dsh: " +
@@ -170,7 +175,7 @@ object CrashClassifier {
         val heapFailure = if (exitCode != 0) tail.firstOrNull { HEAP_OOM.matches(it) } else null
         val fatal = tail.firstOrNull(::isFatal) ?: heapFailure?.takeIf { early }
         val launch = if (readyAt == null && exitCode != 0) tail.firstOrNull {
-            EXEC_FAILED.matches(it) || it.trimStart() == NODE_THREAD_FAILED ||
+            it.startsWith(WEB_OVERLAY) || EXEC_FAILED.matches(it) || it.trimStart() == NODE_THREAD_FAILED ||
                 (!directEngine && (PROOT_EXEC_FAILED.matches(it) || PROOT_ASSERT_FAILED.matches(it) ||
                 (exitCode == 127 && it == ENV_SHELL_EXEC_FAILED))) ||
                 (directEngine && DIRECT_FAILED.any { pattern -> pattern.matches(it) })

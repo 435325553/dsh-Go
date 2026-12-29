@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../state/attachments.dart';
 import '../../state/bot_draft_quote.dart';
 import '../../state/bots_state.dart';
+import '../../state/chat_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/settings_state.dart';
 import '../chat/composer.dart';
@@ -21,6 +22,7 @@ import '../chat/model_sheet.dart';
 import '../chat/render/markdown_image.dart';
 import '../chat/widgets/approval_card.dart';
 import '../chat/widgets/attachments.dart';
+import '../chat/widgets/auto_approve_pill.dart';
 import '../chat/widgets/plus_panel.dart' show pickChatAttachments;
 import '../chat/widgets/quote_chip.dart';
 import '../common/brief_notice.dart';
@@ -311,7 +313,11 @@ class _BotChatPageState extends ConsumerState<BotChatPage> {
               view: view,
             ),
           ),
-        _OwnApprovals(sessionId: bot.sessionId),
+        _OwnApprovals(
+          key: ValueKey(bot.sessionId),
+          sessionId: bot.sessionId,
+          canAllowAll: status.ready && !readOnly,
+        ),
         BotErrorSlot(
           error: chat.error,
           onDismiss: () => ref.read(botChatProvider(widget.botId).notifier).dismissError(),
@@ -430,9 +436,10 @@ class _Intro extends StatelessWidget {
 /// DSH's own approval requests in the Bot's chat (a member's in a group are
 /// answered in the group's details).
 class _OwnApprovals extends ConsumerStatefulWidget {
-  const _OwnApprovals({required this.sessionId});
+  const _OwnApprovals({super.key, required this.sessionId, required this.canAllowAll});
 
   final String sessionId;
+  final bool canAllowAll;
 
   @override
   ConsumerState<_OwnApprovals> createState() => _OwnApprovalsState();
@@ -441,25 +448,21 @@ class _OwnApprovals extends ConsumerStatefulWidget {
 class _OwnApprovalsState extends ConsumerState<_OwnApprovals> {
   StreamSubscription<HostEvent>? _sub;
   DshClient? _client;
-  List<ApprovalRequest> _requests = const [];
+  bool _hasApproval = false;
+
+  bool _own(HostEvent event) => event is ApprovalRequestedEvent && event.request.sessionId == widget.sessionId;
 
   void _attach(DshClient? client) {
     if (identical(client, _client)) return;
     unawaited(_sub?.cancel());
     _client = client;
-    _sub = client?.hostEvents.listen((_) => _read());
-    _read();
-  }
-
-  void _read() {
-    final client = _client;
-    final next = [
-      for (final event in client?.mux.pendingRequests ?? const <HostEvent>[])
-        if (event is ApprovalRequestedEvent && event.request.sessionId == widget.sessionId) event.request,
-    ];
-    if (!mounted) return;
-    if (next.length != _requests.length || !next.every((r) => _requests.any((o) => o.eventId == r.eventId))) {
-      setState(() => _requests = next);
+    _hasApproval = client?.mux.pendingRequests.any(_own) ?? false;
+    if (!_hasApproval) {
+      // Once needed, the chat controller owns replays, cancellations and
+      // replies. Never maintain a parallel queue of approvals for a Bot.
+      _sub = client?.hostEvents.where(_own).take(1).listen((_) {
+        if (mounted) setState(() => _hasApproval = true);
+      });
     }
   }
 
@@ -473,22 +476,35 @@ class _OwnApprovalsState extends ConsumerState<_OwnApprovals> {
   Widget build(BuildContext context) {
     _attach(ref.watch(activeConnectionProvider.select((c) => c.value?.client)));
     final client = _client;
-    if (_requests.isEmpty || client == null) return const SizedBox.shrink();
+    // Share the conversation's consent and replay checks. A Bot with no
+    // approvals should not start another session/follow for its transcript.
+    final provider = chatProvider(widget.sessionId);
+    if (!_hasApproval && !ref.exists(provider)) return const SizedBox.shrink();
+    final (automatic, answered, pending, error) = ref.watch(
+      provider.select((s) => (s.autoApprove, s.autoAnswered, s.approvals, s.error)),
+    );
+    final controller = ref.read(provider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final request in _requests)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: ApprovalCard(
-              key: ValueKey(request.eventId),
-              request: request,
-              onRespond: (request, decision) async {
-                await client.respondApproval(request, decision);
-                _read();
-              },
-            ),
+        if (automatic)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AutoApprovePill(onDisable: () => controller.setAutoApprove(false)),
           ),
+        if (client != null)
+          for (final request in pending)
+            if (!answered.contains(request.eventId))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ApprovalCard(
+                  key: ObjectKey(request),
+                  request: request,
+                  onRespond: controller.respond,
+                  onAllowAll: widget.canAllowAll && !automatic ? controller.allowAll : null,
+                ),
+              ),
+        if (pending.isNotEmpty && error != null) BotErrorSlot(error: error, onDismiss: controller.dismissError),
       ],
     );
   }

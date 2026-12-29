@@ -125,6 +125,9 @@ test('effects builders, caps catalog and checkEffects enforce NA v1.5 rules', ()
   const openTerm = effects.open('terminal', { cwd: '/repo', initialInput: 'git status' })
   assert.deepEqual(openTerm, { type: 'open', page: 'terminal', params: { cwd: '/repo', initialInput: 'git status' } })
   assert.equal(checkEffects(openTerm).violation, false)
+  const openTurn = effects.open('session', { sessionId: 's1', turn: 3 })
+  assert.equal(checkEffects(openTurn).violation, false)
+  assert.equal(checkEffects(effects.open('session', { sessionId: 's1', turn: -1 })).violation, true)
 
   // Newline in terminal initialInput is rejected as a PTY injection violation.
   const badTerm = checkEffects(effects.open('terminal', { initialInput: 'rm -rf /\n' }))

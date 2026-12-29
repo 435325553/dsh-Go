@@ -353,6 +353,36 @@ void main() {
       expect(find.textContaining('没有发给模型'), findsOneWidget);
     });
 
+    testWidgets('a screen check picks up a reconnection even if its status event was missed', (tester) async {
+      final native = FakePhoneNative(status: phoneStatus(a11y: true, serviceConnected: false));
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      expect(find.text('服务没连上，关掉再打开一次'), findsOneWidget);
+
+      native.status = phoneStatus(a11y: true);
+      await tester.tap(find.text('读一下当前屏幕'));
+      await tester.pumpAndSettle();
+      expect(find.text('当前屏幕'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('服务没连上，关掉再打开一次'), findsNothing);
+      expect(find.text('可以操作手机'), findsOneWidget);
+    });
+
+    testWidgets('an unavailable service stays disconnected after an unsuccessful check', (tester) async {
+      final native = FakePhoneNative(status: phoneStatus(a11y: true, serviceConnected: false))
+        ..screen = {'ok': false, 'reason': '服务仍在连接'};
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await tester.tap(find.text('读一下当前屏幕'));
+      await tester.pumpAndSettle();
+      expect(find.text('服务仍在连接'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('服务没连上，关掉再打开一次'), findsOneWidget);
+      expect(find.text('可以操作手机'), findsNothing);
+    });
+
     testWidgets('a failed read shows the reason', (tester) async {
       final native = FakePhoneNative(status: phoneStatus(a11y: true))..screen = {'ok': false, 'reason': '这个页面不允许读取'};
       await pumpPhone(tester, const PhoneControlScreen(), native: native);

@@ -45,7 +45,7 @@ Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D ca
 
 - **Interface** ([Open](dshgo://open/interface)):
   - **Simple mode**: at the top of Interface settings to put away features you don't use; see below.
-  - **Mode** and home: set **Open on launch** (Work, Companion or Tavern), choose **Native** or **Web** as home, and adjust DSH Web options; see [Web mode](05-web.md).
+  - **Mode** and home: set **Open on launch** (Work, Companion, Tavern or DS Bot), choose **Native** or **Web** as home, and adjust DSH Web options; see [Web mode](05-web.md).
   - On Android, if a local or SSH page freezes or ignores taps, try **Web display compatibility** on the **Interface** page in Settings. Save drafts first because changing the setting reloads the page. If you see an old browser engine notice, update Android System WebView or switch to the native interface.
   - **Start a new chat on launch** is off by default. Turn it on to start a fresh native DSH chat on the selected host when the app launches. Your history and drafts stay available. A notification still opens its own chat.
   - On mobile, turn on **Choose a chat when sharing to DSH Go** under **Chat**. In native DSH chats, you can add shared text, files and ordinary files opened with DSH Go to **New chat**, **Current chat** or another chat on this host. The content stays in the draft until you send it. With this option off (the default), it goes to a new chat draft.
@@ -85,7 +85,8 @@ Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Is
 
 - On first launch, after you pick **This phone** or **Remote host**, the app asks once: **Keep it simple?** **Everything** changes nothing; **Simple mode** goes on to **What won't you use?**, then **Put these away**.
 - Putting the **Companion room** away also turns off **Stay with me**; her memories and chats stay. Once the room is back, turn it on again in the room if you want it.
-- With both the Companion room and the Tavern put away, the drawer drops its Mode button and Web is switched on the Interface page; if the mode you open on launch is put away, the app opens in Work.
+- You can also hide DS Bot in the mode switcher and launch settings. You still have the team and unread messages in the sidebar.
+- With the Companion room, Tavern and DS Bot modes put away, the drawer drops its Mode button and Web is switched on the Interface page; if the mode you open on launch is put away, the app opens in Work.
 
 ## Hosts
 
@@ -102,6 +103,7 @@ Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Is
   - **Whale Island · 3D Diorama** and Stargazer nameplate: the top card opens the offline 360° 3D diorama, where you can verify a GitHub star to claim a unique global serial number and export a six-palette **Whale Island card**; see [Companion room, Porch and Whale Island](19-companion.md).
   - **Version**: current version and build number in parentheses, e.g. `1.8.1 (10251234)`. Shows **Update available** on the Settings hub when a release is ready.
   - **Check for updates**:
+    - When an installer is available, use **Open release page** or **Copy installer link** at the top right of the update sheet. The link points to the full installer for your device even if the app can use a smaller patch.
     - Android: inspect **What’s new**, tap **Update now**, then **Install** once verified (first install requires allowing app installs), or **Skip this version**. The app closes to install while keeping chats and settings. Normal layered engine updates replace only app-managed runtime components and preserve existing apt / npm / pip tools and workspaces; only a full base-system replacement requires reinstalling software outside `/root` (see [Engine and remote hosts](03-engine-hosts.md)). Builds with a different signature (such as test packages) cannot update in place and require uninstalling first, which erases chats, local runtime and settings.
     - **Installation route** (Android): besides normal installation, you can choose Shizuku or local ADB (same-signer, higher-build updates for this app only, with native confirmation; no root, no Phone control required, and no automatic retry on failure). If the system blocks installs, use **Save the package** in the update window to export the APK to Downloads/DSH-Go and re-sign it manually; re-signed packages break future official in-app updates, so prefer Shizuku or local ADB when available.
     - iOS: no in-app APK self-update; install new releases through your iOS distribution channel.

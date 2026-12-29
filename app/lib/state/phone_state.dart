@@ -167,7 +167,9 @@ class PhoneController extends Notifier<PhoneState> {
     if (policies == null) {
       final current = state.policies;
       if (current != null) {
-        state = state.copyWith(policies: current.withLocalOcrEnabled(null).withAutoDismissEnabled(null));
+        state = state.copyWith(
+          policies: current.withLocalOcrEnabled(null).withAutoDismissEnabled(null).withScreenshotLabelsEnabled(null),
+        );
       }
       return;
     }
@@ -230,7 +232,7 @@ class PhoneController extends Notifier<PhoneState> {
 
   Future<bool> openAppDetails() => _channel.openAppDetails();
 
-  Future<ScreenTestResult> testScreen() => _channel.testScreen();
+  Future<ScreenTestResult> testScreen() => _thenRefresh(_channel.testScreen());
 
   Future<bool> stopTask({int? taskId}) async {
     final id = taskId ?? (state.status.taskProtocol == 1 ? state.status.task.id : null);
@@ -381,6 +383,7 @@ class PhoneController extends Notifier<PhoneState> {
       unlocks: current.unlocks,
       localOcrEnabled: current.localOcrEnabled,
       autoDismissEnabled: current.autoDismissEnabled,
+      screenshotLabelsEnabled: current.screenshotLabelsEnabled,
     );
   }
 
@@ -393,6 +396,15 @@ class PhoneController extends Notifier<PhoneState> {
     final current = state.policies;
     if (current != null) {
       state = state.copyWith(policies: current.withLocalOcrEnabled(readback?.localOcrEnabled));
+    }
+    return ok;
+  }
+
+  Future<bool> setScreenshotLabelsEnabled(bool enabled) async {
+    final ok = await _channel.setScreenshotLabelsEnabled(enabled);
+    if (!ref.mounted || !ok) return ok;
+    if (state.policies case final current?) {
+      state = state.copyWith(policies: current.withScreenshotLabelsEnabled(enabled));
     }
     return ok;
   }

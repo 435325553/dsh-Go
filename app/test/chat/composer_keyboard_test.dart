@@ -107,6 +107,60 @@ void main() {
     }
   });
 
+  Future<void> androidKey(
+    WidgetTester tester,
+    LogicalKeyboardKey key,
+    int code, {
+    int device = -1,
+    int meta = 0,
+  }) async {
+    for (final down in [true, false]) {
+      tester.binding.platformDispatcher.onKeyData!(
+        ui.KeyData(
+          type: down ? ui.KeyEventType.down : ui.KeyEventType.up,
+          logical: key.keyId,
+          physical: LogicalKeyboardKey.androidPlane | code,
+          character: null,
+          timeStamp: Duration.zero,
+          synthesized: false,
+        ),
+      );
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.keyEvent.name,
+        SystemChannels.keyEvent.codec.encodeMessage({
+          'type': down ? 'keydown' : 'keyup',
+          'keymap': 'android',
+          'keyCode': code,
+          'scanCode': 0,
+          'deviceId': device,
+          'metaState': down ? meta : 0,
+        }),
+        (_) {},
+      );
+    }
+  }
+
+  testWidgets('Android missing Ctrl up cannot turn arrows and backspace into word edits', (tester) async {
+    final (input, _) = await pump(tester, text: 'abcdef');
+    input.selection = const TextSelection.collapsed(offset: 4);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    try {
+      // The framework still holds Ctrl, but the new physical keyboard
+      // event says it is no longer pressed.
+      await androidKey(tester, LogicalKeyboardKey.arrowLeft, 21, device: 9);
+      expect(input.selection.extentOffset, 3);
+      await androidKey(tester, LogicalKeyboardKey.arrowRight, 22, device: 9);
+      expect(input.selection.extentOffset, 4);
+      await androidKey(tester, LogicalKeyboardKey.backspace, 67, device: 9);
+      expect(input.text, 'abcef');
+      // A genuine Ctrl+Left should keep the platform's word navigation.
+      await androidKey(tester, LogicalKeyboardKey.arrowLeft, 21, device: 9, meta: 0x3000);
+      expect(input.selection.extentOffset, 0);
+    } finally {
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    }
+  });
+
   testWidgets('Android virtual arrows carry Shift in the arrow metadata only', (tester) async {
     final (input, _) = await pump(tester, text: 'abcde\n${'draft ' * 30}\nlast');
     const anchor = 10;
@@ -114,32 +168,8 @@ void main() {
     await tester.pump();
 
     // The engine dispatches a DPAD key, but no physical Shift key for device -1.
-    Future<void> arrow(LogicalKeyboardKey key, int code, {bool shift = true}) async {
-      for (final down in [true, false]) {
-        tester.binding.platformDispatcher.onKeyData!(
-          ui.KeyData(
-            type: down ? ui.KeyEventType.down : ui.KeyEventType.up,
-            logical: key.keyId,
-            physical: LogicalKeyboardKey.androidPlane | code,
-            character: null,
-            timeStamp: Duration.zero,
-            synthesized: false,
-          ),
-        );
-        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-          SystemChannels.keyEvent.name,
-          SystemChannels.keyEvent.codec.encodeMessage({
-            'type': down ? 'keydown' : 'keyup',
-            'keymap': 'android',
-            'keyCode': code,
-            'scanCode': 0,
-            'deviceId': -1,
-            'metaState': shift && down ? 0x41 : 0,
-          }),
-          (_) {},
-        );
-      }
-    }
+    Future<void> arrow(LogicalKeyboardKey key, int code, {bool shift = true}) =>
+        androidKey(tester, key, code, meta: shift ? 0x41 : 0);
 
     await arrow(LogicalKeyboardKey.arrowRight, 22);
     expect(input.selection, const TextSelection(baseOffset: anchor, extentOffset: anchor + 1));

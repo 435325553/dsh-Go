@@ -62,11 +62,13 @@ class FakeAudio extends SpeechAudio {
   @override
   Future<CallStart> startCall({
     required bool bargeIn,
+    bool volumeGate = false,
     CallPause pause = CallPause.normal,
     bool background = false,
     String? title,
   }) async {
     calls.add('callStart:bargeIn=$bargeIn');
+    if (volumeGate) calls.add('callStart:volumeGate=true');
     calls.add('callStart:pause=${pause.name}');
     if (background) calls.add('callStart:background=true');
     if (title != null && title.isNotEmpty) calls.add('callStart:title=$title');

@@ -18,6 +18,8 @@ The bottom bar has five tabs:
 - **Porch**: outfit card, neighbor pairing, visits and your postcard journal.
 - **Her**: persona, chat mode, **Her model**, **Her voice**, **Room appearance**, **You two**, initiative pace and device integrations.
 
+For your own Live2D model, ZIP the `.model3.json`, `.moc3`, textures and other assets with their original folder structure. The room reuses the installed runtime or installs it from the bundled assets. If your build has no bundled assets and reports a missing runtime, import a compatible full pack from a trusted source first, then import your model.
+
 ## Stage, appearance and full-log glass ball
 
 - Stage interactions: pat her head, tap her face/body/tail, poke three times, pinch to zoom and pan, feed snacks from the shell, play with the bubble, rest on the cushion, or tilt/shake the phone (none of these spend tokens; shaking requires a motion sensor and reduced motion off).

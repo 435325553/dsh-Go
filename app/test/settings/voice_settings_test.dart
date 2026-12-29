@@ -105,6 +105,18 @@ void main() {
 
     const engine = ValueKey('voice-mode-engine');
 
+    testWidgets('volume detection is opt-in and survives a settings reload on Android', (tester) async {
+      await page(tester, 'android', height: 4000);
+      final container = ProviderScope.containerOf(tester.element(find.byType(VoiceSettingsPage)));
+      expect(container.read(callSettingsProvider).volumeGate, isFalse);
+      await tester.tap(find.byKey(const ValueKey('speech-call-volume-gate')));
+      await tester.pumpAndSettle();
+      expect(container.read(callSettingsProvider).volumeGate, isTrue);
+      container.invalidate(callSettingsProvider);
+      await tester.pumpAndSettle();
+      expect((await container.read(callSettingsProvider.notifier).ready()).volumeGate, isTrue);
+    });
+
     testWidgets('idle hang-up starts off and the chosen interval survives a reload', (tester) async {
       await page(tester, 'android', height: 4000);
       final container = ProviderScope.containerOf(tester.element(find.byType(VoiceSettingsPage)));

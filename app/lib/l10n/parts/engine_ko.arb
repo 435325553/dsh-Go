@@ -393,5 +393,8 @@
   "engineProviderHideModel": "모델 목록에서 숨기기",
   "engineProviderShowModel": "모델 목록에 표시",
   "engineProviderFindHidden": "검색에서 숨긴 모델 찾기",
-  "engineSearchBillingHint": "웹 검색은 여기에 설정한 서비스와 키를 사용합니다. 다른 모델과 대화할 때도 검색 비용이 발생할 수 있습니다."
+  "engineSearchBillingHint": "웹 검색은 여기에 설정한 서비스와 키를 사용합니다. 다른 모델과 대화할 때도 검색 비용이 발생할 수 있습니다.",
+  "engineModelsNotListed": "이번에 반환되지 않음",
+  "engineModelsNotListedHint": "일부 모델만 표시될 수 있습니다. 삭제할 모델을 선택하고 제공업체를 저장하세요.",
+  "engineBundledOverlayInvalid": "내장 DSH 웹 설정을 읽을 수 없습니다. 작업 공간, 개인 설정 및 플러그인을 유지하려면 엔진 계층만 다시 설치해 보세요. Linux를 초기화할 필요가 없습니다."
 }

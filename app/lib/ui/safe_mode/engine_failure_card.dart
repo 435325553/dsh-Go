@@ -74,6 +74,8 @@ class FailureCardModel {
           title: appL10n.phoneFailureLaunch,
           body: tawcRecoveryAvailable
               ? appL10n.phoneFailureTawcHint
+              : engineRepairAvailable && (f.summary?.contains('dsh-web-app/cordis.patch.yml: YAMLException:') ?? false)
+              ? appL10n.engineBundledOverlayInvalid
               : (f.summary?.contains('uv_thread_create(') ?? false)
               ? appL10n.engineThreadStartFailed
               : appL10n.phoneFailureLaunchHint,

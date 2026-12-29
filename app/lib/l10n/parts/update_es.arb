@@ -85,5 +85,6 @@
   "updateDownloadingPercent": "Descargando {percent}%",
   "updateDesktopInstallRestart": "Instalar y reiniciar",
   "updateDesktopInstallingNote": "Iniciando el instalador. La aplicación se cerrará y volverá a abrirse al terminar.",
-  "updateDesktopOpenInstaller": "Abrir instalador manualmente"
+  "updateDesktopOpenInstaller": "Abrir instalador manualmente",
+  "updateCopyDownloadLink": "Copiar enlace del instalador"
 }

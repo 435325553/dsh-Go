@@ -35,6 +35,9 @@ const manifest: Manifest = {
 }
 void manifest
 
+const openTurn: InvokeEffect = effects.open('session', { sessionId: 's1', turn: 3 })
+void openTurn
+
 const e1: InvokeEffect = effects.open('terminal', { cwd: '/repo', initialInput: 'git status' })
 const e2: InvokeEffect = effects.openCanvas('board', { zoom: 1 })
 const e3: DeferredEffect = effects.attach('stage:abcdefghijklmnopqrstuvwxyz012345', 'a.txt', 'text/plain')

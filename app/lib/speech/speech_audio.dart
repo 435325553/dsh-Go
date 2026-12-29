@@ -166,12 +166,14 @@ class SpeechAudio {
 
   Future<CallStart> startCall({
     required bool bargeIn,
+    bool volumeGate = false,
     CallPause pause = CallPause.normal,
     bool background = false,
     String? title,
   }) async => switch (await _invoke<String>('callStart', {
     'bargeIn': bargeIn,
     'pause': pause.name,
+    if (volumeGate) 'volumeGate': true,
     if (background) 'background': true,
     if (title != null && title.isNotEmpty) 'title': title,
   })) {
