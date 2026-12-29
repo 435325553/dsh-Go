@@ -87,6 +87,13 @@ class PerformanceRulesTest {
         assertFalse(env.containsKey("HOME"))
     }
 
+    @Test fun slowConnectIsOptInAndDoesNotChangeNodeFlagsForChildProcesses() {
+        val normal = PerformanceRules.engineEnvironment(high, true, emptyMap(), emptyMap())
+        val slow = PerformanceRules.engineEnvironment(high, true, emptyMap(), emptyMap(), slowConnect = true)
+        assertFalse(normal.containsKey("DSH_GO_SLOW_CONNECT"))
+        assertEquals(normal + ("DSH_GO_SLOW_CONNECT" to "1"), slow)
+    }
+
     @Test fun explicitEnvironmentIncludingEmptyOptionsIsNotOverwritten() {
         val env = PerformanceRules.engineEnvironment(high, true,
             mapOf("NODE_OPTIONS" to "", "UV_THREADPOOL_SIZE" to "7"),

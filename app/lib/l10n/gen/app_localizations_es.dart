@@ -21479,6 +21479,13 @@ class L10nEs extends L10n {
       'Evita que la pantalla se apague mientras ves un chat en ejecución. Al salir del chat, cambiar de aplicación o terminar la tarea, se restablece el tiempo de espera del sistema.';
 
   @override
+  String get performanceSlowConnect => 'Ampliar la espera de conexión del motor local';
+
+  @override
+  String get performanceSlowConnectHint =>
+      'Para reintentos frecuentes en redes lentas. Reinicia el motor local para esperar hasta 2 segundos antes de probar la siguiente dirección. Si IPv6 no responde, la conexión puede tardar más.';
+
+  @override
   String get petActionSending => 'Enviando…';
 
   @override
@@ -23672,6 +23679,10 @@ class L10nEs extends L10n {
 
   @override
   String get phoneControlBridgeUnavailable => 'El control del teléfono no está conectado al motor local';
+
+  @override
+  String get phoneScreenNoControlsHint =>
+      'No se detectaron controles de accesibilidad. Algunas páginas no los exponen. Si ocurre en varias pantallas normales, comprueba si interfiere otro servicio de accesibilidad, como el del lápiz óptico.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -29125,6 +29136,42 @@ class L10nEs extends L10n {
   String get remotePasteDshSshError => 'Pega la URL HTTP de inicio de DSH Web. Para HTTPS, usa una conexión directa.';
 
   @override
+  String get remoteWorkspacePathTree => 'Ver por carpeta';
+
+  @override
+  String get remoteWorkspaceManualGroups => 'Ver por grupo';
+
+  @override
+  String get remoteRetainSsh => 'Mantener conexiones SSH';
+
+  @override
+  String get remoteRetainSshHint =>
+      'Reutiliza las conexiones SSH al cambiar de equipo. Las conexiones inactivas se cierran tras 5 minutos en segundo plano.';
+
+  @override
+  String get remoteSshReleased => 'Desconectado';
+
+  @override
+  String get remoteNetworkLastError => 'Último error';
+
+  @override
+  String get remoteNetworkNextRetry => 'Próximo intento';
+
+  @override
+  String get remoteStopManaged => 'Detener DSH administrado';
+
+  @override
+  String get remoteStopManagedWarning =>
+      'Se desconectará SSH y se detendrá el servidor DSH que inició la aplicación en este equipo. Se interrumpirán otros clientes, conversaciones y transferencias. Puedes volver a iniciarlo al conectarte.';
+
+  @override
+  String get remoteManagedStopped => 'DSH administrado detenido';
+
+  @override
+  String get remoteManagedStopFailed =>
+      'No se pudo confirmar que DSH se haya detenido. Comprueba el proceso en el equipo.';
+
+  @override
   String get remotePairEntry => 'Emparejar equipo con QR';
 
   @override
@@ -31633,6 +31680,9 @@ class L10nEs extends L10n {
 
   @override
   String get shellChooseShareChatTitle => '¿A qué chat quieres añadir el contenido?';
+
+  @override
+  String get shellDrawerShowTimes => 'Mostrar horas de chats';
 
   @override
   String get shellMovePinUp => 'Subir chat fijado';
@@ -42100,6 +42150,17 @@ class L10nEs extends L10n {
   @override
   String get voiceErrorRecognizerUnresponsive =>
       'El reconocimiento de voz del sistema no respondió. Vuelve a intentarlo o cambia de método.';
+
+  @override
+  String get voiceOfflineDictation => 'Dictado sin conexión en el cuadro de texto';
+
+  @override
+  String get voiceOfflineDictationHint =>
+      'Usa el modelo de reconocimiento en tiempo real de abajo. El audio se queda en el dispositivo y el texto se guarda en el borrador. Las llamadas siguen usando el servicio elegido.';
+
+  @override
+  String get voiceOfflineUnavailable =>
+      'El dictado sin conexión no está disponible. Revisa el modelo de reconocimiento en la sección de subtítulos en tiempo real de los ajustes de voz.';
 
   @override
   String get voiceScribeReadFailed => 'No se pudo leer la configuración de voz. Inténtalo de nuevo.';

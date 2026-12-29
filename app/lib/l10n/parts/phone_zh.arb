@@ -972,5 +972,6 @@
   "phoneScreenshotLabelsSummary": "关闭后，主屏截图不画蓝框和编号，文字列表仍保留编号。隐私遮挡不变。",
   "phoneSelfCheckNoReport": "尚无自检结果。请点「开始检查」，再保存报告。",
   "phoneDirectSyscallFilter": "系统拦截了直接启动所需的系统调用（SIGSYS），已切回兼容启动。",
-  "phoneControlBridgeUnavailable": "手机操控未连接本机引擎"
+  "phoneControlBridgeUnavailable": "手机操控未连接本机引擎",
+  "phoneScreenNoControlsHint": "没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。"
 }

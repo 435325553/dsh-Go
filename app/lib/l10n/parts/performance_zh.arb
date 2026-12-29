@@ -35,5 +35,7 @@
   "performanceFrameCacheHint": "更顺滑，触摸响应略慢一点",
   "searchKwRefreshRate": "刷新率 高刷 120Hz 90Hz 流畅",
   "performanceKeepScreenOn": "任务运行时保持屏幕常亮",
-  "performanceKeepScreenOnHint": "只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。"
+  "performanceKeepScreenOnHint": "只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。",
+  "performanceSlowConnect": "延长本机引擎连接等待",
+  "performanceSlowConnectHint": "网络慢且频繁重试时可开启。重启本机引擎后，切换到下一地址前最多等 2 秒。IPv6 无响应时可能更慢。"
 }

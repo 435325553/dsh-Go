@@ -224,6 +224,31 @@ final class SessionControlProjection extends SessionControlUpdate {
   final int seq;
 }
 
+class _FileTransfers {
+  int active = 0;
+  final done = Completer<void>();
+}
+
+/// Groups concurrent file operations by client, including time spent waiting
+/// for a chunk consumer. A host can defer idle shutdown until the group drains.
+extension FileTransferActivity on DshClient {
+  static final _transfers = Expando<_FileTransfers>();
+
+  /// Null when idle. Errors are delivered by each operation's own future.
+  Future<void>? get pendingFileTransfers => _transfers[this]?.done.future;
+
+  Future<T> trackFileTransfer<T>(Future<T> operation) {
+    final group = _transfers[this] ??= _FileTransfers();
+    group.active++;
+    return operation.whenComplete(() {
+      if (--group.active == 0) {
+        _transfers[this] = null;
+        group.done.complete();
+      }
+    });
+  }
+}
+
 /// Entry point for the app.
 ///
 /// ```dart
@@ -385,7 +410,7 @@ class DshClient {
     if (transport == null || !transport.supportsWorkspaceUpload) {
       throw const DshRemoteException('WORKSPACE_UPLOAD_UNSUPPORTED', 'This Host does not support workspace uploads.');
     }
-    return transport.uploadWorkspaceFile(sessionId, bytes, name: name);
+    return trackFileTransfer(transport.uploadWorkspaceFile(sessionId, bytes, name: name));
   }
 
   /// All `$events` items (session added/status/error, approvals, ...).
@@ -628,7 +653,10 @@ class DshClient {
   /// which streams the body to disk without a base64 copy. Hosts older than
   /// the route and carriers without HTTP fall back to `fileUploads/upload`,
   /// whose single base64 frame is bounded by [_maxInlineUploadBytes].
-  Future<FileReceipt> uploadFile(String sessionId, List<int> bytes, {String? name}) async {
+  Future<FileReceipt> uploadFile(String sessionId, List<int> bytes, {String? name}) =>
+      trackFileTransfer(_uploadFile(sessionId, bytes, name: name));
+
+  Future<FileReceipt> _uploadFile(String sessionId, List<int> bytes, {String? name}) async {
     final streamed = await _uploadFileBinary(sessionId, bytes, name: name);
     if (streamed != null) return streamed;
     if (bytes.length > _maxInlineUploadBytes) {

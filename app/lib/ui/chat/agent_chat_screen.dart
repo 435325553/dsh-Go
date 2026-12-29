@@ -42,6 +42,7 @@ import '../agents/header_agents.dart' show HeaderBack;
 import '../common/brief_notice.dart';
 import '../common/expandable_toolbar.dart';
 import '../common/fluid_bits.dart';
+import '../common/keyboard_motion.dart';
 import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
 import '../hive/second_look_sheet.dart';
@@ -1411,7 +1412,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     final droppable = DesktopDropOverlay(
       enabled: connected,
       onDrop: (paths) => unawaited(_dropFiles(paths)),
-      child: scaffold,
+      child: ref.watch(operatingSystemProvider) == 'android'
+          ? EasedKeyboardInset(composer: _input, child: scaffold)
+          : scaffold,
     );
 
     // 「分享」 in here shares this conversation, not the DSH chat behind it.

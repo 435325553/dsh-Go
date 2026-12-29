@@ -187,6 +187,29 @@ void main() {
     expect(container.read(pendingSessionFolderProvider), isNull);
   });
 
+  testWidgets('chat times follow the drawer option without displacing a live marker or changing row height', (
+    tester,
+  ) async {
+    final (_, container) = await _start(tester);
+    final idle = _tile('深色模式');
+    final active = _tile('修复登录按钮');
+    final height = tester.getSize(idle).height;
+    expect(tester.widget<SessionTile>(idle).time, isNull);
+    await tester.tap(find.byType(DrawerViewButton));
+    await _settle(tester);
+    await tester.tap(find.text('显示对话时间'));
+    await _settle(tester);
+    await tester.tapAt(const Offset(10, 64));
+    await _settle(tester);
+    final settings = DrawerView.fromJson(container.read(drawerViewProvider).toJson());
+    expect(settings.showTimes, isTrue);
+    final date = tester.widget<SessionTile>(idle).time!;
+    expect(find.descendant(of: idle, matching: find.text(date)), findsOneWidget);
+    expect(find.descendant(of: active, matching: find.text(date)), findsNothing);
+    expect(tester.getSize(idle).height, height);
+    expect(tester.getSize(active).height, height);
+  });
+
   testWidgets('新建文件夹 from the options sheet, then file a conversation in it and undo', (tester) async {
     final (_, container) = await _start(tester);
     await tester.tap(find.byType(DrawerViewButton));

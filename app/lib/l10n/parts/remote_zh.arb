@@ -1337,5 +1337,16 @@
   "remoteDirectNative": "直连服务器可在原生模式下使用。",
   "remoteDirectSave": "登录并连接",
   "remotePasteDshLink": "粘贴启动链接",
-  "remotePasteDshSshError": "请粘贴 DSH Web 输出的 HTTP 启动链接。HTTPS 地址可使用直连服务器。"
+  "remotePasteDshSshError": "请粘贴 DSH Web 输出的 HTTP 启动链接。HTTPS 地址可使用直连服务器。",
+  "remoteWorkspacePathTree": "按目录查看",
+  "remoteWorkspaceManualGroups": "按分组查看",
+  "remoteRetainSsh": "保留 SSH 连接",
+  "remoteRetainSshHint": "切换主机时复用已连接的 SSH。进入后台 5 分钟后释放闲置连接。",
+  "remoteSshReleased": "已断开",
+  "remoteNetworkLastError": "上次失败原因",
+  "remoteNetworkNextRetry": "下次重试",
+  "remoteStopManaged": "停止托管 DSH",
+  "remoteStopManagedWarning": "将断开 SSH，并停止这台主机上由应用启动的 DSH。其他客户端、进行中的对话和传输也会中断。下次连接时可以重新启动。",
+  "remoteManagedStopped": "已停止托管 DSH",
+  "remoteManagedStopFailed": "未能确认托管 DSH 已停止，请在远端检查进程。"
 }

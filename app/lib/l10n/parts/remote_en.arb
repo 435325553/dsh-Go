@@ -740,5 +740,16 @@
   "remoteDirectNative": "Use native mode for direct servers.",
   "remoteDirectSave": "Sign in and connect",
   "remotePasteDshLink": "Paste launch URL",
-  "remotePasteDshSshError": "Paste the HTTP launch URL from DSH Web. Use a direct server for HTTPS."
+  "remotePasteDshSshError": "Paste the HTTP launch URL from DSH Web. Use a direct server for HTTPS.",
+  "remoteWorkspacePathTree": "View by folder",
+  "remoteWorkspaceManualGroups": "View by group",
+  "remoteRetainSsh": "Keep SSH connections open",
+  "remoteRetainSshHint": "Reuse connected SSH hosts when switching. Idle connections close after 5 minutes in the background.",
+  "remoteSshReleased": "Disconnected",
+  "remoteNetworkLastError": "Last failure",
+  "remoteNetworkNextRetry": "Next retry",
+  "remoteStopManaged": "Stop managed DSH",
+  "remoteStopManagedWarning": "Disconnect SSH and stop the DSH server started by the app on this host. Other clients, conversations and transfers will be interrupted. You can start it again by reconnecting.",
+  "remoteManagedStopped": "Managed DSH stopped",
+  "remoteManagedStopFailed": "Could not confirm that managed DSH stopped. Check the process on the host."
 }

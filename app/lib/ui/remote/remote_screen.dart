@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../remote/direct/direct_host.dart';
 import '../../remote/relay/relay_backend.dart';
+import '../../remote/ssh/ssh_link.dart';
 import '../../runtime/local_footprint.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/account_api.dart' show AccountProfile;
@@ -18,6 +19,7 @@ import '../../state/device_hub_state.dart';
 import '../../state/computers_state.dart';
 import '../../state/direct_hosts_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/ssh_retention.dart';
 import '../../state/remote_transport.dart';
 import '../../state/unified_hosts.dart';
 import '../account/account_widgets.dart' show AccountAvatar;
@@ -318,6 +320,13 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
                       .set(value ? RemoteTransportPreference.cellularRelay : RemoteTransportPreference.automatic),
                 ),
               ),
+            SettingsSwitchTile(
+              key: const ValueKey('remote-retain-ssh'),
+              spot: Spots.remoteRetainSsh,
+              subtitle: l10n.remoteRetainSshHint,
+              value: ref.watch(retainSshProvider).value ?? false,
+              onChanged: (value) => unawaited(ref.read(retainSshProvider.notifier).set(value)),
+            ),
             // Always here: settings search lands on it, signed in or not.
             SettingsSwitchTile(
               key: const ValueKey('remote-compact-history'),
@@ -475,6 +484,7 @@ class _ActiveCard extends ConsumerWidget {
     final needsTrust = needsRelayTrust || needsComputerRelayTrust;
     void reconnect() => ref.read(remoteConnectionProvider(active).notifier).retry();
     final failed = status.phase == HostLinkPhase.failed && error != null;
+    final canInspect = active.kind == HostKind.relay && (status.isConnected || error != null);
     // No runtime on this phone: 本机 is nowhere to go back to.
     final canGoLocal =
         defaultHost.isThisComputer || ref.watch(localRuntimeProvider.select((s) => !s.status.runtimeMissing));
@@ -482,9 +492,7 @@ class _ActiveCard extends ConsumerWidget {
       leading: OverviewGlyph(hostKindIcon(active.kind), tint: hostKindTint(active.kind)),
       title: Text(l10n.remoteActiveHost(name)),
       subtitle: InkWell(
-        onTap: active.kind == HostKind.relay && status.isConnected
-            ? () => showRemoteNetworkDetails(context, active)
-            : null,
+        onTap: canInspect ? () => showRemoteNetworkDetails(context, active) : null,
         child: Row(
           children: [
             AnimatedStatusDot(tone: view.tone, size: 7),
@@ -492,7 +500,7 @@ class _ActiveCard extends ConsumerWidget {
             Flexible(
               child: Text(_statusLine(status, view, ssh?.address), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-            if (active.kind == HostKind.relay && status.isConnected) ...[
+            if (canInspect) ...[
               const SizedBox(width: 6),
               Tooltip(message: l10n.remoteNetworkDetails, child: const Icon(AppIcons.info, size: 16)),
             ],
@@ -581,7 +589,59 @@ class _ActiveCard extends ConsumerWidget {
                     : (active.kind == HostKind.relay ? l10n.remoteReconnect : l10n.commonRetry, reconnect),
               ),
             )
+          : status.isConnected && ssh?.dshMode == SshDshMode.managed
+          ? _managedAction(context, ref)
           : null,
+    );
+  }
+
+  Widget? _managedAction(BuildContext context, WidgetRef ref) {
+    final link = ref.watch(hostLinkProvider(active));
+    if (link is! SshHostLink) return null;
+    final target = link.endpoint;
+    if (target == null || !target.managed || target.pid == null) return null;
+    final l10n = context.l10n;
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: TextButton(
+        child: Text(l10n.remoteStopManaged),
+        onPressed: () async {
+          final confirmed = await showAppDialog<bool>(
+            context: context,
+            builder: (dialog) => AlertDialog(
+              title: Text(l10n.remoteStopManaged),
+              content: Text(l10n.remoteStopManagedWarning),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: DshColors.of(dialog).danger,
+                    foregroundColor: DshColors.of(dialog).onDanger,
+                  ),
+                  onPressed: () => Navigator.pop(dialog, true),
+                  child: Text(l10n.remoteStopManaged),
+                ),
+              ],
+            ),
+          );
+          if (confirmed != true ||
+              !context.mounted ||
+              ref.read(activeHostProvider) != active ||
+              ref.read(hostLinkProvider(active)) != link ||
+              link.endpoint != target ||
+              !link.status.isConnected) {
+            return;
+          }
+          final messenger = ScaffoldMessenger.of(context);
+          final stopping = ref.read(sshStoppedProvider(active.id).notifier).stop(link, target);
+          final stopped = await stopping.catchError((_) => false);
+          if (messenger.mounted) {
+            messenger.showSnackBar(
+              SnackBar(content: Text(stopped ? l10n.remoteManagedStopped : l10n.remoteManagedStopFailed)),
+            );
+          }
+        },
+      ),
     );
   }
 
@@ -948,7 +1008,7 @@ class _SshRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final view = active ? watchHostStatus(ref, HostRef.ssh(config.id)) : null;
+    final view = active ? watchHostStatus(ref, HostRef.ssh(config.id)) : watchInactiveSsh(ref, config.id);
     final subtitle = [
       config.address,
       if (config.dshMode == SshDshMode.none) l10n.remoteAgentsOnly,
@@ -1078,7 +1138,7 @@ class _LoginCard extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           if (account.loggingIn)
-            _Waiting(url: account.loginUrl, onCancel: notifier.cancelLogin)
+            _Waiting(url: account.loginUrl, onReopen: notifier.openLoginBrowser, onCancel: notifier.cancelLogin)
           else if (account.providers.isEmpty)
             // No provider list (a Server too old to list them, or unreachable):
             // one generic browser sign-in.
@@ -1147,9 +1207,10 @@ List<Widget> _signInButtons(
 }
 
 class _Waiting extends StatelessWidget {
-  const _Waiting({required this.url, required this.onCancel});
+  const _Waiting({required this.url, required this.onReopen, required this.onCancel});
 
   final Uri? url;
+  final VoidCallback onReopen;
   final VoidCallback onCancel;
 
   @override
@@ -1169,14 +1230,21 @@ class _Waiting extends StatelessWidget {
           ],
         ),
         if (url case final u?)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: colors.textTertiary, padding: EdgeInsets.zero),
-              onPressed: () => Clipboard.setData(ClipboardData(text: u.toString())),
-              icon: const Icon(AppIcons.copy, size: 15),
-              label: Text(l10n.remoteCopySignInLink),
-            ),
+          Wrap(
+            spacing: 12,
+            children: [
+              TextButton.icon(
+                onPressed: onReopen,
+                icon: const Icon(AppIcons.openExternal, size: 15),
+                label: Text(l10n.remoteReopenBrowser),
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: colors.textTertiary),
+                onPressed: () => Clipboard.setData(ClipboardData(text: u.toString())),
+                icon: const Icon(AppIcons.copy, size: 15),
+                label: Text(l10n.remoteCopySignInLink),
+              ),
+            ],
           ),
       ],
     );

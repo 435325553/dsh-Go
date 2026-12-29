@@ -2502,6 +2502,17 @@ class PhoneRuntimeCoreTest {
         }
     }
 
+    @Test fun mainScreenLongPassageIsDispatchedOnceAndDoesNotImplicitlySubmit() {
+        Fixture().use { f ->
+            f.main.nodes = listOf(input(hint = "正文", viewId = "sample.app:id/body"))
+            val text = "章节。\n".repeat(2_048)
+            assertEquals("done", f.run(mapOf("do" to "type", "text" to text))["outcome"])
+            val write = f.actions.single() as PhoneAction.Type
+            assertEquals(text, write.text)
+            assertFalse(write.submit)
+        }
+    }
+
     @Test fun legacyNumberedTypeAlsoKeepsTheActualNativeInputName() {
         Fixture().use { f ->
             f.main.nodes = listOf(input())

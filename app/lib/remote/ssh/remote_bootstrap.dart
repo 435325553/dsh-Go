@@ -23,6 +23,7 @@ class RemoteDshEndpoint {
     required this.token,
     this.pid,
     this.reused = false,
+    this.managed = false,
     this.home,
     this.dshPath,
   });
@@ -39,6 +40,10 @@ class RemoteDshEndpoint {
   /// An instance dsh-app had started earlier was still running.
   final bool reused;
 
+  /// The live process was started under this app's SSH state directory.
+  /// Attach-only and shared agent-host processes never have this marker.
+  final bool managed;
+
   /// Remote `$HOME`, to expand `~` in the configured working directory.
   final String? home;
 
@@ -51,7 +56,7 @@ class RemoteDshEndpoint {
 
 /// What the probe found on the remote.
 class RemoteProbe {
-  const RemoteProbe({this.home, this.pid, this.sameCommand = false, this.launchLine});
+  const RemoteProbe({this.home, this.pid, this.sameCommand = false, this.managed = false, this.launchLine});
 
   final String? home;
 
@@ -60,6 +65,7 @@ class RemoteProbe {
 
   /// That instance was started with the command configured now.
   final bool sameCommand;
+  final bool managed;
 
   /// Latest `dsh web: http://…?token=` line from its log.
   final String? launchLine;
@@ -133,6 +139,7 @@ class RemoteDshBootstrap {
           port: url.baseUri.port,
           token: url.token,
           pid: probe.pid,
+          managed: probe.managed,
           reused: true,
           home: probe.home,
         );
@@ -280,6 +287,7 @@ _agent_host_alive() {
       ..writeln('  P=\$(cat "\$D/web.pid" 2>/dev/null)')
       ..writeln('  if [ -n "\$P" ] && ours "\$P"; then')
       ..writeln('    FOUND=1')
+      ..writeln('    printf \'$_tag managed\\n\'')
       ..writeln('    printf \'$_tag alive %s\\n\' "\$P"')
       ..writeln(
         '    if [ "\$(cat "\$D/web.cmd" 2>/dev/null)" = ${shQuote(launchCommand)} ]; then printf \'$_tag samecmd\\n\'; fi',
@@ -302,17 +310,32 @@ _agent_host_alive() {
     return b.toString();
   }
 
-  String _stopOld() =>
-      'if [ -f "\$D/web.pid" ]; then\n'
-      '  P=\$(cat "\$D/web.pid" 2>/dev/null)\n'
-      '  if [ -n "\$P" ] && ours "\$P"; then\n'
-      '    if command -v pkill >/dev/null 2>&1; then pkill -TERM -P "\$P" 2>/dev/null; fi\n'
-      '    kill "\$P" 2>/dev/null\n'
-      '    i=0; while kill -0 "\$P" 2>/dev/null && [ \$i -lt 10 ]; do sleep 1; i=\$((i+1)); done\n'
-      '    ours "\$P" && kill -9 "\$P" 2>/dev/null\n'
-      '  fi\n'
-      '  rm -f "\$D/web.pid"\n'
-      'fi\n';
+  /// Stop only the instance confirmed by the user. A replacement can appear
+  /// between showing the dialog and running the SSH command.
+  Future<bool> stopManaged(int pid) async {
+    if (pid <= 1) return false;
+    final result = await shell.run('${_prelude()}${_stopOld(expectedPid: pid)}', timeout: const Duration(seconds: 15));
+    return result.exitCode == 0 && _tagged(result.stdout).contains(('stopped', '$pid'));
+  }
+
+  String _stopOld({int? expectedPid}) {
+    final check = expectedPid == null
+        ? ''
+        : '  [ "\$P" = "$expectedPid" ] && [ "\$(cat "\$D/web.cmd" 2>/dev/null)" = ${shQuote(launchCommand)} ] || exit 1\n';
+    final finish = expectedPid == null
+        ? '    ours "\$P" && kill -9 "\$P" 2>/dev/null\n'
+        : '    if ours "\$P"; then exit 1; fi\n'
+              '    printf \'$_tag stopped %s\\n\' "\$P"\n';
+    return 'if [ -f "\$D/web.pid" ]; then\n'
+        '  P=\$(cat "\$D/web.pid" 2>/dev/null)\n'
+        '$check  if [ -n "\$P" ] && ours "\$P"; then\n'
+        '    if command -v pkill >/dev/null 2>&1; then pkill -TERM -P "\$P" 2>/dev/null; fi\n'
+        '    kill "\$P" 2>/dev/null\n'
+        '    i=0; while kill -0 "\$P" 2>/dev/null && [ \$i -lt 10 ]; do sleep 1; i=\$((i+1)); done\n'
+        '$finish  fi\n'
+        '  if [ "\$(cat "\$D/web.pid" 2>/dev/null)" = "\$P" ]; then rm -f "\$D/web.pid"; fi\n'
+        'fi\n';
+  }
 
   String stopScript() => '${_prelude()}${_stopOld()}true\n';
 
@@ -426,6 +449,7 @@ fi''');
     String? home;
     int? pid;
     var same = false;
+    var managed = false;
     String? url;
     for (final (key, value) in _tagged(stdout)) {
       switch (key) {
@@ -433,13 +457,15 @@ fi''');
           home = value.isEmpty ? null : value;
         case 'alive':
           pid = int.tryParse(value.trim());
+        case 'managed':
+          managed = true;
         case 'samecmd':
           same = true;
         case 'url':
           url = value.trim().isEmpty ? null : value.trim();
       }
     }
-    return RemoteProbe(home: home, pid: pid, sameCommand: same, launchLine: url);
+    return RemoteProbe(home: home, pid: pid, sameCommand: same, managed: managed, launchLine: url);
   }
 
   static RemoteDshEndpoint parseStart(
@@ -479,7 +505,14 @@ fi''');
     }
     final parsed = url == null ? null : DshLaunchUrl.tryParse(url);
     if (parsed != null) {
-      return RemoteDshEndpoint(port: parsed.baseUri.port, token: parsed.token, pid: pid, home: home, dshPath: dsh);
+      return RemoteDshEndpoint(
+        port: parsed.baseUri.port,
+        token: parsed.token,
+        pid: pid,
+        managed: true,
+        home: home,
+        dshPath: dsh,
+      );
     }
     final tail = redactTokens(log.where((l) => l.trim().isNotEmpty).join('\n')).trim();
     if (noDsh || (exited && _looksNotFound(tail))) {
@@ -519,10 +552,8 @@ fi''');
     );
   }
 
-  static HostLinkError _sharedInstanceError() => HostLinkError(
-    HostLinkErrorKind.dshStartFailed,
-    appL10n.remoteErrSharedInstance,
-  );
+  static HostLinkError _sharedInstanceError() =>
+      HostLinkError(HostLinkErrorKind.dshStartFailed, appL10n.remoteErrSharedInstance);
 
   static bool _looksNotFound(String log) => RegExp(
     r'command not found|not found|No such file or directory|can.t open|ENOENT',

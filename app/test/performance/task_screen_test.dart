@@ -112,6 +112,29 @@ void main() {
     });
   }
 
+  testWidgets('slow connections are opt-in and persist across a preference reload', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      testApp(const PerformancePage(), overrides: [operatingSystemProvider.overrideWithValue('android')]),
+    );
+    await pumpFrames(tester);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(PerformancePage)));
+    expect(scope.read(performancePrefsProvider).slowConnect, isFalse);
+    final tile = find.byKey(const ValueKey('performance-slow-connect'));
+    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('performance.slow_connect'), isTrue);
+    scope.invalidate(performancePrefsProvider);
+    await scope.read(performancePrefsProvider.notifier).ready;
+    expect(scope.read(performancePrefsProvider).slowConnect, isTrue);
+    await scope.read(performancePrefsProvider.notifier).setSlowConnect(false);
+    expect(prefs.getBool('performance.slow_connect'), isFalse);
+  });
+
   testWidgets('#1123 Android can enable the setting and keep it when resetting effects', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
@@ -121,6 +144,7 @@ void main() {
     final container = ProviderScope.containerOf(tester.element(find.byType(PerformancePage)));
     final tile = find.byKey(const ValueKey('performance-keep-screen-on'));
     await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
     await tester.pumpAndSettle();
     await tester.tap(tile);
     await tester.pumpAndSettle();

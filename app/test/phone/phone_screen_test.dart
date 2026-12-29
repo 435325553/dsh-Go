@@ -376,8 +376,21 @@ void main() {
       expect(find.text('当前屏幕'), findsOneWidget);
       final text = tester.widget<SelectableText>(find.byType(SelectableText));
       expect(text.data, sampleScreenText);
+      expect(find.text(appL10n.phoneScreenNoControlsHint), findsNothing);
       expect(text.style?.fontFamily, AppType.monoFamily);
       expect(find.textContaining('没有发给模型'), findsOneWidget);
+    });
+
+    testWidgets('a verified empty accessibility tree gets a separate troubleshooting hint', (tester) async {
+      final native = FakePhoneNative(status: phoneStatus(a11y: true))
+        ..screen = {'ok': true, 'text': 'Example\n[1] OCR', 'noNativeControls': true};
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await tester.tap(find.text('读一下当前屏幕'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(appL10n.phoneScreenNoControlsHint), findsOneWidget);
+      expect(tester.widget<SelectableText>(find.byType(SelectableText)).data, 'Example\n[1] OCR');
+      expect(native.callsOf('testScreen'), hasLength(1));
     });
 
     testWidgets('a screen check picks up a reconnection even if its status event was missed', (tester) async {

@@ -78,6 +78,7 @@ Future<void> _pump(
   WidgetTester tester,
   _Window window, {
   bool dshWeb = true,
+  bool finish = true,
   bool phoneLayout = true,
   Brightness brightness = Brightness.light,
 }) async {
@@ -95,13 +96,17 @@ Future<void> _pump(
       brightness: brightness,
     ),
   );
-  // The WebView loads once it is set up and guarded.
-  for (var i = 0; i < 20 && _platform.controller.loads.isEmpty; i++) {
+  await _waitForLoad(tester, _platform.controller);
+  if (finish) _platform.controller.finish();
+  await tester.pump();
+}
+
+// The WebView loads once it is set up and guarded.
+Future<void> _waitForLoad(WidgetTester tester, FakeWebViewController controller) async {
+  for (var i = 0; i < 20 && controller.loads.isEmpty; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await tester.pump();
   }
-  _platform.controller.finish();
-  await tester.pump();
 }
 
 void main() {
@@ -328,6 +333,37 @@ void main() {
       expect(find.textContaining('直接使用麦克风'), findsOneWidget);
       expect(find.textContaining(_url.toString()), findsNothing);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('a silent first navigation offers a manual restart and accepts late progress', (tester) async {
+      await _pump(tester, _phonePortrait, finish: false);
+      final web = _platform.controller;
+      await tester.pump(const Duration(seconds: 13));
+      expect(find.textContaining('网页仍未显示内容'), findsOneWidget);
+      expect(find.textContaining(_url.toString()), findsNothing);
+      expect(web.loads, [_url]);
+      web.start();
+      await tester.pump();
+      expect(find.text('重试'), findsNothing);
+      web.finish();
+      await tester.pumpAndSettle();
+      expect(_platform.controller, same(web));
+    });
+
+    testWidgets('retrying a silent DSH Web start replaces only the unresponsive view', (tester) async {
+      await _pump(tester, _phonePortrait, finish: false);
+      final old = _platform.controller;
+      await tester.pump(const Duration(seconds: 13));
+      await tester.tap(find.text('重试'));
+      await tester.pump();
+      expect(_platform.controllers, hasLength(2));
+      final next = _platform.controllers.last;
+      expect(next, isNot(same(old)));
+      await _waitForLoad(tester, next);
+      expect(next.loads, [_url]);
+      next.finish();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('网页仍未显示内容'), findsNothing);
+    });
 
     testWidgets('an empty DSH mount point offers an explicit retry without showing the URL', (tester) async {
       await _pump(tester, _phonePortrait);

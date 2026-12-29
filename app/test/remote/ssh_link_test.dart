@@ -126,6 +126,30 @@ void main() {
     expect(server.last.isClosed, isTrue);
   });
 
+  test('explicit managed stop disconnects and never starts recovery', () async {
+    final l = link();
+    await l.open();
+    final target = l.endpoint!;
+    final transport = server.last;
+    expect(await l.stopManaged(target), isTrue);
+    expect(l.status.phase, HostLinkPhase.idle);
+    expect(transport.isClosed, isTrue);
+    expect(server.remote.pid, isNull);
+    l.kick();
+    expect(server.transports, hasLength(1));
+    expect(await l.stopManaged(target), isFalse);
+  });
+
+  test('a stale stop dialog cannot retire a replacement SSH session', () async {
+    final l = link();
+    await l.open();
+    final previous = l.endpoint!;
+    await l.restartManaged();
+    expect(await l.stopManaged(previous), isFalse);
+    expect(l.status.isConnected, isTrue);
+    expect(server.remote.pid, l.endpoint!.pid);
+  });
+
   test('restartManaged reuses the live SSH transport', () async {
     final l = link();
     await l.open();
@@ -395,7 +419,10 @@ void main() {
         remoteHost: destination,
         remotePort: server.remote.port,
       );
-      final l = link(config: config, secrets: const SshSecrets(password: 'pw', attachToken: 'existing-token'));
+      final l = link(
+        config: config,
+        secrets: const SshSecrets(password: 'pw', attachToken: 'existing-token'),
+      );
       await l.open();
       expect(connector.calls.single.baseUri.host, '127.0.0.1');
       expect(connector.calls.single.hostHeader, '$authority:${server.remote.port}');

@@ -363,7 +363,7 @@ object Reasons {
         // l10n:keep privileged protocol
         "notLaunchable" -> "此应用没有可启动的界面"
         // l10n:keep privileged protocol
-        "launchUnconfirmed" -> "已请求在后台屏打开，但 4 秒内后台屏上没有出现应用界面；可以重新读后台屏确认，或再打开一次"
+        "launchUnconfirmed" -> "无法确认目标应用是否已在后台屏打开。先重读后台屏，若系统询问是否允许跳转，请交给用户处理。不要自动重试。"
         // l10n:keep privileged protocol
         "displayUnsupported" -> "此系统不支持所需的独立焦点虚拟屏，未改用主屏"
         // l10n:keep privileged protocol

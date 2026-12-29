@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
+import '../../state/ssh_retention.dart';
 import '../../state/notify_state.dart' show appForegroundProvider;
 import '../common/status_dot.dart';
 import '../engine/engine_status.dart';
@@ -64,6 +65,15 @@ bool watchHostRetry(WidgetRef ref, HostRef host) =>
     !host.isLocal &&
     !host.isThisComputer &&
     ref.watch(hostLinkStatusProvider(host).select((status) => status.value?.canRetry == true));
+
+HostStatusView? watchInactiveSsh(WidgetRef ref, String id) {
+  if (ref.watch(retainSshProvider).value != true) return null;
+  return switch (ref.watch(sshPresenceProvider(id))) {
+    null => HostStatusView(StatusTone.idle, appL10n.commonNotConnected),
+    HostLinkPhase.idle => HostStatusView(StatusTone.error, appL10n.remoteSshReleased),
+    final phase => HostStatusView.ofLink(HostLinkStatus(phase)),
+  };
+}
 
 /// Live status of [host]: the engine for 本机, the link for remote hosts.
 HostStatusView watchHostStatus(WidgetRef ref, HostRef host, {bool showRelayPath = false}) {

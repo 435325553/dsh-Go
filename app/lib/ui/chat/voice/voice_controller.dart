@@ -28,8 +28,8 @@ import 'voice_bridge.dart';
 
 enum VoicePhase { idle, starting, listening, transcribing }
 
-/// Who recognizes: the phone's service, the engine's model, or a cloud service.
-enum VoiceEngine { system, engine, cloud }
+/// The phone service, the engine, a cloud service, or the app's downloaded streaming model.
+enum VoiceEngine { system, engine, cloud, offline }
 
 class VoiceMessage {
   const VoiceMessage(this.text, {this.openSettings = false, this.change = false});
@@ -89,6 +89,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     this._cloudLikely,
     this._signedIn,
     this._liveWords,
+    this._offlineDictation = _noModel,
     this.onRecognized,
     this.requiredProviderId,
     bool observeLifecycle = true,
@@ -157,10 +158,10 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
   /// Signed in to a DeepSeek account (for saying why DeepSeek cannot listen).
   final bool Function()? _signedIn;
 
-  /// Words as they are spoken, from the phone's streaming recognizer (null
-  /// when its model is not downloaded): shown as provisional text while a
-  /// recording runs; the recording's own text replaces them when it is done.
+  /// Resolves the local model without taking the microphone. Offline dictation
+  /// keeps its final result. Other modes use these words only as a preview.
   final Future<LiveWords?> Function(void Function(String words) onWords)? _liveWords;
+  final bool Function() _offlineDictation;
   LiveWords? _live;
 
   /// Live words are in the draft, not yet replaced by the recording's text.
@@ -212,13 +213,15 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
   bool get holding => _holding;
   VoiceEngine? get engine => _engine;
   bool get engineReady => _caps.recorder && (_catalog?.current(client()) ?? false);
-  bool get available =>
-      _caps.recognizer || engineReady || (_caps.recorder && _cloud != null && (_cloudLikely?.call() ?? false));
+  bool get available => _offlineDictation()
+      ? _caps.recorder
+      : _caps.recognizer || engineReady || (_caps.recorder && _cloud != null && (_cloudLikely?.call() ?? false));
 
   bool _current(int operation) => !_disposed && active && operation == _operation;
   // Phone recognition belongs to the draft, not its Host transport. Starting
   // before an engine is selected, recording and fallback keep the original link.
-  bool get _hostCurrent => _engine == VoiceEngine.system || _engine == VoiceEngine.cloud
+  bool get _hostCurrent =>
+      _engine == VoiceEngine.system || _engine == VoiceEngine.cloud || _engine == VoiceEngine.offline
       ? _runInputOwner == _inputOwner()
       : identical(_runClient, client()) && identical(_runGeneration, _runClient?.mux.generation);
 
@@ -250,7 +253,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     // A working system service must not wait for a slow engine probe. The
     // fallback and explicit Engine mode probe on demand, including on ROMs
     // that report a system service which fails as soon as it is called.
-    if (!caps.recognizer && caps.recorder) await _readCatalog(c, generation);
+    if (!_offlineDictation() && !caps.recognizer && caps.recorder) await _readCatalog(c, generation);
     if (!_disposed) notifyListeners();
   }
 
@@ -317,6 +320,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _runClient = client();
     _runInputOwner = _inputOwner();
     _runGeneration = _runClient?.mux.generation;
+    if (_offlineDictation()) _engine = VoiceEngine.offline;
     _setPhase(VoicePhase.starting);
     final VoicePermission permission;
     _requestingPermission = true;
@@ -357,6 +361,12 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (!_current(operation)) return;
     _runMode = mode;
+    if (_engine == VoiceEngine.offline || _offlineDictation()) {
+      _engine = VoiceEngine.offline;
+      _captureDraft();
+      await _startRecording(operation);
+      return;
+    }
     await refresh();
     if (!_current(operation)) return;
     if (!_hostCurrent) {
@@ -375,7 +385,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       if (!_current(operation)) return;
       if (cloud != null) {
         _captureDraft();
-        await _startCloud(operation, cloud);
+        await _startRecording(operation, cloud: cloud);
         return;
       }
     }
@@ -491,12 +501,24 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     if (fallback) _say(VoiceMessage(appL10n.voiceFallbackStarted));
   }
 
-  Future<void> _startCloud(int operation, VoiceCloud cloud) async {
-    _cloudRun = cloud;
-    _engine = VoiceEngine.cloud;
+  Future<void> _startRecording(int operation, {VoiceCloud? cloud}) async {
+    if (cloud == null) {
+      // Install the local decoder and PCM tap before the very first microphone frame.
+      await _startLive(operation);
+      if (!_current(operation)) return;
+      if (!_hostCurrent) return cancel();
+      if (_live == null) {
+        _finish();
+        _say(VoiceMessage(appL10n.voiceOfflineUnavailable, change: true));
+        return;
+      }
+    } else {
+      _cloudRun = cloud;
+      _engine = VoiceEngine.cloud;
+    }
     _listen(operation);
     try {
-      await bridge.startRecorder(maxSeconds: cloud.maxSeconds);
+      await bridge.startRecorder(maxSeconds: cloud?.maxSeconds ?? 60);
     } on PlatformException catch (error) {
       if (_current(operation)) {
         _finish();
@@ -505,23 +527,26 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       return;
     }
     if (!_current(operation) || _phase != VoicePhase.starting) return;
-    unawaited(_startLive(operation));
+    if (cloud != null) unawaited(_startLive(operation));
     Feel.moment(Haptic.micOn, Cue.micOn);
     _setPhase(VoicePhase.listening);
-    if (_runMode == VoiceMode.auto) unawaited(_cloudNoticeOnce());
+    if (cloud != null && _runMode == VoiceMode.auto) unawaited(_cloudNoticeOnce());
   }
 
   Future<void> _startLive(int operation) async {
-    final live = await _liveWords?.call((words) {
-      if (_current(operation) && _phase == VoicePhase.listening && words.isNotEmpty) {
-        if (_apply(words, provisional: true)) _liveShown = true;
-      }
-    });
-    if (live == null) return;
-    if (_current(operation)) {
+    try {
+      final live = await _liveWords?.call((words) {
+        if (_current(operation) && _phase == VoicePhase.listening && words.isNotEmpty) {
+          if (_apply(words, provisional: true)) _liveShown = true;
+        }
+      });
+      // A model lookup can outlive a cancelled press. Never take over the next recorder.
+      if (live == null || !_current(operation) || _phase == VoicePhase.transcribing) return;
       _live = live;
-    } else {
-      unawaited(live.stop());
+      await live.start();
+    } catch (_) {
+      // Captions are optional for other modes. Offline mode checks this before opening the mic.
+      if (_current(operation)) _live = null;
     }
   }
 
@@ -628,12 +653,13 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     final operation = _operation;
     Feel.moment(Haptic.micOff, Cue.micOff);
     _setPhase(VoicePhase.transcribing);
+    if (_engine == VoiceEngine.offline) return _finishOffline(operation);
     _stopLive();
     if (_engine == VoiceEngine.system) {
       _finalTimeout = Timer(const Duration(seconds: 6), () {
         if (!_current(operation) || _engine != VoiceEngine.system) return;
         unawaited(bridge.cancel());
-        _completeSystem(_heard);
+        _completeDraft(_heard);
       });
       try {
         await bridge.stop();
@@ -644,6 +670,24 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (_engine == VoiceEngine.cloud) return _transcribeCloud(operation);
     await _transcribe(operation);
+  }
+
+  Future<void> _finishOffline(int operation) async {
+    try {
+      await bridge.stop();
+      if (!_current(operation)) return;
+      final live = _live!;
+      _live = null;
+      final text = await live.finish();
+      if (!_current(operation)) return;
+      if (!_hostCurrent) return _finish();
+      // Review the local result in the draft, including when releasing a hold.
+      _completeDraft(text);
+    } catch (_) {
+      if (!_current(operation)) return;
+      _finish();
+      _say(VoiceMessage(appL10n.chatVoiceTranscriptionFailed, change: true));
+    }
   }
 
   Future<void> _transcribe(int operation) async {
@@ -778,19 +822,19 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
         _apply(text, provisional: true);
       case VoiceFinal(:final text):
         if (_engine != VoiceEngine.system) return;
-        _completeSystem(text.isEmpty ? _heard : text, finalResult: text.isNotEmpty);
+        _completeDraft(text.isEmpty ? _heard : text, finalResult: text.isNotEmpty);
       case VoiceError(:final code):
         _error(operation, code);
       case VoiceLimit():
         if (_engine != VoiceEngine.system && _phase == VoicePhase.listening) unawaited(stop());
       case VoiceEnd():
         if (_engine == VoiceEngine.system) {
-          _completeSystem(_heard);
+          _completeDraft(_heard);
         }
     }
   }
 
-  void _completeSystem(String text, {bool finalResult = false}) {
+  void _completeDraft(String text, {bool finalResult = false}) {
     if (text.trim().isEmpty) {
       _restoreDraft();
       _finish();

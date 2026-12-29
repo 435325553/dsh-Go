@@ -29,6 +29,9 @@ extension DrawerDestinationLook on DrawerDestination {
     DrawerDestination.settings => AppIcons.settings,
     DrawerDestination.settingsSearch => AppIcons.search,
     DrawerDestination.features => AppIcons.allFeatures,
+    DrawerDestination.files => AppIcons.files,
+    DrawerDestination.skills => AppIcons.skill,
+    DrawerDestination.connectors => AppIcons.plugin,
   };
 
   String label(L10n l10n) => switch (this) {
@@ -39,6 +42,9 @@ extension DrawerDestinationLook on DrawerDestination {
     DrawerDestination.settings => l10n.commonSettings,
     DrawerDestination.settingsSearch => l10n.searchSettingsHint,
     DrawerDestination.features => l10n.hubSettingsAllFeatures,
+    DrawerDestination.files => l10n.catalogFiles,
+    DrawerDestination.skills => l10n.catalogSkills,
+    DrawerDestination.connectors => l10n.connectorsTitle,
   };
 }
 

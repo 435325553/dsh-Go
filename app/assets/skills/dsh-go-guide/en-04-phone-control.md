@@ -39,6 +39,8 @@ The accessibility, floating bar, non-disruptive mode, phone skills and lifted-li
 
 If Accessibility is on but the service hasn’t connected, tap **Open settings** and switch “DSH Phone Control” off and back on. If Phone control isn’t connected to the local engine, check the engine’s startup logs.
 
+If the service is connected but reads zero controls, compare several ordinary screens. An app may expose no controls on some pages. Choosing **As usual** cannot change that. If several screens are affected, check whether another accessibility service, such as a stylus service, is interfering. You do not need to grant another app control of your device to troubleshoot this.
+
 During a task, text on the screen is sent to the model you chose; with a vision model, a screenshot may be included. Bank card and ID numbers are masked first.
 
 Turning **Phone control** off removes phone actions from the tools available to regular chats. Calls to cached tools are also rejected. Diagnostics and separate Companion permissions are unaffected.
@@ -83,6 +85,8 @@ Go back to a chat and say what you want done. While a task runs:
 - Passwords, verification codes, payments and system settings are up to you (unless you turn them on under Lift limits below). When a step needs you, **Your turn** appears; tap **Continue** when you're done. When one of these rules is the reason, the card's title says so, like **Passwords and codes are yours to enter** or **System settings are yours to change**.
 - A phone task in chat ends with the turn. For legacy tools, the task ends when the last client using it disconnects. The screen is released after any ongoing operation finishes. An unpaused legacy task also ends after 30 idle minutes with no operation in progress.
 
+Typing replaces the entire field. Splitting a long passage into several requests leaves only the last part. The limit per request is 8,192 UTF-16 code units on the main display and 500 on the background display. Some emoji use two or more units. Apps may impose smaller limits. If a form draws its own controls, the field cannot be verified or the text read back differs, check the current contents before finishing by hand.
+
 Alarms, events, maps and sharing don't need the accessibility service.
 
 ## Floating bar
@@ -98,6 +102,8 @@ When a task starts, a floating bar appears at the top center and a light band ru
 When approval is needed, the capsule says "Waiting for you below" and the confirmation card appears at the bottom.
 
 If a handoff card covers a button you need, tap **Hide details**. The card moves to the top and **Stop** stays available. DSH keeps waiting while the original timer runs. When you're done, tap **Show details**, then **Continue**.
+
+If the card does not respond, wait for it to settle, move other floating windows away and tap the button yourself. **Continue** tells DSH you have finished this step. You can also stop the task on the Phone control page.
 
 Expand **More settings** on the phone control page, then adjust it under **Floating bar** (shown once phone control is on):
 
@@ -224,6 +230,8 @@ If blue boxes and numbers obscure part of the main screen, open **More settings*
 - **Close pop-ups automatically**: dismisses remembered pop-ups like "Skip", "Later" or "Got it" while waiting on a page without asking the model.
 - **Check phone control**: shows check status and start/cancel/cleanup controls; detailed coverage, per-item results, refresh and report export live under **Technical details**. This is a partial check: untested items never count as passed, and opening the page doesn't start a check.
 
+If the input test window is not ready, choose Input receiver check (B) in **Technical details** and tap **Start check**. When it finishes, tap **Save sanitized report**. When verified failure details are available, the `input_probe` row lists the stage, exception category and elapsed time. This helps distinguish window setup failures from timeouts waiting for a tap receipt.
+
 **Text recognition** shows a switch and a short data notice. Recognition is on-device, results may go to your configured model, and the SDK collects usage statistics. **Privacy details** contains the full Google SDK disclosure, what turning it off does, and the separate shared-SDK use by Remote pairing. Turning it off does not uninstall the SDK or promise to erase or stop sending accumulated statistics.
 
 **Non-disruptive mode**:
@@ -231,6 +239,10 @@ If blue boxes and numbers obscure part of the main screen, open **More settings*
 “Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display.
 
 The background display can still be **Not ready** after authorization in Shizuku or Sui, or after Root or Direct ADB connects. Check the reason at the top, then tap **Check this channel again**. Raising the task limit won’t start a background display while available capacity is zero.
+
+If a landscape app looks cropped, open **More settings** on this page, then **Background viewport**. Choose **Landscape** (1600 × 720) or **Portrait** (720 × 1600). This applies to the next new background display. It leaves the current display unchanged and cannot force an app to rotate.
+
+If an app launch is unconfirmed, read the background display again. Review any prompt to switch apps yourself.
 
 Requires Android 14 or later. Only Shizuku and Direct ADB appear initially; Root / Sui are under **More connections (Root / Sui)**. Open one connection to see only the next setup step. Opening the page or expanding an option never authorizes or switches a connection. Direct ADB instructions and manual pairing are under **Pairing help / manual entry**; after pairing, **Cannot connect?** offers manual connection-port entry. Once enabled, only the current connection is shown; expand **Change connection** to switch. Root still requires the risk notice and root-manager authorization; su never runs before that. Connection errors remain visible when options are collapsed.
 

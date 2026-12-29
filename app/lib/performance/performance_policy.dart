@@ -68,6 +68,7 @@ class PerformancePrefs {
     this.refreshRate = RefreshRateMode.auto,
     this.frameCache = true,
     this.keepScreenOn = false,
+    this.slowConnect = false,
     this.loaded = false,
   });
 
@@ -95,6 +96,7 @@ class PerformancePrefs {
   /// delay. A switch because the difference can only be judged on a device.
   final bool frameCache;
   final bool keepScreenOn;
+  final bool slowConnect;
   final bool loaded;
 
   /// Whether any per-effect override is active instead of following the profile.
@@ -119,6 +121,7 @@ class PerformancePrefs {
     RefreshRateMode? refreshRate,
     bool? frameCache,
     bool? keepScreenOn,
+    bool? slowConnect,
     bool? loaded,
     bool resetEffects = false,
   }) => PerformancePrefs(
@@ -133,6 +136,7 @@ class PerformancePrefs {
     refreshRate: refreshRate ?? this.refreshRate,
     frameCache: frameCache ?? this.frameCache,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+    slowConnect: slowConnect ?? this.slowConnect,
     loaded: loaded ?? this.loaded,
   );
 }

@@ -35,5 +35,7 @@
   "performanceFrameCacheHint": "Smoother, with slightly more touch delay",
   "searchKwRefreshRate": "refresh rate high refresh 120Hz 90Hz smooth",
   "performanceKeepScreenOn": "Keep screen on during a task",
-  "performanceKeepScreenOnHint": "Prevents the screen from sleeping while you watch a chat run. Leaving the chat, switching apps or finishing the task restores the system timeout."
+  "performanceKeepScreenOnHint": "Prevents the screen from sleeping while you watch a chat run. Leaving the chat, switching apps or finishing the task restores the system timeout.",
+  "performanceSlowConnect": "Give the local engine more time to connect",
+  "performanceSlowConnectHint": "Try this for repeated retries on slow networks. Restart the local engine to wait up to 2 seconds before trying the next address. Unresponsive IPv6 can make this slower."
 }

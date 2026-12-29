@@ -21,6 +21,7 @@ import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/common/discard_guard.dart';
+import 'package:dsh_app/ui/common/search_capsule.dart';
 import 'package:dsh_app/ui/phone/phone_skills_page.dart';
 import 'package:dsh_app/ui/shell/system_entry_host.dart';
 import 'package:dsh_app/ui/web/web_home.dart';
@@ -346,6 +347,62 @@ void main() {
       await tester.tap(find.text(title).last);
       await tester.pumpAndSettle();
     }
+
+    testWidgets('share targets can be filtered by title or session id without sending', (tester) async {
+      natives(tester);
+      final harness = choosing();
+      harness.sessions.listed = [
+        ...harness.sessions.listed,
+        for (var i = 3; i <= 7; i++)
+          SessionSummary.fromJson({
+            'sessionId': 'extra-$i',
+            'updatedAt': 1000,
+            'projections': {
+              'values': {'title': 'Project $i'},
+            },
+          }),
+      ];
+      final container = await _pump(tester, harness);
+      await _shares.push({'text': '交接资料'});
+      final field = find.descendant(of: find.byType(SearchCapsule), matching: find.byType(TextField));
+      await _settle(tester, () => field.evaluate().isNotEmpty);
+      await tester.pump(const Duration(milliseconds: 450));
+      await tester.enterText(field, 'project 6');
+      await tester.pumpAndSettle();
+      expect(find.text('Project 6'), findsOneWidget);
+      expect(find.text('另一份草稿'), findsNothing);
+      await tester.enterText(field, 'S2');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('另一份草稿'));
+      await tester.pumpAndSettle();
+      expect(container.read(currentSessionProvider), 's2');
+      expect(_composerText(tester), '交接资料');
+      expect(harness.controllers['s2']!.sent, isEmpty);
+      await _unmount(tester);
+    });
+
+    testWidgets('a supplied session id only prefilters the host list and waits for a choice', (tester) async {
+      natives(tester);
+      final harness = choosing();
+      final container = await _pump(tester, harness);
+      await _shares.push({'text': '资料', 'sessionHint': 's'});
+      await _settle(tester, () => find.byType(SearchCapsule).evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      expect(find.text('另一份草稿'), findsNothing, reason: 'a partial id is not a match');
+      expect(container.read(currentSessionProvider), 's1');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await _shares.push({'text': '交接资料', 'sessionHint': 's2'});
+      await _settle(tester, () => find.text('另一份草稿').evaluate().isNotEmpty);
+      expect(container.read(currentSessionProvider), 's1');
+      expect(find.text('当前对话'), findsNothing);
+      await choose(tester, '另一份草稿');
+      expect(container.read(currentSessionProvider), 's2');
+      expect(_composerText(tester), '交接资料');
+      expect(harness.controllers['s2']!.sent, isEmpty);
+      await _unmount(tester);
+    });
 
     testWidgets('keeps the current draft and serializes a second share', (tester) async {
       natives(tester);

@@ -392,6 +392,27 @@ void main() {
   });
 
   group('管理工作区', () {
+    testWidgets('folder view collapses nested workspace paths without changing manual groups', (tester) async {
+      final host = FakeWorkspaceHost();
+      host.seedWorkspace('/work/apps/mobile');
+      host.seedWorkspace('/work/core');
+      host.seedWorkspace('/other/wiki');
+      final container = await _pump(tester, const WorkspacesPage(), _live(host));
+      final before = container.read(workspacePrefsProvider).toJson();
+      await tester.tap(find.byTooltip('按目录查看'));
+      await _settle(tester);
+      expect(find.text('/work/apps'), findsOneWidget);
+      await tester.tap(find.text('/work'));
+      await _settle(tester);
+      expect(find.text('/work/apps'), findsNothing);
+      expect(find.text('mobile'), findsNothing);
+      expect(find.text('wiki'), findsOneWidget);
+      await tester.tap(find.byTooltip('按分组查看'));
+      await _settle(tester);
+      expect(find.text('mobile'), findsOneWidget);
+      expect(container.read(workspacePrefsProvider).toJson(), before);
+    });
+
     testWidgets('rename (with a clash), pin, group, remove with confirmation', (tester) async {
       final host = sampleWorkspaceHost();
       final container = await _pump(tester, const WorkspacesPage(), _live(host));

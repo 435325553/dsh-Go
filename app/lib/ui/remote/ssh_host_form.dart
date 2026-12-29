@@ -432,15 +432,26 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
     if (config == null) return;
     setState(() => _saving = true);
     try {
-      final saved = await ref.read(hostsProvider.notifier).saveSsh(config, secrets: _secrets);
-      if (!mounted) return;
+      final secrets = _secrets;
+      final credentialsChanged =
+          widget.existing?.connectionKey == config.connectionKey &&
+          (secrets.password != _savedPassword ||
+              secrets.privateKey != _savedPrivateKey ||
+              (secrets.passphrase ?? '') != (_savedPassphrase ?? '') ||
+              (secrets.attachToken ?? '') != (_savedAttachToken ?? ''));
+      final container = ProviderScope.containerOf(context, listen: false);
+      final saved = await ref.read(hostsProvider.notifier).saveSsh(config, secrets: secrets);
+      if (credentialsChanged) {
+        container.invalidate(hostLinkProvider(HostRef.ssh(config.id)));
+      }
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
       if (!saved) {
         setState(() => _formError = context.l10n.commonSaveFailed);
         return;
       }
       Navigator.of(context).pop(config);
     } catch (e) {
-      if (mounted) {
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         setState(() => _formError = context.l10n.commonSaveFailed);
         // Cleared or not, nothing was saved: the form stays filled in.
         await offerCredentialRecovery(context, ref, e);
@@ -490,7 +501,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
 
   Future<void> _delete() async {
     final removed = await removeSshHost(context, ref, widget.existing!);
-    if (removed == null || !mounted) return;
+    if (removed == null || !mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (!removed) {
       setState(() => _formError = context.l10n.featuresDeleteFailed);
       return;

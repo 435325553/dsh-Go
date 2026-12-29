@@ -84,5 +84,8 @@
   "voiceSlideCancel": "Desliza hacia arriba para cancelar",
   "voiceSendOnRelease": "Enviar el texto dictado al soltar",
   "voiceSendOnReleaseHint": "Mantén pulsado para hablar en un borrador vacío. Suelta para enviar la transcripción o desliza hacia arriba para cancelar.",
-  "voiceErrorRecognizerUnresponsive": "El reconocimiento de voz del sistema no respondió. Vuelve a intentarlo o cambia de método."
+  "voiceErrorRecognizerUnresponsive": "El reconocimiento de voz del sistema no respondió. Vuelve a intentarlo o cambia de método.",
+  "voiceOfflineDictation": "Dictado sin conexión en el cuadro de texto",
+  "voiceOfflineDictationHint": "Usa el modelo de reconocimiento en tiempo real de abajo. El audio se queda en el dispositivo y el texto se guarda en el borrador. Las llamadas siguen usando el servicio elegido.",
+  "voiceOfflineUnavailable": "El dictado sin conexión no está disponible. Revisa el modelo de reconocimiento en la sección de subtítulos en tiempo real de los ajustes de voz."
 }

@@ -35,6 +35,7 @@ import '../remote/agents_page.dart' show AgentsPage;
 import '../speech/speech_ui.dart' show readAloudReply;
 import '../speech/voice_call_page.dart';
 import '../../state/agents_state.dart' show subagentParentProvider;
+import '../../state/android_features.dart' show operatingSystemProvider;
 import '../../state/attachments.dart';
 import '../../state/balance_state.dart';
 import '../../state/chat_error_text.dart';
@@ -73,6 +74,7 @@ import '../../usage/usage_stats.dart';
 import '../common/brief_notice.dart';
 import '../common/expandable_toolbar.dart';
 import '../common/fluid_bits.dart';
+import '../common/keyboard_motion.dart';
 import '../common/ui_trace.dart';
 import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
@@ -3009,7 +3011,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       enabled: connected && !readOnly,
       imagesOnly: !canStageFiles(ref.read(activeConnectionProvider).value, host),
       onDrop: (paths) => unawaited(_dropFiles(paths)),
-      child: screen,
+      child: ref.watch(operatingSystemProvider) == 'android'
+          ? EasedKeyboardInset(composer: _input, child: screen)
+          : screen,
     );
     return UiTrace(scope: 'chat', child: droppable);
   }

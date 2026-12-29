@@ -251,6 +251,51 @@ void main() {
     expect(find.text('page b'), findsOneWidget, reason: 'the home page accepts touch again');
   });
 
+  for (final system in [false, true]) {
+    testWidgets('hiding during an unfinished ${system ? 'system' : 'edge'} swipe restores interaction', (tester) async {
+      await _push(tester);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      TestGesture? gesture;
+      if (system) {
+        await _backGesture(tester, 'startBackGesture', {
+          'touchOffset': <double>[5.0, 300.0],
+          'progress': 0.0,
+          'swipeEdge': 0,
+        });
+        await _backGesture(tester, 'updateBackGestureProgress', {'progress': 0.35, 'swipeEdge': 0});
+      } else {
+        gesture = await tester.startGesture(const Offset(5, 300));
+        await gesture.moveBy(const Offset(50, 0));
+        await gesture.moveBy(const Offset(110, 0));
+      }
+      await tester.pump();
+      expect(navigator.userGestureInProgress, isTrue);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+      expect(navigator.userGestureInProgress, isFalse);
+      if (system) {
+        await _backGesture(tester, 'updateBackGestureProgress', {'progress': 0.8, 'swipeEdge': 0});
+        await _backGesture(tester, 'cancelBackGesture');
+      } else {
+        await gesture!.cancel();
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('page b'), findsOneWidget);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('push'));
+      await tester.pumpAndSettle();
+      expect(find.text('page b'), findsOneWidget);
+    });
+  }
+
   testWidgets('predictive cancellation finishes its gesture before a later pop', (tester) async {
     await _push(tester);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));

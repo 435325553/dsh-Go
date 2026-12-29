@@ -35,5 +35,7 @@
   "performanceFrameCacheHint": "화면은 더 부드럽지만 터치 반응이 살짝 느려질 수 있어요",
   "searchKwRefreshRate": "주사율 고주사율 120Hz 90Hz 부드러움 refresh rate",
   "performanceKeepScreenOn": "작업 중 화면 켜 두기",
-  "performanceKeepScreenOnHint": "실행 중인 채팅을 보는 동안에만 화면이 자동으로 꺼지지 않습니다. 채팅을 나가거나 앱을 전환하거나 작업이 끝나면 시스템 설정으로 돌아갑니다."
+  "performanceKeepScreenOnHint": "실행 중인 채팅을 보는 동안에만 화면이 자동으로 꺼지지 않습니다. 채팅을 나가거나 앱을 전환하거나 작업이 끝나면 시스템 설정으로 돌아갑니다.",
+  "performanceSlowConnect": "로컬 엔진 연결 대기 시간 늘리기",
+  "performanceSlowConnectHint": "느린 네트워크에서 재시도가 잦을 때 사용하세요. 로컬 엔진을 다시 시작하면 다음 주소를 시도하기 전 최대 2초 동안 기다립니다. IPv6가 응답하지 않으면 더 느려질 수 있습니다."
 }

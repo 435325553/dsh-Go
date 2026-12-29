@@ -57,11 +57,15 @@ class IncomingShare {
     this.skipped = const [],
     this.consumption,
     this.dropTarget,
+    this.sessionHint,
   });
 
   /// The visible chat's draft key captured at Android ACTION_DROP. Ordinary
   /// shares from other apps never carry a target.
   final String? dropTarget;
+
+  /// Optional search in the current host's chat picker, never a draft key.
+  final String? sessionHint;
 
   /// EXTRA_TEXT (several joined by a blank line).
   final String? text;
@@ -145,6 +149,7 @@ class IncomingShare {
     final share = IncomingShare(
       text: string(raw['text']),
       dropTarget: string(raw['dropTarget']),
+      sessionHint: string(raw['sessionHint']),
       subject: string(raw['subject']),
       files: files,
       skipped: skipped,

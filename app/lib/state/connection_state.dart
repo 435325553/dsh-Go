@@ -29,6 +29,7 @@ import 'android_features.dart' show operatingSystemProvider;
 import 'computers_state.dart';
 import 'direct_hosts_state.dart';
 import 'hosts_state.dart';
+import 'ssh_retention.dart';
 import 'permission_default_repair.dart';
 import 'provider_backend.dart';
 import 'provider_keys.dart';
@@ -279,9 +280,10 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
       // Reconnect only for changes that matter to the session (not a rename
       // or a freshly pinned key).
       final key = ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.connectionKey));
-      if (key == null) return null;
+      if (key == null || ref.watch(sshStoppedProvider(host.id))) return null;
       final config = ref.read(hostsProvider).sshById(host.id)!;
       final link = ref.read(sshLinkFactoryProvider)(ref, config);
+      observeSshSession(ref, host.id, link);
       // Renames, cwd and re-pinned keys apply in place.
       ref.listen(hostsProvider.select((s) => s.sshById(host.id)), (_, next) {
         if (next != null && next.connectionKey == link.config.connectionKey) link.updateConfig(next);
@@ -547,6 +549,12 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
     });
 
     if (link is SshHostLink) {
+      if (r.isReload) {
+        // Riverpod can refresh this dependency just before a host switch
+        // drops its last observer. Finish that refresh before dialing a new address.
+        await Future<void>.value();
+        if (!r.mounted) return null;
+      }
       r.listen(hostsProvider.select((s) => s.sshById(host.id)), (previous, next) {
         if (next == null || next.connectionKey != link.config.connectionKey) return;
         // hostLinkProvider does this too; doing it here first keeps wrap() current.
@@ -580,8 +588,9 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
       unawaited(clients.cancel());
       unawaited(statuses.cancel());
     });
-    final connection = wrap(await link.open());
+    final client = await link.open();
     if (!r.mounted) return null;
+    final connection = wrap(client);
     if (host.isThisComputer && connection.hasDsh) {
       final apiKey = r.read(settingsProvider).apiKey;
       if (apiKey.isNotEmpty) {

@@ -130,6 +130,22 @@ class DirectLaunchTest {
         assertThrows(IllegalStateException::class.java) { DirectLaunch.mounts(listOf("proot", "-b"), "/runtime") }
     }
 
+    @Test fun oldKernelUsesCompatibleProotStopsAndLeavesGuestArgumentsAlone() {
+        val guest = listOf("/usr/bin/env", "-i", "/bin/sh", "-c", "echo", "-b", "/apex")
+        val prefix = listOf("proot", "-b", "/system")
+        val argv = prefix + listOf("-b", "/apex") + guest
+        for (kernel in listOf("3.18.120-g3c7026e", "4.14.190", "6.1.75-android14")) {
+            val command = argv.toMutableList()
+            val env = mutableMapOf<String, String>()
+            DirectLaunch.prepareProotHost(command, env, kernel, hasApex = false)
+            assertEquals(if (kernel.startsWith("3.")) "1" else null, env["PROOT_NO_SECCOMP"])
+            assertEquals(prefix + guest, command)
+        }
+        val modern = argv.toMutableList()
+        DirectLaunch.prepareProotHost(modern, mutableMapOf(), "6.1.75", hasApex = true)
+        assertEquals(argv, modern)
+    }
+
     @Test fun freshDefaultRemovesOnlyTheExactLegacyAliasBeforeGuestArguments() {
         val root = kotlin.io.path.createTempDirectory("direct-default-alias").toFile()
         try {

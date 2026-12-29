@@ -60,6 +60,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.runtime.DispatchTargetAdmission
 import io.github.ccch1mneyyy.dsh_app.phone.runtime.LocalDismissCandidates
 import io.github.ccch1mneyyy.dsh_app.phone.runtime.PlanOutcome
 import io.github.ccch1mneyyy.dsh_app.phone.runtime.PlanSelector
+import io.github.ccch1mneyyy.dsh_app.phone.runtime.PhonePlanParser
 import io.github.ccch1mneyyy.dsh_app.phone.runtime.PhoneSelector
 import io.github.ccch1mneyyy.dsh_app.phone.runtime.SelectorResolution
 import io.github.ccch1mneyyy.dsh_app.phone.runtime.RuntimeDispatch
@@ -1606,8 +1607,9 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         }
         // l10n:keep agent screen result
         if (r.node.isPassword && !lifted.secretFields) return ActionResult(false, "这是密码框，DSH 不代填。请用 handoff 让用户自己输入。").beforeWrite(!inputApplied)
-        // l10n:keep agent screen result
-        if (a.text.length > 2_000) return ActionResult(false, "一次最多输入 2000 字。").beforeWrite(!inputApplied)
+        if (a.text.length > PhonePlanParser.MAX_MAIN_TEXT_CHARS) return ActionResult(false,
+            // l10n:keep agent screen result
+            "主屏一次最多输入 ${PhonePlanParser.MAX_MAIN_TEXT_CHARS} 个 UTF-16 码元。输入会替换原文，长文请交给用户。").beforeWrite(!inputApplied)
         val preparedFocus = PreparedInputFocus(a.requiresPreparedFocus)
         fun focusCurrent() = preparedFocus.permits { r.node.refresh() && r.node.isFocused }
         fun focusChanged() = ActionResult(false,

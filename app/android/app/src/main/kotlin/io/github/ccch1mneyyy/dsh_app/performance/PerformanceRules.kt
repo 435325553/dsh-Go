@@ -122,7 +122,9 @@ object PerformanceRules {
         light: Boolean,
         explicit: Map<String, String>,
         manifestDefaults: Map<String, String>,
+        slowConnect: Boolean = false,
     ): Map<String, String> = LinkedHashMap(explicit).apply {
+        if (slowConnect) putIfAbsent("DSH_GO_SLOW_CONNECT", "1")
         if (!containsKey("NODE_OPTIONS")) {
             val original = manifestDefaults["NODE_OPTIONS"].orEmpty()
             put("NODE_OPTIONS", if (HEAP_LIMIT.containsMatchIn(original)) original else {

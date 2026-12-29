@@ -21225,6 +21225,13 @@ class L10nEn extends L10n {
       'Prevents the screen from sleeping while you watch a chat run. Leaving the chat, switching apps or finishing the task restores the system timeout.';
 
   @override
+  String get performanceSlowConnect => 'Give the local engine more time to connect';
+
+  @override
+  String get performanceSlowConnectHint =>
+      'Try this for repeated retries on slow networks. Restart the local engine to wait up to 2 seconds before trying the next address. Unresponsive IPv6 can make this slower.';
+
+  @override
   String get petActionSending => 'Sending…';
 
   @override
@@ -23369,6 +23376,10 @@ class L10nEn extends L10n {
 
   @override
   String get phoneControlBridgeUnavailable => 'Phone control isn’t connected to the local engine';
+
+  @override
+  String get phoneScreenNoControlsHint =>
+      'No accessibility controls were found. Some pages expose none. If this happens on several ordinary screens, check whether another accessibility service, such as a stylus service, is interfering.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -28754,6 +28765,41 @@ class L10nEn extends L10n {
   String get remotePasteDshSshError => 'Paste the HTTP launch URL from DSH Web. Use a direct server for HTTPS.';
 
   @override
+  String get remoteWorkspacePathTree => 'View by folder';
+
+  @override
+  String get remoteWorkspaceManualGroups => 'View by group';
+
+  @override
+  String get remoteRetainSsh => 'Keep SSH connections open';
+
+  @override
+  String get remoteRetainSshHint =>
+      'Reuse connected SSH hosts when switching. Idle connections close after 5 minutes in the background.';
+
+  @override
+  String get remoteSshReleased => 'Disconnected';
+
+  @override
+  String get remoteNetworkLastError => 'Last failure';
+
+  @override
+  String get remoteNetworkNextRetry => 'Next retry';
+
+  @override
+  String get remoteStopManaged => 'Stop managed DSH';
+
+  @override
+  String get remoteStopManagedWarning =>
+      'Disconnect SSH and stop the DSH server started by the app on this host. Other clients, conversations and transfers will be interrupted. You can start it again by reconnecting.';
+
+  @override
+  String get remoteManagedStopped => 'Managed DSH stopped';
+
+  @override
+  String get remoteManagedStopFailed => 'Could not confirm that managed DSH stopped. Check the process on the host.';
+
+  @override
   String get remotePairEntry => 'Pair a computer by scanning';
 
   @override
@@ -31229,6 +31275,9 @@ class L10nEn extends L10n {
 
   @override
   String get shellChooseShareChatTitle => 'Which chat should receive this?';
+
+  @override
+  String get shellDrawerShowTimes => 'Show chat times';
 
   @override
   String get shellMovePinUp => 'Move pinned chat up';
@@ -41390,6 +41439,17 @@ class L10nEn extends L10n {
   @override
   String get voiceErrorRecognizerUnresponsive =>
       'System speech recognition didn’t respond. Try again or switch recognition methods.';
+
+  @override
+  String get voiceOfflineDictation => 'Offline dictation in the message box';
+
+  @override
+  String get voiceOfflineDictationHint =>
+      'Uses the streaming model below. Audio stays on this device and text goes into a draft for review. Calls still use your selected service.';
+
+  @override
+  String get voiceOfflineUnavailable =>
+      'Offline dictation is unavailable. Check the streaming model under Live captions in voice settings.';
 
   @override
   String get voiceScribeReadFailed => 'Could not read voice settings. Retry.';

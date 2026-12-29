@@ -12,9 +12,13 @@ import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
+import 'package:dsh_app/state/hive_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/settings_state.dart' show settingsProvider;
+import 'package:dsh_app/state/ssh_retention.dart';
 import 'package:dsh_app/state/new_chat_modes.dart';
 import 'package:dsh_app/state/sessions_state.dart';
+import 'package:dsh_client/dsh_client.dart' show FileTransferActivity;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -182,7 +186,10 @@ void main() {
       await loaded(c);
       final hosts = c.read(hostsProvider.notifier);
       final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);
-      await hosts.saveSsh(config, secrets: const SshSecrets(password: 'pw', attachToken: 'synthetic-token'));
+      await hosts.saveSsh(
+        config,
+        secrets: const SshSecrets(password: 'pw', attachToken: 'synthetic-token'),
+      );
       final raw = (await SharedPreferences.getInstance()).getString(HostsController.prefsKey)!;
       expect(raw, isNot(contains('synthetic-token')));
       expect((await hosts.loadSecrets(config.id)).attachToken, 'synthetic-token');
@@ -350,6 +357,224 @@ void main() {
       again.read(activeHostProvider);
       await until(again, activeHostProvider, (host) => host == const HostRef.ssh('ssh-test'), what: '已恢复活动主机');
       expect(again.read(activeHostProvider), const HostRef.ssh('ssh-test'));
+    });
+  });
+
+  group('SSH reuse', () {
+    final host = HostRef.ssh(sampleSsh.id);
+
+    Future<ProviderContainer> saved({bool retain = true}) async {
+      final c = container();
+      await loaded(c);
+      await c.read(hostsProvider.notifier).saveSsh(sampleSsh, secrets: const SshSecrets(password: 'pw'));
+      expect(await c.read(retainSshProvider.future), isFalse);
+      if (retain) await c.read(retainSshProvider.notifier).set(true);
+      return c;
+    }
+
+    test('presence does not dial, reuse does not redial, disabling closes an unused host', () async {
+      final c = await saved();
+      final passive = c.listen(sshPresenceProvider(host.id), (_, _) {});
+      addTearDown(passive.close);
+      expect(passive.read(), isNull);
+      expect(c.exists(hostLinkProvider(host)), isFalse);
+      final active = c.listen(activeConnectionProvider, (_, _) {});
+      addTearDown(active.close);
+      final select = c.read(activeHostProvider.notifier).select;
+      select(host);
+      await until(c, activeConnectionProvider, (s) => s.value != null, what: 'initial SSH connection');
+      final client = active.read().requireValue!.client;
+      select(HostRef.local);
+      await c.pump();
+      expect(passive.read(), HostLinkPhase.connected);
+      expect(server.last.isClosed, isFalse);
+      await c.read(hostsProvider.notifier).saveSsh(sampleSsh.copyWith(name: 'Lab'));
+      select(host);
+      await until(c, activeConnectionProvider, (s) => s.value != null, what: 'reuse SSH connection');
+      expect(active.read().requireValue!.client, same(client));
+      expect(active.read().requireValue!.name, 'Lab');
+      expect(server.connects, hasLength(1));
+      select(HostRef.local);
+      await c.pump();
+      await c.read(retainSshProvider.notifier).set(false);
+      await c.pump();
+      await server.last.done.timeout(const Duration(seconds: 5));
+      expect(server.last.isClosed, isTrue);
+      expect(passive.read(), HostLinkPhase.idle);
+      expect(server.connects, hasLength(1));
+    });
+
+    test('the default releases a link when the last consumer leaves', () async {
+      final c = await saved(retain: false);
+      final active = c.listen(remoteConnectionProvider(host), (_, _) {});
+      await c.read(remoteConnectionProvider(host).future);
+      active.close();
+      await c.pump();
+      await server.last.done.timeout(const Duration(seconds: 5));
+      expect(server.last.isClosed, isTrue);
+    });
+
+    test('a new SSH address does not inherit the released status of another device', () async {
+      final c = await saved();
+      final passive = c.listen(sshPresenceProvider(host.id), (_, _) {});
+      addTearDown(passive.close);
+      final active = c.listen(remoteConnectionProvider(host), (_, _) {});
+      await c.read(remoteConnectionProvider(host).future);
+      active.close();
+      await c.pump();
+      expect(passive.read(), HostLinkPhase.connected);
+      await c.read(hostsProvider.notifier).saveSsh(sampleSsh.copyWith(host: 'changed.invalid'));
+      await c.pump();
+      await server.last.done.timeout(const Duration(seconds: 5));
+      expect(server.connects, hasLength(1));
+      expect(passive.read(), isNull);
+    });
+
+    Future<SshHostLink> selectSsh(ProviderContainer c) async {
+      final active = c.listen(activeConnectionProvider, (_, _) {});
+      addTearDown(active.close);
+      c.read(activeHostProvider.notifier).select(host);
+      await until(c, activeConnectionProvider, (s) => s.value != null, what: 'initial SSH connection');
+      return c.read(hostLinkProvider(host))! as SshHostLink;
+    }
+
+    Future<bool> stop(ProviderContainer c, SshHostLink link) =>
+        c.read(sshStoppedProvider(host.id).notifier).stop(link, link.endpoint!);
+
+    test('a managed stop retires a client held by another observer until explicit selection', () async {
+      final c = await saved();
+      final link = await selectSsh(c);
+      final observer = c.listen(remoteConnectionProvider(host), (_, _) {});
+      addTearDown(observer.close);
+      final old = observer.read().requireValue!;
+      expect(await stop(c, link), isTrue);
+      await c.pump();
+      expect(observer.read().requireValue, isNull);
+      expect(server.remote.pid, isNull);
+      c.read(activeHostProvider.notifier).select(host);
+      final current = await c.read(remoteConnectionProvider(host).future);
+      expect(current!.client, isNot(same(old.client)));
+      expect(server.remote.launches, 2);
+    });
+
+    test('opening Hive must not restart an explicitly stopped SSH process', () async {
+      final c = await saved(retain: false);
+      await c.read(hostsProvider.notifier).setSshJoinHive(host.id, true);
+      final link = await selectSsh(c);
+      expect(await stop(c, link), isTrue);
+      await c.pump();
+      await until(c, settingsProvider, (s) => s.loaded, what: 'Hive preferences');
+      final hive = c.listen(hiveSourcesProvider, (_, _) {});
+      addTearDown(hive.close);
+      expect(hive.read().singleWhere((source) => source.host == host).client, isNull);
+      expect(c.exists(remoteConnectionProvider(host)), isTrue);
+      expect(await c.read(remoteConnectionProvider(host).future), isNull);
+      expect(server.remote.pid, isNull);
+      expect(server.connects, hasLength(1));
+    });
+
+    test('selecting the host during a pending stop waits for the old process before reconnecting', () async {
+      final c = await saved();
+      final link = await selectSsh(c);
+      final gate = server.remote.pendingStop = Completer<void>();
+      final stopping = stop(c, link);
+      await c.pump();
+      c.read(activeHostProvider.notifier).select(host);
+      await c.read(remoteConnectionProvider(host).future);
+      final connectionsDuringStop = server.connects.length;
+      gate.complete();
+      expect(await stopping, isTrue);
+      expect(connectionsDuringStop, 1);
+      await until(c, activeConnectionProvider, (s) => s.value != null, what: 'reopened SSH');
+      expect(server.remote.launches, 2);
+    });
+
+    test('a failed stop permits reselecting and retrying SSH without starting another process', () async {
+      final c = await saved(retain: false);
+      final link = await selectSsh(c);
+      final gate = server.remote.pendingStop = Completer<void>();
+      final stopping = expectLater(stop(c, link), throwsStateError);
+      gate.completeError(StateError('disconnected'));
+      await stopping;
+      await c.pump();
+      server.failNext.add(const HostLinkError(HostLinkErrorKind.unreachable, 'offline'));
+      c.read(activeHostProvider.notifier).select(host);
+      await until(c, activeConnectionProvider, (s) => s.hasError, what: 'failed SSH after selecting');
+      c.read(remoteConnectionProvider(host).notifier).retry();
+      await until(c, activeConnectionProvider, (s) => s.value != null, what: 'manual SSH retry');
+      expect(server.remote.launches, 1);
+      expect(server.connects, hasLength(3));
+    });
+
+    test('an edited SSH login still connects when the host remains selected', () async {
+      final c = await saved();
+      final previous = (await selectSsh(c)).currentClient!;
+      await c
+          .read(hostsProvider.notifier)
+          .saveSsh(
+            sampleSsh.copyWith(user: 'new-user'),
+            secrets: const SshSecrets(password: 'new-password'),
+          );
+      final current = await c.read(remoteConnectionProvider(host).future);
+      expect(current!.client, isNot(same(previous)));
+      expect(server.connects.map((params) => params.username), [sampleSsh.user, 'new-user']);
+    });
+
+    for (final settled in [false, true]) {
+      test('changing address during a stop does not dial or suppress the new host (settled: $settled)', () async {
+        final c = await saved();
+        final link = await selectSsh(c);
+        final gate = server.remote.pendingStop = Completer<void>();
+        final stopping = stop(c, link);
+        if (settled) await c.pump();
+        await c.read(hostsProvider.notifier).saveSsh(sampleSsh.copyWith(host: 'other.invalid'));
+        final other = c.listen(hostLinkProvider(host), (_, _) {});
+        addTearDown(other.close);
+        final current = other.read()! as SshHostLink;
+        expect(current.config.host, 'other.invalid');
+        gate.complete();
+        expect(await stopping, isTrue);
+        await c.pump();
+        expect(other.read(), same(current));
+        expect(server.connects.map((params) => params.host), [sampleSsh.host]);
+      });
+    }
+
+    test('disabling SSH retention lets the last file transfer finish before closing', () async {
+      final c = await saved();
+      final observer = c.listen(remoteConnectionProvider(host), (_, _) {});
+      final connection = (await c.read(remoteConnectionProvider(host).future))!;
+      final pending = Completer<void>();
+      final transfer = connection.client.trackFileTransfer(pending.future);
+      observer.close();
+      await c.pump();
+      await c.read(retainSshProvider.notifier).set(false);
+      await c.pump();
+      final held = c.exists(hostLinkProvider(host)) && !server.last.isClosed;
+      pending.complete();
+      await transfer;
+      await c.pump();
+      await server.last.done.timeout(const Duration(seconds: 5));
+      expect(held, isTrue);
+      expect(server.connects, hasLength(1));
+    });
+
+    test('deleting a retained SSH host closes its tunnel without another dial', () async {
+      final c = await saved();
+      final active = c.listen(remoteConnectionProvider(host), (_, _) {});
+      final connection = (await c.read(remoteConnectionProvider(host).future))!;
+      final pending = Completer<void>();
+      final transfer = connection.client.trackFileTransfer(pending.future);
+      active.close();
+      await c.pump();
+      expect(server.last.isClosed, isFalse);
+      await c.read(hostsProvider.notifier).removeSsh(host.id);
+      await c.pump();
+      await server.last.done.timeout(const Duration(seconds: 5));
+      expect(server.last.isClosed, isTrue);
+      pending.complete();
+      await transfer;
+      expect(server.connects, hasLength(1));
     });
   });
 

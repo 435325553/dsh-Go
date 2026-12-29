@@ -279,6 +279,25 @@ dsh() {
       expect(File('${home.path}/dsh-args.txt').readAsLinesSync(), hasLength(1));
     });
 
+    test('explicit stop checks the managed PID and command again after confirmation', () async {
+      final b = bootstrap();
+      final started = await b.ensureRunning();
+      expect(started.managed, isTrue);
+      final current = await b.ensureRunning();
+      expect(current.managed, isTrue);
+      expect(await b.stopManaged(current.pid! + 1), isFalse);
+      expect((await b.ensureRunning()).pid, current.pid);
+      final command = File('${home.path}/.dsh-app-remote/web.cmd');
+      final original = command.readAsStringSync();
+      command.writeAsStringSync('other command');
+      expect(await b.stopManaged(current.pid!), isFalse);
+      command.writeAsStringSync(original);
+      expect((await b.ensureRunning()).pid, current.pid);
+      expect(await b.stopManaged(current.pid!), isTrue);
+      expect((await b.probe()).pid, isNull);
+      expect(await b.stopManaged(current.pid!), isFalse);
+    });
+
     test('a changed launch command needs explicit consent before restarting', () async {
       // Only initial empty-state setup is fast. The replacement still delays
       // its URL, so returning a stale old log entry remains observable.

@@ -521,14 +521,12 @@ class BackgroundDisplay internal constructor(
         return BackgroundCollect.collect(original.target, original.elements, listElementId, maxPages, until,
             activeAllowed, canRead,
             observe = { fields ->
-                // A list beyond the compact prefix is read in detail on every page: a compact
-                // page would keep showing the same first rows and end the list early.
+                // Even list #1 can have rows beyond the compact prefix. Read each page once
+                // with the bounded detail budget so later rows can contribute to deduplication.
                 val first = firstRead
-                val detail = listElementId > BackgroundTree.COMPACT_ELEMENT_LIMIT ||
-                    first && (maxPages <= 1 || scope?.request?.onBeforeDispatch != null)
                 firstRead = false
                 val snapshot = try {
-                    observeFrame(detail, false, false, referenceTarget = original.target.takeIf { first },
+                    observeFrame(true, false, false, referenceTarget = original.target.takeIf { first },
                         nativeRequest = fields, checkRead = checkRead)
                 } catch (error: ParentReadDeadline) {
                     if (!parentReadStopped(scope)) throw error

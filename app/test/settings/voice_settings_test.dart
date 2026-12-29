@@ -105,6 +105,22 @@ void main() {
 
     const engine = ValueKey('voice-mode-engine');
 
+    testWidgets('offline dictation is an Android-only choice independent of call recognition', (tester) async {
+      await page(tester, 'android', height: 4000);
+      final container = ProviderScope.containerOf(tester.element(find.byType(VoiceSettingsPage)));
+      final mode = container.read(voiceSettingsProvider);
+      final offline = find.byKey(const ValueKey('speech-offline-dictation'));
+      expect(container.read(callSettingsProvider).offlineDictation, isFalse);
+      await tester.tap(offline);
+      await tester.pumpAndSettle();
+      expect(container.read(callSettingsProvider).offlineDictation, isTrue);
+      expect(container.read(voiceSettingsProvider), mode);
+      expect(find.text(zh.voiceSendOnRelease), findsNothing);
+      container.invalidate(callSettingsProvider);
+      await tester.pumpAndSettle();
+      expect((await container.read(callSettingsProvider.notifier).ready()).offlineDictation, isTrue);
+    });
+
     testWidgets('volume detection is opt-in and survives a settings reload on Android', (tester) async {
       await page(tester, 'android', height: 4000);
       final container = ProviderScope.containerOf(tester.element(find.byType(VoiceSettingsPage)));
@@ -228,6 +244,7 @@ void main() {
 
     testWidgets('朗读, 实时字幕 on the system recognizer and 通话 are there; DeepSeek and a cloud service still listen', (tester) async {
       await page(tester, 'ohos', height: 4000);
+      expect(find.byKey(const ValueKey('speech-offline-dictation')), findsNothing);
       expect(find.byKey(const ValueKey('speech-voice')), findsOneWidget);
       expect(find.text(zh.speechLiveSection), findsOneWidget);
       expect(find.byKey(const ValueKey('live-system-card')), findsOneWidget);

@@ -945,17 +945,19 @@ class PhoneResult {
 
 /// Reply of `testScreen`: the main screen read once.
 class ScreenTestResult {
-  const ScreenTestResult({required this.ok, this.text, this.reason});
+  const ScreenTestResult({required this.ok, this.text, this.reason, this.noNativeControls = false});
 
   factory ScreenTestResult.fromMap(Map<Object?, Object?> m) => ScreenTestResult(
     ok: _flag(m['ok']),
     text: m['text'] is String ? m['text'] as String : null,
     reason: _text(m['reason']),
+    noNativeControls: _flag(m['noNativeControls']),
   );
 
   final bool ok;
   final String? text;
   final String? reason;
+  final bool noNativeControls;
 }
 
 // ── Policies ─────────────────────────────────────────────────────────────────

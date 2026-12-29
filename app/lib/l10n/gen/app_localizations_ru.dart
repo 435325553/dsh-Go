@@ -22031,6 +22031,13 @@ class L10nRu extends L10n {
       'Экран остаётся включённым, пока вы смотрите выполняющийся чат. При выходе из чата, смене приложения или завершении задачи снова действует системный тайм-аут.';
 
   @override
+  String get performanceSlowConnect => 'Увеличить ожидание соединения локального движка';
+
+  @override
+  String get performanceSlowConnectHint =>
+      'Для частых повторных попыток в медленных сетях. После перезапуска локальный движок ждёт до 2 секунд перед переходом к следующему адресу. Если IPv6 не отвечает, подключение может замедлиться.';
+
+  @override
   String get petActionSending => 'Отправка…';
 
   @override
@@ -24219,6 +24226,10 @@ class L10nRu extends L10n {
 
   @override
   String get phoneControlBridgeUnavailable => 'Управление телефоном не подключено к локальному движку';
+
+  @override
+  String get phoneScreenNoControlsHint =>
+      'Элементы управления не видны службе специальных возможностей. Некоторые страницы их не предоставляют. Если это происходит на разных обычных экранах, проверьте, не мешают ли другие службы, например служба стилуса.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -29921,6 +29932,41 @@ class L10nRu extends L10n {
       'Вставьте HTTP-ссылку запуска DSH Web. Для HTTPS используйте прямое подключение.';
 
   @override
+  String get remoteWorkspacePathTree => 'По папкам';
+
+  @override
+  String get remoteWorkspaceManualGroups => 'По группам';
+
+  @override
+  String get remoteRetainSsh => 'Сохранять SSH-подключения';
+
+  @override
+  String get remoteRetainSshHint =>
+      'При смене хоста используются открытые SSH-подключения. После 5 минут в фоновом режиме неиспользуемые подключения закрываются.';
+
+  @override
+  String get remoteSshReleased => 'Отключено';
+
+  @override
+  String get remoteNetworkLastError => 'Последняя ошибка';
+
+  @override
+  String get remoteNetworkNextRetry => 'Следующая попытка';
+
+  @override
+  String get remoteStopManaged => 'Остановить управляемый DSH';
+
+  @override
+  String get remoteStopManagedWarning =>
+      'Отключить SSH и остановить сервер DSH, запущенный приложением на этом хосте? Это прервёт работу других клиентов, диалоги и передачу файлов. Сервер можно запустить при повторном подключении.';
+
+  @override
+  String get remoteManagedStopped => 'Управляемый DSH остановлен';
+
+  @override
+  String get remoteManagedStopFailed => 'Не удалось подтвердить остановку DSH. Проверьте процесс на хосте.';
+
+  @override
   String get remotePairEntry => 'Сопрячь компьютер по QR';
 
   @override
@@ -32501,6 +32547,9 @@ class L10nRu extends L10n {
 
   @override
   String get shellChooseShareChatTitle => 'В какой чат добавить полученное?';
+
+  @override
+  String get shellDrawerShowTimes => 'Показывать время чатов';
 
   @override
   String get shellMovePinUp => 'Переместить закреплённый чат вверх';
@@ -43386,6 +43435,17 @@ class L10nRu extends L10n {
   @override
   String get voiceErrorRecognizerUnresponsive =>
       'Системное распознавание речи не отвечает. Повторите попытку или выберите другой способ распознавания.';
+
+  @override
+  String get voiceOfflineDictation => 'Офлайн-диктовка в поле ввода';
+
+  @override
+  String get voiceOfflineDictationHint =>
+      'Используется модель потокового распознавания ниже. Звук остаётся на устройстве, текст попадает в черновик. Для звонков используется выбранная служба.';
+
+  @override
+  String get voiceOfflineUnavailable =>
+      'Офлайн-диктовка недоступна. Проверьте модель потокового распознавания в разделе субтитров в настройках голоса.';
 
   @override
   String get voiceScribeReadFailed => 'Не удалось загрузить настройки голоса. Повторите попытку.';

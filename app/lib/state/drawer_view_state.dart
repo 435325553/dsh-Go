@@ -125,6 +125,7 @@ class DrawerView {
     this.loaded = false,
     this.folders = const [],
     this.sort = DrawerSort.activity,
+    this.showTimes = false,
     this.pinnedCollapsed = false,
     this.pinOrder = const [],
   });
@@ -141,6 +142,7 @@ class DrawerView {
           for (final raw in folders)
             if (DrawerFolder.fromJson(raw) case final f? when seen.add(f.id)) f,
       ],
+      showTimes: map['showTimes'] == true,
       pinnedCollapsed: map['pinnedCollapsed'] == true,
       pinOrder: pins is List ? pins.whereType<String>().toSet().toList() : const [],
       sort: map['sort'] == 'created' ? DrawerSort.created : DrawerSort.activity,
@@ -150,6 +152,7 @@ class DrawerView {
   final bool loaded;
   final List<DrawerFolder> folders;
   final DrawerSort sort;
+  final bool showTimes;
   final bool pinnedCollapsed;
 
   /// Manual order of pinned groups on this device. The host still owns membership.
@@ -158,6 +161,7 @@ class DrawerView {
   Map<String, Object?> toJson() => {
     'folders': [for (final f in folders) f.toJson()],
     'sort': sort.name,
+    if (showTimes) 'showTimes': true,
     if (pinnedCollapsed) 'pinnedCollapsed': true,
     if (pinOrder.isNotEmpty) 'pinOrder': pinOrder,
   };
@@ -176,14 +180,20 @@ class DrawerView {
       for (final id in f.sessionIds) id: f.id,
   };
 
-  DrawerView copyWith({List<DrawerFolder>? folders, DrawerSort? sort, bool? pinnedCollapsed, List<String>? pinOrder}) =>
-      DrawerView(
-        loaded: loaded,
-        folders: folders ?? this.folders,
-        sort: sort ?? this.sort,
-        pinnedCollapsed: pinnedCollapsed ?? this.pinnedCollapsed,
-        pinOrder: pinOrder ?? this.pinOrder,
-      );
+  DrawerView copyWith({
+    List<DrawerFolder>? folders,
+    DrawerSort? sort,
+    bool? showTimes,
+    bool? pinnedCollapsed,
+    List<String>? pinOrder,
+  }) => DrawerView(
+    loaded: loaded,
+    folders: folders ?? this.folders,
+    sort: sort ?? this.sort,
+    showTimes: showTimes ?? this.showTimes,
+    pinnedCollapsed: pinnedCollapsed ?? this.pinnedCollapsed,
+    pinOrder: pinOrder ?? this.pinOrder,
+  );
 }
 
 /// [DrawerView] of the active host, in shared preferences.
@@ -396,6 +406,8 @@ class DrawerViewController extends Notifier<DrawerView> {
   Future<void> togglePinnedCollapsed() => _update((view) => view.copyWith(pinnedCollapsed: !view.pinnedCollapsed));
 
   Future<void> setSort(DrawerSort sort) => _update((view) => view.copyWith(sort: sort));
+
+  Future<void> setShowTimes(bool value) => _update((view) => view.copyWith(showTimes: value));
 
   /// Drops only confirmed deleted members, including the last session in a
   /// folder; unlike a guessed empty inventory this is authoritative.

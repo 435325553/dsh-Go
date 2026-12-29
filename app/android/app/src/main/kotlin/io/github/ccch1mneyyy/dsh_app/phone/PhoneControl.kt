@@ -25,6 +25,7 @@ import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.notify.LiveActivity
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.A11yKeeper
+import io.github.ccch1mneyyy.dsh_app.phone.a11y.FormattedScreen
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.MlKitLocalOcr
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.PhoneA11yService
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.StatusLines
@@ -1145,15 +1146,17 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         val outcome = sessions.readForSelfCheck(core.worker, 8_000, 15_000) {
             if (PhoneRegistry.mainDriver !== driver) throw InterruptedException()
             val av = driver.availability()
-            val read = if (!av.ok) null to (av.userReason ?: av.reason ?: AppStrings.get(app, R.string.phone_a11y_unavailable)) else driver.observe(detail = false, image = false) to null
+            val read = if (!av.ok) mapOf("ok" to false,
+                "reason" to (av.userReason ?: av.reason ?: AppStrings.get(app, R.string.phone_a11y_unavailable)))
+            else {
+                val snap = driver.observe(detail = false, image = false)
+                screenTestResult(snap, driver.runtimeFrame(snap.id)?.formatted)
+            }
             if (PhoneRegistry.mainDriver !== driver) throw InterruptedException()
             read
         } ?: return mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.phone_busy))
         return when (outcome) {
-            is SerialWorker.Outcome.Done -> {
-                val (snap, reason) = outcome.value
-                if (snap == null) mapOf("ok" to false, "reason" to reason) else mapOf("ok" to true, "text" to snap.text)
-            }
+            is SerialWorker.Outcome.Done -> outcome.value
             is SerialWorker.Outcome.TimedOut -> mapOf("ok" to false, "reason" to if (outcome.queued) AppStrings.get(app, R.string.phone_busy) else AppStrings.get(app, R.string.phone_read_timeout))
             is SerialWorker.Outcome.Failed -> mapOf("ok" to false, "reason" to (outcome.error.message ?: outcome.error.javaClass.simpleName))
             SerialWorker.Outcome.Interrupted -> mapOf("ok" to false, "reason" to AppStrings.get(app, R.string.phone_stopped))
@@ -1627,6 +1630,13 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_ENABLED, false)
     }
 }
+
+/** Only this read's native controls count. A numbered OCR region is still just a coordinate. */
+internal fun screenTestResult(snap: ScreenSnapshot, screen: FormattedScreen?) = mapOf(
+    "ok" to true,
+    "text" to snap.text,
+    "noNativeControls" to (!snap.hidden && screen?.hidden == 0 && screen.elements.none { it.coordinate == null }),
+)
 
 private const val LOCAL_OCR_POLICY_FIELD = "localOcrEnabled"
 

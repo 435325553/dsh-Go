@@ -21,6 +21,7 @@ import '../common/app_sheet.dart';
 import '../common/empty_view.dart';
 import '../common/fade_in.dart';
 import '../common/pressable.dart';
+import '../common/session_date.dart';
 import '../common/scroll_edge_fade.dart';
 import '../common/side_insets.dart';
 import '../common/status_dot.dart';
@@ -842,20 +843,6 @@ class HighlightedText extends StatelessWidget {
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
   }
-}
-
-/// Short date for a result: the time today, 昨天, `M月d日` this year, else
-/// `yyyy/M/d`.
-String searchDateLabel(DateTime at, DateTime now) {
-  final local = at.toLocal();
-  // Compare calendar dates on a fixed-length day axis, including across DST.
-  final today = DateTime.utc(now.year, now.month, now.day);
-  final day = DateTime.utc(local.year, local.month, local.day);
-  final diff = today.difference(day).inDays;
-  if (diff <= 0) return '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
-  if (diff == 1) return appL10n.commonYesterday;
-  if (local.year == now.year) return appL10n.monthDay(local);
-  return '${local.year}/${local.month}/${local.day}';
 }
 
 /// Content-search status under the results: searching, titles only on this

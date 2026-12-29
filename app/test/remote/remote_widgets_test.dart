@@ -9,10 +9,12 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/remote/direct/direct_host.dart';
 import 'package:dsh_app/remote/secret_store.dart';
+import 'package:dsh_app/remote/ssh/ssh_link.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/direct_hosts_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/ssh_retention.dart';
 import 'package:dsh_app/state/notify_state.dart' show appForegroundProvider;
 import 'package:dsh_app/ui/remote/host_switcher.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
@@ -163,6 +165,11 @@ void main() {
     await tester.tap(find.text('使用 GitHub 登录'));
     await tester.pump();
     expect(relay.loginProviderIds, ['github']);
+    await frames(tester, 2);
+    await tester.ensureVisible(find.text('重新打开浏览器'));
+    await tester.tap(find.text('重新打开浏览器'));
+    await tester.pump();
+    expect(relay.loginProviderIds, ['github']);
     // Let the flow finish so nothing keeps the controller alive after teardown.
     relay.pendingLogin!.complete(sampleRelayUser);
     await frames(tester, 4);
@@ -282,6 +289,56 @@ void main() {
       Tristate.isTrue,
     );
     semantics.dispose();
+  });
+
+  for (final sheet in [true, false]) {
+    testWidgets('showing saved SSH states does not dial a host (sheet: $sheet)', (tester) async {
+      final c = await pump(tester, sheet ? const _Launcher() : const RemoteScreen());
+      await c.read(retainSshProvider.notifier).set(true);
+      if (sheet) await openSheet(tester);
+      await frames(tester);
+      expect(find.text('未连接'), findsAtLeastNWidgets(2));
+      expect(c.exists(hostLinkProvider(HostRef.ssh(sampleSsh.id))), isFalse);
+      expect(c.exists(hostLinkProvider(HostRef.ssh(_unpinned.id))), isFalse);
+      expect(server.transports, isEmpty);
+    });
+  }
+
+  testWidgets('managed SSH stop confirms before disconnecting and never redials', (tester) async {
+    final host = HostRef.ssh(sampleSsh.id);
+    final connector = FakeConnector();
+    final link = SshHostLink(
+      config: sampleSsh,
+      loadSecrets: () async => const SshSecrets(password: 'pw'),
+      transportFactory: server.connect,
+      connectClient: connector.call,
+    );
+    addTearDown(link.close);
+    await tester.runAsync(() => link.open());
+    expect(link.status.isConnected, isTrue);
+    linkStatus = link.status;
+    final providers = overrides()..add(sshLinkFactoryProvider.overrideWithValue((_, _) => link));
+    usePhoneSurface(tester);
+    await tester.pumpWidget(goldenApp(home: const RemoteScreen(), brightness: Brightness.light, overrides: providers));
+    await frames(tester);
+    final c = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+    c.read(activeHostProvider.notifier).select(host);
+    await frames(tester);
+    final button = find.widgetWithText(TextButton, '停止托管 DSH');
+    await tester.tap(button);
+    await frames(tester);
+    await tester.tap(find.widgetWithText(TextButton, '取消'));
+    await frames(tester);
+    expect(c.read(activeHostProvider), host);
+    expect(server.remote.pid, isNotNull);
+    await tester.tap(button);
+    await frames(tester);
+    await tester.tap(find.widgetWithText(FilledButton, '停止托管 DSH'));
+    await frames(tester);
+    expect(c.read(activeHostProvider), HostRef.local);
+    expect(server.remote.pid, isNull);
+    expect(server.last.isClosed, isTrue);
+    expect(server.transports, hasLength(1));
   });
 
   testWidgets('picking a host with a pinned key switches right away', (tester) async {

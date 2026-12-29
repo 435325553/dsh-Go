@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_frame.dart';
+import '../../l10n/l10n.dart';
 import '../../links/app_links.dart';
 import '../../pets/overlay_channel.dart' show petOverlayChannelProvider;
 import '../../pets/pet_overlay_bridge.dart';
@@ -24,6 +25,7 @@ import '../../state/quick_panel_state.dart';
 import '../../state/agent_backend_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../bots/bot_alerts.dart';
+import '../common/brief_notice.dart' show showBriefNotice;
 import '../common/fluid_bits.dart' show FluidFadeIn;
 import '../chat/agent_chat_screen.dart';
 import '../chat/chat_screen.dart';
@@ -32,6 +34,9 @@ import '../companion/social/social_invite_host.dart';
 import '../engine/engine_screen.dart';
 import '../engine/reset_outcome.dart';
 import '../features/all_features_page.dart';
+import '../features/skills_page.dart';
+import '../files/files_page.dart';
+import '../plugins/connectors_page.dart';
 import '../forum/forum_link_host.dart';
 import '../notify/background_net_host.dart';
 import '../notify/background_pause_host.dart';
@@ -248,6 +253,11 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
   }
 
   void _openDestination(DrawerDestination destination) {
+    final session = ref.read(activeAgentBackendProvider) == null ? ref.read(currentSessionProvider) : null;
+    if (destination == DrawerDestination.files && session == null) {
+      showBriefNotice(context, context.l10n.catalogOpenChatFirst);
+      return;
+    }
     final page = switch (destination) {
       // The active host's DSH Web, as every other 网页版 entry opens it.
       DrawerDestination.web => null,
@@ -257,6 +267,9 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),
       DrawerDestination.features => const AllFeaturesPage(),
+      DrawerDestination.files => WorkspaceFilesPage(sessionId: session!),
+      DrawerDestination.skills => SkillsPage(sessionId: session),
+      DrawerDestination.connectors => const ConnectorsPage(),
     };
     if (page == null) {
       openDshWeb(context, ref);

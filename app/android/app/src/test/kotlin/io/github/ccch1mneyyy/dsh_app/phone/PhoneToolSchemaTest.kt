@@ -1,5 +1,6 @@
 package io.github.ccch1mneyyy.dsh_app.phone
 
+import io.github.ccch1mneyyy.dsh_app.phone.runtime.PhonePlanParser
 import java.time.ZoneId
 import java.time.LocalDate
 import org.junit.After
@@ -95,6 +96,10 @@ class PhoneToolSchemaTest {
         val duration = (tap.properties["duration_ms"] as Map<*, *>)["description"] as String
         assertTrue(duration.contains("100–2000"))
         assertTrue(duration.contains("400"))
+        val type = PhoneToolCatalog.tools.single { it.name == PhoneToolCatalog.TYPE }
+        val text = (type.properties["text"] as Map<*, *>)["description"] as String
+        assertTrue(text.contains(PhonePlanParser.MAX_MAIN_TEXT_CHARS.toString()))
+        assertTrue(text.contains(PhonePlanParser.MAX_BACKGROUND_TEXT_CHARS.toString()))
         val collect = PhoneToolCatalog.tools.single { it.name == PhoneToolCatalog.COLLECT }
         val count = collect.properties["max_pages"] as Map<*, *>
         assertEquals("integer", count["type"])

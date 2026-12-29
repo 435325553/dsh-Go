@@ -794,6 +794,7 @@ class RelayAccountState {
 /// DSH Remote account: login via browser + polling, host list with presence.
 class RelayAccountController extends AsyncNotifier<RelayAccountState> {
   RelayLoginSession? _login;
+  int _browserAttempt = 0;
   int _epoch = 0;
   int _hostRead = 0;
 
@@ -870,11 +871,9 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
       }
       _login = session;
       state = AsyncData(_now.copyWith(loginUrl: () => session.loginUrl));
-      final opened = await ref.read(urlOpenerProvider)(session.loginUrl);
-      if (!_isCurrent(epoch, backend)) return;
-      if (!opened) {
-        state = AsyncData(_now.copyWith(error: () => appL10n.stateHostBrowserFailed));
-      }
+      // The platform can keep the browser launch pending until the app resumes.
+      // Authorization (including a copied link) must still complete independently.
+      unawaited(openLoginBrowser());
       final user = await session.completed;
       if (!_isCurrent(epoch, backend)) return;
       var failed = false;
@@ -897,6 +896,23 @@ class RelayAccountController extends AsyncNotifier<RelayAccountState> {
       );
     } finally {
       if (_isCurrent(epoch, backend)) _login = null;
+    }
+  }
+
+  /// Retry the same server session, without replacing its pending authorization.
+  Future<void> openLoginBrowser() async {
+    final session = _login;
+    if (session == null) return;
+    final attempt = ++_browserAttempt;
+    bool opened;
+    try {
+      opened = await ref.read(urlOpenerProvider)(session.loginUrl);
+    } catch (_) {
+      opened = false;
+    }
+    if (attempt != _browserAttempt || !identical(session, _login)) return;
+    if (!opened || _now.error != null) {
+      state = AsyncData(_now.copyWith(error: () => opened ? null : appL10n.stateHostBrowserFailed));
     }
   }
 

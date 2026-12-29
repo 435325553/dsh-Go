@@ -127,7 +127,7 @@ function stage(float = true, fetcher, devices = {}) {
     cancelAnimationFrame: id => frames.delete(id),
     fetch: fetcher ?? (() => { throw new Error('unexpected fetch'); }),
     createImageBitmap: devices.createImageBitmap ?? (() => { throw new Error('unexpected bitmap'); }),
-    setTimeout() { throw new Error('unexpected timer'); }, clearTimeout() {},
+    setTimeout: devices.setTimeout ?? (() => { throw new Error('unexpected timer'); }), clearTimeout() {},
     setInterval() { throw new Error('unexpected interval'); },
     TextDecoder, TextEncoder,
   });
@@ -211,6 +211,58 @@ test('a native tap plays the room reaction, then gives her face back to the pet 
   assert.equal(s.api.state().emotion, 'happy', 'back to the attention face, not calm');
   s.api.relax(1e9);
   assert.equal(s.api.state().emotion, 'happy', 'the state face has no deadline');
+});
+
+test('room taps select the action of the hit zone, keeping the public zone id for taps and hugs', () => {
+  const timers = [];
+  const s = stage(false, undefined, { setTimeout: fn => timers.push(fn) }); s.install();
+  s.canvas.setPointerCapture = () => {};
+  s.model.hit = () => true;
+  s.api.character({
+    actions: { Spin: { ms: 200, tracks: {} } },
+    zones: [
+      { id: 'body', from: 0, to: 1, xFrom: -1, xTo: 0, action: 'tilt' },
+      { id: 'body', from: 0, to: 1, xFrom: 0, xTo: 1, action: 'Spin' },
+    ],
+  });
+  const finger = { pointerId: 1, clientX: 2.5, clientY: 2, timeStamp: 0 };
+  s.canvasEvents.get('pointerdown')(finger);
+  s.canvasEvents.get('pointerup')({ ...finger, type: 'pointerup', timeStamp: 80 });
+  assert.deepEqual(copy(s.api.state().actions), ['Spin']);
+  assert.deepEqual(s.posts.at(-1), { type: 'touch', zone: 'body', kind: 'tap' });
+  s.canvasEvents.get('pointerdown')(finger);
+  timers.at(-1)();
+  assert.deepEqual(s.posts.at(-1), { type: 'touch', zone: 'body', kind: 'hug' });
+});
+
+test('float taps can play a model motion, fall back on a missing name and respect reduced motion', () => {
+  for (const reduced of [false, true]) {
+    const s = stage(true, undefined, { search: '?mode=float&reduceMotion=' + Number(reduced) }); s.install();
+    const played = [];
+    s.model.motions.set('Wave_2', {});
+    s.model.playMotion = name => s.model.motions.has(name) && played.push(name);
+    for (const action of ['Wave_2', 'constructor']) {
+      s.api.character({ zones: [{ id: 'body', from: 0, to: 1, action }] });
+      s.command({ type: 'tap', x: 0.5, y: 0.5 });
+      assert.deepEqual(s.posts.at(-1), { type: 'touch', zone: 'body', kind: 'tap' });
+      assert.deepEqual(played, reduced ? [] : ['Wave_2']);
+    }
+    assert.deepEqual(copy(s.api.state().actions), reduced ? [] : ['duck']);
+  }
+});
+
+test('a missing mapped motion keeps its own curve, a built-in curve, or the zone reaction', () => {
+  for (const [action, mapping, expected] of [
+    ['Spin', { motion: 'Absent', ms: 200, tracks: {} }, 'Spin'],
+    ['nod', { motion: 'Absent' }, 'nod'],
+    ['Spin', { motion: 'Absent' }, 'duck'],
+  ]) {
+    const s = stage(); s.install();
+    s.model.playMotion = () => false;
+    s.api.character({ actions: { [action]: mapping }, zones: [{ id: 'body', from: 0, to: 1, action }] });
+    s.command({ type: 'tap', x: 0.5, y: 0.5 });
+    assert.deepEqual(copy(s.api.state().actions), [expected]);
+  }
 });
 
 test('a character with nothing authored still reacts to a tap, and wears no state it was not given', () => {

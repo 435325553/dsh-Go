@@ -1261,6 +1261,13 @@ abstract final class Spots {
     keywords: (l) => l.performanceKeepScreenOnHint,
     androidOnly: true,
   );
+  static final slowConnect = SettingSpot(
+    'slow-connect',
+    page: SettingsPageId.performance,
+    title: (l) => l.performanceSlowConnect,
+    keywords: (l) => l.performanceSlowConnectHint,
+    androidOnly: true,
+  );
   static final blur = SettingSpot(
     'blur',
     page: SettingsPageId.performance,
@@ -1536,6 +1543,13 @@ abstract final class Spots {
     iosToo: true,
   );
 
+  static final remoteRetainSsh = SettingSpot(
+    'remote-retain-ssh',
+    page: SettingsPageId.remote,
+    title: (l) => l.remoteRetainSsh,
+    keywords: (l) => l.remoteRetainSshHint,
+  );
+
   static final remoteCompactHistory = SettingSpot(
     'remote-compact-history',
     page: SettingsPageId.remote,
@@ -1691,6 +1705,7 @@ final _rows = <SettingSpot>[
   Spots.webBusySend,
   Spots.refreshRate,
   Spots.keepScreenOn,
+  Spots.slowConnect,
   Spots.blur,
   Spots.animations,
   Spots.fluidMotion,
@@ -1729,6 +1744,7 @@ final _rows = <SettingSpot>[
   Spots.remoteAutoConnect,
   Spots.remoteTransport,
   Spots.remoteCellularRelay,
+  Spots.remoteRetainSsh,
   Spots.remoteCompactHistory,
   Spots.remoteSessionBackup,
   Spots.subagentDepth,

@@ -217,6 +217,39 @@ void main() {
     expect(utf8.encode(report).length, lessThanOrEqualTo(diagnosticsMarkdownBytes));
   });
 
+  test('only an observed probe failure can export fixed diagnostic facts', () {
+    const failure = {
+      'stage': 'activity_ready_wait',
+      'type': 'TimeoutException',
+      'elapsedMs': 3000,
+      'message': 'private-device-content',
+    };
+    String report(Object? detail, {String state = 'fail', bool observed = true, String profile = 'probe_b'}) {
+      final step = _step('input_probe', state, observed, reason: state == 'pass' ? null : 'inputWindowNotReady')
+        ..['probeFailure'] = detail;
+      final snapshot = PhoneSelfCheckSnapshot.parse(_reply('done', profile: profile, steps: [step]));
+      return phoneSelfCheckMarkdown(snapshot);
+    }
+
+    final exported = report(failure);
+    expect(exported, contains('activity_ready_wait, TimeoutException, 3000 ms'));
+    expect(exported, isNot(contains('private-device-content')));
+    for (final text in [
+      report(failure, state: 'pass'),
+      report(failure, observed: false),
+      report(failure, profile: 'target_c2'),
+      report({...failure, 'stage': 'private-stage'}),
+      report({...failure, 'type': 'private-type'}),
+      report({...failure, 'elapsedMs': 60001}),
+      report({...failure, 'elapsedMs': '3000'}),
+      report('private-detail'),
+    ]) {
+      expect(text, isNot(contains('private-')));
+      expect(text, isNot(contains('TimeoutException')));
+      expect(text, isNot(contains('activity_ready_wait')));
+    }
+  });
+
   test('report is a bounded whitelist with no handles or raw content', () {
     const private = 'private-token-account-ocr-screen-data';
     final snapshot = PhoneSelfCheckSnapshot.parse(

@@ -35,5 +35,7 @@
   "performanceFrameCacheHint": "Más fluido, con un toque ligeramente menos inmediato",
   "searchKwRefreshRate": "frecuencia de actualización tasa de refresco 120Hz 90Hz fluidez",
   "performanceKeepScreenOn": "Mantener la pantalla encendida durante una tarea",
-  "performanceKeepScreenOnHint": "Evita que la pantalla se apague mientras ves un chat en ejecución. Al salir del chat, cambiar de aplicación o terminar la tarea, se restablece el tiempo de espera del sistema."
+  "performanceKeepScreenOnHint": "Evita que la pantalla se apague mientras ves un chat en ejecución. Al salir del chat, cambiar de aplicación o terminar la tarea, se restablece el tiempo de espera del sistema.",
+  "performanceSlowConnect": "Ampliar la espera de conexión del motor local",
+  "performanceSlowConnectHint": "Para reintentos frecuentes en redes lentas. Reinicia el motor local para esperar hasta 2 segundos antes de probar la siguiente dirección. Si IPv6 no responde, la conexión puede tardar más."
 }

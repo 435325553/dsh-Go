@@ -20332,6 +20332,13 @@ class L10nJa extends L10n {
   String get performanceKeepScreenOnHint => '実行中のチャットを開いている間だけ自動消灯を防ぎます。チャットを離れる、別のアプリに切り替える、またはタスクが終了すると、システム設定に戻ります。';
 
   @override
+  String get performanceSlowConnect => 'ローカルエンジンの接続待機時間を延長';
+
+  @override
+  String get performanceSlowConnectHint =>
+      '低速回線で再試行が続く場合に有効にします。ローカルエンジンの再起動後、次のアドレスを試すまで最大 2 秒待ちます。IPv6 が応答しない場合は遅くなることがあります。';
+
+  @override
   String get petActionSending => '送信中…';
 
   @override
@@ -22379,6 +22386,10 @@ class L10nJa extends L10n {
 
   @override
   String get phoneControlBridgeUnavailable => 'スマホ操作はローカルエンジンに接続されていません';
+
+  @override
+  String get phoneScreenNoControlsHint =>
+      'ユーザー補助機能で操作できる項目が見つかりません。一部のページでは項目が公開されません。通常の画面でも同じ状態が続く場合は、スタイラスなど他のユーザー補助サービスの影響を確認してください。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -27503,6 +27514,39 @@ class L10nJa extends L10n {
   String get remotePasteDshSshError => 'DSH Web の HTTP 起動 URL を貼り付けてください。HTTPS はサーバーへの直接接続で使えます。';
 
   @override
+  String get remoteWorkspacePathTree => 'フォルダ別に表示';
+
+  @override
+  String get remoteWorkspaceManualGroups => 'グループ別に表示';
+
+  @override
+  String get remoteRetainSsh => 'SSH 接続を維持';
+
+  @override
+  String get remoteRetainSshHint => 'ホストを切り替えるときに既存の SSH 接続を再利用します。バックグラウンドで 5 分経つと未使用の接続を閉じます。';
+
+  @override
+  String get remoteSshReleased => '切断済み';
+
+  @override
+  String get remoteNetworkLastError => '前回のエラー';
+
+  @override
+  String get remoteNetworkNextRetry => '次の再試行';
+
+  @override
+  String get remoteStopManaged => '管理対象の DSH を停止';
+
+  @override
+  String get remoteStopManagedWarning => 'SSH を切断し、このホストでアプリが起動した DSH を停止します。他のクライアント、進行中の会話や転送も中断します。再接続すると起動できます。';
+
+  @override
+  String get remoteManagedStopped => '管理対象の DSH を停止しました';
+
+  @override
+  String get remoteManagedStopFailed => '管理対象の DSH の停止を確認できませんでした。ホストでプロセスを確認してください。';
+
+  @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
 
   @override
@@ -29811,6 +29855,9 @@ class L10nJa extends L10n {
 
   @override
   String get shellChooseShareChatTitle => 'どのチャットに共有内容を追加しますか？';
+
+  @override
+  String get shellDrawerShowTimes => 'チャットの時刻を表示';
 
   @override
   String get shellMovePinUp => '固定したチャットを上へ移動';
@@ -39545,6 +39592,15 @@ class L10nJa extends L10n {
 
   @override
   String get voiceErrorRecognizerUnresponsive => 'システムの音声認識が応答しません。もう一度試すか、認識方法を変更してください。';
+
+  @override
+  String get voiceOfflineDictation => '入力欄でオフライン音声入力';
+
+  @override
+  String get voiceOfflineDictationHint => '下のストリーミング認識モデルを使います。録音は端末内で処理し、文字は下書きに入れます。通話には選択した認識サービスを使います。';
+
+  @override
+  String get voiceOfflineUnavailable => 'オフライン音声入力を利用できません。音声設定のリアルタイム字幕でストリーミング認識モデルを確認してください。';
 
   @override
   String get voiceScribeReadFailed => '音声設定を読み込めませんでした。もう一度お試しください。';

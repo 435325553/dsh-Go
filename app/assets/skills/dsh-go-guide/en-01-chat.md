@@ -59,6 +59,8 @@ To dictate hands-free, tap the microphone, then tap Stop when you’re done. Wit
 
 On iPhone and iPad, dictation uses the system recognizer by default. You can select a different service in Voice settings. In **Automatic** mode, the app prefers DeepSeek when you’re signed in or have an API key. It tells you before sending audio to DeepSeek for the first time. Otherwise it uses a voice model or the phone’s service. If unavailable, **Change** on the notice opens Voice settings.
 
+For Android offline dictation, first download the Chinese and English **Streaming recognizer** under **Live captions** in [Voice settings](dshgo://open/voice). Then turn on **Offline dictation in the message box**. The phone transcribes your audio locally, even when the host is disconnected. Review the draft and send it manually. If you remove the model or it becomes unavailable, the app prompts you to check the settings. It never switches to cloud dictation automatically. Calls still use your selected recognition service.
+
 On Android, **System** dictation follows the app language. If the app follows the system, dictation uses the language and region configured for DSH Go in Android. If the recognizer reports that a language is unavailable, check its language pack. If the recognition service stops responding, tap **Change**. You can dismiss the brief message above the composer with a tap or tap the microphone to retry immediately.
 
 ## Read aloud and voice calls
@@ -203,7 +205,7 @@ Swipe right on a chat to archive or delete it. Deletion requires confirmation. I
   - Hold a pinned chat and use the up or down arrow to move it within its section. This device remembers the order for each host, even if you unpin and pin the chat again.
   - **Archive**: stops an active turn; tap **Undo** within 4 seconds to restore it untouched (leaving the app archives immediately). Find archived chats in **Search chats** and tap **Restore and open**.
   - **Delete permanently**: removes the chat record and its subagent chats from the host and cannot be undone. Working folders, produced files, branches, shared attachments and cloud shares stay (delete cloud shares separately). Running chats must be stopped first; chats with scheduled tasks are refused; older unsupported hosts report unsupported and never silently fall back to archive. Batch **Delete** stops the rest of the batch if the connection drops mid-way — refresh before retrying.
-- Filter and folders: filter at the top by **All**, **Running**, **Pending**, **Unread** and **Completed**; the ⋯ at the end of the folder row sorts by **Recent activity** or **Date created**, with **New folder** and **Manage folders**.
+- Filter and folders: filter at the top by **All**, **Running**, **Pending**, **Unread** and **Completed**; the ⋯ at the end of the folder row sorts by **Recent activity** or **Date created**, with **New folder** and **Manage folders**. Turn on **Show chat times** to see the activity or creation time used for sorting. Pending, running and unread markers take priority.
 - On hosts that share read progress, viewing a completed reply in the foreground updates the unread indicator on other devices connected to that host. Browsing the list leaves it alone. A host restart can clear shared progress. On older hosts and for chats without shared records, the app uses the time you last viewed the chat on this device.
 - Long chats opened over Remote show download progress when the host sends the history in chunks. **Sync again** waits for an active download. **Cancel** stops the download and lets the host keep generating its reply. After cancellation, **Sync again** downloads the chat from the start.
 - Browsing an idle, nonempty chat from a headless command-line run defers command and execution-host discovery when the host explicitly reports no preset. This lets the command line take over. Typing a slash to look up commands, sending a message or editing the chat can give the host control of it.
@@ -216,7 +218,7 @@ Swipe right on a chat to archive or delete it. Deletion requires confirmation. I
 <!-- nav: commonSettings,hubSettingsInterface,hubQuickPanel -->
 `Settings › Interface › Swipe-left shortcuts`
 
-Swipe right to left over a chat to slide in **Shortcuts** (horizontally scrollable code blocks and tables still scroll first; disabled when the drawer is pinned on wide screens). You can turn off **Open with a left swipe** and pick or reorder bottom entries under **What it lists** (**Plugins**, **Local engine** and **Settings** by default).
+Swipe right to left over a chat to slide in **Shortcuts** (horizontally scrollable code blocks and tables still scroll first; disabled when the drawer is pinned on wide screens). You can turn off **Open with a left swipe** and pick or reorder bottom entries under **What it lists** (**Plugins**, **Local engine** and **Settings** by default). You can also add **Files**, **Skills** and **Connectors & MCP**. In a DSH chat, **Files** opens its workspace.
 
 With a chat open, the panel shows **Info** and **Plugins** tabs, with terminal and full chat details at the top right:
 

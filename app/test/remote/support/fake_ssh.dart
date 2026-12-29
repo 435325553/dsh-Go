@@ -14,6 +14,7 @@ class FakeRemote {
   int port = 40100;
   String token = 'tok-0';
   bool sameCommand = true;
+  Completer<void>? pendingStop;
   bool hasLaunchLine = true;
 
   /// What `dsh` does when started.
@@ -37,13 +38,19 @@ class FakeRemote {
         '',
       );
     }
+    if (script.contains('DSHAPP stopped')) {
+      final current = pid;
+      if (current == null || !script.contains('"$current" ] &&')) return const RemoteExecResult(1, '', '');
+      killServer();
+      return RemoteExecResult(0, 'DSHAPP stopped $current\n', '');
+    }
     if (script.contains('DSHAPP alive')) {
       final alive = pid;
       return RemoteExecResult(
         0,
         alive == null
             ? 'DSHAPP home /home/me\n'
-            : 'DSHAPP home /home/me\nDSHAPP alive $alive\n'
+            : 'DSHAPP home /home/me\nDSHAPP alive $alive\nDSHAPP managed\n'
                   '${sameCommand ? 'DSHAPP samecmd\n' : ''}'
                   '${hasLaunchLine ? 'DSHAPP url dsh web: http://127.0.0.1:$port/?token=$token\n' : ''}',
         '',
@@ -98,6 +105,7 @@ class FakeTransport implements SshTokenFileTransport {
     tokenFiles.add(path);
     return remote.token;
   }
+
   final List<(String, int)> tunnels = [];
 
   /// Simulates the network dropping the connection.
@@ -109,6 +117,7 @@ class FakeTransport implements SshTokenFileTransport {
   Future<RemoteExecResult> run(String script, {Duration timeout = const Duration(seconds: 30)}) async {
     if (_done.isCompleted) throw const HostLinkError(HostLinkErrorKind.unreachable, 'closed', retryable: true);
     scripts.add(script);
+    if (script.contains('DSHAPP stopped') && remote.pendingStop != null) await remote.pendingStop!.future;
     return remote.run(script);
   }
 

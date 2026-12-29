@@ -973,15 +973,24 @@
   }
 
   function playAction(name) {
-    const action = actions[name];
-    if (!action) return;
-    if (REDUCED) return;
-    // The adapter can make one of hers a motion of the model's own.
-    if (typeof action.motion === 'string') {
-      if (!model?.playMotion(action.motion) && action.tracks) life.actions.set(name, { action, start: performance.now() });
-      return;
-    }
+    if (REDUCED) return false;
+    const mapped = actions[name];
+    if (typeof mapped?.motion === 'string' && model?.playMotion(mapped.motion)) return true;
+    // An adapter can outlive the motion it names. Keep the original curve usable.
+    const action = mapped?.tracks ? mapped : ACTIONS[name];
+    if (!action?.tracks) return false;
     life.actions.set(name, { action, start: performance.now() });
+    return true;
+  }
+
+  function namedAction(name, fallback) {
+    if (REDUCED) return;
+    if (name === 'hop') hop();
+    else if (name === 'tail') life.tailKick = 1;
+    else {
+      const played = Object.prototype.hasOwnProperty.call(actions, name) ? playAction(name) : model?.playMotion(name);
+      if (!played && fallback) playAction(fallback);
+    }
   }
 
   function hop(strength = 1) {
@@ -1610,11 +1619,10 @@
 
   function zoneAt(x, y) {
     const fromTop = (1 - y) / 2;
-    return (
-      zones.find(
-        (z) => fromTop >= z.from && fromTop < z.to && x >= (z.xFrom ?? -Infinity) && x < (z.xTo ?? Infinity),
-      )?.id ?? null
+    const zone = zones.find(
+      (z) => fromTop >= z.from && fromTop < z.to && x >= (z.xFrom ?? -Infinity) && x < (z.xTo ?? Infinity),
     );
+    return zone?.id ? zone : null;
   }
 
   function touched() {
@@ -1714,7 +1722,7 @@
     // Shy the first times; glad once she knows you.
     setEmotion(bondStep() === 0 ? 'shy' : 'happy', 30000);
     scene.marks.hearts(held.x, held.y - 18, 2);
-    post({ type: 'touch', zone: held.zone, kind: 'hug' });
+    post({ type: 'touch', zone: held.zone.id, kind: 'hug' });
   }
 
   /** A snack carried from the dish: into her mouth if let go there, else back to the dish. */
@@ -1770,7 +1778,7 @@
       life.expecting = clamp(1 - Math.hypot(e.clientX - mx, e.clientY - my) / 170, 0, 1);
       return;
     }
-    if (press.zone === 'head' && press.travel > 26 && !press.hugging) {
+    if (press.zone?.id === 'head' && press.travel > 26 && !press.hugging) {
       if (!life.patting) {
         life.patting = true;
         press.patStart = performance.now();
@@ -1823,7 +1831,7 @@
   if (!FLOAT) canvas.addEventListener('pointercancel', endPointer);
   if (!FLOAT) canvas.addEventListener('lostpointercapture', endPointer);
 
-  function tap(zone, clientX) {
+  function tap({ id: zone, action }, clientX) {
     const now = performance.now();
     taps.push(now);
     while (taps.length && now - taps[0] > 1100) taps.shift();
@@ -1838,7 +1846,8 @@
     }
     const reaction = TAPS[zone] ?? TAPS.body;
     setEmotion(reaction.emotion, reaction.hold);
-    playAction(reaction.action);
+    if (typeof action === 'string') namedAction(action, reaction.action);
+    else playAction(reaction.action);
     if (reaction.tail) life.tailKick = 1;
     if (!REDUCED) {
       life.poke.x.v += side * -70;
@@ -1861,11 +1870,7 @@
         if (!REDUCED) model?.playMotion(name);
         return;
       }
-      if (name === 'hop') hop();
-      else if (name === 'tail') life.tailKick = 1;
-      else if (actions[name]) playAction(name);
-      // Not one of hers: one of the model's own motions, by its name.
-      else if (!REDUCED) model?.playMotion(name);
+      namedAction(name);
     },
     // New reply text arrived: the mouth keeps moving for about as long as
     // reading it aloud would take.
@@ -2366,7 +2371,7 @@
     // Her eyes stay on where the finger was for a moment.
     life.pointer = toGaze(clientX, clientY);
     floatGazeUntil = performance.now() + 700;
-    tap(zoneAt(point.x, point.y) ?? 'body', clientX);
+    tap(zoneAt(point.x, point.y) ?? { id: 'body' }, clientX);
   }
 
   function releaseFloat() {

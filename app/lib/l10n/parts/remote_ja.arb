@@ -608,5 +608,16 @@
   "remoteDirectNative": "直結サーバーはネイティブモードで利用できます。",
   "remoteDirectSave": "ログインして接続",
   "remotePasteDshLink": "起動リンクを貼り付け",
-  "remotePasteDshSshError": "DSH Web の HTTP 起動 URL を貼り付けてください。HTTPS はサーバーへの直接接続で使えます。"
+  "remotePasteDshSshError": "DSH Web の HTTP 起動 URL を貼り付けてください。HTTPS はサーバーへの直接接続で使えます。",
+  "remoteWorkspacePathTree": "フォルダ別に表示",
+  "remoteWorkspaceManualGroups": "グループ別に表示",
+  "remoteRetainSsh": "SSH 接続を維持",
+  "remoteRetainSshHint": "ホストを切り替えるときに既存の SSH 接続を再利用します。バックグラウンドで 5 分経つと未使用の接続を閉じます。",
+  "remoteSshReleased": "切断済み",
+  "remoteNetworkLastError": "前回のエラー",
+  "remoteNetworkNextRetry": "次の再試行",
+  "remoteStopManaged": "管理対象の DSH を停止",
+  "remoteStopManagedWarning": "SSH を切断し、このホストでアプリが起動した DSH を停止します。他のクライアント、進行中の会話や転送も中断します。再接続すると起動できます。",
+  "remoteManagedStopped": "管理対象の DSH を停止しました",
+  "remoteManagedStopFailed": "管理対象の DSH の停止を確認できませんでした。ホストでプロセスを確認してください。"
 }

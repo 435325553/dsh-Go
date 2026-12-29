@@ -328,6 +328,11 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                             ),
                             const SizedBox(height: 2),
                             Text(facts, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
+                            if (latest.apkFor(update.flavor)?.runtimeVersion case final runtime?)
+                              Text(
+                                '${l10n.phoneEngineRuntime} · $runtime',
+                                style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+                              ),
                           ],
                         ),
                       ),

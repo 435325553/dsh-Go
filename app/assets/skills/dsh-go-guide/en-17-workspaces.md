@@ -15,6 +15,8 @@ On the DSH sidebar, **Ungrouped** lists chats that the host has not assigned to 
 
 ## Managing workspaces
 
+With multiple workspaces, select **View by folder** to collapse or expand their parent folders. Pinned workspaces stay at the top. Select **View by group** to return to your own groups. The folder view uses registered paths only and never scans the disk.
+
 Tap a workspace to open its actions:
 
 - **Rename workspace**: changes the display name without moving or renaming the folder.

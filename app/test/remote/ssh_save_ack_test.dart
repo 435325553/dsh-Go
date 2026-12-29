@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/remote/secret_store.dart';
+import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/remote/host_switcher.dart';
 import 'package:dsh_app/ui/remote/ssh_host_form.dart';
@@ -292,6 +293,45 @@ void main() {
     await rig.save(tester);
     expect(rig.hostWrites, 1);
     rig.expectSaved();
+  });
+
+  for (final changePassword in [false, true]) {
+    testWidgets('saving a host rebuilds its live connection only for credential changes ($changePassword)', (
+      tester,
+    ) async {
+      final rig = _Rig();
+      await rig.open(tester);
+      final provider = hostLinkProvider(HostRef.ssh(_host.id));
+      final sub = rig.container.listen(provider, (_, _) {});
+      addTearDown(sub.close);
+      final original = sub.read();
+      expect(original, isNotNull);
+      if (changePassword) {
+        final field = find.byWidgetPredicate((w) => w is TextField && w.obscureText);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, 'new-password');
+      }
+      await rig.save(tester);
+      expect(rig.platformHost.name, _editedName);
+      expect(rig.secrets.values[SshSecrets.passwordKey(_host.id)], changePassword ? 'new-password' : _password);
+      expect(sub.read(), changePassword ? isNot(same(original)) : same(original));
+    });
+  }
+
+  testWidgets('saving while leaving the form cannot pop the next page', (tester) async {
+    final rig = _Rig()..writeGate = Completer<void>();
+    await rig.open(tester);
+    await rig.save(tester);
+    final navigator = Navigator.of(tester.element(find.byType(SshHostFormPage)));
+    navigator.pop();
+    unawaited(navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('next page')))));
+    await tester.pump();
+    rig.writeGate!.complete();
+    await tester.pumpAndSettle();
+    expect(rig.returned, [null]);
+    expect(find.text('next page'), findsOneWidget);
+    expect(rig.platformHost.name, _editedName);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a refused acknowledgement after form disposal does not update another page', (tester) async {

@@ -24,8 +24,11 @@ const _groupMargin = EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.i
 enum DrawerViewAction { newFolder, manageFolders, select, archived }
 
 /// Sort (applies at once), then 新建文件夹 / 管理文件夹 / 多选.
-Future<DrawerViewAction?> showDrawerViewSheet(BuildContext context) =>
-    showAppSheet<DrawerViewAction>(context, builder: (_) => const DrawerViewSheet());
+Future<DrawerViewAction?> showDrawerViewSheet(BuildContext context) => showAppSheet<DrawerViewAction>(
+  context,
+  isScrollControlled: true,
+  builder: (_) => const SingleChildScrollView(child: DrawerViewSheet()),
+);
 
 class DrawerViewSheet extends ConsumerWidget {
   const DrawerViewSheet({super.key});
@@ -34,6 +37,8 @@ class DrawerViewSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final sort = ref.watch(drawerViewProvider.select((v) => v.sort));
+    final showTimes = ref.watch(drawerViewProvider.select((v) => v.showTimes));
+    void toggleTimes(bool value) => ref.read(drawerViewProvider.notifier).setShowTimes(value);
     final hasFolders = ref.watch(drawerViewProvider.select((v) => v.folders.isNotEmpty));
     return SafeArea(
       top: false,
@@ -60,6 +65,13 @@ class DrawerViewSheet extends ConsumerWidget {
           SheetGroup(
             margin: _groupMargin,
             children: [
+              ListPageRow(
+                icon: AppIcons.time,
+                title: l10n.shellDrawerShowTimes,
+                trailing: Switch(value: showTimes, onChanged: toggleTimes),
+                chevron: false,
+                onTap: () => toggleTimes(!showTimes),
+              ),
               ListPageRow(
                 icon: AppIcons.newFolder,
                 title: l10n.shellNewFolder,

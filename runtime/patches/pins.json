@@ -1507,7 +1507,7 @@
     "ohos/dsh-tools.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js": {
-          "after": "388f1d402a1fa0cc3fdaec0591f6f6f08fab7b9d7d479d7aac233269836c975a",
+          "after": "795598ed45358b4380bea416086eb4bd2db502c484768cb5ff5ded80045b6cdc",
           "before": "228955345449f3eba4069a0227364ff3b8dc763f8fd23e977026cf294f15d397"
         }
       }

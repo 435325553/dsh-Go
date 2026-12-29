@@ -157,5 +157,8 @@
   "voiceSlideCancel": "上滑取消",
   "voiceSendOnRelease": "松手发送语音转写",
   "voiceSendOnReleaseHint": "空白草稿按住说话，松手后自动发送识别结果。上滑取消。",
-  "voiceErrorRecognizerUnresponsive": "系统语音识别没有响应，请重试或更换识别方式"
+  "voiceErrorRecognizerUnresponsive": "系统语音识别没有响应，请重试或更换识别方式",
+  "voiceOfflineDictation": "输入框离线听写",
+  "voiceOfflineDictationHint": "使用下方的流式识别模型，录音留在手机上。文字只填入草稿，通话仍用所选识别方式。",
+  "voiceOfflineUnavailable": "离线听写不可用。请在语音设置的实时字幕里检查流式识别模型。"
 }

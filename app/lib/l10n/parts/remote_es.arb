@@ -608,5 +608,16 @@
   "remoteDirectNative": "Usa el modo nativo para los servidores directos.",
   "remoteDirectSave": "Iniciar sesión y conectar",
   "remotePasteDshLink": "Pegar enlace de inicio",
-  "remotePasteDshSshError": "Pega la URL HTTP de inicio de DSH Web. Para HTTPS, usa una conexión directa."
+  "remotePasteDshSshError": "Pega la URL HTTP de inicio de DSH Web. Para HTTPS, usa una conexión directa.",
+  "remoteWorkspacePathTree": "Ver por carpeta",
+  "remoteWorkspaceManualGroups": "Ver por grupo",
+  "remoteRetainSsh": "Mantener conexiones SSH",
+  "remoteRetainSshHint": "Reutiliza las conexiones SSH al cambiar de equipo. Las conexiones inactivas se cierran tras 5 minutos en segundo plano.",
+  "remoteSshReleased": "Desconectado",
+  "remoteNetworkLastError": "Último error",
+  "remoteNetworkNextRetry": "Próximo intento",
+  "remoteStopManaged": "Detener DSH administrado",
+  "remoteStopManagedWarning": "Se desconectará SSH y se detendrá el servidor DSH que inició la aplicación en este equipo. Se interrumpirán otros clientes, conversaciones y transferencias. Puedes volver a iniciarlo al conectarte.",
+  "remoteManagedStopped": "DSH administrado detenido",
+  "remoteManagedStopFailed": "No se pudo confirmar que DSH se haya detenido. Comprueba el proceso en el equipo."
 }

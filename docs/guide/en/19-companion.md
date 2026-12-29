@@ -20,6 +20,8 @@ The bottom bar has five tabs:
 
 For your own Live2D model, ZIP the `.model3.json`, `.moc3`, textures and other assets with their original folder structure. The room reuses the installed runtime or installs it from the bundled assets. If your build has no bundled assets and reports a missing runtime, import a compatible full pack from a trusted source first, then import your model.
 
+The room loads the model’s `.motion3.json` motions. In **Moves and faces**, rename motions and choose which ones the companion can use in replies. Local packs can also bind a tap to an `action` in a `character.json` zone, for example `{"id":"head","from":0,"to":0.2,"action":"nod"}`. The binding works in the room and the floating window. Workshop export removes it.
+
 ## Stage, appearance and full-log glass ball
 
 - Stage interactions: pat her head, tap her face/body/tail, poke three times, pinch to zoom and pan, feed snacks from the shell, play with the bubble, rest on the cushion, or tilt/shake the phone (none of these spend tokens; shaking requires a motion sensor and reduced motion off).

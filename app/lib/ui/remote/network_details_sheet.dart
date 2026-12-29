@@ -124,6 +124,16 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
                 _NetworkValue(label: l10n.remoteHost, value: name),
                 _NetworkValue(label: l10n.hostDetailsConnectionType, value: relay ? 'DSH Remote' : 'SSH'),
                 _NetworkValue(label: l10n.commonStatus, value: status.summary),
+                if (status.error case final error? when !connected)
+                  _NetworkValue(
+                    label: l10n.remoteNetworkLastError,
+                    value: [error.message, ?error.diagnosticCode?.name].join(' · '),
+                  ),
+                if (status.nextRetryAt?.toLocal() case final time?)
+                  _NetworkValue(
+                    label: l10n.remoteNetworkNextRetry,
+                    value: [time.hour, time.minute, time.second].map((n) => n.toString().padLeft(2, '0')).join(':'),
+                  ),
                 _NetworkValue(
                   label: l10n.remoteNetworkCurrentPath,
                   value: connected && widget.host.kind == HostKind.ssh

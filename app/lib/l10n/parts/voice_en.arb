@@ -91,5 +91,8 @@
   "voiceSlideCancel": "Slide up to cancel",
   "voiceSendOnRelease": "Send dictated text on release",
   "voiceSendOnReleaseHint": "Hold to talk in an empty draft. Release to send the transcription or slide up to cancel.",
-  "voiceErrorRecognizerUnresponsive": "System speech recognition didn’t respond. Try again or switch recognition methods."
+  "voiceErrorRecognizerUnresponsive": "System speech recognition didn’t respond. Try again or switch recognition methods.",
+  "voiceOfflineDictation": "Offline dictation in the message box",
+  "voiceOfflineDictationHint": "Uses the streaming model below. Audio stays on this device and text goes into a draft for review. Calls still use your selected service.",
+  "voiceOfflineUnavailable": "Offline dictation is unavailable. Check the streaming model under Live captions in voice settings."
 }

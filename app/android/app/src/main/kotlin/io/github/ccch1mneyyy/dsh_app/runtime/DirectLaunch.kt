@@ -69,6 +69,26 @@ object DirectLaunch {
         return Selection(reason == null, reason)
     }
 
+    /** PRoot 5.1 on Linux 3.18 can misclassify the syscall stop order and abort in
+     * handle_tracee_event. Use PRoot's standard tracing path on those kernels.
+     * The variable belongs to the PRoot host, before the guest's env -i. */
+    internal fun prepareProotHost(
+        argv: MutableList<String>,
+        env: MutableMap<String, String>,
+        kernelRelease: String,
+        hasApex: Boolean,
+    ) {
+        if (kernelRelease == "3.18" || kernelRelease.startsWith("3.18.")) {
+            env["PROOT_NO_SECCOMP"] = "1"
+        }
+        if (!hasApex) {
+            val index = argv.indexOf("/apex")
+            if (index > 0 && index < argv.indexOf("/usr/bin/env") && argv[index - 1] == "-b") {
+                argv.subList(index - 1, index + 1).clear()
+            }
+        }
+    }
+
     /** NODE_OPTIONS for a PRoot launch: the caller's flags (heap, DNS order) plus [PROOT_DNS]. */
     fun prootNodeOptions(nodeOptions: String?): String =
         listOfNotNull(nodeOptions?.ifEmpty { null }, "--import=$PROOT_DNS").joinToString(" ")

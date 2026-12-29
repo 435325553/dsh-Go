@@ -176,7 +176,7 @@ object PhoneToolCatalog {
             "读当前屏幕：每行一个元素，[编号] 只在本屏有效。detail:true 附坐标，结果可能截断；image:true 请求截图，安全或能力限制时可能不附图（主屏可带编号，后台图不带编号）；background:true 读后台屏。元素少或为空不表示页面安全；本机文字识别不可用时按回话提示处理，无法核对目标就 handoff。",
             linkedMapOf(
                 // l10n:keep agent tool catalog
-                "detail" to bool("附上已返回元素的坐标，不保证完整页面"),
+                "detail" to bool("附上已返回元素的坐标，后台屏可读更多元素，仍可能截断"),
                 // l10n:keep agent tool catalog
                 "image" to bool("请求附带截图；可能因安全或能力限制省略"),
                 // l10n:keep agent tool catalog
@@ -187,7 +187,7 @@ object PhoneToolCatalog {
         Tool(
             COLLECT,
             // l10n:keep agent tool catalog
-            "只读：自动滚动列表收集全部条目（按文字去重），读长列表只用这一次。",
+            "只读：自动滚动列表收集可读条目（按文字去重），受页数和读屏范围限制。遇到省略时不要假定已读完。",
             linkedMapOf(
                 "screen" to SCREEN_ID,
                 // l10n:keep agent tool catalog
@@ -217,7 +217,7 @@ object PhoneToolCatalog {
                 "id" to int("输入框编号"),
                 "target_text" to TARGET_TEXT,
                 // l10n:keep agent tool catalog
-                "text" to str("要输入的文字"),
+                "text" to str("替换整段原文，主屏最多 8192、后台屏最多 500 个 UTF-16 码元"),
                 // l10n:keep agent tool catalog
                 "submit" to bool("输入后提交 / 发送"),
             ),

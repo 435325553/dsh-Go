@@ -37397,6 +37397,18 @@ abstract class L10n {
   /// **'只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。'**
   String get performanceKeepScreenOnHint;
 
+  /// No description provided for @performanceSlowConnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'延长本机引擎连接等待'**
+  String get performanceSlowConnect;
+
+  /// No description provided for @performanceSlowConnectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络慢且频繁重试时可开启。重启本机引擎后，切换到下一地址前最多等 2 秒。IPv6 无响应时可能更慢。'**
+  String get performanceSlowConnectHint;
+
   /// No description provided for @petActionSending.
   ///
   /// In zh, this message translates to:
@@ -41050,6 +41062,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'手机操控未连接本机引擎'**
   String get phoneControlBridgeUnavailable;
+
+  /// No description provided for @phoneScreenNoControlsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。'**
+  String get phoneScreenNoControlsHint;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -50207,6 +50225,72 @@ abstract class L10n {
   /// **'请粘贴 DSH Web 输出的 HTTP 启动链接。HTTPS 地址可使用直连服务器。'**
   String get remotePasteDshSshError;
 
+  /// No description provided for @remoteWorkspacePathTree.
+  ///
+  /// In zh, this message translates to:
+  /// **'按目录查看'**
+  String get remoteWorkspacePathTree;
+
+  /// No description provided for @remoteWorkspaceManualGroups.
+  ///
+  /// In zh, this message translates to:
+  /// **'按分组查看'**
+  String get remoteWorkspaceManualGroups;
+
+  /// No description provided for @remoteRetainSsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留 SSH 连接'**
+  String get remoteRetainSsh;
+
+  /// No description provided for @remoteRetainSshHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'切换主机时复用已连接的 SSH。进入后台 5 分钟后释放闲置连接。'**
+  String get remoteRetainSshHint;
+
+  /// No description provided for @remoteSshReleased.
+  ///
+  /// In zh, this message translates to:
+  /// **'已断开'**
+  String get remoteSshReleased;
+
+  /// No description provided for @remoteNetworkLastError.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次失败原因'**
+  String get remoteNetworkLastError;
+
+  /// No description provided for @remoteNetworkNextRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次重试'**
+  String get remoteNetworkNextRetry;
+
+  /// No description provided for @remoteStopManaged.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止托管 DSH'**
+  String get remoteStopManaged;
+
+  /// No description provided for @remoteStopManagedWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'将断开 SSH，并停止这台主机上由应用启动的 DSH。其他客户端、进行中的对话和传输也会中断。下次连接时可以重新启动。'**
+  String get remoteStopManagedWarning;
+
+  /// No description provided for @remoteManagedStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'已停止托管 DSH'**
+  String get remoteManagedStopped;
+
+  /// No description provided for @remoteManagedStopFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能确认托管 DSH 已停止，请在远端检查进程。'**
+  String get remoteManagedStopFailed;
+
   /// No description provided for @remotePairEntry.
   ///
   /// In zh, this message translates to:
@@ -54442,6 +54526,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'将分享内容加入哪个对话？'**
   String get shellChooseShareChatTitle;
+
+  /// No description provided for @shellDrawerShowTimes.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示对话时间'**
+  String get shellDrawerShowTimes;
 
   /// No description provided for @shellMovePinUp.
   ///
@@ -71772,6 +71862,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'系统语音识别没有响应，请重试或更换识别方式'**
   String get voiceErrorRecognizerUnresponsive;
+
+  /// No description provided for @voiceOfflineDictation.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入框离线听写'**
+  String get voiceOfflineDictation;
+
+  /// No description provided for @voiceOfflineDictationHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用下方的流式识别模型，录音留在手机上。文字只填入草稿，通话仍用所选识别方式。'**
+  String get voiceOfflineDictationHint;
+
+  /// No description provided for @voiceOfflineUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线听写不可用。请在语音设置的实时字幕里检查流式识别模型。'**
+  String get voiceOfflineUnavailable;
 
   /// No description provided for @voiceScribeReadFailed.
   ///

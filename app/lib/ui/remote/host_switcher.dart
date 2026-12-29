@@ -296,11 +296,11 @@ class _HostRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    // Live state for 本机 and the active remote host; presence for relay
-    // hosts; nothing for idle SSH hosts (connecting just to show a dot
-    // would cost a login).
+    // Inactive hosts use presence only. A status row must not hold a tunnel open.
     final HostStatusView? view = host.isLocal || active
         ? watchHostStatus(ref, host)
+        : host.kind == HostKind.ssh
+        ? watchInactiveSsh(ref, host.id)
         : relay != null
         ? HostStatusView.ofRelayHost(relay!)
         : null;

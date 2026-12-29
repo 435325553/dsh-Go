@@ -222,6 +222,12 @@ void main() {
     await settleTerminal(tester);
     expect(attach.written, endsWith('bch\t'));
     expect(find.text('ch'), findsNothing);
+
+    edit('  中wen', composing: const TextRange(start: 3, end: 6));
+    await settleTerminal(tester);
+    await tester.tap(_key(TerminalExtraKey.tab));
+    await settleTerminal(tester);
+    expect(attach.written, endsWith('ch\t中wen\t'));
   });
 
   testWidgets('ended: 已结束 with the exit code; 新建终端 starts a fresh one in place', (tester) async {
@@ -258,6 +264,39 @@ void main() {
     await settleTerminal(tester);
     expect(backend.attaches, hasLength(3));
     expect(find.text('其他设备正在输入'), findsNothing);
+  });
+
+  testWidgets('a pending IME candidate must not be committed to another live terminal', (tester) async {
+    final backend = FakeTerminalBackend(
+      terminals: [
+        infoJson('a', title: 'one'),
+        infoJson('b', title: 'two'),
+      ],
+    );
+    await pumpTerminalPage(tester, backend, overrides: [operatingSystemProvider.overrideWithValue('android')]);
+    // Give both tabs live attachments, so the switch need not drop focus.
+    Future<void> select(String id) async {
+      await tester.tap(find.byKey(ValueKey('terminal-tab-$id')));
+      await settleTerminal(tester);
+    }
+
+    await select('b');
+    await select('a');
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '  zhong',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange(start: 2, end: 7),
+      ),
+    );
+    await settleTerminal(tester);
+    expect(find.text('zhong'), findsOneWidget);
+    await select('b');
+    expect(find.text('zhong'), findsNothing);
+    await tester.tap(_key(TerminalExtraKey.tab));
+    await settleTerminal(tester);
+    expect(backend.attachOf('a').written, isEmpty);
+    expect(backend.attachOf('b').written, '\t');
   });
 
   testWidgets('tabs: switch, add, and the actions sheet closes one', (tester) async {

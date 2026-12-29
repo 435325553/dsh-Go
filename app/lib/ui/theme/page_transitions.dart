@@ -497,6 +497,16 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver,
   // ── Android predictive back ────────────────────────────────────────────────
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The OS can take a swipe away without delivering its final event.
+    // Release only our own unfinished drag before the navigator goes idle.
+    if (state != AppLifecycleState.hidden || _gestureNavigator == null || _settle.isAnimating) return;
+    _progress = null;
+    _route.handleUpdateBackGestureProgress(progress: 1);
+    handleCancelBackGesture();
+  }
+
+  @override
   bool handleStartBackGesture(PredictiveBackEvent backEvent) {
     if (backEvent.isButtonEvent || !_canGesture || _progress != null) {
       return false;
@@ -508,6 +518,7 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver,
 
   @override
   void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) {
+    if (_gestureNavigator == null) return;
     _route.handleUpdateBackGestureProgress(progress: 1 - backEvent.progress);
   }
 

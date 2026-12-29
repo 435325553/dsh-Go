@@ -84,5 +84,8 @@
   "voiceSlideCancel": "上にスライドでキャンセル",
   "voiceSendOnRelease": "離すと文字起こしを送信",
   "voiceSendOnReleaseHint": "空の入力欄で長押しして話します。離すと認識したテキストを送信し、上にスライドするとキャンセルします。",
-  "voiceErrorRecognizerUnresponsive": "システムの音声認識が応答しません。もう一度試すか、認識方法を変更してください。"
+  "voiceErrorRecognizerUnresponsive": "システムの音声認識が応答しません。もう一度試すか、認識方法を変更してください。",
+  "voiceOfflineDictation": "入力欄でオフライン音声入力",
+  "voiceOfflineDictationHint": "下のストリーミング認識モデルを使います。録音は端末内で処理し、文字は下書きに入れます。通話には選択した認識サービスを使います。",
+  "voiceOfflineUnavailable": "オフライン音声入力を利用できません。音声設定のリアルタイム字幕でストリーミング認識モデルを確認してください。"
 }

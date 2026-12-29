@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { GuestProvider } from '../ios/guest/provider.mjs';
 
-function fixture(t) {
+function fixture(t, readMetadata) {
   const base = realpathSync(mkdtempSync(join(tmpdir(), 'ios-guest-policy-')));
   const workspace = join(base, 'workspace');
   const temporary = join(base, 'temporary');
@@ -22,7 +22,7 @@ function fixture(t) {
       };
     },
   };
-  const provider = new GuestProvider({ channel, temporaryRoot: temporary, forbiddenRoots: [join(base, 'state')] });
+  const provider = new GuestProvider({ channel, readMetadata, temporaryRoot: temporary, forbiddenRoots: [join(base, 'state')] });
   t.after(async () => {
     await provider.dispose();
     rmSync(base, { recursive: true, force: true });
@@ -39,6 +39,17 @@ function fixture(t) {
   };
   return { workspace, temporary, outside, protectedRoot, requests, execute };
 }
+
+test('a faulted native guest reports recovery on stderr before resolving paths or starting work', async t => {
+  const { workspace, requests, execute } = fixture(t, () => ({
+    v: 1, source: 'ios-native-owner', installed: 'present', available: false,
+    state: 'faulted', enforcement: 'partial', python: 'unknown',
+  }));
+  const { result, stderr } = await execute({ mode: 'workspace-write', workspaceRoot: workspace });
+  assert.equal(result.exitCode, 126);
+  assert.match(stderr, /ERR_IOS_GUEST_FAULTED.*退出.*重新打开.*DSH Go/);
+  assert.deepEqual(requests, []);
+});
 
 for (const mode of ['read-only', 'workspace-write', 'danger-full-access']) {
   test(`${mode} keeps the same two authorized mounts`, async t => {

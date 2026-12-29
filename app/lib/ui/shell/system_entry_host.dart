@@ -161,6 +161,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       final eager = deferred ? null : ComposeRequest.fromShare(share);
       return _placeShare(
         (held) => eager ?? ComposeRequest.fromShare(share, heldBytes: held),
+        sessionHint: share.sessionHint,
         discard: deferred ? () => ComposeRequest.discardShare(share) : null,
       );
     }
@@ -193,7 +194,11 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
   // first via _showChat, losing the first share.
   Future<void>? _lastChoice;
 
-  Future<void> _placeShare(Future<ComposeRequest> Function(int held) read, {VoidCallback? discard}) async {
+  Future<void> _placeShare(
+    Future<ComposeRequest> Function(int held) read, {
+    String? sessionHint,
+    VoidCallback? discard,
+  }) async {
     final previous = _lastChoice;
     final done = Completer<void>();
     _lastChoice = done.future;
@@ -202,7 +207,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       final revealed = await _showChat();
       if (!mounted) return discard?.call();
       final choice = revealed
-          ? await chooseShareChat(context)
+          ? await chooseShareChat(context, sessionHint: sessionHint)
           : (owner: ref.read(chatDraftOwnerProvider), session: null);
       if (!mounted || choice == null) return discard?.call();
 

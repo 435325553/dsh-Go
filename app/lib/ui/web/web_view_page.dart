@@ -640,6 +640,8 @@ class _WebViewPageState extends State<WebViewPage> {
   late final WebViewGuard _guard = WebViewGuard(onGone: _onRendererGone);
   final _files = WebFileChooser();
   int _progress = 0;
+  Timer? _firstNavigation;
+  bool _stalled = false;
   bool _loading = true;
   bool _replayedLogin = false;
   ({String detail, int? status})? _error;
@@ -680,6 +682,12 @@ class _WebViewPageState extends State<WebViewPage> {
     _syncPause();
   }
 
+  void _clearStartWait() {
+    _firstNavigation?.cancel();
+    _firstNavigation = null;
+    _stalled = false;
+  }
+
   /// A new WebView for [WebViewPage.url].
   void _open() {
     _files.invalidate();
@@ -702,6 +710,14 @@ class _WebViewPageState extends State<WebViewPage> {
     _error = null;
     _appliedInsets = null;
     _sidebarOpen = false;
+    _clearStartWait();
+    // A WebView may neither start nor fail its first navigation. Keep the
+    // original request alive and offer a manual restart if it stays silent.
+    if (widget.dshWeb) {
+      _firstNavigation = Timer(const Duration(seconds: 12), () {
+        if (_loading) _set(() => _stalled = true);
+      });
+    }
     unawaited(
       _setUp(controller).catchError((_) {
         // Without the delegate the page has no navigation policy or load
@@ -741,6 +757,7 @@ class _WebViewPageState extends State<WebViewPage> {
               : null,
           onPageStarted: (_) {
             if (!current()) return;
+            _clearStartWait();
             _files.invalidate();
             _set(() {
               _loading = true;
@@ -749,10 +766,12 @@ class _WebViewPageState extends State<WebViewPage> {
           },
           onProgress: (p) {
             if (!current()) return;
+            if (p > 0) _clearStartWait();
             _set(() => _progress = p);
           },
           onPageFinished: (_) {
             if (!current()) return;
+            _clearStartWait();
             _set(() => _loading = false);
             if (_error != null) return;
             _appliedInsets = null;
@@ -1163,6 +1182,7 @@ class _WebViewPageState extends State<WebViewPage> {
   void dispose() {
     widget.link?._detach(this);
     _keyboardRest?.cancel();
+    _firstNavigation?.cancel();
     _files.dispose();
     _guard.dispose();
     if (!_gone) WebViewGuard.release(_controller);
@@ -1287,6 +1307,16 @@ class _WebViewPageState extends State<WebViewPage> {
                       child: RendererGone(label: context.l10n.webPageClosed, onReopen: _reopen),
                     ),
                   ),
+                )
+              else if (_loading && _stalled)
+                _LoadError(
+                  detail: '',
+                  message: context.l10n.webPageBlank,
+                  onRetry: () {
+                    if (!_stalled || !_loading) return;
+                    WebViewGuard.release(_controller);
+                    _reopen();
+                  },
                 )
               else if (_error case final error?)
                 Positioned.fill(

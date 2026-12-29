@@ -326,6 +326,7 @@
   "shellChooseShareChat": "공유를 받을 때 대화 선택",
   "shellChooseShareChatHint": "네이티브 화면에서 받은 파일이나 텍스트를 새 대화 또는 기존 대화의 초안에 추가하세요.",
   "shellChooseShareChatTitle": "어느 대화에 공유 내용을 추가할까요?",
+  "shellDrawerShowTimes": "대화 시간 표시",
   "shellMovePinUp": "고정한 대화 위로 이동",
   "shellMovePinDown": "고정한 대화 아래로 이동"
 }

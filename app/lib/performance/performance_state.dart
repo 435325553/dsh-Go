@@ -126,6 +126,7 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
   static const refreshRateKey = 'performance.refresh_rate';
   static const frameCacheKey = 'performance.frame_cache';
   static const keepScreenOnKey = 'performance.keep_screen_on';
+  static const slowConnectKey = 'performance.slow_connect';
   late Future<void> ready;
 
   @override
@@ -150,6 +151,7 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
         refreshRate: RefreshRateMode.values.asNameMap()[prefs.getString(refreshRateKey)] ?? RefreshRateMode.auto,
         frameCache: prefs.getBool(frameCacheKey) ?? true,
         keepScreenOn: prefs.getBool(keepScreenOnKey) ?? false,
+        slowConnect: prefs.getBool(slowConnectKey) ?? false,
         loaded: true,
       );
       // The engine starts with it on, so only the other answer has anything to say.
@@ -189,6 +191,8 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
       _save((s) => s.copyWith(dynamicToolbar: value), (p) => p.setBool(dynamicToolbarKey, value));
   Future<void> setRefreshRate(RefreshRateMode mode) =>
       _save((s) => s.copyWith(refreshRate: mode), (p) => p.setString(refreshRateKey, mode.name));
+  Future<void> setSlowConnect(bool value) =>
+      _save((s) => s.copyWith(slowConnect: value), (p) => p.setBool(slowConnectKey, value));
   Future<void> setKeepScreenOn(bool value) =>
       _save((s) => s.copyWith(keepScreenOn: value), (p) => p.setBool(keepScreenOnKey, value));
   Future<void> setFrameCache(bool value) async {

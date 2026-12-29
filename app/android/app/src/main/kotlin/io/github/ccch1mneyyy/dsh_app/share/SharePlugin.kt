@@ -31,7 +31,7 @@ import java.util.concurrent.Executors
  * scaled to [ShareImages.MAX_SIDE], see there) and pushes one `share` call to Dart:
  *
  * ```
- * {text, subject,
+ * {text, subject, sessionHint?,
  *  files:   [{path, name, mime, size}],              // readable with dart:io
  *  skipped: [{name, reason: too_large | unreadable | too_many}]}
  * ```
@@ -120,7 +120,12 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             type = intent.type,
         )
         if (share.text == null && share.streams.isEmpty()) return true
-        enqueue(share)
+        // A sender may suggest a search in the destination picker. It cannot
+        // name a draft directly as a local drag-and-drop event can.
+        val sessionHint = if (intent.getStringExtra(EXTRA_SENT_AS) == Intent.ACTION_SEND) {
+            intent.getStringExtra(EXTRA_SESSION_ID)?.trim()?.ifEmpty { null }
+        } else null
+        enqueue(share, sessionHint = sessionHint)
         return true
     }
 
@@ -140,7 +145,12 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         return true
     }
 
-    private fun enqueue(share: Received, target: String? = null, grant: DragAndDropPermissions? = null) {
+    private fun enqueue(
+        share: Received,
+        target: String? = null,
+        grant: DragAndDropPermissions? = null,
+        sessionHint: String? = null,
+    ) {
         worker.execute {
             val event = try {
                 read(share)
@@ -150,7 +160,11 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             }
             main.post {
                 grant?.release()
-                deliver(if (target == null) event else event + ("dropTarget" to target))
+                deliver(when {
+                    target != null -> event + ("dropTarget" to target)
+                    sessionHint != null -> event + ("sessionHint" to sessionHint)
+                    else -> event
+                })
             }
         }
     }
@@ -278,6 +292,7 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
 
         /** The action the sender used (ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_VIEW). */
         const val EXTRA_SENT_AS = "io.github.ccch1mneyyy.dsh_app.share.SENT_AS"
+        private const val EXTRA_SESSION_ID = "io.github.ccch1mneyyy.dsh_app.extra.SESSION_ID"
         private const val EXTRA_TAKEN = "io.github.ccch1mneyyy.dsh_app.share.TAKEN"
 
         /** The composer's limit (lib/state/attachments.dart `maxAttachments`). */

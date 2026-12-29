@@ -146,7 +146,8 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
     final selected = relay && stored == VoiceMode.engine && (host == null || !settings.allowsRemote(host.client))
         ? null
         : stored;
-    final ohos = ref.watch(operatingSystemProvider) == 'ohos';
+    final os = ref.watch(operatingSystemProvider);
+    final ohos = os == 'ohos';
     final languages = ohos ? ref.watch(voiceCapabilitiesProvider).value?.languages : null;
     final chineseOnly = languages != null && languages.isNotEmpty && languages.every((l) => l.startsWith('zh'));
     final voice = ref.watch(speechVoiceSettingsProvider);
@@ -188,7 +189,15 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
                 value: ref.watch(settingsProvider.select((s) => s.holdEmptyFieldToTalk)),
                 onChanged: (on) => unawaited(ref.read(settingsProvider.notifier).setHoldEmptyFieldToTalk(on)),
               ),
-            if (call.showInput)
+            if (call.showInput && os == 'android')
+              SettingsSwitchTile(
+                key: const ValueKey('speech-offline-dictation'),
+                title: l10n.voiceOfflineDictation,
+                subtitle: l10n.voiceOfflineDictationHint,
+                value: call.offlineDictation,
+                onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(offlineDictation: on))),
+              ),
+            if (call.showInput && (os != 'android' || !call.offlineDictation))
               SettingsSwitchTile(
                 title: l10n.voiceSendOnRelease,
                 subtitle: l10n.voiceSendOnReleaseHint,

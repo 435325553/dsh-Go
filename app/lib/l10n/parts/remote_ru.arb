@@ -608,5 +608,16 @@
   "remoteDirectNative": "Для прямого подключения используйте нативный режим.",
   "remoteDirectSave": "Войти и подключиться",
   "remotePasteDshLink": "Вставить ссылку запуска",
-  "remotePasteDshSshError": "Вставьте HTTP-ссылку запуска DSH Web. Для HTTPS используйте прямое подключение."
+  "remotePasteDshSshError": "Вставьте HTTP-ссылку запуска DSH Web. Для HTTPS используйте прямое подключение.",
+  "remoteWorkspacePathTree": "По папкам",
+  "remoteWorkspaceManualGroups": "По группам",
+  "remoteRetainSsh": "Сохранять SSH-подключения",
+  "remoteRetainSshHint": "При смене хоста используются открытые SSH-подключения. После 5 минут в фоновом режиме неиспользуемые подключения закрываются.",
+  "remoteSshReleased": "Отключено",
+  "remoteNetworkLastError": "Последняя ошибка",
+  "remoteNetworkNextRetry": "Следующая попытка",
+  "remoteStopManaged": "Остановить управляемый DSH",
+  "remoteStopManagedWarning": "Отключить SSH и остановить сервер DSH, запущенный приложением на этом хосте? Это прервёт работу других клиентов, диалоги и передачу файлов. Сервер можно запустить при повторном подключении.",
+  "remoteManagedStopped": "Управляемый DSH остановлен",
+  "remoteManagedStopFailed": "Не удалось подтвердить остановку DSH. Проверьте процесс на хосте."
 }

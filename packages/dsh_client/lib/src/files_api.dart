@@ -107,7 +107,15 @@ extension DshFilesApi on DshClient {
     required FutureOr<void> Function(Uint8List chunk) onChunk,
     void Function(int received, int? total)? onProgress,
     int? maxBytes,
-  }) async {
+  }) => trackFileTransfer(_readFile(sessionId, path, onChunk, onProgress, maxBytes));
+
+  Future<int> _readFile(
+    String sessionId,
+    String path,
+    FutureOr<void> Function(Uint8List chunk) onChunk,
+    void Function(int received, int? total)? onProgress,
+    int? maxBytes,
+  ) async {
     final stat = await statFile(sessionId, path);
     final total = stat.bytes;
     if (maxBytes != null && total != null && total > maxBytes) {

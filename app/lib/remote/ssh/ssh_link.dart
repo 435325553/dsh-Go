@@ -304,23 +304,19 @@ class SshHostLink implements HostLink {
           throw HostLinkError(HostLinkErrorKind.loginFailed, appL10n.remoteErrAttachSettings);
         }
         // Attach-only never runs DSH bootstrap commands or touches managed DSH state.
-        endpoint = RemoteDshEndpoint(
-          host: _config.remoteHost,
-          port: _config.remotePort,
-          token: token,
-          reused: true,
-        );
+        endpoint = RemoteDshEndpoint(host: _config.remoteHost, port: _config.remotePort, token: token, reused: true);
       } else {
-        endpoint = await RemoteDshBootstrap(
-          transport,
-          launchCommand: _config.launchCommand,
-          joinHive: _config.joinHive,
-          workingDirectory: _config.workingDirectory,
-          environment: remoteEnvironment,
-        ).ensureRunning(
-          forceRestart: restart,
-          onDetail: (d) => at(HostLinkStep.startDsh, detail: d),
-        );
+        endpoint =
+            await RemoteDshBootstrap(
+              transport,
+              launchCommand: _config.launchCommand,
+              joinHive: _config.joinHive,
+              workingDirectory: _config.workingDirectory,
+              environment: remoteEnvironment,
+            ).ensureRunning(
+              forceRestart: restart,
+              onDetail: (d) => at(HostLinkStep.startDsh, detail: d),
+            );
       }
       _checkOpen();
 
@@ -366,7 +362,9 @@ class SshHostLink implements HostLink {
           completed: HostLinkStep.values.toSet(),
           detail: _config.dshMode == SshDshMode.attachOnly
               ? appL10n.remoteDshAttached
-              : endpoint.reused ? appL10n.remoteDshReused : appL10n.remoteDshStarted,
+              : endpoint.reused
+              ? appL10n.remoteDshReused
+              : appL10n.remoteDshStarted,
         ),
       );
       _startKeepAlive();
@@ -427,7 +425,9 @@ class SshHostLink implements HostLink {
       throw HostLinkError.dshHandshake(e, retryable: _config.dshMode == SshDshMode.managed);
     } on DshException catch (e) {
       throw HostLinkError(
-        HostLinkErrorKind.tunnelFailed, appL10n.remoteErrDshTunnel, detail: '$e',
+        HostLinkErrorKind.tunnelFailed,
+        appL10n.remoteErrDshTunnel,
+        detail: '$e',
         retryable: _config.dshMode == SshDshMode.managed,
       );
     }
@@ -679,6 +679,33 @@ class SshHostLink implements HostLink {
     _teardownDsh();
     _emit(HostLinkStatus.idle);
     return open();
+  }
+
+  /// Retire this link before stopping DSH, so recovery cannot start it again.
+  /// Keep the verified SSH transport only for the duration of the stop command.
+  Future<bool> stopManaged(RemoteDshEndpoint target) async {
+    final transport = _transport;
+    final pid = target.pid;
+    if (transport == null ||
+        !identical(_endpoint, target) ||
+        !_status.isConnected ||
+        _config.dshMode != SshDshMode.managed ||
+        !target.managed ||
+        pid == null) {
+      return false;
+    }
+    _transport = null;
+    final retiring = close();
+    try {
+      return await RemoteDshBootstrap(
+        transport,
+        launchCommand: _config.launchCommand,
+        environment: remoteEnvironment,
+      ).stopManaged(pid);
+    } finally {
+      transport.close();
+      await retiring;
+    }
   }
 
   /// Kills the current SSH connection as if the network dropped (live tests).

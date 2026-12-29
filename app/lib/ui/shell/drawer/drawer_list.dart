@@ -16,6 +16,7 @@ import '../../../state/session_created_state.dart';
 import '../../../state/sessions_state.dart';
 import '../../common/empty_view.dart';
 import '../../common/fluid_bits.dart';
+import '../../common/session_date.dart';
 import '../../plugins/native/native_drawer_seams.dart' show NativeSessionBadgeSlot;
 import '../../theme/app_icons.dart';
 import '../../theme/motion.dart';
@@ -73,6 +74,9 @@ class DrawerConversationList extends ConsumerWidget {
     final pending = ref.watch(pendingInteractionsProvider);
     final unread = ref.watch(unreadSessionIdsProvider);
     final sort = ref.watch(drawerViewProvider.select((v) => v.sort));
+    final showTimes = !readOnly && ref.watch(drawerViewProvider.select((v) => v.showTimes));
+    final created = showTimes && sort == DrawerSort.created ? ref.watch(sessionCreatedProvider) : null;
+    final today = now ?? DateTime.now();
     if (!readOnly && sort == DrawerSort.created) {
       final ids = [
         for (final block in blocks)
@@ -92,6 +96,7 @@ class DrawerConversationList extends ConsumerWidget {
         builder: (context, ref, _) {
           final tile = SessionTile(
             title: title,
+            time: showTimes ? searchDateLabel(created?[id] ?? s.updatedAt, today) : null,
             running: s.running,
             current: id == current || rowId(id) == currentGroup,
             pending: readOnly ? null : pending[id],

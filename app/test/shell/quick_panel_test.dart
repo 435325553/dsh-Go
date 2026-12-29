@@ -15,6 +15,9 @@ import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/render/code_block.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/features/all_features_page.dart';
+import 'package:dsh_app/ui/features/skills_page.dart';
+import 'package:dsh_app/ui/files/files_page.dart';
+import 'package:dsh_app/ui/plugins/connectors_page.dart';
 import 'package:dsh_app/ui/plugins/plugins_screen.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
@@ -617,6 +620,9 @@ void main() {
       DrawerDestination.settings: SettingsScreen,
       DrawerDestination.settingsSearch: SettingsSearchPage,
       DrawerDestination.features: AllFeaturesPage,
+      DrawerDestination.files: WorkspaceFilesPage,
+      DrawerDestination.skills: SkillsPage,
+      DrawerDestination.connectors: ConnectorsPage,
     };
     for (final MapEntry(key: destination, value: page) in pages.entries) {
       testWidgets('${destination.name} opens its page; back lands on the chat', (tester) async {

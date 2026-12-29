@@ -29,6 +29,8 @@ python3 -m pip --version
 
 Installing packages changes the Linux system and needs approval for that system write. Workspace-write permission does not replace it. Inspect the actual download, installation or execution error; do not reset, uninstall or change pairing settings to address a missing package. The Linux environment does not grant arbitrary access to other iOS apps.
 
+If `ERR_IOS_GUEST_FAULTED` appears after you cancel a command, the app could not confirm that the previous Linux task stopped safely. It has disabled the current environment. Save your work, fully quit DSH Go and reopen it. Restarting the local engine alone may leave Linux unavailable. Check the previous task’s result before deciding whether to run it again.
+
 ## This phone or remote
 
 The first time you open the app, choose how to use it:
@@ -61,6 +63,8 @@ If a host restarted while chats were running, an **After the restart** banner ap
 ## Updates and installed tools
 
 Local DSH updates with the app. See the runtime version on the engine page. Supported platforms also show **Check for updates** there. Installed and bundled versions are listed separately when they differ. To use a different DSH version, manage it on your computer and connect over SSH with **Existing DSH**.
+
+When the Android update feed lists a runtime, the update sheet shows its full version for your APK. Compare it with the bundled version in Diagnostics before downloading. The app pins the engine at build time and does not automatically follow npm releases.
 
 When the Android runtime includes Python, the terminal and the chat Bash tool can run commands that pip installs in `/opt/python/bin` by name. Both search `/usr/local/bin` before `/opt/python/bin`, then look in the system directories. Use `command -v name` to check which executable runs.
 
@@ -186,6 +190,10 @@ If the token changes on restart, choose **Remote file** under **DSH launch token
 
 Managed mode refuses to replace a live instance whose start command differs or launch log is missing. A rejected token or refused reused port never authorizes a restart either. Check the settings or use **Existing DSH** first. If you really intend to replace the app-recorded instance, choose **Restart managed DSH** in the connection section of Edit host and confirm. This may interrupt other clients and active chats; normal **Test connection** never performs it. Confirmed dead managed processes can still be started automatically.
 
+If you switch computers often, turn on **Keep SSH connections open** under **Connection settings** on the remote hosts page. It is off by default. When enabled, switching back reuses the SSH connection if it is still available. The host list shows connection states without connecting to saved hosts. After five minutes in the background, the app releases idle connections. Hosts still in use and files being uploaded or downloaded can finish first. Turning the setting off releases idle connections.
+
+Use **Stop managed DSH** on the current host card to disconnect SSH and stop the DSH server the app started. Check that nobody else is using it before you confirm. This can interrupt conversations and transfers on other clients. Hive will not restart DSH automatically for this connection during the current app session. Select the host again to reconnect. The action is hidden for existing DSH servers and shared agent-host instances. Switching hosts or closing the app leaves the remote server running.
+
 **SSH compression** is on by default, negotiating compression after authentication. Unsupported servers continue uncompressed. Turn it off in the host form if needed; save and establish a new SSH connection to apply.
 
 To change or delete a host, tap **Edit** next to it to open **Edit host**; **Delete this host** is at the bottom. Deleting removes only the settings, password, key and launch token saved on this phone; DSH and chats on the host stay.
@@ -197,6 +205,8 @@ No network setup, end-to-end encrypted. Good for computers on another network.
 1. Install the remote plugin in the host's DSH and sign in.
 2. On the remote hosts page, choose the same sign-in provider you used on that host, for example “Continue with GitHub”, and sign in with the same account. If the page lists no providers and shows only **Sign in in browser**, tap that button.
 3. Select an online host. On first connection, check that the identity fingerprint matches the one the host's remote plugin shows, then tap **Trust and connect**.
+
+If the sign-in page does not open, tap **Reopen browser** or **Copy sign-in link** and open it in your browser. Both options use the same sign-in request.
 
 Once signed in, the account sits at the top of the remote hosts page, with **Sign out** beside it; its hosts are listed below. The host list refreshes each time you open the page, or tap the refresh button at the top right. Tapping an offline host checks again and tells you if it's still offline.
 

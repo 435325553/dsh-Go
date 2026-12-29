@@ -237,6 +237,18 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
               ),
           ],
         ),
+        if (os == 'android')
+          SettingsSection(
+            children: [
+              SettingsSwitchTile(
+                key: const ValueKey('performance-slow-connect'),
+                spot: Spots.slowConnect,
+                subtitle: l10n.performanceSlowConnectHint,
+                value: prefs.slowConnect,
+                onChanged: (value) => unawaited(notifier.setSlowConnect(value)),
+              ),
+            ],
+          ),
         // 大字号下最后一行也要能整个滚进视野:滚动到底时留出一点余量。
         const SizedBox(height: 72),
       ],

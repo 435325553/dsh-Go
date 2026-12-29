@@ -20259,6 +20259,12 @@ class L10nZh extends L10n {
   String get performanceKeepScreenOnHint => '只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。';
 
   @override
+  String get performanceSlowConnect => '延长本机引擎连接等待';
+
+  @override
+  String get performanceSlowConnectHint => '网络慢且频繁重试时可开启。重启本机引擎后，切换到下一地址前最多等 2 秒。IPv6 无响应时可能更慢。';
+
+  @override
   String get petActionSending => '正在发送…';
 
   @override
@@ -22291,6 +22297,9 @@ class L10nZh extends L10n {
 
   @override
   String get phoneControlBridgeUnavailable => '手机操控未连接本机引擎';
+
+  @override
+  String get phoneScreenNoControlsHint => '没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -27405,6 +27414,39 @@ class L10nZh extends L10n {
   String get remotePasteDshSshError => '请粘贴 DSH Web 输出的 HTTP 启动链接。HTTPS 地址可使用直连服务器。';
 
   @override
+  String get remoteWorkspacePathTree => '按目录查看';
+
+  @override
+  String get remoteWorkspaceManualGroups => '按分组查看';
+
+  @override
+  String get remoteRetainSsh => '保留 SSH 连接';
+
+  @override
+  String get remoteRetainSshHint => '切换主机时复用已连接的 SSH。进入后台 5 分钟后释放闲置连接。';
+
+  @override
+  String get remoteSshReleased => '已断开';
+
+  @override
+  String get remoteNetworkLastError => '上次失败原因';
+
+  @override
+  String get remoteNetworkNextRetry => '下次重试';
+
+  @override
+  String get remoteStopManaged => '停止托管 DSH';
+
+  @override
+  String get remoteStopManagedWarning => '将断开 SSH，并停止这台主机上由应用启动的 DSH。其他客户端、进行中的对话和传输也会中断。下次连接时可以重新启动。';
+
+  @override
+  String get remoteManagedStopped => '已停止托管 DSH';
+
+  @override
+  String get remoteManagedStopFailed => '未能确认托管 DSH 已停止，请在远端检查进程。';
+
+  @override
   String get remotePairEntry => '扫码配对电脑';
 
   @override
@@ -29690,6 +29732,9 @@ class L10nZh extends L10n {
 
   @override
   String get shellChooseShareChatTitle => '将分享内容加入哪个对话？';
+
+  @override
+  String get shellDrawerShowTimes => '显示对话时间';
 
   @override
   String get shellMovePinUp => '上移置顶对话';
@@ -39401,6 +39446,15 @@ class L10nZh extends L10n {
 
   @override
   String get voiceErrorRecognizerUnresponsive => '系统语音识别没有响应，请重试或更换识别方式';
+
+  @override
+  String get voiceOfflineDictation => '输入框离线听写';
+
+  @override
+  String get voiceOfflineDictationHint => '使用下方的流式识别模型，录音留在手机上。文字只填入草稿，通话仍用所选识别方式。';
+
+  @override
+  String get voiceOfflineUnavailable => '离线听写不可用。请在语音设置的实时字幕里检查流式识别模型。';
 
   @override
   String get voiceScribeReadFailed => '没能读取语音设置，请重试。';

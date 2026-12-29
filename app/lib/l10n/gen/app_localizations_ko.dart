@@ -20362,6 +20362,13 @@ class L10nKo extends L10n {
       '실행 중인 채팅을 보는 동안에만 화면이 자동으로 꺼지지 않습니다. 채팅을 나가거나 앱을 전환하거나 작업이 끝나면 시스템 설정으로 돌아갑니다.';
 
   @override
+  String get performanceSlowConnect => '로컬 엔진 연결 대기 시간 늘리기';
+
+  @override
+  String get performanceSlowConnectHint =>
+      '느린 네트워크에서 재시도가 잦을 때 사용하세요. 로컬 엔진을 다시 시작하면 다음 주소를 시도하기 전 최대 2초 동안 기다립니다. IPv6가 응답하지 않으면 더 느려질 수 있습니다.';
+
+  @override
   String get petActionSending => '전송 중…';
 
   @override
@@ -22413,6 +22420,10 @@ class L10nKo extends L10n {
 
   @override
   String get phoneControlBridgeUnavailable => '휴대폰 제어가 로컬 엔진에 연결되지 않았습니다';
+
+  @override
+  String get phoneScreenNoControlsHint =>
+      '접근성 서비스로 읽을 수 있는 항목이 없습니다. 일부 페이지는 항목을 제공하지 않습니다. 여러 일반 화면에서도 같다면 스타일러스 등 다른 접근성 서비스가 화면 읽기에 영향을 주는지 확인하세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -27550,6 +27561,40 @@ class L10nKo extends L10n {
   String get remotePasteDshSshError => 'DSH Web에서 출력한 HTTP 실행 링크를 붙여넣으세요. HTTPS 주소는 직접 연결을 사용하세요.';
 
   @override
+  String get remoteWorkspacePathTree => '폴더별로 보기';
+
+  @override
+  String get remoteWorkspaceManualGroups => '그룹별로 보기';
+
+  @override
+  String get remoteRetainSsh => 'SSH 연결 유지';
+
+  @override
+  String get remoteRetainSshHint => '호스트를 전환할 때 기존 SSH 연결을 다시 사용합니다. 백그라운드에서 5분이 지나면 유휴 연결이 종료됩니다.';
+
+  @override
+  String get remoteSshReleased => '연결 끊김';
+
+  @override
+  String get remoteNetworkLastError => '마지막 오류';
+
+  @override
+  String get remoteNetworkNextRetry => '다음 재시도';
+
+  @override
+  String get remoteStopManaged => '관리형 DSH 중지';
+
+  @override
+  String get remoteStopManagedWarning =>
+      'SSH 연결을 끊고 이 호스트에서 앱이 시작한 DSH를 중지합니다. 다른 클라이언트, 진행 중인 대화와 전송도 중단됩니다. 다시 연결하면 시작할 수 있습니다.';
+
+  @override
+  String get remoteManagedStopped => '관리형 DSH 중지됨';
+
+  @override
+  String get remoteManagedStopFailed => '관리형 DSH의 중지를 확인할 수 없습니다. 호스트에서 프로세스를 확인하세요.';
+
+  @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
 
   @override
@@ -29863,6 +29908,9 @@ class L10nKo extends L10n {
 
   @override
   String get shellChooseShareChatTitle => '어느 대화에 공유 내용을 추가할까요?';
+
+  @override
+  String get shellDrawerShowTimes => '대화 시간 표시';
 
   @override
   String get shellMovePinUp => '고정한 대화 위로 이동';
@@ -39604,6 +39652,16 @@ class L10nKo extends L10n {
 
   @override
   String get voiceErrorRecognizerUnresponsive => '시스템 음성 인식이 응답하지 않습니다. 다시 시도하거나 인식 방식을 변경하세요.';
+
+  @override
+  String get voiceOfflineDictation => '입력창에서 오프라인 받아쓰기';
+
+  @override
+  String get voiceOfflineDictationHint =>
+      '아래 스트리밍 인식 모델을 사용합니다. 녹음은 기기에서만 처리하고 텍스트는 초안에 입력합니다. 통화에는 선택한 인식 서비스를 사용합니다.';
+
+  @override
+  String get voiceOfflineUnavailable => '오프라인 받아쓰기를 사용할 수 없습니다. 음성 설정의 실시간 자막에서 스트리밍 인식 모델을 확인하세요.';
 
   @override
   String get voiceScribeReadFailed => '음성 설정을 불러오지 못했어요. 다시 시도해 주세요.';

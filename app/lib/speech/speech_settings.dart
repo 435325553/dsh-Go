@@ -136,6 +136,7 @@ enum CallVisual { ring, mono, glass }
 class CallSettings {
   const CallSettings({
     this.showInput = true,
+    this.offlineDictation = false,
     this.showCall = true,
     this.bargeIn = true,
     this.spoken = true,
@@ -153,6 +154,9 @@ class CallSettings {
   /// Hide entry points independently of the chosen recognizer and call preferences.
   final bool showInput;
   final bool showCall;
+
+  /// Android composer only. Calls keep the separately selected recognizer.
+  final bool offlineDictation;
 
   /// Speaking over her stops her (else what is said while she talks is ignored).
   final bool bargeIn;
@@ -188,6 +192,7 @@ class CallSettings {
 
   CallSettings copyWith({
     bool? showInput,
+    bool? offlineDictation,
     bool? showCall,
     bool? bargeIn,
     bool? spoken,
@@ -202,6 +207,7 @@ class CallSettings {
     bool? volumeGate,
   }) => CallSettings(
     showInput: showInput ?? this.showInput,
+    offlineDictation: offlineDictation ?? this.offlineDictation,
     showCall: showCall ?? this.showCall,
     bargeIn: bargeIn ?? this.bargeIn,
     spoken: spoken ?? this.spoken,
@@ -235,6 +241,7 @@ class CallSettingsController extends Notifier<CallSettings> {
       if (json is! Map || !ref.mounted) return;
       state = CallSettings(
         showInput: json['showInput'] != false,
+        offlineDictation: json['offlineDictation'] == true,
         showCall: json['showCall'] != false,
         bargeIn: json['bargeIn'] != false,
         spoken: json['spoken'] != false,
@@ -283,6 +290,7 @@ class CallSettingsController extends Notifier<CallSettings> {
       _key,
       jsonEncode({
         'showInput': next.showInput,
+        'offlineDictation': next.offlineDictation,
         'showCall': next.showCall,
         'bargeIn': next.bargeIn,
         'spoken': next.spoken,

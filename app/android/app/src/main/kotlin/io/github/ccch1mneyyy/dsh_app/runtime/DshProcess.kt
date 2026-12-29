@@ -215,6 +215,10 @@ class DshProcess(
             env.putAll(tawcPlan.environment)
         }
 
+        if (!direct && !tawc) {
+            DirectLaunch.prepareProotHost(builder.command(), env, Os.uname().release, File("/apex").isDirectory)
+        }
+
         readyReported = false
         if (directFallbackReason == DirectLaunch.INCOMPATIBLE) listener.onLog("[dsh-app] direct fallback: proot hard-link backing files need compatible launch; user preference and data retained", "system")
         if (directFallbackReason == DirectLaunch.FAILED) listener.onLog("[dsh-app] direct fallback: direct launch failed before with this runtime; turn Direct on again to retry", "system")

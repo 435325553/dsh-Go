@@ -122,6 +122,9 @@ void main() {
       DrawerDestination.remote,
       DrawerDestination.settingsSearch,
       DrawerDestination.features,
+      DrawerDestination.files,
+      DrawerDestination.skills,
+      DrawerDestination.connectors,
     ]);
   });
 
@@ -262,6 +265,9 @@ void main() {
       'settings',
       'settingsSearch',
       'features',
+      'files',
+      'skills',
+      'connectors',
     ]);
   });
 }

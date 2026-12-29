@@ -39,6 +39,7 @@ python3 tooling/companion_pack.py check "$ipa"
 {
   "schema": 1,
   "version": "1.2.0+10251234",
+  "runtime": "r15-dsh0.2.1-rc.4-node24.22.1-ubuntu24.04-abcdef123456",
   "tag": "v1.2.0",
   "title": "DSH 1.2.0",
   "publishedAt": "2026-11-01T08:00:00Z",
@@ -55,6 +56,8 @@ python3 tooling/companion_pack.py check "$ipa"
   }
 }
 ```
+
+`runtime` 来自实际 APK 内的 `assets/runtime/manifest.json`，更新前可与诊断页的版本号比较。多架构包分别写入 `assets.<架构>.runtime`，旧包缺清单时省略。GitHub 发布说明列出 arm64 包的版本。Android 引擎随应用内置，版本由运行时构建锁定，经补丁适配与回归后更新，不自动跟随 npm 的 `latest` 或 `next`。
 
 `assets.*.url` 可省：省略时 App 用 tag 和文件名拼 GitHub 下载地址；自托管时写绝对地址或相对 `update.json` 的地址（脚本的 `--base-url`）。公开下载桶的清单写绝对地址（`https://dl.chimneys.ai/download/<版本>/<文件>`）。Beta 清单用 `/beta/<版本>/<文件>`，App 沿用读取清单的域名下载。`patches` 没有补丁时不出现，条目不带 `url`：补丁在每条线路上都和 APK 在同一目录。旧版 App 不认识它，照常下整包。
 

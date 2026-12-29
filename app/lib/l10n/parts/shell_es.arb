@@ -326,6 +326,7 @@
   "shellChooseShareChat": "Elegir un chat al recibir contenido",
   "shellChooseShareChatHint": "En la interfaz nativa, añade los archivos o el texto que recibas al borrador de un chat nuevo o existente.",
   "shellChooseShareChatTitle": "¿A qué chat quieres añadir el contenido?",
+  "shellDrawerShowTimes": "Mostrar horas de chats",
   "shellMovePinUp": "Subir chat fijado",
   "shellMovePinDown": "Bajar chat fijado"
 }
