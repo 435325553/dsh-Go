@@ -8059,6 +8059,10 @@ class L10nZh extends L10n {
   String get chatErrModelCertificate => '无法验证模型服务的证书，请检查域名和主机时间';
 
   @override
+  String get chatTawcCommandStartHint =>
+      '先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。';
+
+  @override
   String get commonCancel => '取消';
 
   @override
@@ -13837,6 +13841,9 @@ class L10nZh extends L10n {
 
   @override
   String get engineWebNotRegistered => '主机未注册此服务';
+
+  @override
+  String get engineExitSignalHint => 'PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -20666,7 +20673,7 @@ class L10nZh extends L10n {
   String get phoneActionLogTitle => '操作记录';
 
   @override
-  String get phoneActionLogSubtitle => '只记做了什么，不记屏幕内容';
+  String get phoneActionLogSubtitle => '近期记录只保存在内存中，不含屏幕内容';
 
   @override
   String get phoneActionLogRefresh => '刷新';
@@ -20675,7 +20682,7 @@ class L10nZh extends L10n {
   String get phoneActionLogEmpty => '还没有记录';
 
   @override
-  String get phoneActionLogEmptyHint => 'DSH 在手机上的每一步都会记在这里';
+  String get phoneActionLogEmptyHint => '这里会显示 DSH 最近的手机操作，应用进程结束后记录会清空。';
 
   @override
   String get phoneAppRuleDeny => '不碰';
@@ -20690,7 +20697,7 @@ class L10nZh extends L10n {
   String get phoneAppRuleDenyHint => '不读也不点，银行、支付类默认如此';
 
   @override
-  String get phoneAppRuleConfirmHint => '可以读，点按和输入前先问你';
+  String get phoneAppRuleConfirmHint => '允许尝试读屏，点按和输入前先问你。可读内容取决于页面。';
 
   @override
   String get phoneAppRuleNormalHint => '只有发送这类敏感操作先问你';
@@ -21157,7 +21164,7 @@ class L10nZh extends L10n {
   String get phoneControlRecentActions => '最近操作';
 
   @override
-  String get phoneControlRecentActionsHint => '每一步都会记下，不含屏幕内容';
+  String get phoneControlRecentActionsHint => '只保留近期记录，不含屏幕内容';
 
   @override
   String get phoneControlAllActions => '全部记录';
@@ -22412,7 +22419,7 @@ class L10nZh extends L10n {
   String get phoneControlBridgeUnavailable => '手机操控未连接本机引擎';
 
   @override
-  String get phoneScreenNoControlsHint => '没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。';
+  String get phoneScreenNoControlsHint => '没有读到无障碍控件。能识别文字也不代表页面提供控件。若多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。';
 
   @override
   String get phoneChatAccessibilityNeeded => '读屏需要无障碍服务。请在系统设置中打开「DSH 手机操控」。';
@@ -22440,6 +22447,18 @@ class L10nZh extends L10n {
 
   @override
   String get phonePreviewProtected => '屏幕受保护，无法预览。请在手机上查看。';
+
+  @override
+  String get phoneDndStatusUnavailable => '暂时读不到后台屏状态';
+
+  @override
+  String get phoneTaskStoppedScreenOff => '熄屏中断了本轮操作。';
+
+  @override
+  String get phoneTaskStoppedEnvironment => '运行环境变化中断了本轮操作。';
+
+  @override
+  String get phoneActionLogUnavailable => '暂时读不到操作记录';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -40025,6 +40044,9 @@ class L10nZh extends L10n {
 
   @override
   String get webLocalAuthRejected => '本机引擎拒绝了网页登录。请重启本机引擎后重试。若仍无法登录，请检查是否有插件修改了登录流程。';
+
+  @override
+  String get webPluginImportFailed => '网页插件加载失败。请重试，或在原生界面检查插件是否有更新。';
 
   @override
   String get workshopTitle => '创意工坊';

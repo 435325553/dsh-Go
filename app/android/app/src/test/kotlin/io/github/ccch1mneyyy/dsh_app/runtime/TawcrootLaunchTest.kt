@@ -6,6 +6,32 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TawcrootLaunchTest {
+    @Test fun priorDirectRootIsReachableWithoutMirroringHostFiles() {
+        val dir = Files.createTempDirectory("tawc-alias").toFile()
+        try {
+            val rootfs = File(dir, "data/user/0/example/files/runtime/rootfs").canonicalFile
+            rootfs.mkdirs()
+            val target = File(rootfs, rootfs.path)
+            assertFalse(target.parentFile!!.isDirectory)
+            repeat(2) { assertTrue(TawcrootLaunch.prepareAliasParents(rootfs)) }
+            assertTrue(target.parentFile!!.isDirectory)
+            assertFalse(target.exists())
+            assertTrue(target.parentFile!!.list()!!.isEmpty())
+        } finally { dir.deleteRecursively() }
+    }
+
+    @Test fun neverFollowsAGuestLinkWhenPreparingTheRootAlias() {
+        val dir = Files.createTempDirectory("tawc-link").toFile()
+        try {
+            val rootfs = File(dir, "files/runtime/rootfs").canonicalFile
+            rootfs.mkdirs()
+            val other = File(dir, "existing").apply { mkdir() }
+            Files.createSymbolicLink(rootfs.toPath().resolve(rootfs.toPath().getName(0)), other.toPath())
+            assertFalse(TawcrootLaunch.prepareAliasParents(rootfs))
+            assertTrue(other.list()!!.isEmpty())
+        } finally { dir.deleteRecursively() }
+    }
+
     private val runtime = "/data/user/0/io.github.ccch1mneyyy.dsh_app/files/runtime"
     private val root = "$runtime/rootfs"
     private val native = "/data/app/x/lib/arm64"

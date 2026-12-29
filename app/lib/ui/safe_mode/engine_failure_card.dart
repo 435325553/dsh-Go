@@ -108,7 +108,12 @@ class FailureCardModel {
         }
         return FailureCardModel(
           title: f.unconfirmedProcessExit ? appL10n.engineExitUnconfirmed : appL10n.phoneFailureKilled,
-          body: f.unconfirmedProcessExit ? appL10n.engineExitUnconfirmedHint : appL10n.phoneFailureKilledHint,
+          body: !f.unconfirmedProcessExit
+              ? appL10n.phoneFailureKilledHint
+              : f.summary == null
+              ? appL10n.engineExitUnconfirmedHint
+              : appL10n.engineExitSignalHint,
+          detail: f.unconfirmedProcessExit ? f.summary : null,
           primary: FailureAction.retry,
           secondary: const [FailureAction.background, FailureAction.showLog],
           tone: StatusTone.warn,

@@ -379,19 +379,22 @@ void main() {
       expect(find.textContaining('网页仍未显示内容'), findsNothing);
     });
 
-    testWidgets('an empty DSH mount point offers an explicit retry without showing the URL', (tester) async {
-      await _pump(tester, _phonePortrait);
-      final web = _platform.controller;
-      web.post('DshAppSidebar', 'emptyRoot');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.textContaining('网页仍未显示内容'), findsOneWidget);
-      expect(find.textContaining(_url.toString()), findsNothing);
-      expect(web.loads, [_url]);
-      await tester.tap(find.text('重试'));
-      await tester.pumpAndSettle();
-      expect(web.loads, [_url, _url]);
-    }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.iOS, TargetPlatform.android}));
+    for (final (signal, notice) in const [('emptyRoot', '网页仍未显示内容'), ('pluginImportFailed', '网页插件加载失败')]) {
+      testWidgets('$signal offers an explicit retry without showing the URL', (tester) async {
+        await _pump(tester, _phonePortrait);
+        final web = _platform.controller;
+        web.post('DshAppSidebar', signal);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.textContaining(notice), findsOneWidget);
+        expect(find.textContaining('WebView'), findsNothing);
+        expect(find.textContaining(_url.toString()), findsNothing);
+        expect(web.loads, [_url]);
+        await tester.tap(find.text('重试'));
+        await tester.pumpAndSettle();
+        expect(web.loads, [_url, _url]);
+      }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.iOS, TargetPlatform.android}));
+    }
 
     testWidgets('Android explains an old WebView without navigating or sharing the launch URL', (tester) async {
       await _pump(tester, _phonePortrait);

@@ -159,7 +159,7 @@ if (process.platform === 'openharmony') {
       colourspace: 'srgb',
       qualityLadder: Object.freeze([85, 75, 60]),
       encodingCapBytes: CAP,
-      alphaSelection: 'known-opaque:jpeg;alpha-or-unknown:webp',
+      alphaSelection: 'known-opaque:jpeg;rejected-jpeg-container:webp;alpha-or-unknown:webp',
       outputVerification: 'container+decode',
       colorGetterPolicy: policy,
     });
@@ -199,11 +199,19 @@ if (process.platform === 'openharmony') {
       return usingFrame(binding.open, snapshot(data), maxLimits, async (frame) => {
         const source = imageMetadata(frame.sourceFacts);
         if (typeof frame.encode !== 'function') throw failure('ATTACHMENT_WRITE_FAILED', 'Image frame cannot encode.', 'frame-contract');
-        const format = source.hasAlpha === false ? 'jpeg' : 'webp';
-        const encoded = await frame.encode({ width: target.width, height: target.height, softMaxBytes: target.maxBytes, format });
-        // The native finite ladder runs once; JavaScript neither retries a
-        // failed quality nor treats the soft target as an allocation capacity.
-        return checkedEncoded(encoded, source, target, format);
+        const encode = async format => {
+          const encoded = await frame.encode({ width: target.width, height: target.height, softMaxBytes: target.maxBytes, format });
+          return checkedEncoded(encoded, source, target, format);
+        };
+        if (source.hasAlpha !== false) return encode('webp');
+        try {
+          return await encode('jpeg');
+        } catch (error) {
+          // Some OH packers emit JPEGs outside the accepted output subset.
+          // Reuse the decoded frame and apply the same verification to WebP.
+          if (error?.code !== 'ATTACHMENT_WRITE_FAILED' || error.stage !== 'output-container') throw error;
+          return encode('webp');
+        }
       });
     },
   });

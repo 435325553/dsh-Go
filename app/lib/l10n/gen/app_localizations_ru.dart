@@ -8925,6 +8925,10 @@ class L10nRu extends L10n {
       'Не удалось проверить сертификат сервиса модели. Проверьте доменное имя и время на хосте.';
 
   @override
+  String get chatTawcCommandStartHint =>
+      'Проверьте команду, рабочую папку и права на выполнение. Если даже в существующей папке не запускается ни одна команда, дождитесь завершения задач, остановите локальный движок, отключите tawcroot в параметрах разработчика на экране диагностики и запустите движок для сравнения.';
+
+  @override
   String get commonCancel => 'Отмена';
 
   @override
@@ -15103,6 +15107,10 @@ class L10nRu extends L10n {
 
   @override
   String get engineWebNotRegistered => 'Сервис не зарегистрирован на хосте';
+
+  @override
+  String get engineExitSignalHint =>
+      'PRoot зарегистрировал сигнал завершения. По одному сигналу нельзя определить отправителя. Повторите попытку. Если проблема повторится, экспортируйте журналы на экране диагностики.';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
@@ -22453,7 +22461,7 @@ class L10nRu extends L10n {
   String get phoneActionLogTitle => 'Журнал действий';
 
   @override
-  String get phoneActionLogSubtitle => 'Записывает только действия, не содержимое экрана';
+  String get phoneActionLogSubtitle => 'В памяти хранятся только недавние действия без содержимого экрана.';
 
   @override
   String get phoneActionLogRefresh => 'Обновить';
@@ -22462,7 +22470,7 @@ class L10nRu extends L10n {
   String get phoneActionLogEmpty => 'Записей пока нет';
 
   @override
-  String get phoneActionLogEmptyHint => 'Здесь отображается каждый шаг DSH на вашем телефоне';
+  String get phoneActionLogEmptyHint => 'Недавние действия на телефоне видны здесь до завершения процесса приложения.';
 
   @override
   String get phoneAppRuleDeny => 'Не трогать';
@@ -22477,7 +22485,8 @@ class L10nRu extends L10n {
   String get phoneAppRuleDenyHint => 'Не читать и не нажимать — по умолчанию для банков и платежей';
 
   @override
-  String get phoneAppRuleConfirmHint => 'Может читать экран; спрашивает перед нажатиями и вводом';
+  String get phoneAppRuleConfirmHint =>
+      'Доступное для чтения зависит от страницы. Перед нажатием или вводом запрашивает разрешение.';
 
   @override
   String get phoneAppRuleNormalHint => 'Спрашивает только перед важными действиями, например отправкой';
@@ -22966,7 +22975,7 @@ class L10nRu extends L10n {
   String get phoneControlRecentActions => 'Недавние действия';
 
   @override
-  String get phoneControlRecentActionsHint => 'Каждый шаг записывается без содержимого экрана';
+  String get phoneControlRecentActionsHint => 'Сохраняются недавние действия без содержимого экрана.';
 
   @override
   String get phoneControlAllActions => 'Весь журнал';
@@ -24352,7 +24361,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneScreenNoControlsHint =>
-      'Элементы управления не видны службе специальных возможностей. Некоторые страницы их не предоставляют. Если это происходит на разных обычных экранах, проверьте, не мешают ли другие службы, например служба стилуса.';
+      'Служба специальных возможностей не нашла элементов управления, хотя распознавание текста может найти слова. Если это происходит на разных обычных экранах, проверьте, не мешают ли другие службы, например служба стилуса.';
 
   @override
   String get phoneChatAccessibilityNeeded =>
@@ -24385,6 +24394,18 @@ class L10nRu extends L10n {
 
   @override
   String get phonePreviewProtected => 'Экран защищён. Посмотрите его на телефоне.';
+
+  @override
+  String get phoneDndStatusUnavailable => 'Не удалось проверить состояние фонового экрана';
+
+  @override
+  String get phoneTaskStoppedScreenOff => 'Задача прервана при выключении экрана.';
+
+  @override
+  String get phoneTaskStoppedEnvironment => 'Задача прервана из-за изменения состояния устройства.';
+
+  @override
+  String get phoneActionLogUnavailable => 'Не удалось прочитать журнал действий';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -44061,6 +44082,10 @@ class L10nRu extends L10n {
   @override
   String get webLocalAuthRejected =>
       'Локальный движок отклонил вход в веб-версию. Перезапустите движок и повторите попытку. Если войти всё ещё не удаётся, проверьте, не меняют ли плагины процесс входа.';
+
+  @override
+  String get webPluginImportFailed =>
+      'Не удалось загрузить веб-плагин. Повторите попытку или проверьте обновления плагинов в приложении.';
 
   @override
   String get workshopTitle => 'Мастерская';

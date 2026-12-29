@@ -45,7 +45,7 @@ If the current local chat needs to read the screen and Accessibility is disconne
 
 After you turn on Accessibility, Android may need a moment to connect the service. Check again, then tap **Open settings** if it still hasn’t connected. If the switch turns itself off, check system security notifications. If Phone control can’t reach the local engine, check its startup logs.
 
-If the service is connected but reads zero controls, compare several ordinary screens. An app may expose no controls on some pages. Choosing **As usual** cannot change that. If several screens are affected, check whether another accessibility service, such as a stylus service, is interfering. You do not need to grant another app control of your device to troubleshoot this.
+If the service is connected but reads zero controls, compare several ordinary screens. An app may expose no controls on some pages. Choosing **As usual** cannot change that. If several screens are affected, check whether another accessibility service, such as a stylus service, is interfering. You do not need to grant another app control of your device to troubleshoot this. Recognized text alone does not mean that the page exposes controls.
 
 During a task, text on the screen is sent to the model you chose; with a vision model, a screenshot may be included. Bank card and ID numbers are masked first.
 
@@ -131,7 +131,7 @@ Whatever the settings, the bar closes when the reply ends.
 - **Stop** on the "Operating your phone" card on the phone control page.
 - **Stop phone control** on the engine notification. **Stop engine** on the same notification stops the whole engine.
 
-A stop affects this turn only: the rest of this turn's phone actions don't run, and the next turn resumes and asks you again — no need to turn phone control back on in Settings. **Cancel** on a confirmation card is different: it drops just that one action, leaves the rest of the turn alone, and doesn't stop the turn.
+Stopping cancels the remaining phone actions for this turn. **Cancel** on a confirmation card cancels just that action. If the screen turns off or the device state changes, the stopped task card shows the cause when known. Check the current screen and the last completed step. **Allow phone control again** lets this chat request further actions without replaying previous ones.
 
 ## Confirmation
 
@@ -232,7 +232,7 @@ Check the applicable apps and the redacted procedure before confirming. The skil
 
 ## Action log and more settings
 
-Expand **More settings**. **Recent actions** logs every step, without screen contents. Tap **All actions** to see them. The log lasts until the app closes.
+Expand **More settings** and tap **All actions** under **Recent actions**. The log stays in memory until the app process ends and excludes screen contents. If the log is unavailable, try again. A failed read cannot tell you whether an action ran.
 
 **Non-disruptive mode** is directly available on the main page. **More settings** holds the floating bar, accessibility restoration, background running, **Fast phone control**, **Check phone control**, **Close pop-ups automatically**, text recognition, Android Shell and recent actions.
 
@@ -248,9 +248,9 @@ If the input test window is not ready, choose Input receiver check (B) in **Tech
 
 **Non-disruptive mode**:
 
-“Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display.
+“Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display. If the background display status is unavailable, **Retry** only refreshes the status.
 
-A list or search page may expose few readable controls on the background display, even when you can see it in the local preview. The preview cannot substitute for a tool screenshot. A protected screen clears the preview. Sensitive inputs or an incomplete control tree can also prevent a screenshot from being shared. Check the page on your phone and finish the step manually.
+A list or search page may expose few readable controls on the background display, even when you can see it in the local preview. The preview cannot substitute for a tool screenshot. A protected screen clears the preview. Sensitive inputs or an incomplete control tree can also prevent a screenshot from being shared. Check the page on your phone and finish the step manually. If the target app leaves the background display, check which steps completed before submitting anything again.
 
 A background screen can keep a slot after the task ends. On the Phone control page, find **Background screen kept after the task**, check its number, tap **Close** and confirm. Save any work first. Closing the screen does not force-stop the app, which may restore the same page when reopened.
 

@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show ImageConfiguration, MemoryImage, ResizeImage, ResizeImagePolicy, imageCache;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as image;
 import 'package:image_picker/image_picker.dart';
 import 'package:image_picker_android/image_picker_android.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart' show ImagePickerPlatform;
@@ -214,6 +215,8 @@ class DeviceAttachmentPicker implements AttachmentPicker {
   static const maxSide = 2560.0;
   static const _quality = 88;
 
+  DraftAttachment _pickedPhoto(XFile file, Uint8List bytes) => DraftAttachment.sniff(file.name, bytes);
+
   @override
   Future<List<DraftAttachment>> pickImages({required int limit}) async {
     final picked = await ImagePicker().pickMultiImage(
@@ -224,7 +227,7 @@ class DeviceAttachmentPicker implements AttachmentPicker {
       // No location/EXIF access needed: skips the media-location permission.
       requestFullMetadata: false,
     );
-    return [for (final x in picked.take(limit)) DraftAttachment.sniff(x.name, await x.readAsBytes())];
+    return [for (final x in picked.take(limit)) _pickedPhoto(x, await x.readAsBytes())];
   }
 
   @override
@@ -237,7 +240,7 @@ class DeviceAttachmentPicker implements AttachmentPicker {
       requestFullMetadata: false,
     );
     if (x == null) return null;
-    return DraftAttachment.sniff(x.name, await x.readAsBytes());
+    return _pickedPhoto(x, await x.readAsBytes());
   }
 
   @override
@@ -472,6 +475,25 @@ Future<String> _readAttachmentText(_AttachmentFileInput f, {required int maxByte
 class OhosAttachmentPicker extends DeviceAttachmentPicker {
   const OhosAttachmentPicker();
   static const _files = OhosAttachmentFiles();
+
+  @override
+  DraftAttachment _pickedPhoto(XFile file, Uint8List bytes) {
+    // The OH picker always packs its scaled cache copy as JPEG, retaining
+    // the old suffix and sometimes writing zero for a missing orientation.
+    final name = file.name;
+    final scaled = name.startsWith('cachescaled_') || file.path.contains('/cache/scaled_');
+    if (!scaled || inlineImageType(bytes) != 'image/jpeg') return super._pickedPhoto(file, bytes);
+    final exif = image.decodeJpgExif(bytes);
+    if (exif != null && exif.imageIfd.orientation == 0) {
+      exif.imageIfd.orientation = null;
+      bytes = image.injectJpgExif(bytes, exif) ?? bytes;
+    }
+    final suffix = name.lastIndexOf('.');
+    final jpegName = RegExp(r'\.jpe?g$', caseSensitive: false).hasMatch(name)
+        ? name
+        : '${suffix < 0 ? name : name.substring(0, suffix)}.jpg';
+    return DraftAttachment.sniff(jpegName, bytes);
+  }
 
   static Future<void> useBackup(Future<void> Function(String path) use) => _files.consumeArchive((entries) async {
     if (entries.isEmpty) return;

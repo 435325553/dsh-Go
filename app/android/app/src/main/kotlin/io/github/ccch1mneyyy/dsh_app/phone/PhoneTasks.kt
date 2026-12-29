@@ -163,12 +163,14 @@ class PhoneTasks(
         var started = false
         val result: Begin
         synchronized(lock) {
-            if (expectedEpoch != null && expectedEpoch != admissionEpoch) return Begin.Refused(STOPPED_MESSAGE)
+            val stale = expectedEpoch != null && expectedEpoch != admissionEpoch
             val now = clock()
             if (now < stoppedUntil) {
-                if (stopSource == StopSource.USER) stoppedUntil = now + stopHoldMs
+                // An earlier queued call reports the current stop, but never renews it.
+                if (!stale && stopSource == StopSource.USER) stoppedUntil = now + stopHoldMs
                 return Begin.Refused(if (stopSource == StopSource.USER) STOPPED_MESSAGE else ENV_STOPPED_MESSAGE)
             }
+            if (stale) return Begin.Refused(STOPPED_MESSAGE)
             interrupted = false
             // This call is in flight already, so only the pause and the clock count here.
             if (active && !paused && now - lastCallAt > idleMs) endLocked()

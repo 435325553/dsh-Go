@@ -12,6 +12,7 @@ import 'package:dsh_app/ui/phone/dnd_mode_page.dart';
 import 'package:dsh_app/ui/phone/phone_widgets.dart';
 import 'package:dsh_app/ui/phone/restricted_settings_guide.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -314,6 +315,18 @@ void main() {
   });
 
   group('应用名单', () {
+    testWidgets('the per-step rule explains screen access in portrait and after rotation', (tester) async {
+      final h = await pumpPhone(tester, const PhoneAppRulesPage());
+      await tester.tap(find.text('微信'));
+      await tester.pumpAndSettle();
+      final hint = find.text(AppRule.confirmEachStep.detail);
+      expect(tester.renderObject<RenderParagraph>(hint).didExceedMaxLines, isFalse);
+      tester.view.physicalSize = const Size(720, 320) * 2;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(h.native!.callsOf('setPolicies'), isEmpty);
+    });
+
     testWidgets('banks and payment are off limits; WeChat confirms each step', (tester) async {
       await pumpPhone(tester, const PhoneAppRulesPage());
       final deny = groupTitled('不碰');

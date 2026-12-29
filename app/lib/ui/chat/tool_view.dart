@@ -122,6 +122,8 @@ enum ToolCardPlacement {
   rowOnly,
 }
 
+final _shellSpawnFailure = RegExp(r'\bspawn (?:/usr/bin/|/bin/)?(?:bash|rg) (?:ENOENT|EACCES)\b');
+
 final _windowsJobInitFailure = RegExp(
   r'Windows Job runner exited with exit code (?:3221225794|0xC0000142)\b',
   caseSensitive: false,
@@ -240,6 +242,9 @@ class ToolView {
       (item.failure?.code == 'SANDBOX_UNAVAILABLE' ||
           item.resultText.contains(_sandboxUnavailableMarker) ||
           (item.failure?.reason?.contains(_sandboxUnavailableMarker) ?? false));
+
+  late final bool shellSpawnFailed =
+      (name == 'bash' || name == 'grep' || name == 'glob') && _shellSpawnFailure.hasMatch(failureText ?? '');
 
   late final bool windowsJobInitFailed =
       item.status == ToolStatus.failed &&

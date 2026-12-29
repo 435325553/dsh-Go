@@ -758,5 +758,6 @@
   "engineProviderVertexHint": "Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。",
   "engineProotTraceFailed": "PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。",
   "engineWebPluginKeys": "第三方服务的密钥请在对应插件中配置。",
-  "engineWebNotRegistered": "主机未注册此服务"
+  "engineWebNotRegistered": "主机未注册此服务",
+  "engineExitSignalHint": "PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。"
 }

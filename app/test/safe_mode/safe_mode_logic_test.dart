@@ -178,6 +178,18 @@ void main() {
       expect(FailureCardModel.of(killed, lkgUseful: true).title, '引擎被系统结束了');
     });
 
+    test('a PRoot main process signal shows evidence without guessing who sent it', () {
+      const summary = 'proot info: vpid 1: terminated with signal 9';
+      final f = RuntimeFailure(kind: FailureKind.killed, at: failedAt, exitCode: 137, summary: summary, upSeconds: 46);
+      final card = FailureCardModel.of(f, lkgUseful: true);
+      expect(card.title, '引擎已退出，原因未确认');
+      expect(card.detail, summary);
+      expect(card.body, isNot(contains('内存不足')));
+      expect(card.primary, FailureAction.retry);
+      expect(card.secondary, isNot(contains(FailureAction.enterSafe)));
+      expect(failureOneLiner(f), card.title);
+    });
+
     test('killed by the system: restart, no safe mode', () {
       final m = FailureCardModel.of(RuntimeFailure(kind: FailureKind.killed, at: failedAt), lkgUseful: true);
       expect(m.primary, FailureAction.retry);

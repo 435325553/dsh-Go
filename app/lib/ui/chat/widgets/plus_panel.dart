@@ -59,6 +59,9 @@ import 'draft_crop.dart';
 /// Where a picked attachment comes from.
 enum AttachSource { gallery, camera, files, clipboard }
 
+/// The action is always available on supported phones. Never poll the clipboard to decide.
+bool offersImagePaste(WidgetRef ref) => wordsForIos || ref.watch(operatingSystemProvider) == 'android';
+
 /// Android's photo picker can return a URI the provider then refuses to
 /// open (#3300). Offer the independent Files picker for a fresh selection.
 Future<PickedAttachments> pickChatAttachments(
@@ -324,19 +327,20 @@ class _PlusRoot extends ConsumerWidget {
     final sessionId = this.sessionId;
     final phoneOn = dsh && ref.watch(phoneProvider.select((s) => s.status.enabled));
     final team = dsh && _offersTeam(ref, sessionId);
+    final pasteImage = offersImagePaste(ref);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         plusSourceTiles(context, files: files, generate: generate, call: call),
         _PluginTools(dsh: dsh, backend: backend),
-        if (wordsForIos || commands != null)
+        if (pasteImage || commands != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(PlusPanelMetrics.side, 12, PlusPanelMetrics.side, 0),
             child: Wrap(
               spacing: PlusPanelMetrics.gap,
               children: [
-                if (wordsForIos)
+                if (pasteImage)
                   ActionChip(
                     avatar: const Icon(AppIcons.paste, size: 18),
                     label: Text(l10n.chatPasteImage),

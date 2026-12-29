@@ -35,16 +35,30 @@ extension PhoneChannelLabel on PhonePrivilegedMode {
   };
 }
 
+String _capacityHint(L10n l10n, BackgroundParallelism capacity) => switch (capacity.reason) {
+  'off' => l10n.phoneBackgroundParallelOff,
+  'unsupported' => l10n.phoneBackgroundParallelUnsupported,
+  'connectionRequired' => l10n.phoneBackgroundParallelConnection,
+  'busy' => l10n.phoneBackgroundParallelBusy,
+  'transportSerial' => l10n.phoneBackgroundParallelSerial,
+  _ => l10n.phoneBackgroundParallelDescription,
+};
+
+/// A working connection can still have no capacity for new tasks.
+String? _admissionIssue(L10n l10n, PhoneBackgroundStatus bg) {
+  final capacity = bg.parallelism;
+  return capacity != null && capacity.effectiveLimit == 0 ? _capacityHint(l10n, capacity) : null;
+}
+
 /// One-line state of 不打扰模式 for the row on the main page.
 String dndSummary(PhoneBackgroundStatus bg) {
   final l10n = appL10n;
   if (!bg.androidOk) return l10n.phoneDndRequiresAndroid;
   final channel = bg.effectiveMode.label(l10n);
-  return switch (bg.effectiveMode) {
-    PhonePrivilegedMode.off => l10n.phoneDndHiddenScreen,
-    _ when bg.effectiveReady => l10n.phoneDndChannelReady(channel),
-    _ => l10n.phoneDndChannelStatus(channel, bg.effectiveReason ?? l10n.phoneNotReadyYet),
-  };
+  if (bg.effectiveMode == PhonePrivilegedMode.off) return l10n.phoneDndHiddenScreen;
+  final issue = _admissionIssue(l10n, bg);
+  if (bg.effectiveReady && issue == null) return l10n.phoneDndChannelReady(channel);
+  return l10n.phoneDndChannelStatus(channel, bg.effectiveReason ?? issue ?? l10n.phoneNotReadyYet);
 }
 
 /// The page's rhythm: 24 before a section (its titled card, or a fold of its
@@ -90,7 +104,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   Object? _pending;
   bool get _busy => _pending != null;
   bool _previewOpen = false;
-  String? _error;
+  ({String text, bool Function(PhoneBackgroundStatus)? recovered})? _error;
   late final AppLifecycleListener _lifecycle;
 
   PhoneController get _phone => ref.read(phoneProvider.notifier);
@@ -113,7 +127,17 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<bool> _run(Future<PhoneResult> Function() action, {String? done, bool closing = false}) async {
+  // Provider status and the action reply can arrive in either order.
+  void _clearRecoveredError(PhoneStatus status) {
+    if (status.ready && _error?.recovered?.call(status.background) == true) _error = null;
+  }
+
+  Future<bool> _run(
+    Future<PhoneResult> Function() action, {
+    String? done,
+    bool closing = false,
+    bool Function(PhoneBackgroundStatus)? recovered,
+  }) async {
     if (!_ready || (_busy && !closing)) return false;
     // Closing supersedes the pending choice, including its late success or error notice.
     final request = Object();
@@ -125,7 +149,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     if (!mounted || _pending != request) return false;
     setState(() {
       _pending = null;
-      _error = result.ok ? null : (result.reason ?? context.l10n.phoneActionFailedLater);
+      if (!result.ok) {
+        _error = (text: result.reason ?? context.l10n.phoneActionFailedLater, recovered: recovered);
+        _clearRecoveredError(ref.read(phoneProvider).status);
+      }
     });
     if (result.ok && done != null) showBriefNotice(context, done);
     return result.ok;
@@ -137,9 +164,12 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     if (mode == PhonePrivilegedMode.root && !await confirmRisk(context, RiskNotices.rootChannel)) return;
     if (!mounted) return;
     // Folded back once it works: the row says 使用中.
-    if (await _run(() => _phone.setPrivilegedMode(mode), done: context.l10n.phoneDndEnabled) && mounted) {
-      setState(() => _open = null);
-    }
+    final ok = await _run(
+      () => _phone.setPrivilegedMode(mode),
+      done: context.l10n.phoneDndEnabled,
+      recovered: (bg) => bg.effectiveMode == mode && bg.effectiveReady,
+    );
+    if (ok && mounted) setState(() => _open = null);
   }
 
   /// Not held back by a choice still pending: turning off is how a root
@@ -162,7 +192,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
         false,
         mode == PhonePrivilegedMode.sui ? l10n.phoneDndSuiPermissionFailed : l10n.phoneDndShizukuPermissionFailed,
       );
-    });
+    }, recovered: (bg) => bg.shizuku.granted && (bg.shizuku.provider ?? 'shizuku') == mode.name);
   }
 
   Future<void> _openShizukuSite() async {
@@ -236,24 +266,14 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   @override
   Widget build(BuildContext context) {
     ref.watch(phoneSettingsObservingProvider);
-    // A failed recheck can return the same reason as the live channel.
-    // Do not bring that warning back when the channel reconnects on its own.
-    ref.listen(phoneProvider.select((s) => s.status.background), (before, after) {
-      if (_error != null &&
-          before != null &&
-          !before.effectiveReady &&
-          after.effectiveReady &&
-          before.effectiveMode == after.effectiveMode &&
-          before.effectiveReason == _error) {
-        setState(() => _error = null);
-      }
-    });
+    ref.listen(phoneProvider.select((s) => s.status), (_, status) => _clearRecoveredError(status));
     final l10n = context.l10n;
     final status = ref.watch(phoneProvider.select((s) => s.status));
     final bg = status.background;
     final hasSlotMetadata = _hasSlotMetadata(status);
     final previewTasks = _previewTasks(status);
     final using = bg.effectiveMode;
+    final issue = _admissionIssue(l10n, bg);
     final waiting = using == PhonePrivilegedMode.root && bg.root.starting;
     final open = _open ?? (bg.effectiveReady ? PhonePrivilegedMode.off : using);
     final others = [
@@ -283,18 +303,36 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
 
     // What is in use and what is wrong: first, and never folded away.
     final head = <Widget>[
-      if (!bg.androidOk) PhoneNote(tone: NoteTone.warn, text: l10n.phoneDndUnsupported, margin: _noteMargin),
+      if (!status.ready)
+        ListPageCard(
+          children: [
+            ListPageRow(
+              title: l10n.phoneDndStatusUnavailable,
+              titleMaxLines: 3,
+              trailing: FixButton(label: l10n.commonRetry, onPressed: () => unawaited(_phone.refreshStatus())),
+            ),
+          ],
+        )
+      else if (!bg.androidOk)
+        PhoneNote(tone: NoteTone.warn, text: l10n.phoneDndUnsupported, margin: _noteMargin),
       if (using != PhonePrivilegedMode.off) ...[
         ListPageCard(
           children: [
             ListPageRow(
               icon: AppIcons.dndMode,
               iconColor: Theme.of(context).colorScheme.primary,
-              title: bg.effectiveReady
+              title: status.ready && bg.effectiveReady
                   ? l10n.phoneDndUsing(using.label(l10n))
                   : l10n.phoneDndChannelStatus(using.label(l10n), _state(using, bg).$1),
               titleMaxLines: 2,
-              subtitle: bg.effectiveReady ? l10n.phoneReady : (waiting ? bg.effectiveReason : null),
+              subtitle: !status.ready
+                  ? null
+                  : bg.effectiveReady
+                  ? issue ?? l10n.phoneReady
+                  : waiting
+                  ? bg.effectiveReason
+                  : null,
+              subtitleMaxLines: 5,
               trailing: TextButton(onPressed: _ready ? _close : null, child: Text(l10n.commonClose)),
             ),
             if (bg.previewVersion == 1) ...[
@@ -326,10 +364,14 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
           ],
         ),
         // The channel's own reason, whole: a failure never quietly becomes another channel.
-        if (!bg.effectiveReady && !waiting)
-          PhoneNote(tone: NoteTone.warn, text: bg.effectiveReason ?? l10n.phoneNotReadyYet, margin: _noteMargin),
+        if (status.ready && !bg.effectiveReady && !waiting)
+          PhoneNote(
+            tone: NoteTone.warn,
+            text: bg.effectiveReason ?? issue ?? l10n.phoneNotReadyYet,
+            margin: _noteMargin,
+          ),
       ],
-      if (_error case final error? when error != bg.effectiveReason)
+      if (_error?.text case final error? when error != bg.effectiveReason)
         PhoneNote(tone: NoteTone.warn, text: error, margin: _noteMargin),
       if (bg.keep.enabled && _keepStatus(bg.keep).$1 != null)
         PhoneNote(
@@ -369,14 +411,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
                 capacity.heldSlots,
               ),
               titleMaxLines: 4,
-              subtitle: switch (capacity.reason) {
-                'off' => l10n.phoneBackgroundParallelOff,
-                'unsupported' => l10n.phoneBackgroundParallelUnsupported,
-                'connectionRequired' => l10n.phoneBackgroundParallelConnection,
-                'busy' => l10n.phoneBackgroundParallelBusy,
-                'transportSerial' => l10n.phoneBackgroundParallelSerial,
-                _ => l10n.phoneBackgroundParallelDescription,
-              },
+              subtitle: _capacityHint(l10n, capacity),
               subtitleMaxLines: 5,
             ),
             for (final limit in const [1, 2, 3])
@@ -541,6 +576,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     final colors = DshColors.of(context);
     final accent = Theme.of(context).colorScheme.primary;
     final quiet = colors.textTertiary;
+    if (!_ready) return (l10n.phoneCheckUnknown, quiet);
     final waiting = (l10n.phoneDndStateWaiting, accent);
     if (mode == bg.effectiveMode) {
       if (bg.effectiveReady) return (l10n.phoneDndStateInUse, accent);

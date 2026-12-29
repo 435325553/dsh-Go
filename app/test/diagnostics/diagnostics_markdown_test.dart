@@ -15,20 +15,23 @@ void main() {
     Map<String, Object?> connection = const {},
     Map<String, Object?> performance = const {},
     Map<String, Object?>? device,
+    RuntimeStatus? status,
   }) => DiagnosticsSnapshot(
     at: DateTime(2026, 10, 31, 18, 2, 3),
-    status: RuntimeStatus(
-      phase: RuntimePhase.running,
-      abi: 'arm64-v8a',
-      bundledVersion: 'r11-dsh0.2.1-rc.4-node24.22.1-ubuntu24.04.5',
-      installedVersion: 'r11-dsh0.2.1-rc.4-node24.22.1-ubuntu24.04.5',
-      dshVersion: '0.2.1-rc.4',
-      nodeVersion: '24.22.1',
-      baseUrl: 'http://127.0.0.1:4512',
-      token: 'launch-token-secret-value',
-      currentExecutionMode: 'proot',
-      launchSelectedMode: 'proot',
-    ),
+    status:
+        status ??
+        RuntimeStatus(
+          phase: RuntimePhase.running,
+          abi: 'arm64-v8a',
+          bundledVersion: 'r11-dsh0.2.1-rc.4-node24.22.1-ubuntu24.04.5',
+          installedVersion: 'r11-dsh0.2.1-rc.4-node24.22.1-ubuntu24.04.5',
+          dshVersion: '0.2.1-rc.4',
+          nodeVersion: '24.22.1',
+          baseUrl: 'http://127.0.0.1:4512',
+          token: 'launch-token-secret-value',
+          currentExecutionMode: 'proot',
+          launchSelectedMode: 'proot',
+        ),
     settings: const AppSettings(apiKey: 'sk-verysecretvalue123', themeMode: ThemeMode.dark, phoneStorage: true),
     native: NativeDiagnostics(
       app: {'versionName': '1.0.6', 'versionCode': 10311700, 'abi': 'arm64-v8a'},
@@ -68,6 +71,29 @@ void main() {
       expect(line({'manufacturer': 'HUAWEI', 'apiVersion': 26}), contains('API 26'));
       expect(line({'manufacturer': 'HUAWEI'}), isNot(contains('API')));
     });
+  });
+
+  test('launch preferences stay separate from actual engine observations', () {
+    String launch(RuntimeStatus status) =>
+        diagnosticsMarkdown(snapshot(status: status)).split('\n').singleWhere((line) => line.startsWith('- 启动方式'));
+    const pending = RuntimeStatus(phase: RuntimePhase.installed, tawcEngineEnabled: true);
+    expect(launch(pending), contains('tawcroot（未观测）'));
+    const stopped = RuntimeStatus(
+      phase: RuntimePhase.installed,
+      launchSelectedMode: 'tawcroot',
+      tawcEngineAvailable: true,
+    );
+    expect(launch(stopped), contains('上次选择 tawcroot · 下次普通启动 proot'));
+    const active = RuntimeStatus(
+      phase: RuntimePhase.running,
+      currentExecutionMode: 'proot',
+      launchSelectedMode: 'tawcroot',
+      tawcEngineEnabled: true,
+      directEngineFallbackReason: 'tawcrootFailed',
+    );
+    expect(launch(active), startsWith('- 启动方式：proot · 回退 tawcrootFailed'));
+    const direct = RuntimeStatus(phase: RuntimePhase.installed, directEngineEnabled: true);
+    expect(launch(direct), contains('direct（未观测）'));
   });
 
   test('the report has the sections a support skill needs', () {

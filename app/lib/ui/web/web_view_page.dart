@@ -1018,6 +1018,7 @@ class _WebViewPageState extends State<WebViewPage> {
     // page and its controls available; no external browser handoff.
     final notice = switch (message.message) {
       'emptyRoot' => context.l10n.webPageBlank,
+      'pluginImportFailed' => context.l10n.webPluginImportFailed,
       'legacyWebView' when defaultTargetPlatform == TargetPlatform.android => context.l10n.webLegacyEngine,
       'missingStructuredClone' when defaultTargetPlatform == TargetPlatform.android =>
         context.l10n.webMissingStructuredClone,

@@ -293,6 +293,39 @@ void main() {
     expect(_switch(tester).value, isFalse);
   });
 
+  testWidgets('a failed Shizuku permission request cannot follow a switch to direct ADB', (tester) async {
+    final stopped = shellStatus(enabled: true, reasonCode: 'shizukuStopped')
+      ..['shizuku'] = {'installed': true, 'running': false, 'granted': false};
+    final native = await _pump(tester, native: ShellNative(status: stopped));
+    native.replies['androidShellRequestPermission'] = false;
+    await _tap(tester, 'android-shell-authorize');
+    expect(find.text(appL10n.androidShellErrorPermissionRequired), findsOneWidget);
+
+    native.status = shellStatus(enabled: true, backend: 'adb', adbPaired: true, reasonCode: 'notConnected');
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorPermissionRequired), findsNothing);
+    expect(native.callsOf('androidShellRequestPermission'), hasLength(1));
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+  });
+
+  testWidgets('a direct ADB pairing error stays with its own channel', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(
+        status: shellStatus(enabled: true, backend: 'adb', reasonCode: 'adbNotPaired'),
+      ),
+    );
+    native.replies['androidShellStartPairing'] = {'ok': false, 'errorCode': 'connectFailed'};
+    await _tap(tester, 'android-shell-start-pairing');
+    expect(find.text(appL10n.androidShellErrorConnectFailed), findsOneWidget);
+
+    native.status = shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected');
+    await leaveAndResume(tester);
+    expect(find.byKey(const ValueKey('android-shell-operation-error')), findsNothing);
+    expect(native.callsOf('androidShellStartPairing'), hasLength(1));
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+  });
+
   testWidgets('a later Shizuku grant clears the old permission warning without connecting', (tester) async {
     final stopped = shellStatus(enabled: true, reasonCode: 'shizukuStopped')
       ..['shizuku'] = {'installed': true, 'running': false, 'granted': false};

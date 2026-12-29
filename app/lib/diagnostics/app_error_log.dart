@@ -32,9 +32,7 @@ class AppErrorRecord {
   final int count;
   final DateTime? firstAt;
 
-  static final _location = RegExp(
-    r'\((package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\.dart:[0-9]{1,7}:[0-9]{1,7})\)',
-  );
+  static final _location = RegExp('\\(($diagnosticLocationPattern)\\)');
   Iterable<String> get sourceLocations => _location.allMatches(stack).map((m) => m[1]!);
 
   Map<String, Object?> toJson() => {

@@ -57,6 +57,12 @@ The Android engine listens on `127.0.0.1` on the phone. It normally uses port 30
 - **Logs**: the engine's live output. A notice about a missing PRoot temporary directory means that cache folder is gone. Press and hold the notice to see the original line. Copying or sharing the logs retains it too.
 - **Background running** and **Diagnostics**: see [FAQ](11-faq.md).
 
+### When Android commands fail to start
+
+For `spawn bash ENOENT`, check that the working directory still exists and the host can find the command. For `EACCES`, check execute permissions. If known commands fail in several directories, check the active launch method in **Diagnostics**. If it is tawcroot, let your tasks finish before stopping the local engine. Turn off tawcroot in the developer options on the **Diagnostics** page, leave direct launch off, then start the engine again to compare. Stopping the engine interrupts running tasks.
+
+If startup fails with `/usr/local/bin/dsh: Permission denied`, runtimes that carry a checksum can restore a missing execute bit when the bundled script is unchanged. If the failure persists, use the failure card to reinstall the engine components while keeping your workspace.
+
 ## Resume after restart and account notices
 
 If a host restarted while chats were running, an **After the restart** banner appears at the top once reconnected: tap **Resume all** or **Details** to pick which interrupted chats to continue (unselected ones are left stopped). Important DeepSeek account or host notices also appear in a notice card at the top of the shell.

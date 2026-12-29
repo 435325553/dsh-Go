@@ -112,7 +112,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    _lifecycle = AppLifecycleListener(onHide: () => _resumeRead++, onResume: _onResume);
     // A fresh read each time the page opens (the provider may be older).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
@@ -318,10 +318,15 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
 
   Future<void> _test() async {
     if (_testing) return;
+    final read = _resumeRead;
     setState(() => _testing = true);
     final result = await _phone.testScreen();
     if (!mounted) return;
     setState(() => _testing = false);
+    // Only show the capture on the visit that requested it.
+    if (read != _resumeRead || ModalRoute.isCurrentOf(context) == false || !ref.read(phoneProvider).status.enabled) {
+      return;
+    }
     await showScreenTextSheet(context, result);
   }
 
@@ -330,6 +335,18 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   Future<void> _stopTask(int? taskId) async {
     final ok = await _phone.stopTask(taskId: taskId);
     if (!ok && mounted) _toast(context.l10n.phoneStopFailed);
+  }
+
+  String _stoppedHint(PhoneTaskStatus task) {
+    final l10n = context.l10n;
+    if (task.cleanupFailed) return l10n.phoneTaskCleanupFailedHint;
+    if (task.retiring || task.draining || task.finishing || task.pendingCalls > 0) return l10n.phoneTaskDrainingHint;
+    final reason = switch (task.stopSource) {
+      'SCREEN_OFF' => l10n.phoneTaskStoppedScreenOff,
+      'ENVIRONMENT' => l10n.phoneTaskStoppedEnvironment,
+      _ => null,
+    };
+    return reason == null ? l10n.phoneResumeTaskHint : '$reason\n${l10n.phoneResumeTaskHint}';
   }
 
   String _parkedTitle(int id) => '${context.l10n.phoneParkedDisplay} · $id';
@@ -395,6 +412,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     final blocker = ref.watch(phoneBlockerProvider);
     final runtime = ref.watch(localRuntimeProvider.select((s) => s.status));
     final status = state.status;
+    final statusLine = _statusLine(state, runtime, blocker);
     final ready = state.loaded && status.ready;
     final toggle = _switchHandler(state, blocker);
     final targetSpot = SpotFocus.maybeOf(context)?.target;
@@ -429,9 +447,10 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           title: Text(l10n.phoneControlTitle),
           subtitle: AnimatedSwitcher(
             duration: AppMotion.of(context, AppMotion.quick),
+            transitionBuilder: statusFade,
             layoutBuilder: (current, previous) =>
                 Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
-            child: Text(_statusLine(state, runtime, blocker), key: ValueKey(_statusLine(state, runtime, blocker))),
+            child: Text(statusLine, key: ValueKey(statusLine)),
           ),
           onTap: toggle == null ? null : () => _onToggle(!status.enabled),
           trailing: state.toggling
@@ -552,11 +571,8 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
               ListPageRow(
                 icon: AppIcons.paused,
                 title: stopped.stopped ? l10n.phoneStoppedTask(stopped.id!) : l10n.phoneFinishingTask(stopped.id!),
-                subtitle: stopped.cleanupFailed
-                    ? l10n.phoneTaskCleanupFailedHint
-                    : stopped.retiring || stopped.draining || stopped.finishing || stopped.pendingCalls > 0
-                    ? l10n.phoneTaskDrainingHint
-                    : l10n.phoneResumeTaskHint,
+                subtitle: _stoppedHint(stopped),
+                subtitleMaxLines: 5,
                 trailing: FixButton(
                   key: ValueKey('phone-resume-${stopped.id}'),
                   label: stopped.cleanupFailed ? l10n.phoneCleanupRetry : l10n.phoneResumeTask,
@@ -1098,8 +1114,11 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           ListPageRow(
             icon: AppIcons.history,
             iconColor: DshColors.of(context).textTertiary,
-            title: context.l10n.phoneActionLogEmpty,
-            subtitle: context.l10n.phoneControlRecentActionsHint,
+            title: phoneLogEmptyTitle(context.l10n, state.logAvailable),
+            subtitle: state.logAvailable == false
+                ? context.l10n.commonRetry
+                : context.l10n.phoneControlRecentActionsHint,
+            onTap: state.logAvailable == false ? () => unawaited(_phone.refreshLog()) : null,
           )
         else ...[
           for (final e in recent) ActionLogRow(e),

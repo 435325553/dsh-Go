@@ -406,5 +406,6 @@
   "engineProviderVertexHint": "Vertex Express usa una clave de API. Introduce un ID de proyecto para la ubicación global o una URL base completa con la ubicación. Añade los modelos manualmente.",
   "engineProotTraceFailed": "PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando.",
   "engineWebPluginKeys": "Configura las claves de los servicios externos en sus respectivos complementos.",
-  "engineWebNotRegistered": "Este servicio no está registrado en el equipo"
+  "engineWebNotRegistered": "Este servicio no está registrado en el equipo",
+  "engineExitSignalHint": "PRoot registró una señal que detuvo el motor. La señal por sí sola no identifica al emisor. Vuelve a intentarlo y, si se repite, exporta los registros desde Diagnóstico."
 }

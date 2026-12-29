@@ -35,6 +35,25 @@ class PhoneStopSourceTest {
         assertEquals(PhoneTasks.StopSource.USER, tasks.snapshot().stopSource)
     }
 
+    @Test fun workQueuedBeforeTheStopReportsItsSourceWithoutExtendingTheHold() {
+        for (source in PhoneTasks.StopSource.entries) {
+            var time = 1_000L
+            val tasks = PhoneTasks(clock = { time }, stopHoldMs = 30)
+            tasks.begin()
+            val queued = tasks.admissionEpoch()
+            tasks.publish(tasks.stopActiveDeferred("stopped", source))
+            time += 15
+            val refused = tasks.begin(queued) as PhoneTasks.Begin.Refused
+            val expected = if (source == PhoneTasks.StopSource.USER) PhoneTasks.STOPPED_MESSAGE else PhoneTasks.ENV_STOPPED_MESSAGE
+            assertEquals(source.name, expected, refused.message)
+            assertTrue(tasks.snapshot().stopped)
+            time += 15
+            assertFalse(tasks.snapshot().stopped)
+            assertTrue(tasks.begin(queued) is PhoneTasks.Begin.Refused)
+            assertFalse(tasks.snapshot().active)
+        }
+    }
+
     @Test fun ambientAndUserStopsKeepTheirOwnRefusalCopy() {
         val ambient = PhoneTasks(clock = { 1_000L })
         ambient.begin()

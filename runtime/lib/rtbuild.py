@@ -1071,6 +1071,18 @@ def guest_path(with_python):
     return f"/usr/local/sbin:/usr/local/bin:{scripts}/usr/sbin:/usr/bin:/sbin:/bin"
 
 
+DSH_SHIM = (
+    "#!/bin/sh\n"
+    "# dsh-app shim: run the bundled DeepSeek Harness CLI with the bundled Node.\n"
+    "# `dsh web` prepares the local profile and preloads the boot cache.\n"
+    "if [ \"$1\" = web ] || { [ \"$1\" = --profile ] && [ \"$2\" = dsh-app-safe ] &&\n"
+    "    [ \"$3\" = --from-default-profile ] && [ \"$4\" = web ]; }; then\n"
+    "  exec /opt/node/bin/node --import=" + LOCAL_WEB + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n"
+    "fi\n"
+    "exec /opt/node/bin/node /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n"
+)
+
+
 def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridge=False):
     """Files dsh-app adds to the rootfs. Kept here so the recipe lives in one place."""
     E = {}
@@ -1131,15 +1143,7 @@ def overlay_entries(runtime_info, with_python=False, with_pnpm=False, with_bridg
         if name.endswith(".mjs"):
             with open(os.path.join(DIRECT_SRC, name), "rb") as src:
                 E["opt/dsh-go/direct/" + name] = Entry("file", 0o644, data=src.read(), origin="overlay")
-    f("usr/local/bin/dsh",
-      "#!/bin/sh\n"
-      "# dsh-app shim: run the bundled DeepSeek Harness CLI with the bundled Node.\n"
-      "# `dsh web` prepares the local profile and preloads the boot cache.\n"
-      "if [ \"$1\" = web ] || { [ \"$1\" = --profile ] && [ \"$2\" = dsh-app-safe ] &&\n"
-      "    [ \"$3\" = --from-default-profile ] && [ \"$4\" = web ]; }; then\n"
-      "  exec /opt/node/bin/node --import=" + LOCAL_WEB + " /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n"
-      "fi\n"
-      "exec /opt/node/bin/node /opt/dsh/node_modules/@deepseek-ai/dsh/lib/bin.js \"$@\"\n", 0o755)
+    f("usr/local/bin/dsh", DSH_SHIM, 0o755)
     if with_pnpm:
         # what `npm i -g pnpm` creates under npm's global prefix (/usr/local)
         for name, target in PNPM_BINS.items():
@@ -1881,6 +1885,7 @@ def launch_template(with_python=False):
     return {
         "argv": argv,
         "env": env,
+        "shimSha256": hashlib.sha256(DSH_SHIM.encode()).hexdigest(),
         "placeholders": {
             "{NATIVE_LIB_DIR}": "applicationInfo.nativeLibraryDir (libs must be extracted: useLegacyPackaging=true)",
             "{ROOTFS}": "filesDir/runtime/rootfs",

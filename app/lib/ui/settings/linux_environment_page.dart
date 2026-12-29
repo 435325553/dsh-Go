@@ -201,7 +201,7 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
     final canToggle = snapshot != null && !view.busy && !view.moving && (missingAssets || retained ? on : !restart);
     final error = view.error;
     final String? problem = missingAssets
-        ? l10n.linuxAssetsUnavailable
+        ? '${l10n.linuxAssetsUnavailable}\n$code'
         : error is OhosLinuxReinstallFailure
         ? (error.needsRestart ? l10n.linuxReinstallRestart : l10n.linuxReinstallFailed(error.code))
         : error != null
@@ -211,7 +211,7 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
         : code != null && retained
         ? l10n.linuxRetainedRefused(code)
         : restart
-        ? l10n.linuxRestartRequired
+        ? (code == null ? l10n.linuxRestartRequired : '${l10n.linuxRestartRequired}\n$code')
         : code != null
         ? l10n.linuxErrorWithCode(code)
         : null;

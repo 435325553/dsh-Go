@@ -207,6 +207,16 @@ class DshProcess(
             check(cleanup.complete) { "runtime cleanup incomplete; stop the engine and retry" }
             untangleTawcroot()
         }
+        if (!direct && cleanup.complete) {
+            val digest = manifest.raw.optJSONObject("launch")?.optString("shimSha256")
+            try {
+                if (restoreEngineShimMode(rootfs, digest)) {
+                    listener.onLog("[dsh-app] restored owner execute permission on the bundled DSH launcher", "system")
+                }
+            } catch (e: IOException) {
+                listener.onLog("[dsh-app] checking DSH launcher mode: ${e.javaClass.simpleName}", "system")
+            }
+        }
         if (direct) {
             val plan = DirectLaunch.prepare(rootfs, manifest.abi, argv, env.toMap())
             builder.command(plan.argv).directory(plan.cwd)
@@ -215,6 +225,9 @@ class DshProcess(
         }
         if (tawcPlan != null) {
             tawcLaunchAttempted = true
+            if (sameBind in launchArgv && !TawcrootLaunch.prepareAliasParents(rootfs)) {
+                listener.onLog("[dsh-app] tawcroot: could not prepare parent directories for legacy Direct paths", "system")
+            }
             TawcrootLaunch.writeDevView(tawcPlan.devView)
             tawcLaunchAttempted = false
             builder.command(tawcPlan.argv).directory(File(tawcPlan.cwd))

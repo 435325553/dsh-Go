@@ -40,6 +40,12 @@ String phoneDecisionLabel(PhoneLogEntry e) => switch (e.decision) {
   },
 };
 
+String phoneLogEmptyTitle(L10n l10n, bool? available) => switch (available) {
+  null => l10n.phoneControlLoading,
+  false => l10n.phoneActionLogUnavailable,
+  true => l10n.phoneActionLogEmpty,
+};
+
 String formatLogTime(DateTime? t, {DateTime? now}) {
   if (t == null) return '';
   final n = now ?? DateTime.now();
@@ -105,7 +111,7 @@ class _PhoneActionLogPageState extends ConsumerState<PhoneActionLogPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final log = ref.watch(phoneProvider.select((s) => s.log));
+    final (log, available) = ref.watch(phoneProvider.select((s) => (s.log, s.logAvailable)));
     return AppPage.list(
       title: l10n.phoneActionLogTitle,
       subtitle: Text(l10n.phoneActionLogSubtitle),
@@ -120,8 +126,8 @@ class _PhoneActionLogPageState extends ConsumerState<PhoneActionLogPage> {
         if (log.isEmpty)
           EmptyView(
             icon: AppIcons.history,
-            title: l10n.phoneActionLogEmpty,
-            message: l10n.phoneActionLogEmptyHint,
+            title: phoneLogEmptyTitle(l10n, available),
+            message: available == true ? l10n.phoneActionLogEmptyHint : null,
             padding: EdgeInsets.fromLTRB(32, 40, 32, 24),
           )
         else

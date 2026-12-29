@@ -142,6 +142,7 @@ object CrashClassifier {
     private val TOKEN = Regex("(?<![A-Za-z0-9_.-])($TOKEN_NAME)=[A-Za-z0-9._~%:+/=-]+", RegexOption.IGNORE_CASE)
     private const val WEB_MODULES = "/profiles/web/node_modules/"
     private const val SHIPPED_SCOPE = "@deepseek-ai/"
+    private val MAIN_SIGNAL = Regex("proot info: vpid 1: terminated with signal [1-9][0-9]*")
     private const val SUMMARY_MAX = 240
 
     /** A token deadline must not hide existing evidence, nor invent it for a silent loader. */
@@ -212,6 +213,7 @@ object CrashClassifier {
             safeMode = safeMode,
             summary = fatal?.let(::summarize)
                 ?: heapFailure?.takeIf { kind == FailureKind.KILLED }
+                ?: (if (kind == FailureKind.KILLED && exitCode != 0) tail.lastOrNull(MAIN_SIGNAL::matches) else null)
                 ?: (if (kind == FailureKind.LAUNCH_FAILED) launch else tail.lastOrNull { NO_SPACE.containsMatchIn(it) })
                     ?.let(::summarize),
             requiredRows = required.toList(),

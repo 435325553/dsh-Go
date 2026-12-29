@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -10,6 +11,7 @@ import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -110,7 +112,7 @@ class _Rig {
   final second = HostConnection(client: DshClient.withCarrier(FakeRpcCarrier({})), isLocal: true);
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {String? os}) async {
     usePhoneView(tester);
     mockClipboard(tester);
     SharedPreferences.setMockInitialValues({});
@@ -119,6 +121,7 @@ class _Rig {
       testApp(
         const ChatScreen(),
         overrides: [
+          if (os != null) operatingSystemProvider.overrideWithValue(os),
           for (final override in ui.overrides)
             if (override.origin != activeConnectionProvider) override,
           _connectionProvider.overrideWith(() => _Connection(first)),
@@ -183,19 +186,26 @@ class _LocalConnection extends LocalConnectionController {
   Future<HostConnection?> build() async => connection;
 }
 
+void _mockImageClipboard(WidgetTester tester, Future<Uint8List?> Function() read) {
+  const channel = MethodChannel('dsh/files');
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+    if (call.method != 'pasteImage') return null;
+    expect(call.arguments, {'maxBytes': maxImageBytes});
+    return read();
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+}
+
 void main() {
-  testWidgets('iOS only reads a pasted image on request and keeps it on the initiating draft', (tester) async {
+  testWidgets('image paste reads on request and stays on the initiating draft', (tester) async {
     final rig = _Rig();
     final pending = Completer<Uint8List>();
     var reads = 0;
-    const channel = MethodChannel('dsh/files');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
-      if (call.method != 'pasteImage') return null;
+    _mockImageClipboard(tester, () async {
       reads++;
       return reads == 1 ? pending.future : tinyPng;
     });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
-    await rig.pump(tester);
+    await rig.pump(tester, os: defaultTargetPlatform.name);
     await rig.menu(tester);
     expect(reads, 0);
     await tester.tap(find.text('粘贴图片'));
@@ -215,7 +225,63 @@ void main() {
     expect(reads, 2);
     expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items.single.bytes, tinyPng);
     expect(rig.ui.controllers['B']!.sent, isEmpty);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }, variant: TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}));
+
+  testWidgets('Android image paste skips the clipboard with a full tray', (tester) async {
+    final rig = _Rig();
+    var reads = 0;
+    _mockImageClipboard(tester, () async {
+      reads++;
+      return null;
+    });
+    await rig.pump(tester, os: 'android');
+    await rig.choose(tester);
+    rig.picker.result.complete([
+      for (var i = 0; i < maxAttachments; i++) DraftAttachment.sniff('file-$i.txt', Uint8List.fromList([65])),
+    ]);
+    await pumpFrames(tester);
+    await rig.menu(tester);
+    await tester.tap(find.text('粘贴图片'));
+    await pumpFrames(tester);
+    expect(reads, 0);
+    expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items, hasLength(maxAttachments));
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('Android image paste cannot move a delayed result to a different host', (tester) async {
+    final rig = _Rig();
+    final pending = Completer<Uint8List>();
+    _mockImageClipboard(tester, () => pending.future);
+    await rig.pump(tester, os: 'android');
+    await rig.menu(tester);
+    await tester.tap(find.text('粘贴图片'));
+    await pumpFrames(tester);
+    await rig.host(tester, rig.second);
+    pending.complete(tinyPng);
+    await pumpFrames(tester);
+    rig.noAttachment();
+    expect(find.byType(ComposerTray), findsNothing);
+  });
+
+  for (final problem in ['empty', 'non-image', 'too_large', 'permission']) {
+    testWidgets('Android clipboard $problem produces feedback without an attachment', (tester) async {
+      final rig = _Rig();
+      _mockImageClipboard(tester, () async {
+        if (problem == 'empty') return null;
+        if (problem == 'non-image') return Uint8List.fromList('hello'.codeUnits);
+        throw PlatformException(code: problem);
+      });
+      await rig.pump(tester, os: 'android');
+      await rig.menu(tester);
+      await tester.tap(find.text('粘贴图片'));
+      await pumpFrames(tester);
+      rig.noAttachment();
+      expect(find.byType(ComposerTray), findsNothing);
+      expect(find.byType(SnackBar), findsOneWidget);
+      if (problem == 'too_large') expect(find.textContaining('20 MB'), findsOneWidget);
+      expect(rig.ui.controllers['A']!.sent, isEmpty);
+    });
+  }
 
   for (final stage in ['menu', 'success', 'failure', 'same-host']) {
     testWidgets('real Host selection cannot revive a new-draft attachment at $stage', (tester) async {

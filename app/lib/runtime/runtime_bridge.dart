@@ -144,10 +144,12 @@ class RuntimeFailure {
   /// app looks the same as a crash), so nothing may name a cause.
   final bool causeUnknown;
 
-  /// A wrapper that stopped after reporting ready can return zero with no
-  /// explanation. The native “killed” bucket includes those exits as well.
+  /// Neither an unexplained clean exit nor a PRoot signal identifies the sender.
   bool get unconfirmedProcessExit =>
-      kind == FailureKind.killed && !causeUnknown && exitCode == 0 && upSeconds != null && summary == null;
+      kind == FailureKind.killed &&
+      !causeUnknown &&
+      ((exitCode == 0 && upSeconds != null && summary == null) ||
+          (summary?.startsWith('proot info: vpid 1: terminated with signal ') ?? false));
 
   /// Crash-output suspects first, then recent changes.
   List<String> get culprits => {...suspects, ...recent}.toList();

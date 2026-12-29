@@ -8579,6 +8579,10 @@ class L10nEs extends L10n {
       'No se pudo verificar el certificado del servicio del modelo. Revisa el dominio y la hora del equipo.';
 
   @override
+  String get chatTawcCommandStartHint =>
+      'Revisa el comando, el directorio de trabajo y los permisos de ejecución. Si ningún comando arranca ni siquiera en un directorio que existe, espera a que terminen las tareas, detén el motor local, desactiva tawcroot en las opciones de desarrollador de Diagnóstico y vuelve a iniciar el motor para comparar.';
+
+  @override
   String get commonCancel => 'Cancelar';
 
   @override
@@ -14689,6 +14693,10 @@ class L10nEs extends L10n {
 
   @override
   String get engineWebNotRegistered => 'Este servicio no está registrado en el equipo';
+
+  @override
+  String get engineExitSignalHint =>
+      'PRoot registró una señal que detuvo el motor. La señal por sí sola no identifica al emisor. Vuelve a intentarlo y, si se repite, exporta los registros desde Diagnóstico.';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -21902,7 +21910,8 @@ class L10nEs extends L10n {
   String get phoneActionLogTitle => 'Registro de acciones';
 
   @override
-  String get phoneActionLogSubtitle => 'Registra qué se hizo, nunca el contenido de la pantalla';
+  String get phoneActionLogSubtitle =>
+      'Solo se guardan en memoria las acciones recientes, sin el contenido de la pantalla.';
 
   @override
   String get phoneActionLogRefresh => 'Actualizar';
@@ -21911,7 +21920,8 @@ class L10nEs extends L10n {
   String get phoneActionLogEmpty => 'Aún no hay registros';
 
   @override
-  String get phoneActionLogEmptyHint => 'Cada paso que DSH realice en tu teléfono aparecerá aquí';
+  String get phoneActionLogEmptyHint =>
+      'Las acciones recientes del teléfono se muestran aquí hasta que finaliza el proceso de la aplicación.';
 
   @override
   String get phoneAppRuleDeny => 'No tocar';
@@ -21926,7 +21936,8 @@ class L10nEs extends L10n {
   String get phoneAppRuleDenyHint => 'Sin leer ni tocar; predeterminado para apps bancarias y de pago';
 
   @override
-  String get phoneAppRuleConfirmHint => 'Puede leer; pregunta antes de tocar o escribir';
+  String get phoneAppRuleConfirmHint =>
+      'Puede solicitar una lectura. El contenido depende de la página. Pregunta antes de tocar o escribir.';
 
   @override
   String get phoneAppRuleNormalHint => 'Solo pregunta antes de acciones sensibles, como enviar';
@@ -22425,7 +22436,8 @@ class L10nEs extends L10n {
   String get phoneControlRecentActions => 'Acciones recientes';
 
   @override
-  String get phoneControlRecentActionsHint => 'Se registra cada paso, sin contenido de la pantalla';
+  String get phoneControlRecentActionsHint =>
+      'Solo se conservan las acciones recientes, sin el contenido de la pantalla.';
 
   @override
   String get phoneControlAllActions => 'Todo el registro';
@@ -23808,7 +23820,7 @@ class L10nEs extends L10n {
 
   @override
   String get phoneScreenNoControlsHint =>
-      'No se detectaron controles de accesibilidad. Algunas páginas no los exponen. Si ocurre en varias pantallas normales, comprueba si interfiere otro servicio de accesibilidad, como el del lápiz óptico.';
+      'No se detectaron controles de accesibilidad. Aun así se puede reconocer texto. Si ocurre en varias pantallas normales, comprueba si interfiere otro servicio de accesibilidad, como el del lápiz óptico.';
 
   @override
   String get phoneChatAccessibilityNeeded =>
@@ -23841,6 +23853,18 @@ class L10nEs extends L10n {
 
   @override
   String get phonePreviewProtected => 'Esta pantalla está protegida. Consúltala en el teléfono.';
+
+  @override
+  String get phoneDndStatusUnavailable => 'No se puede consultar el estado de la pantalla en segundo plano';
+
+  @override
+  String get phoneTaskStoppedScreenOff => 'Al apagarse la pantalla se interrumpió la tarea.';
+
+  @override
+  String get phoneTaskStoppedEnvironment => 'Un cambio en el dispositivo interrumpió la tarea.';
+
+  @override
+  String get phoneActionLogUnavailable => 'No se pudo leer el historial de acciones';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -42775,6 +42799,10 @@ class L10nEs extends L10n {
   @override
   String get webLocalAuthRejected =>
       'El motor local rechazó el inicio de sesión en la versión web. Reinicia el motor local y vuelve a intentarlo. Si el problema persiste, comprueba si algún complemento modifica el proceso de inicio de sesión.';
+
+  @override
+  String get webPluginImportFailed =>
+      'No se pudo cargar un complemento web. Vuelve a intentarlo o busca actualizaciones del complemento en la aplicación nativa.';
 
   @override
   String get workshopTitle => 'Taller';

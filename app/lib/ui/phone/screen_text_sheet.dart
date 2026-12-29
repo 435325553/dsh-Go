@@ -29,6 +29,7 @@ class ScreenTextSheet extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
     final text = result.text ?? '';
+    final hasText = text.trim().isNotEmpty;
     if (!result.ok) {
       return SafeArea(
         top: false,
@@ -55,14 +56,15 @@ class ScreenTextSheet extends StatelessWidget {
           SheetHeader(
             l10n.phoneScreenCurrent,
             actions: [
-              IconButton(
-                tooltip: l10n.commonCopy,
-                icon: const Icon(AppIcons.copy),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: text));
-                  if (context.mounted) showBriefNotice(context, l10n.commonCopied);
-                },
-              ),
+              if (hasText)
+                IconButton(
+                  tooltip: l10n.commonCopy,
+                  icon: const Icon(AppIcons.copy),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: text));
+                    if (context.mounted) showBriefNotice(context, l10n.commonCopied);
+                  },
+                ),
             ],
           ),
           Expanded(
@@ -84,7 +86,7 @@ class ScreenTextSheet extends StatelessWidget {
                       if (result.noNativeControls)
                         PhoneNote(text: l10n.phoneScreenNoControlsHint, margin: const EdgeInsets.only(bottom: 12)),
                       SelectableText(
-                        text.isEmpty ? l10n.phoneScreenEmpty : text,
+                        hasText ? text : l10n.phoneScreenEmpty,
                         style: AppType.monoSmall(color: colors.codeWellFg),
                       ),
                     ],

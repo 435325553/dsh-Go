@@ -33,7 +33,9 @@ After taking a photo, tap **Use original** to add it to the draft or **Retake** 
 
 Before sending, tap a still image in the draft and choose **Crop**. Drag an edge or corner and tap **Done**. Only that attachment changes. The original stays intact. A square thumbnail with an × above your draft is an unsent attachment, including screenshots inserted by your keyboard. Tap it to preview or tap × to remove it.
 
-To keep the entire image, select **Highlight area** in the crop editor and move the red box over the detail. On iPhone, copy an image and tap **Paste image** in the plus panel.
+To keep the entire image, select **Highlight area** in the crop editor and move the red box over the detail.
+
+On Android or iPhone, copy an image, open the plus panel or long-press the message field, then tap **Paste image**. Review the attachment before sending. If your Android screenshot tool lets you copy an image, you can paste it while Photos is still updating.
 
 On Android, choose DSH Go in “Open with” for a PDF, Word, Excel or PowerPoint file from another app. The app adds it to a new chat draft for you to review before sending.
 

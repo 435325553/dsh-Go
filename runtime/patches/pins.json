@@ -1520,6 +1520,18 @@
         }
       }
     },
+    "ohos/dsh-tool-registry-ptc.diff": {
+      "0.3.0-rc.2": {
+        "node_modules/@deepseek-ai/dsh-tool-registry-ptc/lib/index.js": {
+          "after": "2a6d94994ca7dda26c290df43075010d193b0a376e1b980635bc8fa631d13d38",
+          "before": "2ddd69256a182b1e021d3948a29ab49a701b499575b772b42975de4c0ca0c535"
+        },
+        "node_modules/@deepseek-ai/dsh-tool-registry-ptc/lib/types/index.js": {
+          "after": "d00754290184784af3023bf4a6747a248742edea355e8badce6fc62d43dc13ef",
+          "before": "c77762ab3a0a5d0242ddac634a1fc14bf137ecad604a60471b78fde7ebc6cdb8"
+        }
+      }
+    },
     "ohos/dsh-tools.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js": {
@@ -1958,7 +1970,8 @@
       "ohos/dsh-plugin-manager.diff",
       "ohos/dsh-deepseek-chat-import.diff",
       "ohos/dsh-file-reference-local.diff",
-      "ohos/dsh-atomic-write.diff"
+      "ohos/dsh-atomic-write.diff",
+      "ohos/dsh-tool-registry-ptc.diff"
     ]
   }
 }

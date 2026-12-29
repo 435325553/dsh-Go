@@ -147,26 +147,32 @@ class _AppRow extends ConsumerWidget {
   Future<void> _change(BuildContext context, WidgetRef ref, AppRule current, String label) async {
     final next = await showAppSheet<AppRule>(
       context,
+      isScrollControlled: true,
       builder: (sheet) => SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             SheetHeader(label),
-            SheetGroup(
-              children: [
-                for (final rule in AppRule.values)
-                  ListPageRow(
-                    icon: rule.icon,
-                    title: rule.label,
-                    subtitle: rule.detail,
-                    chevron: false,
-                    trailing: rule == current
-                        ? Icon(AppIcons.selected, size: 22, color: Theme.of(sheet).colorScheme.primary)
-                        : const SizedBox.square(dimension: 22),
-                    onTap: () => Navigator.pop(sheet, rule),
-                  ),
-              ],
+            Flexible(
+              child: SingleChildScrollView(
+                child: SheetGroup(
+                  children: [
+                    for (final rule in AppRule.values)
+                      ListPageRow(
+                        icon: rule.icon,
+                        title: rule.label,
+                        subtitle: rule.detail,
+                        subtitleMaxLines: 4,
+                        chevron: false,
+                        trailing: rule == current
+                            ? Icon(AppIcons.selected, size: 22, color: Theme.of(sheet).colorScheme.primary)
+                            : const SizedBox.square(dimension: 22),
+                        onTap: () => Navigator.pop(sheet, rule),
+                      ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: 16),
           ],

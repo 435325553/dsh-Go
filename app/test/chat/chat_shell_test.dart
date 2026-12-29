@@ -7,6 +7,7 @@
 
 import 'dart:math' as math;
 
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/composer_quote.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -17,13 +18,16 @@ import 'package:dsh_app/ui/chat/slash_palette.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart' show runClock;
 import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
+import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
+import 'package:dsh_client/dsh_client.dart' show DshGoView;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../plugins/native/support.dart' as native;
 import 'support/harness.dart';
 import 'support/sample_chat.dart';
 
@@ -69,6 +73,67 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('小窗历史消息').hitTestable(), findsOneWidget);
       expect(find.byKey(const ValueKey('chat-menu')).hitTestable(), findsOneWidget);
+    }
+  });
+
+  testWidgets('freeform rotation keeps the title and plugin panel interactive', (tester) async {
+    final bridge = native.FakeBridge(
+      native.contributions([
+        native.plugin(
+          'window',
+          strip: [
+            {'id': 'status', 'text': '小窗状态', 'panel': 'details', 'tappable': true, 'live': false},
+          ],
+          panels: [
+            {'id': 'details', 'title': '插件详情'},
+          ],
+        ),
+      ]),
+    );
+    bridge.views['window/details'] = const DshGoView(
+      pkg: 'window',
+      id: 'details',
+      title: '插件详情',
+      view: {'type': 'metric', 'label': '已完成', 'value': '14/20'},
+      data: {},
+      rev: 'r1',
+    );
+    final harness = ChatHarness(
+      session: 's1',
+      states: {
+        's1': ChatState(items: [user(1, '小窗历史消息')], loading: false),
+      },
+      extra: [...native.nativeOverrides(bridge), operatingSystemProvider.overrideWithValue('android')],
+    );
+    usePhoneView(tester);
+    tester.view.devicePixelRatio = 3.75;
+    tester.view.physicalSize = const Size(1440, 3200);
+    tester.platformDispatcher.textScaleFactorTestValue = 0.81;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    mockClipboard(tester);
+    await tester.pumpWidget(
+      testApp(
+        const AppMotionScope(fluid: true, progressiveBlur: true, child: ChatScreen()),
+        overrides: harness.overrides,
+      ),
+    );
+    await pumpFrames(tester, 8);
+    for (final size in [const Size(900, 1380), const Size(1380, 1050), const Size(1440, 3200)]) {
+      tester.view.physicalSize = size;
+      await pumpFrames(tester, 8);
+      expect(tester.takeException(), isNull);
+      expect(find.text('小窗历史消息').hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('chat-title-pill')));
+      await pumpFrames(tester, 8);
+      expect(find.byType(SessionDetailPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await pumpFrames(tester, 8);
+      await tester.tap(find.text('小窗状态'));
+      await pumpFrames(tester, 8);
+      expect(find.text('14/20').hitTestable(), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await pumpFrames(tester, 8);
+      expect(tester.takeException(), isNull);
     }
   });
 

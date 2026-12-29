@@ -2967,7 +2967,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           onKeyEvent: _composerKey,
                           // Android negotiates image MIME types on first focus, even during startup.
                           onContentInserted: _pasteContent,
-                          onPasteImage: wordsForIos && connected
+                          onPasteImage: offersImagePaste(ref) && connected
                               ? () => _attach(null, direct: const AttachChoice(AttachSource.clipboard))
                               : null,
                           onDesktopPaste: isDesktop && connected ? _pasteDesktop : null,

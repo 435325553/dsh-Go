@@ -17,13 +17,13 @@ test('OH implements the Android recordAppError contract and exposes persisted ev
   const f = await diagnosticsFixture(t), i = f.attach();
   const recorded = await f.call(i, 'recordAppError', {
     source: 'flutter', errorType: 'StateError',
-    stack: 'package:dsh_app/main.dart:12:4\nsynthetic secret body',
+    stack: 'package:dsh_app/main.dart:12:4\npackage:dsh_app/ui/settings.dart:42\nsynthetic secret body',
   }).done;
   assert.deepEqual(recorded, { value: null });
   const evidence = (await f.call(i, 'info').done).value.evidence;
   assert.equal(evidence.appErrors.length, 1);
   assert.equal(evidence.appErrors[0].source, 'flutter');
-  assert.equal(evidence.appErrors[0].stack, 'package:dsh_app/main.dart:12:4');
+  assert.equal(evidence.appErrors[0].stack, 'package:dsh_app/main.dart:12:4\npackage:dsh_app/ui/settings.dart:42');
   assert.equal(evidence.availability.appErrors, 'available');
 });
 

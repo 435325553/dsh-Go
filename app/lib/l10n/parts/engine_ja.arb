@@ -406,5 +406,6 @@
   "engineProviderVertexHint": "Vertex Express は API キーを使用します。global を使う場合はプロジェクト ID、他のリージョンは完全なベース URL を入力してください。モデルは手動で追加します。",
   "engineProotTraceFailed": "PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。",
   "engineWebPluginKeys": "外部サービスのキーは各プラグインで設定します。",
-  "engineWebNotRegistered": "このサービスはホストに登録されていません"
+  "engineWebNotRegistered": "このサービスはホストに登録されていません",
+  "engineExitSignalHint": "PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。"
 }

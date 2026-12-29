@@ -8472,6 +8472,10 @@ class L10nEn extends L10n {
       'Couldn\'t verify the model service certificate. Check the hostname and the host clock.';
 
   @override
+  String get chatTawcCommandStartHint =>
+      'Check the command, working directory and execute permissions. If no command starts even in a known directory, let current tasks finish, stop the local engine, turn off tawcroot in Diagnostics under Developer options, then start the engine and compare.';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -14521,6 +14525,10 @@ class L10nEn extends L10n {
 
   @override
   String get engineWebNotRegistered => 'This service is not registered on the host';
+
+  @override
+  String get engineExitSignalHint =>
+      'PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again.';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -21646,7 +21654,7 @@ class L10nEn extends L10n {
   String get phoneActionLogTitle => 'Action log';
 
   @override
-  String get phoneActionLogSubtitle => 'Records actions, never screen contents';
+  String get phoneActionLogSubtitle => 'Recent actions stay in memory only. Screen contents are excluded.';
 
   @override
   String get phoneActionLogRefresh => 'Refresh';
@@ -21655,7 +21663,7 @@ class L10nEn extends L10n {
   String get phoneActionLogEmpty => 'No actions yet';
 
   @override
-  String get phoneActionLogEmptyHint => 'Every step DSH takes on your phone appears here';
+  String get phoneActionLogEmptyHint => 'Recent phone actions appear here until the app process ends.';
 
   @override
   String get phoneAppRuleDeny => 'Hands off';
@@ -21670,7 +21678,8 @@ class L10nEn extends L10n {
   String get phoneAppRuleDenyHint => 'No reading or tapping. Default for banking and payment apps.';
 
   @override
-  String get phoneAppRuleConfirmHint => 'Can read. Asks before tapping or typing.';
+  String get phoneAppRuleConfirmHint =>
+      'Can request a screen read. What is readable depends on the page. Asks before tapping or typing.';
 
   @override
   String get phoneAppRuleNormalHint => 'Asks only before sensitive actions, like sending';
@@ -22154,7 +22163,7 @@ class L10nEn extends L10n {
   String get phoneControlRecentActions => 'Recent actions';
 
   @override
-  String get phoneControlRecentActionsHint => 'Every step is logged, without screen contents';
+  String get phoneControlRecentActionsHint => 'Only recent actions are kept, without screen contents.';
 
   @override
   String get phoneControlAllActions => 'All actions';
@@ -23502,7 +23511,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneScreenNoControlsHint =>
-      'No accessibility controls were found. Some pages expose none. If this happens on several ordinary screens, check whether another accessibility service, such as a stylus service, is interfering.';
+      'No accessibility controls were found. Text recognition can still find words. If several ordinary screens are affected, check whether another accessibility service, such as a stylus service, is interfering.';
 
   @override
   String get phoneChatAccessibilityNeeded =>
@@ -23534,6 +23543,18 @@ class L10nEn extends L10n {
 
   @override
   String get phonePreviewProtected => 'This screen is protected. Check it on your phone.';
+
+  @override
+  String get phoneDndStatusUnavailable => 'Background display status is unavailable';
+
+  @override
+  String get phoneTaskStoppedScreenOff => 'The screen turned off and interrupted this task.';
+
+  @override
+  String get phoneTaskStoppedEnvironment => 'A change on the device interrupted this task.';
+
+  @override
+  String get phoneActionLogUnavailable => 'Action log unavailable';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -42056,6 +42077,10 @@ class L10nEn extends L10n {
   @override
   String get webLocalAuthRejected =>
       'The local engine rejected the web sign-in. Restart the local engine and try again. If sign-in still fails, check for plugins that change how you sign in.';
+
+  @override
+  String get webPluginImportFailed =>
+      'A web plugin failed to load. Retry or check for plugin updates in the native app.';
 
   @override
   String get workshopTitle => 'Workshop';

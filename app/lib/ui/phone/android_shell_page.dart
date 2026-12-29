@@ -98,7 +98,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
       final failure = _failure;
       if (failure == null || !status.supported) return;
       if (failure.code == 'permissionRequired' && status.shizuku.granted) _failure = null;
-      // A connection warning belongs to the channel that failed. Once the
+      // A setup warning belongs to the channel that failed. Once the
       // native status owns that warning it also owns clearing it on recovery.
       if (failure.connection != null &&
           (failure.connection != status.backend || status.ready || status.reasonCode == failure.code)) {
@@ -107,9 +107,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     });
   }
 
-  Future<void> _run(Future<AndroidShellResult> Function() action, {bool connecting = false}) async {
+  Future<void> _run(Future<AndroidShellResult> Function() action, {bool channelSetup = false}) async {
     if (_busy || _stopping || !_status.supported) return;
-    final connection = connecting ? _status.backend : null;
+    final connection = channelSetup ? _status.backend : null;
     final operation = ++_operation;
     setState(() {
       _busy = true;
@@ -172,8 +172,10 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     return _channel.configure(enabled: _status.enabled, backend: backend);
   });
 
-  Future<void> _authorize() =>
-      _run(() async => AndroidShellResult(await _channel.requestPermission(), errorCode: 'permissionRequired'));
+  Future<void> _authorize() => _run(
+    () async => AndroidShellResult(await _channel.requestPermission(), errorCode: 'permissionRequired'),
+    channelSetup: true,
+  );
 
   Future<void> _adbInput({required bool pairing}) async {
     if (_busy || _stopping) return;
@@ -183,9 +185,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     );
     if (input == null || !mounted || _status.backend != AndroidShellBackend.adb) return;
     if (pairing) {
-      await _run(() => _channel.pair(input.code!, port: input.port));
+      await _run(() => _channel.pair(input.code!, port: input.port), channelSetup: true);
     } else if (_status.enabled && _status.adb.paired && !_status.ready) {
-      await _run(() => _channel.connect(port: input.port), connecting: true);
+      await _run(() => _channel.connect(port: input.port), channelSetup: true);
     }
   }
 
@@ -257,7 +259,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
         key: const ValueKey('android-shell-start-pairing'),
         title: l10n.androidShellStartPairing,
         titleMaxLines: 2,
-        onTap: canSetup ? () => unawaited(_run(_channel.startPairing)) : null,
+        onTap: canSetup ? () => unawaited(_run(_channel.startPairing, channelSetup: true)) : null,
       ),
       ListPageRow(
         key: const ValueKey('android-shell-pair'),
@@ -361,7 +363,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                     ? () => unawaited(
                         backend == AndroidShellBackend.adb
                             ? _adbInput(pairing: false)
-                            : _run(_channel.connect, connecting: true),
+                            : _run(_channel.connect, channelSetup: true),
                       )
                     : null,
               ),

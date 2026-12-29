@@ -30,11 +30,12 @@ class EvidenceStoreTest {
         store.append("appErrors", mapOf(
             "source" to "flutter", "errorType" to "PRIVATE_TOKEN",
             "message" to "PRIVATE_CHAT", "token" to "PRIVATE_TOKEN",
-            "stack" to "PRIVATE_CHAT\npackage:dsh_app/main.dart:12:3\n/home/private.dart:1:2",
+            "stack" to "PRIVATE_CHAT\npackage:dsh_app/main.dart:12:3\npackage:dsh_app/ui/settings.dart:42\n" +
+                "/home/private.dart:1:2\npackage:flutter/bad.dart:1:extra",
         ), 1)
         val row = EvidenceStore(dir.root).read("appErrors").single()
         assertEquals("OtherError", row["errorType"])
-        assertEquals("package:dsh_app/main.dart:12:3", row["stack"])
+        assertEquals("package:dsh_app/main.dart:12:3\npackage:dsh_app/ui/settings.dart:42", row["stack"])
         val text = File(dir.root, "appErrors.json").readText()
         assertFalse(text.contains("PRIVATE_"))
         assertFalse(text.contains("/home/"))

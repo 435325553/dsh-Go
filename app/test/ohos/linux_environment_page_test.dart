@@ -233,6 +233,7 @@ void main() {
     );
     await _pump(tester, runtime, _Secrets());
     expect(find.textContaining('当前安装包缺少可用的 Linux 组件'), findsOneWidget);
+    expect(find.textContaining('ERR_OHOS_LINUX_ASSETS_UNAVAILABLE'), findsOneWidget);
     expect(find.byKey(const ValueKey('linux-reopen')), findsNothing);
     expect(find.byKey(const ValueKey('linux-reinstall')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('linux-switch')));
@@ -251,6 +252,21 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('linux-switch')));
     await tester.pumpAndSettle();
     expect(runtime.calls, ['getStatus']);
+  });
+
+  testWidgets('a failed install keeps the download error visible alongside restart guidance', (tester) async {
+    final runtime = _Runtime(
+      _snapshot({
+        'state': 'failed',
+        'enabled': true,
+        'restartRequired': true,
+        'lastErrorCode': 'ERR_OHOS_LINUX_DOWNLOAD',
+      }),
+    );
+    await _pump(tester, runtime, _Secrets());
+    expect(find.textContaining('ERR_OHOS_LINUX_DOWNLOAD'), findsOneWidget);
+    expect(find.textContaining('重新打开 App 后才能再开启'), findsOneWidget);
+    expect(find.byKey(const ValueKey('linux-reopen')), findsOneWidget);
   });
 
   testWidgets('a stopped Linux that needs an app restart says so, locks the switch and offers the reopen', (

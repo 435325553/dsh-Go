@@ -170,7 +170,7 @@ class Composer extends StatefulWidget {
   /// Images from the keyboard (screenshots, stickers); null takes none.
   final ValueChanged<KeyboardInsertedContent>? onContentInserted;
 
-  /// Explicit iOS paste. Flutter's iOS text paste only handles strings.
+  /// Explicit image paste, independent of normal text paste and keyboard attachments.
   final VoidCallback? onPasteImage;
 
   /// Desktop Ctrl/Cmd+V and right-click Paste hook for clipboard images/files.

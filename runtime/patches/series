@@ -156,3 +156,4 @@ ohos/dsh-plugin-manager.diff
 ohos/dsh-deepseek-chat-import.diff
 ohos/dsh-file-reference-local.diff
 ohos/dsh-atomic-write.diff
+ohos/dsh-tool-registry-ptc.diff

@@ -413,5 +413,6 @@
   "engineProviderVertexHint": "Vertex Express uses an API key. Enter a project ID for the global location or a full base URL with a location. Add models manually.",
   "engineProotTraceFailed": "PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working.",
   "engineWebPluginKeys": "Configure keys for third-party services in their respective plugins.",
-  "engineWebNotRegistered": "This service is not registered on the host"
+  "engineWebNotRegistered": "This service is not registered on the host",
+  "engineExitSignalHint": "PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again."
 }

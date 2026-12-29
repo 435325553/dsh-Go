@@ -187,6 +187,7 @@ class FakePhoneNative {
   /// Reply of `setEnabled` / `setPolicies`.
   bool accept = true;
 
+  Future<List<Map<String, Object?>>?> Function()? onActionLog;
   Future<Map<String, Object?>?> Function()? onGetPolicies;
   Future<bool> Function(Map<String, Object?>)? onSetPolicies;
 
@@ -353,7 +354,7 @@ class FakePhoneNative {
         }
         return accept;
       case 'actionLog':
-        return log;
+        return onActionLog?.call() ?? log;
       case 'overlayPrefs':
         return overlay;
       case 'setOverlayPrefs':

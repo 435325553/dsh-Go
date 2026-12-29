@@ -50,6 +50,14 @@ void main() {
       );
       await settlePhone(tester);
       final scrollable = find.byType(Scrollable).first;
+      // The service can reconnect twice while its previous status is still fading out.
+      for (var i = 0; i < 6; i++) {
+        native.push(phoneStatus(a11y: true, serviceConnected: i.isOdd));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await settlePhone(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text(appL10n.phoneControlReady), findsOneWidget);
       for (final expanded in [false, true]) {
         if (expanded) await openPhoneFold(tester, 'phone-more-options');
         await tester.fling(scrollable, const Offset(0, -560), 6400);

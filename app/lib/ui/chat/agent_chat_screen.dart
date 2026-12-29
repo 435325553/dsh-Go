@@ -90,7 +90,8 @@ import 'voice/voice_controller.dart';
 import 'widgets/activity_strip.dart';
 import 'widgets/attachments.dart';
 import 'widgets/notice_row.dart' show ErrorBanner;
-import 'widgets/plus_panel.dart' show AttachChoice, ContextChoice, NativeToolChoice, pickChatAttachments, showPlusPanel;
+import 'widgets/plus_panel.dart'
+    show AttachChoice, ContextChoice, NativeToolChoice, offersImagePaste, pickChatAttachments, showPlusPanel;
 import 'widgets/quote_chip.dart';
 import 'widgets/send_mode.dart';
 
@@ -1372,7 +1373,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                     onKeyEvent: _composerKey,
                     // Android negotiates image MIME types on first focus, even during startup.
                     onContentInserted: _pasteContent,
-                    onPasteImage: wordsForIos && connected
+                    onPasteImage: offersImagePaste(ref) && connected
                         ? () => _attach(direct: const AttachChoice(AttachSource.clipboard))
                         : null,
                     onDesktopPaste: isDesktop && connected ? _pasteDesktop : null,

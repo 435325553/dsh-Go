@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 
 /**
  * The default launch where available: the same prepared PRoot command, run by tawc's
@@ -103,6 +104,21 @@ object TawcrootLaunch {
         argv += prootArgv.drop(envAt)
         val environment = hostEnvironment.filterKeys { !it.startsWith("PROOT_") && it != "LD_LIBRARY_PATH" }
         return Plan(argv, environment, "$rootfs/root", view)
+    }
+
+    /**
+     * A bind exposes the full path, but Node resolves each ancestor with lstat first.
+     * Only back the parent directories inside the guest. Never follow a guest link
+     * into the host or copy any data from the original Direct installation.
+     */
+    internal fun prepareAliasParents(rootfs: File): Boolean {
+        val root = rootfs.canonicalFile.toPath()
+        var dir = root
+        for (part in root.parent) {
+            dir = dir.resolve(part)
+            if (!Files.isDirectory(dir, NOFOLLOW_LINKS) && !dir.toFile().mkdir()) return false
+        }
+        return true
     }
 
     /** (Re)creates the dev view's links; nothing else lives in that directory. */

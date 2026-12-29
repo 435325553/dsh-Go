@@ -4,6 +4,9 @@ import 'dart:io' show Platform;
 import 'package:dsh_app/performance/performance_state.dart';
 import 'package:dsh_app/performance/refresh_rate.dart';
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/ui/chat/dock/timeline_bar.dart';
+import 'package:dsh_app/ui/common/fluid_bits.dart';
+import 'package:dsh_app/ui/common/progress_halo.dart';
 import 'package:dsh_app/ui/common/status_dot.dart';
 import 'package:dsh_app/ui/common/streaming_cursor.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -310,6 +313,67 @@ void main() {
       expect(calls.last, 'setFrameActive true');
       await tester.pump(RefreshRateService.idleAfter);
       expect(calls.last, 'setFrameActive false');
+    });
+
+    testWidgets('ambient progress loops yield to movement and release the refresh vote again', (tester) async {
+      final calls = record();
+      final service = RefreshRateService.instance..start();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      Widget tree({bool enabled = true, bool reduced = false, double? progress}) => MaterialApp(
+        theme: buildLightTheme(),
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: AppMotionScope(
+            fluid: true,
+            child: TickerMode(
+              enabled: enabled,
+              child: Column(
+                children: [
+                  const QuietArc(color: Colors.blue),
+                  const TimelineSegments(parts: {'active': 1}, width: 100, breathe: true),
+                  ProgressHalo(value: progress),
+                  Expanded(
+                    child: ListView(controller: scroll, children: const [SizedBox(height: 1500)]),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(tree());
+      await tester.pump(blink);
+      var at = await play(tester, 8, cadence, from: blink);
+      expect(calls, ['setRefreshRateMode auto']);
+      expect(service.passiveTickerCount, 4);
+
+      // Follow actual moving content while all four loops are running.
+      unawaited(scroll.animateTo(200, duration: blink, curve: Curves.linear));
+      at = await play(tester, 8, cadence, from: at);
+      expect(scroll.offset, greaterThan(0));
+      expect(calls.last, 'setFrameActive true');
+      await tester.pump(RefreshRateService.idleAfter);
+      expect(calls.last, 'setFrameActive false');
+      at += RefreshRateService.idleAfter;
+
+      // A changing value has one passive breather, but its progress interpolation is active.
+      await tester.pumpWidget(tree(progress: 0.5));
+      expect(service.passiveTickerCount, 3);
+      await play(tester, 8, cadence, from: at);
+      expect(calls.last, 'setFrameActive true');
+      await tester.pump(RefreshRateService.idleAfter);
+      expect(calls.last, 'setFrameActive false');
+
+      await tester.pumpWidget(tree(enabled: false));
+      expect(service.passiveTickerCount, 0);
+      await tester.pumpWidget(tree());
+      expect(service.passiveTickerCount, 4);
+      await tester.pumpWidget(tree(reduced: true));
+      expect(service.passiveTickerCount, 0);
+      await tester.pumpWidget(tree());
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(service.passiveTickerCount, 0);
     });
 
     testWidgets('StreamingCursor and StatusDot(busy) register passive handles gated by TickerMode', (tester) async {

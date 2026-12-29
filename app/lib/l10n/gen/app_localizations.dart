@@ -14785,6 +14785,12 @@ abstract class L10n {
   /// **'无法验证模型服务的证书，请检查域名和主机时间'**
   String get chatErrModelCertificate;
 
+  /// No description provided for @chatTawcCommandStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。'**
+  String get chatTawcCommandStartHint;
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:
@@ -25606,6 +25612,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'主机未注册此服务'**
   String get engineWebNotRegistered;
+
+  /// No description provided for @engineExitSignalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。'**
+  String get engineExitSignalHint;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -38210,7 +38222,7 @@ abstract class L10n {
   /// No description provided for @phoneActionLogSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'只记做了什么，不记屏幕内容'**
+  /// **'近期记录只保存在内存中，不含屏幕内容'**
   String get phoneActionLogSubtitle;
 
   /// No description provided for @phoneActionLogRefresh.
@@ -38228,7 +38240,7 @@ abstract class L10n {
   /// No description provided for @phoneActionLogEmptyHint.
   ///
   /// In zh, this message translates to:
-  /// **'DSH 在手机上的每一步都会记在这里'**
+  /// **'这里会显示 DSH 最近的手机操作，应用进程结束后记录会清空。'**
   String get phoneActionLogEmptyHint;
 
   /// No description provided for @phoneAppRuleDeny.
@@ -38258,7 +38270,7 @@ abstract class L10n {
   /// No description provided for @phoneAppRuleConfirmHint.
   ///
   /// In zh, this message translates to:
-  /// **'可以读，点按和输入前先问你'**
+  /// **'允许尝试读屏，点按和输入前先问你。可读内容取决于页面。'**
   String get phoneAppRuleConfirmHint;
 
   /// No description provided for @phoneAppRuleNormalHint.
@@ -39188,7 +39200,7 @@ abstract class L10n {
   /// No description provided for @phoneControlRecentActionsHint.
   ///
   /// In zh, this message translates to:
-  /// **'每一步都会记下，不含屏幕内容'**
+  /// **'只保留近期记录，不含屏幕内容'**
   String get phoneControlRecentActionsHint;
 
   /// No description provided for @phoneControlAllActions.
@@ -41288,7 +41300,7 @@ abstract class L10n {
   /// No description provided for @phoneScreenNoControlsHint.
   ///
   /// In zh, this message translates to:
-  /// **'没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。'**
+  /// **'没有读到无障碍控件。能识别文字也不代表页面提供控件。若多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。'**
   String get phoneScreenNoControlsHint;
 
   /// No description provided for @phoneChatAccessibilityNeeded.
@@ -41344,6 +41356,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'屏幕受保护，无法预览。请在手机上查看。'**
   String get phonePreviewProtected;
+
+  /// No description provided for @phoneDndStatusUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时读不到后台屏状态'**
+  String get phoneDndStatusUnavailable;
+
+  /// No description provided for @phoneTaskStoppedScreenOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'熄屏中断了本轮操作。'**
+  String get phoneTaskStoppedScreenOff;
+
+  /// No description provided for @phoneTaskStoppedEnvironment.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行环境变化中断了本轮操作。'**
+  String get phoneTaskStoppedEnvironment;
+
+  /// No description provided for @phoneActionLogUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时读不到操作记录'**
+  String get phoneActionLogUnavailable;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -72990,6 +73026,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'本机引擎拒绝了网页登录。请重启本机引擎后重试。若仍无法登录，请检查是否有插件修改了登录流程。'**
   String get webLocalAuthRejected;
+
+  /// No description provided for @webPluginImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页插件加载失败。请重试，或在原生界面检查插件是否有更新。'**
+  String get webPluginImportFailed;
 
   /// No description provided for @workshopTitle.
   ///

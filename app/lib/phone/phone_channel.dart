@@ -1711,17 +1711,18 @@ class PhoneChannel {
     'unlocks': {unlock.name: on},
   });
 
-  Future<List<PhoneLogEntry>> actionLog({int limit = 100}) async {
+  Future<List<PhoneLogEntry>?> actionLog({int limit = 100}) async {
     try {
       final list = await _methods.invokeListMethod<Object?>('actionLog', {'limit': limit});
+      if (list == null) return null;
       return [
-        for (final e in list ?? const [])
+        for (final e in list)
           if (e is Map) PhoneLogEntry.fromMap(e.cast<Object?, Object?>()),
       ];
     } on MissingPluginException {
-      return const [];
+      return null;
     } on PlatformException {
-      return const [];
+      return null;
     }
   }
 

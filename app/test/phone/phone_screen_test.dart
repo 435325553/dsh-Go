@@ -652,6 +652,35 @@ void main() {
     expect(find.byKey(const ValueKey('phone-resume-83')), findsOneWidget);
   });
 
+  testWidgets('stopped cards explain a known interruption without changing task permissions', (tester) async {
+    final native = FakePhoneNative(
+      status: {
+        ...phoneStatus(a11y: true),
+        'taskProtocol': 1,
+        'tasks': [
+          {'id': 10, 'sessionId': 'A', 'stopped': true, 'stopSource': 'SCREEN_OFF'},
+          {'id': 11, 'sessionId': 'B', 'stopped': true, 'stopSource': 'ENVIRONMENT'},
+          {'id': 12, 'sessionId': 'C', 'stopped': true, 'stopSource': 'USER'},
+          {'id': 13, 'sessionId': 'D', 'stopped': true, 'stopSource': 'UNKNOWN'},
+          {'id': 14, 'sessionId': 'E', 'stopped': true, 'stopSource': 'SCREEN_OFF', 'cleanupFailed': true},
+        ],
+      },
+    );
+    await pumpPhone(tester, const PhoneControlScreen(), native: native);
+    Finder note(int id, String text) => find.descendant(
+      of: find.ancestor(of: find.byKey(ValueKey('phone-resume-$id')), matching: find.byType(ListPageRow)),
+      matching: find.textContaining(text),
+    );
+    expect(note(10, appL10n.phoneTaskStoppedScreenOff), findsOneWidget);
+    expect(note(11, appL10n.phoneTaskStoppedEnvironment), findsOneWidget);
+    expect(note(12, appL10n.phoneResumeTaskHint), findsOneWidget);
+    expect(note(13, appL10n.phoneTaskStoppedEnvironment), findsNothing);
+    expect(note(14, appL10n.phoneTaskCleanupFailedHint), findsOneWidget);
+    expect(find.textContaining(appL10n.phoneTaskStoppedScreenOff), findsOneWidget);
+    expect(native.callsOf('resumeTask'), isEmpty);
+    expect(native.callsOf('retryTaskCleanup'), isEmpty);
+  });
+
   testWidgets('inactive modern sessions have an explicit exact resume action', (tester) async {
     final status = {
       ...phoneStatus(a11y: true),
@@ -957,6 +986,36 @@ void main() {
       expect(find.byType(ActionLogRow), findsNWidgets(4));
       expect(find.text('看屏幕'), findsOneWidget);
       expect(h.native!.callsOf('actionLog').last.arguments, {'limit': PhoneActionLogPage.limit});
+    });
+
+    testWidgets('a failed recent log offers a fresh read without claiming there were no actions', (tester) async {
+      final native = FakePhoneNative()..onActionLog = () async => throw PlatformException(code: 'offline');
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await openPhoneFold(tester, 'phone-more-options');
+      expect(find.text(appL10n.phoneActionLogEmpty), findsNothing);
+      final retry = find.text(appL10n.phoneActionLogUnavailable);
+      await tester.ensureVisible(retry);
+      native.onActionLog = null;
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(retry, findsNothing);
+      expect(find.byType(ActionLogRow), findsNWidgets(3));
+    });
+
+    testWidgets('only a successful empty reply shows an empty log', (tester) async {
+      final delayed = Completer<List<Map<String, Object?>>?>();
+      final native = FakePhoneNative(log: [])..onActionLog = () => delayed.future;
+      await pumpPhone(tester, const PhoneActionLogPage(), native: native);
+      expect(find.text(appL10n.phoneActionLogEmpty), findsNothing);
+      delayed.complete(null);
+      await settlePhone(tester);
+      expect(find.text(appL10n.phoneActionLogEmpty), findsNothing);
+      expect(find.text(appL10n.phoneActionLogUnavailable), findsOneWidget);
+      native.onActionLog = null;
+      await tester.tap(find.byTooltip(appL10n.phoneActionLogRefresh));
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.phoneActionLogUnavailable), findsNothing);
+      expect(find.text(appL10n.phoneActionLogEmpty), findsOneWidget);
     });
 
     testWidgets('an empty log says what will appear there', (tester) async {

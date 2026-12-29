@@ -100,6 +100,17 @@ void _systemIme(StringBuffer b, DiagnosticsSnapshot s) {
 
 void _environment(StringBuffer b, DiagnosticsSnapshot s) {
   final st = s.status;
+  final preferred = st.tawcEngineEnabled
+      ? 'tawcroot'
+      : st.directEngineEnabled
+      ? 'direct'
+      : st.directEngineAvailable || st.tawcEngineAvailable
+      ? 'proot'
+      : null;
+  final last = st.launchSelectedMode;
+  final launch =
+      st.currentExecutionMode ??
+      (last == null ? '${preferred ?? '未知'}（未观测）' : '上次选择 $last${preferred == null ? '' : ' · 下次普通启动 $preferred'}');
   final app = s.native.app;
   final device = s.native.device;
   final manifest = s.native.manifest;
@@ -131,7 +142,7 @@ void _environment(StringBuffer b, DiagnosticsSnapshot s) {
       '- 版本：内置 ${_short(st.bundledVersion)} · 已装 ${_short(st.installedVersion)} · DSH ${st.dshVersion ?? '—'} · Node ${st.nodeVersion ?? '—'}',
     )
     ..writeln(
-      '- 启动方式：${st.currentExecutionMode ?? st.launchSelectedMode ?? (st.directEngineEnabled ? 'direct（未观测）' : 'proot')}'
+      '- 启动方式：$launch'
       '${st.launchFailureReason == null ? '' : ' · 最近失败 ${st.launchFailureReason}'}'
       '${st.directEngineFallbackReason == null ? '' : ' · 回退 ${st.directEngineFallbackReason}'}',
     )

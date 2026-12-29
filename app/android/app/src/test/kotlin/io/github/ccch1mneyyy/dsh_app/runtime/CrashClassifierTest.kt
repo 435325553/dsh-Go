@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CrashClassifierTest {
+    @Test fun prootReportsTheMainProcessSignalWithoutAttributingItsCause() {
+        val line = "proot info: vpid 1: terminated with signal 9"
+        fun failed(vararg lines: String, exit: Int = 137) =
+            CrashClassifier.classify(exit, 1L, 50_000L, 123L, lines.toList(), false)
+        val failure = failed("plugin ready", line)
+        assertEquals(FailureKind.KILLED, failure.kind)
+        assertEquals(line, failure.summary)
+        assertNull(failed(line.replace("vpid 1", "vpid 12")).summary)
+        assertNull(failed("plugin: $line").summary)
+        assertNull(failed(line, exit = 0).summary)
+        assertEquals(FailureKind.NO_SPACE, failed("No space left on device", line).kind)
+    }
+
     @Test fun onlyAStartupExitWithABrokenBundledWebOverlayOffersEngineRepair() {
         val line = """dsh: skipping profile bundle "@deepseek-ai/dsh-web-app": Error: dsh: failed to parse overlay /opt/dsh/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml: YAMLException: unexpected line (593:1)"""
         fun failure(log: String, ready: Long? = null, code: Int = 1) =

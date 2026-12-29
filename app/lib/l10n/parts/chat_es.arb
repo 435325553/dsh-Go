@@ -506,5 +506,6 @@
   "chatErrModelRefused": "Conexión rechazada. Revisa la dirección y el puerto del servicio del modelo.",
   "chatErrModelRoute": "La red de este equipo no puede acceder al servicio del modelo.",
   "chatErrModelDisconnected": "Se interrumpió la conexión con el servicio del modelo.",
-  "chatErrModelCertificate": "No se pudo verificar el certificado del servicio del modelo. Revisa el dominio y la hora del equipo."
+  "chatErrModelCertificate": "No se pudo verificar el certificado del servicio del modelo. Revisa el dominio y la hora del equipo.",
+  "chatTawcCommandStartHint": "Revisa el comando, el directorio de trabajo y los permisos de ejecución. Si ningún comando arranca ni siquiera en un directorio que existe, espera a que terminen las tareas, detén el motor local, desactiva tawcroot en las opciones de desarrollador de Diagnóstico y vuelve a iniciar el motor para comparar."
 }

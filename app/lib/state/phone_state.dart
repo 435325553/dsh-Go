@@ -25,6 +25,7 @@ class PhoneState {
     this.policies,
     this.retained = const [],
     this.log = const [],
+    this.logAvailable,
     this.toggling = false,
     this.retryingCleanup = const {},
     this.disclosureAccepted = false,
@@ -45,6 +46,9 @@ class PhoneState {
   /// Newest first.
   final List<PhoneLogEntry> log;
 
+  /// Null before the first reply. A failed read cannot prove there were no actions.
+  final bool? logAvailable;
+
   /// The master switch is being flipped.
   final bool toggling;
 
@@ -60,6 +64,7 @@ class PhoneState {
     PhonePolicies? policies,
     List<String>? retained,
     List<PhoneLogEntry>? log,
+    bool? logAvailable,
     bool? toggling,
     Set<int>? retryingCleanup,
     bool? disclosureAccepted,
@@ -69,6 +74,7 @@ class PhoneState {
     policies: policies ?? this.policies,
     retained: retained ?? this.retained,
     log: log ?? this.log,
+    logAvailable: logAvailable ?? this.logAvailable,
     toggling: toggling ?? this.toggling,
     retryingCleanup: retryingCleanup ?? this.retryingCleanup,
     disclosureAccepted: disclosureAccepted ?? this.disclosureAccepted,
@@ -94,6 +100,7 @@ class PhoneController extends Notifier<PhoneState> {
   StreamSubscription<PhoneStatus>? _sub;
   Future<bool>? _applying;
   int? _statusRevision;
+  int _logRead = 0;
 
   PhoneChannel get _channel => ref.read(phoneChannelProvider);
 
@@ -181,13 +188,18 @@ class PhoneController extends Notifier<PhoneState> {
   }
 
   Future<void> refreshLog({int limit = 50}) async {
+    final read = ++_logRead;
     final log = await _channel.actionLog(limit: limit);
-    if (!ref.mounted) return;
+    if (!ref.mounted || read != _logRead) return;
+    if (log == null) {
+      state = state.copyWith(log: const [], logAvailable: false);
+      return;
+    }
     final sorted = [...log];
     if (sorted.every((e) => e.time != null)) {
       sorted.sort((a, b) => b.time!.compareTo(a.time!));
     }
-    state = state.copyWith(log: List.unmodifiable(sorted));
+    state = state.copyWith(log: List.unmodifiable(sorted), logAvailable: true);
   }
 
   Future<void> acceptDisclosure() async {

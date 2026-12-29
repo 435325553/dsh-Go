@@ -8079,6 +8079,10 @@ class L10nJa extends L10n {
   String get chatErrModelCertificate => 'モデルサービスの証明書を検証できません。ドメイン名とホストの時刻を確認してください。';
 
   @override
+  String get chatTawcCommandStartHint =>
+      'コマンド、作業ディレクトリ、実行権限を確認してください。存在するディレクトリでもすべてのコマンドが失敗する場合は、タスクの完了後にローカルエンジンを停止し、「診断」の開発者向けオプションで tawcroot をオフにしてから、エンジンを起動して比較できます。';
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override
@@ -13887,6 +13891,9 @@ class L10nJa extends L10n {
 
   @override
   String get engineWebNotRegistered => 'このサービスはホストに登録されていません';
+
+  @override
+  String get engineExitSignalHint => 'PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -20744,7 +20751,7 @@ class L10nJa extends L10n {
   String get phoneActionLogTitle => '操作ログ';
 
   @override
-  String get phoneActionLogSubtitle => '実行内容のみ記録し、画面の内容は記録しません';
+  String get phoneActionLogSubtitle => '最近の操作だけをメモリに保存し、画面の内容は記録しません';
 
   @override
   String get phoneActionLogRefresh => '更新';
@@ -20753,7 +20760,7 @@ class L10nJa extends L10n {
   String get phoneActionLogEmpty => '記録はまだありません';
 
   @override
-  String get phoneActionLogEmptyHint => 'DSH がスマホ上で行った操作がここに記録されます';
+  String get phoneActionLogEmptyHint => '最近のスマホ操作がここに表示されます。アプリのプロセス終了時に履歴は消えます。';
 
   @override
   String get phoneAppRuleDeny => '操作しない';
@@ -20768,7 +20775,7 @@ class L10nJa extends L10n {
   String get phoneAppRuleDenyHint => '読み取りもタップも行いません（銀行・決済系のデフォルト）';
 
   @override
-  String get phoneAppRuleConfirmHint => '読み取りは可能。タップや入力の前に確認します';
+  String get phoneAppRuleConfirmHint => 'ページが提供する内容を読み取れます。タップや入力の前に確認します。';
 
   @override
   String get phoneAppRuleNormalHint => '送信などの重要な操作の前にのみ確認します';
@@ -21237,7 +21244,7 @@ class L10nJa extends L10n {
   String get phoneControlRecentActions => '最近の操作';
 
   @override
-  String get phoneControlRecentActionsHint => 'すべてのステップを記録します（画面の内容は含みません）';
+  String get phoneControlRecentActionsHint => '最近の操作のみを記録し、画面の内容は含みません';
 
   @override
   String get phoneControlAllActions => 'すべての記録';
@@ -22505,7 +22512,7 @@ class L10nJa extends L10n {
 
   @override
   String get phoneScreenNoControlsHint =>
-      'ユーザー補助機能で操作できる項目が見つかりません。一部のページでは項目が公開されません。通常の画面でも同じ状態が続く場合は、スタイラスなど他のユーザー補助サービスの影響を確認してください。';
+      'ユーザー補助で読める操作項目が見つかりません。文字認識でテキストだけが得られる場合もあります。他の通常の画面でも同じ場合は、ペンなど他のユーザー補助サービスが影響していないか確認してください。';
 
   @override
   String get phoneChatAccessibilityNeeded => '画面を読み取るには、ユーザー補助の設定で「DSH スマホ操作」をオンにしてください。';
@@ -22533,6 +22540,18 @@ class L10nJa extends L10n {
 
   @override
   String get phonePreviewProtected => '保護された画面はプレビューできません。スマートフォンで確認してください。';
+
+  @override
+  String get phoneDndStatusUnavailable => 'バックグラウンド画面の状態を確認できません';
+
+  @override
+  String get phoneTaskStoppedScreenOff => '画面がオフになり、操作が中断されました。';
+
+  @override
+  String get phoneTaskStoppedEnvironment => '端末の状態が変化し、操作が中断されました。';
+
+  @override
+  String get phoneActionLogUnavailable => '操作履歴を読み込めません';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -40181,6 +40200,9 @@ class L10nJa extends L10n {
   @override
   String get webLocalAuthRejected =>
       'ローカルエンジンが Web 版のログインを拒否しました。ローカルエンジンを再起動してから、もう一度お試しください。それでもログインできない場合は、ログイン処理を変更するプラグインがないか確認してください。';
+
+  @override
+  String get webPluginImportFailed => 'ウェブ版のプラグインを読み込めませんでした。再試行するか、ネイティブ画面でプラグインの更新を確認してください。';
 
   @override
   String get workshopTitle => 'ワークショップ';

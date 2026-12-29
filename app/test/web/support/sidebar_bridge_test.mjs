@@ -179,6 +179,24 @@ test('only a missing browser API plus the matching boot failure triggers one fix
   assert.deepEqual(p.messages, ['missingStructuredClone']);
 });
 
+test('a plugin import failure reports a fixed signal only inside a failed boot', () => {
+  const message = 'HARNESSFailed to load pluginsprivate-plug-in\nweb boot: 1 entry did not activate\n' +
+    'private-plug-in: import failed (see console for the import error)';
+  const p = page({ mounted: false });
+  p.app.textContent = message;
+  p.boot('HARNESSLoading plugins…');
+  p.boot('HARNESSFailed to load pluginsunrelated error');
+  assert.deepEqual(p.messages, []);
+  p.boot(message);
+  p.boot(message);
+  p.inject();
+  assert.deepEqual(p.messages, ['pluginImportFailed']);
+
+  const mounted = page();
+  mounted.boot(message);
+  assert.deepEqual(mounted.messages, []);
+});
+
 test('late root can already contain an open drawer', () => {
   const p = page({ mounted: false });
   p.mount(false);

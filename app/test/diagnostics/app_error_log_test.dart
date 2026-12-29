@@ -82,6 +82,30 @@ void main() {
     expect(log.snapshot(), hasLength(5));
   });
 
+  test('release frames without columns survive persistence and native evidence import', () {
+    final channel = _EvidenceChannel();
+    final log = AppErrorLog(diagnostics: channel);
+    const lines = 'package:dsh_app/ui/settings.dart:42\npackage:flutter/widgets.dart:12:3';
+    log.record(
+      AppErrorSource.flutter,
+      StateError('private'),
+      StackTrace.fromString(
+        '#0 build (package:dsh_app/ui/settings.dart:42)\n'
+        '#1 draw (package:flutter/widgets.dart:12:3)\n'
+        '#2 other (file:///home/private.dart:3)\n'
+        '#3 bad (package:dsh_app/main.dart:8:extra)',
+      ),
+    );
+    final record = channel.records.single;
+    expect(record['stack'], lines);
+    final facts = diagnosticEvidenceFacts({
+      'appErrors': [
+        {...record, 'at': 1, 'stack': '$lines\npackage:foreign/secret.dart:5\npackage:flutter/bad.dart:2:'},
+      ],
+    });
+    expect((facts['appErrors'] as List).single['stack'], lines);
+  });
+
   test('framework type failures and app frames survive the persistent evidence limit', () {
     final channel = _EvidenceChannel();
     final log = AppErrorLog(diagnostics: channel);

@@ -8094,6 +8094,10 @@ class L10nKo extends L10n {
   String get chatErrModelCertificate => '모델 서비스 인증서를 확인할 수 없어요. 도메인과 호스트 시간을 확인하세요.';
 
   @override
+  String get chatTawcCommandStartHint =>
+      '명령, 작업 디렉터리, 실행 권한을 확인하세요. 존재하는 디렉터리에서도 모든 명령이 실행되지 않으면 작업이 끝날 때까지 기다린 후 로컬 엔진을 중지하세요. 진단의 개발자 옵션에서 tawcroot를 끄고 엔진을 다시 시작해 비교할 수 있습니다.';
+
+  @override
   String get commonCancel => '취소';
 
   @override
@@ -13911,6 +13915,9 @@ class L10nKo extends L10n {
 
   @override
   String get engineWebNotRegistered => '호스트에 이 서비스가 등록되어 있지 않습니다';
+
+  @override
+  String get engineExitSignalHint => 'PRoot에 종료 신호가 기록되었습니다. 신호만으로는 누가 보냈는지 알 수 없습니다. 다시 시도하고 문제가 반복되면 진단에서 로그를 내보내세요.';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -20775,7 +20782,7 @@ class L10nKo extends L10n {
   String get phoneActionLogTitle => '작업 기록';
 
   @override
-  String get phoneActionLogSubtitle => '수행한 작업만 기록하고 화면 내용은 저장하지 않아요';
+  String get phoneActionLogSubtitle => '최근 작업만 메모리에 보관하며 화면 내용은 기록하지 않아요.';
 
   @override
   String get phoneActionLogRefresh => '새로고침';
@@ -20784,7 +20791,7 @@ class L10nKo extends L10n {
   String get phoneActionLogEmpty => '아직 기록이 없어요';
 
   @override
-  String get phoneActionLogEmptyHint => 'DSH가 휴대폰에서 수행한 모든 단계가 여기에 기록돼요';
+  String get phoneActionLogEmptyHint => '최근 휴대전화 작업이 여기에 표시돼요. 앱 프로세스가 종료되면 기록이 지워져요.';
 
   @override
   String get phoneAppRuleDeny => '접근 금지';
@@ -20799,7 +20806,7 @@ class L10nKo extends L10n {
   String get phoneAppRuleDenyHint => '읽기도 탭도 하지 않아요. 은행·결제 앱의 기본값이에요.';
 
   @override
-  String get phoneAppRuleConfirmHint => '화면 읽기는 가능하지만 탭이나 입력 전에 먼저 물어봐요.';
+  String get phoneAppRuleConfirmHint => '읽을 수 있는 내용은 화면마다 달라요. 탭하거나 입력하기 전에 먼저 물어봐요.';
 
   @override
   String get phoneAppRuleNormalHint => '전송 같은 민감한 작업 전에만 먼저 물어봐요';
@@ -21269,7 +21276,7 @@ class L10nKo extends L10n {
   String get phoneControlRecentActions => '최근 작업';
 
   @override
-  String get phoneControlRecentActionsHint => '화면 내용을 제외하고 모든 단계가 기록돼요';
+  String get phoneControlRecentActionsHint => '화면 내용을 제외한 최근 작업만 기록해요.';
 
   @override
   String get phoneControlAllActions => '전체 기록';
@@ -22539,7 +22546,7 @@ class L10nKo extends L10n {
 
   @override
   String get phoneScreenNoControlsHint =>
-      '접근성 서비스로 읽을 수 있는 항목이 없습니다. 일부 페이지는 항목을 제공하지 않습니다. 여러 일반 화면에서도 같다면 스타일러스 등 다른 접근성 서비스가 화면 읽기에 영향을 주는지 확인하세요.';
+      '접근성 서비스로 읽을 수 있는 항목을 찾지 못했어요. 이 경우에도 글자는 인식될 수 있어요. 여러 일반 화면에서도 같다면 스타일러스 등 다른 접근성 서비스가 영향을 주는지 확인하세요.';
 
   @override
   String get phoneChatAccessibilityNeeded => '화면을 읽으려면 접근성 설정에서 ‘DSH 휴대폰 제어’를 켜세요.';
@@ -22567,6 +22574,18 @@ class L10nKo extends L10n {
 
   @override
   String get phonePreviewProtected => '보호된 화면은 미리 볼 수 없어요. 휴대전화에서 확인해 주세요.';
+
+  @override
+  String get phoneDndStatusUnavailable => '백그라운드 화면 상태를 확인할 수 없어요';
+
+  @override
+  String get phoneTaskStoppedScreenOff => '화면이 꺼져 작업이 중단되었어요.';
+
+  @override
+  String get phoneTaskStoppedEnvironment => '기기 상태가 바뀌어 작업이 중단되었어요.';
+
+  @override
+  String get phoneActionLogUnavailable => '작업 기록을 불러올 수 없어요';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -40241,6 +40260,9 @@ class L10nKo extends L10n {
   @override
   String get webLocalAuthRejected =>
       '로컬 엔진이 웹 로그인을 거부했습니다. 로컬 엔진을 다시 시작한 후 재시도하세요. 그래도 로그인할 수 없다면 로그인 방식을 변경하는 플러그인이 있는지 확인하세요.';
+
+  @override
+  String get webPluginImportFailed => '웹 플러그인을 불러오지 못했어요. 다시 시도하거나 네이티브 화면에서 플러그인 업데이트를 확인하세요.';
 
   @override
   String get workshopTitle => '워크숍';

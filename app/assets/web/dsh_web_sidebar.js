@@ -78,7 +78,7 @@
       }
     }, 10000);
   }
-  var checkBoot = !legacy && (missingClone || missingAbort);
+  var checkBoot = !legacy;
   var frameObserver = new MutationObserver(report);
   function bind() {
     var f = frame();
@@ -92,6 +92,8 @@
           bootNotice('missingStructuredClone');
         } else if (missingAbort && boot.textContent.includes('throwIfAborted is not a function')) {
           bootNotice('legacyWebView');
+        } else if (boot.textContent.includes('web boot:') && boot.textContent.includes(': import failed')) {
+          bootNotice('pluginImportFailed');
         }
       }
     }

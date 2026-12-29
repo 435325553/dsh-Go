@@ -11,10 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../runtime/runtime_state.dart';
 import '../../state/agents_state.dart' show subagentParentProvider;
 import '../../state/chat_state.dart';
 import '../../state/hosts_state.dart';
 import '../common/app_sheet.dart';
+import '../settings/diagnostics_page.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -201,6 +203,20 @@ class _ToolStep extends ConsumerWidget {
       FactsCard(facts: facts),
       if (childApprovalUnavailable) Text(l10n.chatSubagentApprovalHint, style: theme.textTheme.bodySmall),
       if (view.sandboxBlocked) Text(l10n.chatSandboxUnavailableHint, style: theme.textTheme.bodySmall),
+      if (view.shellSpawnFailed &&
+          ref.watch(activeHostProvider).isLocal &&
+          ref.watch(localRuntimeProvider.select((runtime) => runtime.status.tawcEngineActive))) ...[
+        Text(l10n.chatTawcCommandStartHint, style: theme.textTheme.bodySmall),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            icon: const Icon(AppIcons.diagnostics),
+            label: Text(l10n.phoneEngineDiagnostics),
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DiagnosticsPage())),
+          ),
+        ),
+      ],
       if (view.windowsJobInitFailed && _managedSsh(ref))
         SelectableText(
           l10n.remoteWindowsJobHint('dsh web --host 127.0.0.1 --port 0 --no-open', l10n.remoteAttachOnly),
