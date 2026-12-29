@@ -232,7 +232,7 @@
   "phoneControlSetup": "준비",
   "phoneControlAccessibilityService": "접근성 서비스",
   "phoneControlAccessibilityReady": "화면을 보고 대신 탭할 준비가 됐어요",
-  "phoneControlAccessibilityReconnect": "서비스 연결이 끊겼어요. 껐다가 다시 켜 주세요.",
+  "phoneControlAccessibilityReconnect": "스위치가 켜져 있어요. 시스템이 서비스에 연결할 때까지 기다려 주세요.",
   "phoneControlAccessibilityHint": "화면 읽기와 탭에 필요해요",
   "phoneControlGoSettings": "설정으로 이동",
   "phoneControlGoEnable": "켜러 가기",
@@ -498,7 +498,7 @@
   "phonePreviewTask": "작업 {taskId} 미리보기",
   "phonePreviewInUse": "다른 작업을 미리보는 중이에요",
   "phonePreviewOff": "작업이 끝났거나 미리보기가 꺼졌어요",
-  "phonePreviewUnavailable": "화면을 미리볼 수 없거나 보호된 화면이에요",
+  "phonePreviewUnavailable": "지금은 화면을 미리 볼 수 없어요",
   "phonePreviewWaiting": "백그라운드 화면의 새 프레임을 기다리는 중이에요",
   "phoneViewportTitle": "백그라운드 뷰포트",
   "phoneViewportDescription": "다음에 새 백그라운드 화면을 만들 때 적용돼요(현재 화면은 유지되며, 직접 조작 후 재생성 시 적용). 앱 회전을 강제하지는 않아요.",
@@ -589,7 +589,7 @@
   "phoneSkillReplaySendUncertain": "경로 메시지 전송 결과가 확인되지 않아 자동 재생하지 않았어요. 원래 대화에서 확인해 주세요.",
   "phoneIosServiceTitle": "iOS 자동화 서비스",
   "phoneIosServiceHint": "허용 후 필요할 때만 시작되며 작업이 끝나면 자동으로 중지되어 시스템의 'Automation Running' 배너도 사라져요.",
-  "phoneIosSetupHint": "LocalDevVPN 연결을 유지하세요. 처음 사용할 때 30분 동안 제어를 허용해 주세요.",
+  "phoneIosSetupHint": "루프백 VPN 연결을 유지하세요. 처음 사용할 때 30분 동안 제어를 허용해 주세요.",
   "phoneIosReturnHint": "작업이 끝나면 현재 대화로 돌아오고 휴대폰 제어 서비스를 중지해요.",
   "phoneIosNeedsSetup": "러너가 준비되지 않았어요. 로컬 엔진과 개발자 환경 설정을 확인해 주세요.",
   "phoneRuntimeUpgradeObservationFailed": "기존 엔진이 종료되었는지 확인할 수 없어 업데이트를 일시 중지했습니다. 휴대폰을 재시작한 후 다시 시도하세요. 계속 실패하면 진단 정보를 내보내세요. 환경을 초기화하거나 앱을 삭제하지 마세요.",
@@ -606,5 +606,8 @@
   "phoneParkedDisplayCloseHint": "이 백그라운드 화면을 닫고 리소스를 해제합니다. 저장하지 않은 내용은 사라질 수 있습니다. 앱은 강제로 종료되지 않습니다.",
   "phoneRestrictedXiaomiTry": "접근성 → 다운로드한 앱에서 DSH 휴대폰 제어를 누르고 제한 안내를 확인한 뒤 앱 정보를 여세요.",
   "phoneRestrictedXiaomiPermissions": "권한 관리를 열고 오른쪽 위 ⋮에서 앱의 권한 획득 허용을 선택하세요.",
-  "phoneAppRulesMessaging": "메신저 앱 선택"
+  "phoneAppRulesMessaging": "메신저 앱 선택",
+  "phoneControlAccessLost": "시스템 보안 알림을 확인한 후 접근성 스위치를 확인하세요.",
+  "phoneControlAccessUnknown": "지금은 접근성 상태를 확인할 수 없어요",
+  "phonePreviewProtected": "보호된 화면은 미리 볼 수 없어요. 휴대전화에서 확인해 주세요."
 }

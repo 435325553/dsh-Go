@@ -121,12 +121,20 @@ class OverlayModelTest {
         assertEquals(96, ScreenWindow.fitWidth(275, 96, 320, 100, 2f))
     }
 
+    @Test fun aWideLandscapeFrameUsesItsOwnAspectAfterRotation() {
+        val landscape = 1280f / 2772f
+        assertEquals(128, ScreenWindow.viewHeight(277, landscape, 700))
+        assertEquals(120, ScreenWindow.viewHeight(240, 0.5f, 700))
+        assertEquals(277, ScreenWindow.fitWidth(277, 96, 320, 180, landscape))
+        assertEquals(277, ScreenWindow.viewHeight(128, 1f / landscape, 700))
+    }
+
     @Test fun theScreenWindowFollowsTheBackgroundScreensShape() {
         assertEquals(240, ScreenWindow.viewHeight(120, 2f, 1000))
         // Unknown or nonsense shapes fall back to a 9 : 20 phone.
         assertEquals((120 * 20f / 9f).roundToInt(), ScreenWindow.viewHeight(120, Float.NaN, 1000))
         assertEquals((120 * 20f / 9f).roundToInt(), ScreenWindow.viewHeight(120, 10f, 1000))
-        // Never taller than the room, never flatter than half its width.
+        // Keep a usable viewport when the remaining room is smaller than the controls.
         assertEquals(200, ScreenWindow.viewHeight(120, 2.2f, 200))
         assertEquals(60, ScreenWindow.viewHeight(120, 2.2f, 10))
         assertTrue(ScreenWindow.LARGE_DP > ScreenWindow.SMALL_DP)

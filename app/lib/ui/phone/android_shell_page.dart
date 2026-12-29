@@ -66,7 +66,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   bool _loading = true;
   bool _busy = false;
   bool _stopping = false;
-  String? _errorCode;
+  ({String code, AndroidShellBackend? connection})? _failure;
   int _read = 0;
   int _operation = 0;
 
@@ -95,36 +95,49 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     setState(() {
       _status = status;
       _loading = false;
-      if (_errorCode == 'permissionRequired' && status.shizuku.granted) _errorCode = null;
-      if (_errorCode == 'connectFailed' || _errorCode == 'cleanupFailed') {
-        // Once status owns the warning it also owns clearing it on recovery.
-        if (status.ready || status.reasonCode == _errorCode) _errorCode = null;
+      final failure = _failure;
+      if (failure == null || !status.supported) return;
+      if (failure.code == 'permissionRequired' && status.shizuku.granted) _failure = null;
+      // A connection warning belongs to the channel that failed. Once the
+      // native status owns that warning it also owns clearing it on recovery.
+      if (failure.connection != null &&
+          (failure.connection != status.backend || status.ready || status.reasonCode == failure.code)) {
+        _failure = null;
       }
     });
   }
 
-  Future<void> _run(Future<AndroidShellResult> Function() action) async {
+  Future<void> _run(Future<AndroidShellResult> Function() action, {bool connecting = false}) async {
     if (_busy || _stopping || !_status.supported) return;
+    final connection = connecting ? _status.backend : null;
     final operation = ++_operation;
     setState(() {
       _busy = true;
-      _errorCode = null;
+      _failure = null;
     });
     try {
       final result = await action();
       if (!mounted || operation != _operation) return;
-      setState(() => _errorCode = result.ok ? null : result.errorCode ?? 'invalidResponse');
+      if (!result.ok) {
+        setState(() => _failure = (code: result.errorCode ?? 'invalidResponse', connection: connection));
+      }
       await _refresh();
     } finally {
       if (mounted && operation == _operation) setState(() => _busy = false);
     }
   }
 
+  Future<bool> _confirmSelection(RiskNotice notice) async {
+    final before = _status;
+    if (!await confirmRisk(context, notice) || !mounted) return false;
+    // Returning from system settings can change what the open sheet refers to.
+    return _status.supported && _status.backend == before.backend && _status.enabled == before.enabled;
+  }
+
   Future<void> _toggle(bool enabled) => _run(() async {
     if (enabled) {
       final l10n = context.l10n;
-      final accepted = await confirmRisk(
-        context,
+      final accepted = await _confirmSelection(
         _status.backend == AndroidShellBackend.root
             ? RiskNotices.androidShellRoot
             : RiskNotice(
@@ -135,7 +148,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                 action: l10n.androidShellRiskAction,
               ),
       );
-      if (!accepted || !mounted) return const AndroidShellResult(true);
+      if (!accepted) return const AndroidShellResult(true);
       final phone = ref.read(phoneProvider);
       if (!phone.loaded || !phone.status.ready || !phone.status.enabled) {
         return const AndroidShellResult(false, errorCode: 'disabled');
@@ -153,8 +166,8 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   /// Root runs every command as UID 0: switching to it is confirmed each time.
   Future<void> _selectBackend(AndroidShellBackend backend) => _run(() async {
     if (backend == AndroidShellBackend.root) {
-      final accepted = await confirmRisk(context, RiskNotices.androidShellRoot);
-      if (!accepted || !mounted) return const AndroidShellResult(true);
+      final accepted = await _confirmSelection(RiskNotices.androidShellRoot);
+      if (!accepted) return const AndroidShellResult(true);
     }
     return _channel.configure(enabled: _status.enabled, backend: backend);
   });
@@ -168,8 +181,12 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
       context: context,
       builder: (_) => _AdbInputDialog(pairing: pairing),
     );
-    if (input == null || !mounted) return;
-    await _run(() => pairing ? _channel.pair(input.code!, port: input.port) : _channel.connect(port: input.port));
+    if (input == null || !mounted || _status.backend != AndroidShellBackend.adb) return;
+    if (pairing) {
+      await _run(() => _channel.pair(input.code!, port: input.port));
+    } else if (_status.enabled && _status.adb.paired && !_status.ready) {
+      await _run(() => _channel.connect(port: input.port), connecting: true);
+    }
   }
 
   /// Stop remains available while a pairing/connection request is pending.
@@ -178,12 +195,12 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     final operation = ++_operation;
     setState(() {
       _stopping = true;
-      _errorCode = null;
+      _failure = null;
     });
     try {
       final stopped = await _channel.stop();
       if (!mounted || operation != _operation) return;
-      setState(() => _errorCode = stopped ? null : 'stopFailed');
+      if (!stopped) setState(() => _failure = (code: 'stopFailed', connection: null));
       await _refresh();
     } finally {
       if (mounted && operation == _operation) {
@@ -286,11 +303,11 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
             ListPageRow(title: l10n.androidShellRefresh, onTap: _loading ? null : () => unawaited(_refresh())),
           ],
         ),
-        if (_errorCode case final code?)
+        if (_failure case final failure?)
           PhoneNote(
             key: const ValueKey('android-shell-operation-error'),
             tone: NoteTone.warn,
-            text: androidShellErrorText(l10n, code, backend: backend),
+            text: androidShellErrorText(l10n, failure.code, backend: failure.connection ?? backend),
           ),
         ListPageCard(
           margin: _margin,
@@ -342,7 +359,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                 subtitle: !_status.enabled ? l10n.androidShellErrorDisabled : null,
                 onTap: canSetup && _status.enabled
                     ? () => unawaited(
-                        backend == AndroidShellBackend.adb ? _adbInput(pairing: false) : _run(_channel.connect),
+                        backend == AndroidShellBackend.adb
+                            ? _adbInput(pairing: false)
+                            : _run(_channel.connect, connecting: true),
                       )
                     : null,
               ),
@@ -390,7 +409,8 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
                     title: l10n.androidShellErrorCode(reasonCode),
                     titleMaxLines: 3,
                   ),
-                if (_errorCode case final code?) ListPageRow(title: l10n.androidShellErrorCode(code), titleMaxLines: 3),
+                if (_failure?.code case final code?)
+                  ListPageRow(title: l10n.androidShellErrorCode(code), titleMaxLines: 3),
                 ...switch (backend) {
                   AndroidShellBackend.shizuku => [
                     _fact(l10n.androidShellInstalled, _status.shizuku.installed),

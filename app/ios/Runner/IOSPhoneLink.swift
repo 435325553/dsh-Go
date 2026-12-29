@@ -193,7 +193,7 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
         guard self.enabled, self.pairing.hasRecord, !self.legacyPresent else { return self.answer(false, code: "ERR_PHONE_LINK_DISABLED") }
         guard !IOSPhoneControl.shared.hasActivePhoneTask else { return self.answer(false, code: "ERR_PHONE_BUSY") }
         let allowed = await self.ask(title: "下载本机开发者镜像？",
-          message: "将从第三方 DeveloperDiskImage 镜像仓库下载约 17 MB 的固定校验镜像并缓存在本机。此步骤不需要 LocalDevVPN，可先在可访问 GitHub 的网络下完成，随后再切换 LocalDevVPN 挂载。",
+          message: "将从第三方 DeveloperDiskImage 镜像仓库下载约 17 MB 的固定校验镜像并缓存在本机。可先在能访问 GitHub 的网络下下载，再接通本机回环 VPN 挂载。",
           choices: [("download", "下载"), ("cancel", "取消")])
         guard allowed == "download", self.current(id), self.foreground else { return self.answer(false, code: "ERR_PHONE_CANCELLED") }
         let variant = self.neededDDIVariant ?? IOSPhoneDDICache.defaultVariant()
@@ -223,7 +223,7 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
           let allowed = await self.ask(
             title: cached ? "挂载本机开发者镜像？" : "准备本机开发者镜像？",
             message: cached
-              ? "将校验本机已缓存的固定镜像，向 Apple 请求本机个性化，再经 LocalDevVPN 挂载到这台手机。不会卸载或替换其他正在使用的镜像。"
+              ? "将校验本机已缓存的固定镜像，向 Apple 请求本机个性化，再经本机回环 VPN 挂载到这台手机。不会卸载或替换其他正在使用的镜像。"
               : "需要时会下载约 17 MB 的固定校验镜像，并向 Apple 请求本机个性化，再挂载到这台手机。镜像来自 DeveloperDiskImage 镜像仓库；不会卸载或替换其他正在使用的镜像。",
             choices: [("mount", cached ? "挂载" : "下载并挂载"), ("cancel", "取消")])
           guard allowed == "mount", self.current(id), self.foreground else { return self.answer(false, code: "ERR_PHONE_CANCELLED") }

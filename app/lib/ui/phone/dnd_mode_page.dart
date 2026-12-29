@@ -201,6 +201,13 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     );
   }
 
+  bool _previewActive(PhoneStatus status, int taskId) {
+    if (!status.ready || !status.background.previewEnabled) return false;
+    // Older modules expose only the selected task, which can change while
+    // the original preview is still active. Let their stream report its end.
+    return !_hasSlotMetadata(status) || _previewTasks(status).any((task) => task.id == taskId);
+  }
+
   Future<void> _showPreview(int taskId) async {
     final status = ref.read(phoneProvider).status;
     if (_previewOpen ||
@@ -217,7 +224,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
           builder: (_, ref, _) => PhoneBackgroundPreviewDialog(
             channel: ref.read(phoneChannelProvider),
             taskId: taskId,
-            enabled: ref.watch(phoneProvider.select((s) => s.status.ready)),
+            enabled: ref.watch(phoneProvider.select((s) => _previewActive(s.status, taskId))),
           ),
         ),
       );

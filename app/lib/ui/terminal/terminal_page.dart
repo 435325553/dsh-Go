@@ -4,7 +4,7 @@
 
 import 'dart:async';
 
-import 'package:dsh_client/dsh_client.dart' show RuntimeSupport, TerminalShell;
+import 'package:dsh_client/dsh_client.dart' show TerminalShell;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,7 +13,6 @@ import 'package:xterm/xterm.dart' show BufferRangeLine, CellOffset;
 import '../../l10n/l10n.dart';
 import '../../root/root_terminal_backend.dart' show rootTerminalOwner;
 import '../../state/android_features.dart';
-import '../../state/runtime_capabilities_state.dart';
 import '../../state/terminal_state.dart';
 import '../chat/widgets/message_menu.dart' show showSelectTextSheet;
 import '../common/app_dialog.dart';
@@ -244,10 +243,7 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
     // The phone's own UID 0 terminals: no Host, so no Host capabilities to ask.
     final root = widget.sessionId == rootTerminalOwner;
     final revoked = root && (!state.supported || _isRevokedTab(selected));
-    // HarmonyOS's own engine has no PTY and says so; asked before the first attach fails.
     final ohos = !root && ref.watch(operatingSystemProvider) == 'ohos';
-    final capabilities = ohos ? ref.watch(runtimeCapabilitiesProvider) : null;
-    final noPty = capabilities?.value?.shell.pty == RuntimeSupport.unsupported;
 
     final Widget body;
     if (state.offline) {
@@ -265,18 +261,14 @@ class _TerminalPageState extends ConsumerState<TerminalPage> {
           message: l10n.rootTerminalRevokedBody,
         ),
       );
-    } else if (!state.supported || noPty) {
+    } else if (!state.supported) {
       body = Center(
         child: EmptyView(
           art: FeatureTile(FeatureKind.terminal, size: FeatureTile.empty),
           title: l10n.botsTerminalUnsupported,
-          message: noPty
-              ? l10n.harmonyTerminalNoPty
-              : (ohos ? l10n.harmonyTerminalSupportedHosts : l10n.botsTerminalSupportedHosts),
+          message: state.error ?? (ohos ? l10n.harmonyTerminalSupportedHosts : l10n.botsTerminalSupportedHosts),
         ),
       );
-    } else if (capabilities?.isLoading ?? false) {
-      body = TerminalCardPlaceholder(label: l10n.botsTerminalOpening);
     } else if (state.error case final error?) {
       body = Center(
         child: EmptyView(

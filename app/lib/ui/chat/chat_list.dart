@@ -1290,7 +1290,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     divider: divided ? _builtDivider : ThemeTurnDivider.none,
     dividerColor: _builtDividerColor,
     snapPadding: row.key == _snapPaddingKey,
-    child: _rowWidget(row),
+    child: _InlineEditorReveal(onShow: _revealInlineEditor, child: _rowWidget(row)),
   );
 
   /// 过程行:工具、工具组、只有思考的回复(或还在等第一个字:接上来多半是思考,
@@ -1894,17 +1894,13 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         },
       ),
       PendingRow(:final prompt) => _pendingBubble(prompt),
-      // A dsh-ui block can include an editable free-text answer.
-      AssistantRow(:final item, :final showActions, :final footnote) => _InlineEditorReveal(
-        onShow: _revealInlineEditor,
-        child: LandingGlow(
-          id: item.key,
-          glow: _glow,
-          child: TranslatableMessage(
-            sessionId: widget.sessionId,
-            source: item.streaming ? null : item.text,
-            child: _reply(item, showActions, footnote),
-          ),
+      AssistantRow(:final item, :final showActions, :final footnote) => LandingGlow(
+        id: item.key,
+        glow: _glow,
+        child: TranslatableMessage(
+          sessionId: widget.sessionId,
+          source: item.streaming ? null : item.text,
+          child: _reply(item, showActions, footnote),
         ),
       ),
       TurnFootnoteRow(:final trace) => Bleed(
@@ -1940,10 +1936,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       ArtifactCardRow(:final group) => ArtifactCard(sessionId: widget.sessionId, group: group),
       CommandNoticeRow(:final notice) => CommandRow(notice: notice),
       ApprovalRow(:final request) => ApprovalCard(request: request, onRespond: _respond, onAllowAll: _allowAll),
-      QuestionRow(:final request) => _InlineEditorReveal(
-        onShow: _revealInlineEditor,
-        child: QuestionCard(request: request, onAnswer: _answer, onReject: _rejectQuestion),
-      ),
+      QuestionRow(:final request) => QuestionCard(request: request, onAnswer: _answer, onReject: _rejectQuestion),
     };
   }
 }
@@ -2173,8 +2166,8 @@ final _versionAnchorsProvider = Provider.autoDispose.family<_VersionAnchors, Str
   return _VersionAnchors.from(ref.read(chatProvider(sessionId)));
 });
 
-/// Intercept only the focused question editor's original reveal request,
-/// before the centered scroll view can misclassify it as already visible.
+/// Keep both text selections and inline editors within the visible part of
+/// the centered viewport. Nested rows share their parent row's interceptor.
 class _InlineEditorReveal extends SingleChildRenderObjectWidget {
   const _InlineEditorReveal({required this.onShow, required super.child});
 

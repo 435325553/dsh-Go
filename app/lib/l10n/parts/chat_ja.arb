@@ -498,5 +498,13 @@
   "chatQuestionNoLongerPending": "この質問は終了しました",
   "chatInsertInDraft": "入力欄に挿入",
   "chatErrRequestTooLarge": "リクエストが大きすぎます。本文を短くするか添付ファイルを減らして、もう一度お試しください。",
-  "chatErrInvalidMessages": "プロバイダーがメッセージ形式を拒否しました。モデルを切り替えるか、新しいチャットで履歴が影響しているか確認してください。"
+  "chatToolApprovalUnavailable": "承認できません",
+  "chatToolNotApproved": "未承認",
+  "chatSubagentApprovalHint": "この子セッションでは承認を求められませんでした。まだ必要な操作なら、メインの会話に戻ってもう一度依頼してください。",
+  "chatErrInvalidMessages": "プロバイダーがメッセージ形式を拒否しました。モデルを切り替えるか、新しいチャットで履歴が影響しているか確認してください。",
+  "chatErrModelDns": "モデルサービスの名前を解決できません。接続先と DNS を確認してください。",
+  "chatErrModelRefused": "接続が拒否されました。モデルサービスのアドレスとポートを確認してください。",
+  "chatErrModelRoute": "現在のホストのネットワークからモデルサービスに接続できません。",
+  "chatErrModelDisconnected": "モデルサービスとの接続が切れました。",
+  "chatErrModelCertificate": "モデルサービスの証明書を検証できません。ドメイン名とホストの時刻を確認してください。"
 }

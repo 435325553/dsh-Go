@@ -132,6 +132,12 @@ void main() {
         await tester.showKeyboard(editor);
         await tester.enterText(editor, '第一行\n第二行\n第三行\n第四行\n第五行\n第六行');
         await pumpFrames(tester, 8);
+        // A plain draft scrolls inside the editor. Its own card fits
+        // above the keyboard without scrolling behind the chat.
+        final composer = find.byType(Composer);
+        final viewport = find.ancestor(of: composer, matching: find.byType(SingleChildScrollView)).first;
+        expect(tester.getTopLeft(composer).dy, greaterThanOrEqualTo(tester.getTopLeft(viewport).dy));
+
         final previous = find.bySemanticsLabel('跳到上一条提问');
         expect(previous, findsNothing);
 

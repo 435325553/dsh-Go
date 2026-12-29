@@ -593,6 +593,48 @@ void main() {
     expect(channel.starts.last['allowSettings'], isFalse);
   });
 
+  testWidgets('accessibility status distinguishes a stale connection from an enabled service', (tester) async {
+    SharedPreferences.setMockInitialValues({'skydive_capture_mode_v1': 'main_a11y'});
+    final events = StreamController<SkydiveEvent>.broadcast();
+    addTearDown(events.close);
+    final phone = FakePhoneNative(status: phoneStatus(a11y: false, serviceConnected: true));
+    await _pumpLab(
+      tester,
+      channel: _LabFakeChannel(events.stream),
+      phone: phone,
+      voice: _LabFakeVoiceBridge(VoicePermission.granted),
+    );
+    expect(find.text('先开启无障碍服务'), findsOneWidget);
+    phone.push(phoneStatus(a11y: true, serviceConnected: false));
+    await tester.pumpAndSettle();
+    expect(find.text('无障碍已开启，服务尚未连接'), findsOneWidget);
+    expect(find.text('去开启'), findsNothing);
+    expect(find.text('去设置'), findsOneWidget);
+    phone.push(phoneStatus(a11y: true));
+    await tester.pumpAndSettle();
+    expect(find.text('无障碍已开启，服务尚未连接'), findsNothing);
+  });
+
+  testWidgets('accessibility status can be refreshed when a settings read fails', (tester) async {
+    SharedPreferences.setMockInitialValues({'skydive_capture_mode_v1': 'main_a11y'});
+    final events = StreamController<SkydiveEvent>.broadcast();
+    addTearDown(events.close);
+    final phone = FakePhoneNative(status: phoneStatus(a11y: true))..onStatus = () async => null;
+    await _pumpLab(
+      tester,
+      channel: _LabFakeChannel(events.stream),
+      phone: phone,
+      voice: _LabFakeVoiceBridge(VoicePermission.granted),
+    );
+    expect(find.text('先开启无障碍服务'), findsNothing);
+    expect(find.text('暂时无法确认无障碍状态'), findsOneWidget);
+    phone.onStatus = null;
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(phone.callsOf('openAccessibilitySettings'), isEmpty);
+    expect(find.text('暂时无法确认无障碍状态'), findsNothing);
+  });
+
   testWidgets('late Shizuku and accessibility connection events replace the startup snapshot', (tester) async {
     final events = StreamController<SkydiveEvent>.broadcast();
     addTearDown(events.close);

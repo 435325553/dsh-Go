@@ -11,12 +11,14 @@ iPhone uses its local developer connection (CoreDevice by default) — it does n
 
 Setup:
 
-1. Enable Developer Mode and keep the iPhone unlocked; confirm the local developer VPN (called LocalDevVPN here) shows **Connected**.
+1. Enable Developer Mode and keep the iPhone unlocked. Separately connect a VPN that routes traffic for `10.7.0.1` back to this iPhone.
 2. Import a Remote Pairing file under local connection settings (migrate an older file if present, then choose whether to keep it on this phone or use it once). Without one, generate it over USB with a computer first — a normal USB trust record or Apple ID cannot replace it; see the [pairing guide](https://github.com/ccch1mneyyy/dsh-Go/blob/main/tooling/ios/phone-control/PAIRING-WINDOWS.md).
    If the file picker does not respond, expand **Can’t select a pairing file?** In Files, copy the pairing file to the **DSH Go** folder under “On My iPhone” or “On My iPad”. Name the copy `pairingFile.plist`. Return to this page, tap **Move** and choose how to store it. The copy is deleted after a successful move. Keep the original private because it contains credentials.
-3. Turn on the developer connection and run a check. This verifies pairing and basic service access without reading the screen, listing apps or opening one. Diagnostics use the connection state already observed by the setup page without running another check. If **Working…** hangs, tap **Cancel** and check LocalDevVPN before trying again; prepare a developer image only when one is actually missing.
+3. Turn on the developer connection and run a check. This verifies pairing and basic service access without reading the screen, listing apps or opening one. Diagnostics use the connection state already observed by the setup page without running another check. If **Working…** hangs, tap **Cancel** and check the loopback VPN before trying again. Prepare a developer image only when one is actually missing.
 
-Install and connect LocalDevVPN separately. Importing a pairing record and turning on the developer connection do not create a VPN profile. If the check reaches the local service, verify the pairing record. If pairing was already verified, keep the phone unlocked and check Developer Mode and the local connection. After an app list or screen read times out, the next operation can reconnect once the previous connection has closed. Check what happened on the phone before repeating an action.
+Importing a pairing record and turning on the developer connection do not create a VPN profile. Whether you use LocalDevVPN or another option, confirm that it supports loopback. A direct or proxy rule for `10.7.0.1/32` alone does not send traffic back to your phone.
+
+If the check fails after switching between Wi-Fi and cellular, reconnect the loopback VPN on the current network and check again. A cached or mounted image does not establish that the local service is reachable. You can skip downloading it again. If the check reaches the local service, verify the pairing record. If pairing was already verified, keep the phone unlocked and check Developer Mode and the local connection. After an app list or screen read times out, the next operation can reconnect once the previous connection has closed. Check what happened on the phone before repeating an action.
 4. Pet PiP is optional and off by default; phone tasks request system continued execution when leaving the foreground, with background time managed by iOS.
 
 Behavior and limits:
@@ -41,7 +43,7 @@ On Xiaomi devices, tap the disabled service switch once and acknowledge the rest
 
 If the current local chat needs to read the screen and Accessibility is disconnected, a notice appears above the composer. Tap **Open accessibility** and turn on the service in system settings. When you return, DSH checks again and hides the notice once connected. You can also dismiss the notice and set it up later.
 
-If Accessibility is on but the service hasn’t connected, tap **Open settings** and switch “DSH Phone Control” off and back on. If Phone control isn’t connected to the local engine, check the engine’s startup logs.
+After you turn on Accessibility, Android may need a moment to connect the service. Check again, then tap **Open settings** if it still hasn’t connected. If the switch turns itself off, check system security notifications. If Phone control can’t reach the local engine, check its startup logs.
 
 If the service is connected but reads zero controls, compare several ordinary screens. An app may expose no controls on some pages. Choosing **As usual** cannot change that. If several screens are affected, check whether another accessibility service, such as a stylus service, is interfering. You do not need to grant another app control of your device to troubleshoot this.
 
@@ -140,7 +142,7 @@ A stop affects this turn only: the rest of this turn's phone actions don't run, 
 - With **This task**, choose **Allow this turn** on the card to skip prompts for the remaining ordinary actions this turn. Approval expires when the turn ends or you stop the task.
 - **Always skip** skips prompts for ordinary actions. You will be asked to confirm before enabling it.
 
-On Android, a screenshot may be visible even when the system cannot read the controls on the page. In that case, each available coordinate tap, long press or swipe needs separate approval, even with **This task** or **Always skip**. If the only approval option is **Allow once**, it covers just that step.
+On Android, a screenshot may be visible even when the system cannot read the controls on the page. In that case, each available coordinate tap, long press or swipe needs separate approval, even with **This task** or **Always skip**. If the only approval option is **Allow once**, it covers just that step. The target is checked again after approval. If the page changed or the action was cancelled, read the screen again and verify the target. If the controls remain unreadable, complete the step manually.
 
 For ordinary actions, the card and notification usually offer these choices:
 
@@ -240,13 +242,15 @@ If blue boxes and numbers obscure part of the main screen, open **More settings*
 - **Close pop-ups automatically**: dismisses remembered pop-ups like "Skip", "Later" or "Got it" while waiting on a page without asking the model.
 - **Check phone control**: shows check status and start/cancel/cleanup controls; detailed coverage, per-item results, refresh and report export live under **Technical details**. This is a partial check: untested items never count as passed, and opening the page doesn't start a check.
 
-If the input test window is not ready, choose Input receiver check (B) in **Technical details** and tap **Start check**. When it finishes, tap **Save sanitized report**. When verified failure details are available, the `input_probe` row lists the stage, exception category and elapsed time. This helps distinguish window setup failures from timeouts waiting for a tap receipt.
+If the input test window is not ready, choose Input receiver check (B) in **Technical details** and tap **Start check**. When available, **Technical details** shows the failure stage, exception category and elapsed time. These help distinguish a rejected touch from a timeout waiting for a receipt. Tap **Save sanitized report** to include these details in the `input_probe` row.
 
 **Text recognition** shows a switch and a short data notice. Recognition is on-device, results may go to your configured model, and the SDK collects usage statistics. **Privacy details** contains the full Google SDK disclosure, what turning it off does, and the separate shared-SDK use by Remote pairing. Turning it off does not uninstall the SDK or promise to erase or stop sending accumulated statistics.
 
 **Non-disruptive mode**:
 
 “Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display.
+
+A list or search page may expose few readable controls on the background display, even when you can see it in the local preview. The preview cannot substitute for a tool screenshot. A protected screen clears the preview. Sensitive inputs or an incomplete control tree can also prevent a screenshot from being shared. Check the page on your phone and finish the step manually.
 
 A background screen can keep a slot after the task ends. On the Phone control page, find **Background screen kept after the task**, check its number, tap **Close** and confirm. Save any work first. Closing the screen does not force-stop the app, which may restore the same page when reopened.
 

@@ -1443,6 +1443,7 @@ def main():
     g.node_tests('lifecycle-platform', [rt + 'lifecycle-platform.test.mjs'], needs=('prepared-inputs',), extra=lambda: {'DSH_LIFECYCLE_BASE_PIPELINE': str(p('android_pristine') / 'node_modules/@deepseek-ai/dsh-tools/lib/pipeline.js')})
     # Includes steady-heartbeat history isolation and control-completion ACK cases.
     g.node_tests('lifecycle-host-http', [rt + 'lifecycle-host-http.test.mjs'], needs=('prepared-inputs', 'native-publication-build'), extra=lambda: {**linked_env(), 'DSH_LIFECYCLE_BEFORE_ROUTE': str(p('lifecycle_before_route'))})
+    g.node_tests('ios-atomic-owner', [rt + 'ios-atomic-owner.test.mjs'], needs=('android-targets',))
     g.node_tests('publication-platform', [rt + 'publication-platform.test.mjs', rt + 'fs-exclusive.test.mjs'], needs=('android-targets',), extra=lambda: {'DSH_TEST_PREFIX': str(o / 'targets/ohos-prefix')})
     g.node_tests('publication-capabilities-route', [rt + 'publication-capabilities-route.test.mjs'], needs=('prepared-inputs',), extra=lambda: {'M6_TEST_PREFIX': str(prefix()), 'M6_TEST_CAPABILITIES_MODULE': str(s / 'runtime/ohos/capabilities/index.mjs')})
     g.run('publication-startup', lambda: g.py(rt + 'publication-startup.py', '--node', node(), '--simulation', s / 'runtime/ohos/sim/preload.mjs', '--linked-lib', native() / 'libpublication-test-linked.so', '--out', o / 'publication-startup.json'), needs=('native-publication-build',), timeout=240)

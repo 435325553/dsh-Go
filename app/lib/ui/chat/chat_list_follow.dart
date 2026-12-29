@@ -353,7 +353,7 @@ mixin _Following<T extends StatefulWidget> on State<T>, TickerProvider {
     final focus = FocusManager.instance.primaryFocus?.context;
     if (focus == null || !focus.mounted || focus.findAncestorStateOfType<_Following>() != this) return false;
     final editor = focus.findAncestorStateOfType<EditableTextState>();
-    if (editor == null || editor.widget.readOnly) return false;
+    if (editor == null) return false;
     RenderObject? ancestor = editor.renderEditable;
     while (ancestor != null && ancestor != target) {
       ancestor = ancestor.parent;

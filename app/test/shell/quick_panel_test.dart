@@ -13,6 +13,7 @@ import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/quick_panel_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
+import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/render/code_block.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/features/all_features_page.dart';
@@ -534,6 +535,25 @@ void main() {
       expect(_panel, findsNothing);
     });
 
+    testWidgets('the sidebar takes over a half-pulled drawer without leaving its scrim on the chat', (tester) async {
+      await _pump(tester, prefs: _foldedDetail);
+      final finger = await tester.startGesture(_chatMiddle);
+      await _move(tester, finger, const Offset(6, 0), steps: 16);
+      expect(_drawer, findsOneWidget);
+
+      useWindow(tester, _wide);
+      await pumpFrames(tester, 4);
+      await finger.up();
+      await pumpFrames(tester, 8);
+      expect(find.byKey(const ValueKey('persistent-sidebar')), findsOneWidget);
+      expect(_drawer, findsOneWidget);
+
+      useWindow(tester, _phone);
+      await pumpFrames(tester, 8);
+      expect(_drawer, findsNothing);
+      expect(find.byKey(const ValueKey('chat-menu')).hitTestable(), findsOneWidget);
+    });
+
     testWidgets('open when the window grows a sidebar, it goes at once and stays gone', (tester) async {
       await _pump(tester, prefs: _foldedDetail);
       await _swipeOpen(tester);
@@ -583,6 +603,32 @@ void main() {
       expect(tester.getTopRight(_panel).dx, 780);
       expect(tester.getTopRight(_row(DrawerDestination.plugins)).dx, lessThanOrEqualTo(740));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('moving a landscape window between cutouts keeps the right panel flush and chat width stable', (
+      tester,
+    ) async {
+      await _pump(tester);
+      const dpr = 2.625;
+      const size = Size(2048, 1024);
+      tester.view.devicePixelRatio = dpr;
+      tester.view.physicalSize = size;
+      double? width;
+      for (final right in [false, true, false]) {
+        final inset = FakeViewPadding(left: right ? 0 : 100, right: right ? 100 : 0);
+        tester.view.viewPadding = inset;
+        tester.view.padding = inset;
+        await pumpFrames(tester, 8);
+        final current = tester.getSize(find.byType(Composer)).width;
+        width ??= current;
+        expect(current, closeTo(width, 0.01));
+        await _swipe(tester, const Offset(400, 200), const Offset(-8, 0));
+        expect(tester.getTopRight(_panel).dx, closeTo(size.width / dpr, 0.01));
+        // The app mirrors a landscape cutout onto the opposite side.
+        expect(tester.getSize(_panel).width, closeTo(QuickPanel.conversationWidth + 100 / dpr, 0.01));
+        await _back(tester);
+        expect(find.byKey(const ValueKey('chat-menu')).hitTestable(), findsOneWidget);
+      }
     });
 
     testWidgets('a finger still pulling it when the window grows lets go of it', (tester) async {

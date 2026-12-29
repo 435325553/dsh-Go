@@ -69,18 +69,62 @@ void main() {
       ),
     ];
 
-    testWidgets('on HarmonyOS, no PTY: said up front, with no terminal card to fail', (tester) async {
-      await pumpTerminalPage(tester, FakeTerminalBackend(), overrides: on('ohos', RuntimeSupport.unsupported));
+    for (final os in ['ohos', 'ios']) {
+      testWidgets('on $os a host without a PTY is explained without creating a terminal', (tester) async {
+        final backend = FakeTerminalBackend();
+        await pumpTerminalPage(tester, backend, overrides: on(os, RuntimeSupport.unsupported));
+        expect(find.text(zh.harmonyTerminalNoPty), findsOneWidget);
+        expect(find.byType(TerminalView), findsNothing);
+        expect(find.text(zh.commonRetry), findsNothing);
+        expect(backend.calls, isEmpty);
+      });
+
+      for (final support in [RuntimeSupport.supported, RuntimeSupport.unknown]) {
+        testWidgets('on $os the terminal opens with PTY support $support', (tester) async {
+          final backend = FakeTerminalBackend();
+          await pumpTerminalPage(tester, backend, overrides: on(os, support));
+          expect(find.text(zh.harmonyTerminalNoPty), findsNothing);
+          expect(backend.created, hasLength(1));
+        });
+      }
+    }
+
+    testWidgets('an iOS terminal waits for the PTY check before listing or running a prefill', (tester) async {
+      final backend = FakeTerminalBackend();
+      final result = Completer<RuntimeCapabilities?>();
+      await pumpTerminalPage(
+        tester,
+        backend,
+        input: 'pwd',
+        overrides: [
+          operatingSystemProvider.overrideWithValue('ios'),
+          runtimeCapabilitiesProvider.overrideWith((_) => result.future),
+        ],
+      );
+      expect(backend.calls, isEmpty);
+      result.complete(const RuntimeCapabilities(shell: RuntimeShellCapabilities(pty: RuntimeSupport.unsupported)));
+      await settleTerminal(tester);
+      expect(backend.calls, isEmpty);
       expect(find.text(zh.harmonyTerminalNoPty), findsOneWidget);
-      expect(find.byType(TerminalView), findsNothing);
-      expect(find.text(zh.commonRetry), findsNothing);
     });
 
-    testWidgets('on HarmonyOS, a host that has one: it opens', (tester) async {
+    testWidgets('an older host with no capability reply still runs an iOS prefill once', (tester) async {
       final backend = FakeTerminalBackend();
-      await pumpTerminalPage(tester, backend, overrides: on('ohos', RuntimeSupport.supported));
-      expect(find.text(zh.harmonyTerminalNoPty), findsNothing);
-      expect(backend.created, hasLength(1));
+      final result = Completer<RuntimeCapabilities?>();
+      await pumpTerminalPage(
+        tester,
+        backend,
+        input: 'pwd',
+        overrides: [
+          operatingSystemProvider.overrideWithValue('ios'),
+          runtimeCapabilitiesProvider.overrideWith((_) => result.future),
+        ],
+      );
+      expect(backend.calls, isEmpty);
+      result.complete(null);
+      await settleTerminal(tester);
+      final own = backend.created.single['id']! as String;
+      expect(backend.attachOf(own).written, 'pwd');
     });
 
     testWidgets('on Android the engine is not asked: it opens as ever', (tester) async {

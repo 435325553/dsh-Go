@@ -873,5 +873,19 @@
   "activityTokenPriceInvalid": "请输入非负数",
   "activityCacheCompare": "对比缓存用量",
   "activityCacheCompareHint": "仅对比本对话已加载的同一模型请求，从本次起往前最多 5 次。用量无法说明未命中的原因。不会发起新请求。",
-  "activityCacheUnreported": "未上报"
+  "activityCacheUnreported": "未上报",
+  "activityStepFirstText": "正文首字",
+  "activityStepChunks": "输出分块",
+  "activityStepChunkSpan": "{count} 段 · {elapsed}",
+  "@activityStepChunkSpan": {
+    "description": "模型步骤最终一次请求中有内容的输出增量数和首末增量间隔。",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "elapsed": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -457,5 +457,8 @@
   "activityTokenPriceInvalid": "Введите неотрицательное число",
   "activityCacheCompare": "Сравнить расход кеша",
   "activityCacheCompareHint": "До пяти загруженных запросов к той же модели в этом чате, начиная с этого шага и далее к более ранним. Расход не показывает причину промаха. Новых запросов не будет.",
-  "activityCacheUnreported": "Нет данных"
+  "activityCacheUnreported": "Нет данных",
+  "activityStepFirstText": "Начало текста",
+  "activityStepChunks": "Поток ответа",
+  "activityStepChunkSpan": "Блоков: {count} · {elapsed}"
 }

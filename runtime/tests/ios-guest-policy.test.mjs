@@ -76,6 +76,15 @@ for (const mode of ['read-only', 'workspace-write', 'danger-full-access']) {
   });
 }
 
+test('pip avoids shared mappings of bound temp files by default but the caller can opt in to caching', async t => {
+  const { workspace, requests, execute } = fixture(t);
+  const policy = { mode: 'workspace-write', workspaceRoot: workspace };
+  await execute(policy);
+  await execute(policy, { env: { PIP_NO_CACHE_DIR: '' } });
+  assert.equal(requests[0].env.PIP_NO_CACHE_DIR, '1');
+  assert.equal(requests[1].env.PIP_NO_CACHE_DIR, '');
+});
+
 test('guest shell file and stdin requests preserve arguments', async t => {
   const { workspace, requests, execute } = fixture(t);
   const stdin = Buffer.from('printf guest\\n');

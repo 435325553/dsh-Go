@@ -277,6 +277,37 @@ void main() {
       expect(find.text('可以操作手机'), findsOneWidget);
     });
 
+    for (final device in [
+      {'sdkInt': 31, 'sideloaded': true},
+      {'sdkInt': 36, 'sideloaded': false},
+      {'sdkInt': 36, 'sideloaded': true, 'restricted': 'clear'},
+    ]) {
+      testWidgets('accessibility settings return respects restriction eligibility $device', (tester) async {
+        final native = FakePhoneNative(status: phoneStatus(device: device));
+        await pumpPhone(tester, const PhoneControlScreen(), native: native);
+        await tester.tap(inTile('无障碍服务', find.text('去开启')));
+        await tester.pump();
+        await leaveAndResume(tester);
+        expect(find.text('无障碍开关点不动？'), findsNothing);
+        expect(find.textContaining('受限制的设置'), findsNothing);
+      });
+    }
+
+    testWidgets('accessibility settings return with no snapshot cannot diagnose a failed attempt', (tester) async {
+      final native = FakePhoneNative();
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await tester.tap(inTile('无障碍服务', find.text('去开启')));
+      await tester.pump();
+      native.onStatus = () async => throw PlatformException(code: 'offline');
+      await leaveAndResume(tester);
+      expect(phoneOf(tester).status.ready, isFalse);
+      native.onStatus = null;
+      await containerOf(tester).read(phoneProvider.notifier).refreshStatus();
+      await settlePhone(tester);
+      expect(find.textContaining('系统安全通知'), findsNothing);
+      expect(find.text('无障碍开关点不动？'), findsOneWidget);
+    });
+
     testWidgets('#889 losing an enabled accessibility switch points to system notices', (tester) async {
       const device = {'manufacturer': 'Xiaomi', 'sdkInt': 36, 'sideloaded': false};
       final native = FakePhoneNative(status: phoneStatus(device: device, a11y: true));
@@ -285,6 +316,7 @@ void main() {
       native.push(phoneStatus(device: device, a11y: false));
       await tester.pumpAndSettle();
       expect(find.textContaining('系统安全通知'), findsOneWidget);
+      expect(find.textContaining('受限制的设置'), findsNothing);
       expect(native.callsOf('openAccessibilitySettings'), isEmpty);
       native.push(phoneStatus(device: device, a11y: true));
       await tester.pumpAndSettle();
@@ -319,13 +351,13 @@ void main() {
       );
       expect(find.text('可以操作手机'), findsNothing);
       expect(find.text(appL10n.skydiveAccessDisconnected), findsOneWidget);
-      expect(find.text('服务没连上，关掉再打开一次'), findsOneWidget);
+      expect(find.text(appL10n.phoneControlAccessibilityReconnect), findsOneWidget);
       expect(inTile('无障碍服务', find.text('去设置')), findsOneWidget);
 
       h.native!.push(phoneStatus(a11y: true, serviceConnected: true));
       await tester.pumpAndSettle();
       expect(find.text('可以操作手机'), findsOneWidget);
-      expect(find.text('服务没连上，关掉再打开一次'), findsNothing);
+      expect(find.text(appL10n.phoneControlAccessibilityReconnect), findsNothing);
     });
 
     testWidgets('a connected accessibility service alone does not make engine tools available', (tester) async {
@@ -400,7 +432,7 @@ void main() {
     testWidgets('a screen check picks up a reconnection even if its status event was missed', (tester) async {
       final native = FakePhoneNative(status: phoneStatus(a11y: true, serviceConnected: false));
       await pumpPhone(tester, const PhoneControlScreen(), native: native);
-      expect(find.text('服务没连上，关掉再打开一次'), findsOneWidget);
+      expect(find.text(appL10n.phoneControlAccessibilityReconnect), findsOneWidget);
 
       native.status = phoneStatus(a11y: true);
       await tester.tap(find.text('读一下当前屏幕'));
@@ -409,7 +441,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.text('服务没连上，关掉再打开一次'), findsNothing);
+      expect(find.text(appL10n.phoneControlAccessibilityReconnect), findsNothing);
       expect(find.text('可以操作手机'), findsOneWidget);
     });
 
@@ -423,7 +455,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.text('服务没连上，关掉再打开一次'), findsOneWidget);
+      expect(find.text(appL10n.phoneControlAccessibilityReconnect), findsOneWidget);
       expect(find.text('可以操作手机'), findsNothing);
     });
 

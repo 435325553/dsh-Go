@@ -127,6 +127,14 @@ final _windowsJobInitFailure = RegExp(
   caseSensitive: false,
 );
 
+/// A denied tool can also mean that approval was unavailable or cancelled.
+String toolDenialLabel(L10n l10n, ApprovalOutcome? outcome, {bool expanded = false}) => switch (outcome) {
+  ApprovalOutcome.unavailable => l10n.chatToolApprovalUnavailable,
+  ApprovalOutcome.cancelled => l10n.commonCancelled,
+  ApprovalOutcome.unknown => l10n.chatToolNotApproved,
+  _ => expanded ? l10n.chatToolDeclined : l10n.commonDeclined,
+};
+
 /// Older hosts only report a sandbox refusal in the error text.
 const _sandboxUnavailableMarker = 'no sandbox backend is usable';
 

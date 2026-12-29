@@ -589,8 +589,10 @@ internal object ScreenWindow {
         }
     }
 
+    // A 20:9 phone in landscape is shorter than half its width. Both
+    // orientations of the same display must pass the same shape check.
     private fun ratio(aspect: Float): Float =
-        if (aspect.isFinite() && aspect > 0.5f && aspect < 4f) aspect else DEFAULT_ASPECT
+        if (aspect > 1f / 4f && aspect < 4f) aspect else DEFAULT_ASPECT
 
     /** Fit a user-selected picture in the safe rectangle left after the frame and controls. */
     fun fitWidth(width: Int, minWidth: Int, roomW: Int, roomH: Int, aspect: Float): Int {
@@ -600,7 +602,7 @@ internal object ScreenWindow {
 
     /** The view's height for [widthPx] at the frame's [aspect] (height ÷ width), within [maxPx]. */
     fun viewHeight(widthPx: Int, aspect: Float, maxPx: Int): Int {
-        return (widthPx * ratio(aspect)).roundToInt().coerceAtMost(maxPx).coerceAtLeast(widthPx / 2)
+        return (widthPx * ratio(aspect)).roundToInt().coerceAtMost(maxOf(maxPx, widthPx / 2))
     }
 
     /** The window's left: against [side] of the safe area, [edge] px in. */

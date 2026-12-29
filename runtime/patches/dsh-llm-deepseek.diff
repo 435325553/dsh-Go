@@ -1,3 +1,4 @@
+# Pass known network codes through the generic transport error without endpoint or header data (deepseek-stream-idle.test.mjs).
 # Preserve attachment error code, message and cause: 0.3 wraps missing local images as TRANSPORT; deepseek-attachment-error.test.mjs.
 # Recognize unnamed provider error frames: 0.3 loses their message behind an SSE type mismatch; deepseek-unnamed-error.test.mjs.
 # Publish observed usage before interruptions, with sparse/zero evidence and detached snapshots: 0.3 only yields final normalized totals; deepseek-refusal.test.mjs.
@@ -197,12 +198,22 @@
  			yield {
  				type: "finish",
  				reason,
-@@ -2303,6 +2327,7 @@
+@@ -2303,6 +2327,16 @@
  				if (timeoutOf(watchdog.signal, "MESSAGES_IDLE") !== void 0) throw new LlmError("DeepSeek Messages stream idle timeout", "TIMEOUT", { cause: error });
  				if (options.signal?.aborted) throw new LlmError("DeepSeek Messages request aborted", "ABORTED", { cause: error });
  				if (error instanceof LlmError) throw error;
 +				if (isAttachmentError(error)) throw new LlmError(error.message, error.code, { cause: error });
- 				throw new LlmError("DeepSeek Messages transport failed", "TRANSPORT", { cause: error });
+-				throw new LlmError("DeepSeek Messages transport failed", "TRANSPORT", { cause: error });
++				// fetch hides the useful network code under cause. Never publish its free text or URL.
++				const code = error?.cause?.code ?? error?.code;
++				const known = [
++					"ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH",
++					"ECONNRESET", "EPIPE", "UND_ERR_SOCKET", "ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT",
++					"UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "CERT_HAS_EXPIRED",
++					"ERR_TLS_CERT_ALTNAME_INVALID", "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
++					"UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "SELF_SIGNED_CERT_IN_CHAIN", "DEPTH_ZERO_SELF_SIGNED_CERT"
++				].includes(code);
++				throw new LlmError("DeepSeek Messages transport failed" + (known ? " (" + code + ")" : ""), "TRANSPORT", { cause: error });
  			} finally {
  				consumer.abort();
 

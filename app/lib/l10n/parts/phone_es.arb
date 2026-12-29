@@ -232,7 +232,7 @@
   "phoneControlSetup": "Preparación",
   "phoneControlAccessibilityService": "Servicio de accesibilidad",
   "phoneControlAccessibilityReady": "Listo para leer la pantalla y tocar por ti",
-  "phoneControlAccessibilityReconnect": "El servicio se desconectó; desactívalo y vuelve a activarlo",
+  "phoneControlAccessibilityReconnect": "El interruptor está activado. Esperando a que Android conecte el servicio.",
   "phoneControlAccessibilityHint": "Necesario para leer la pantalla y tocar",
   "phoneControlGoSettings": "Ir a ajustes",
   "phoneControlGoEnable": "Activar",
@@ -498,7 +498,7 @@
   "phonePreviewTask": "Vista previa de tarea {taskId}",
   "phonePreviewInUse": "Se está previsualizando otra tarea",
   "phonePreviewOff": "La tarea terminó o la vista previa está desactivada",
-  "phonePreviewUnavailable": "Vista previa no disponible o pantalla protegida",
+  "phonePreviewUnavailable": "La vista previa no está disponible por el momento",
   "phonePreviewWaiting": "Esperando un nuevo fotograma de la pantalla en segundo plano",
   "phoneViewportTitle": "Orientación de pantalla en segundo plano",
   "phoneViewportDescription": "Se aplica a la próxima pantalla en segundo plano creada (la actual no cambia; se aplica al recrearla tras devolverte el control). No fuerza la rotación de las apps.",
@@ -589,7 +589,7 @@
   "phoneSkillReplaySendUncertain": "No se confirmó el envío del mensaje de ruta; no se reprodujo automáticamente. Revísalo en el chat original.",
   "phoneIosServiceTitle": "Servicio de automatización de iOS",
   "phoneIosServiceHint": "Se inicia bajo demanda tras tu autorización y se detiene al terminar, eliminando el aviso del sistema \"Automation Running\".",
-  "phoneIosSetupHint": "Mantén conectado LocalDevVPN; la primera vez permite el control durante 30 minutos.",
+  "phoneIosSetupHint": "Mantén conectada la VPN de bucle local. La primera vez permite el control durante 30 minutos.",
   "phoneIosReturnHint": "Vuelve a esta conversación al finalizar la tarea y detén el servicio de Control del teléfono.",
   "phoneIosNeedsSetup": "El ejecutor no está listo; revisa el motor local y la configuración de desarrollador.",
   "phoneRuntimeUpgradeObservationFailed": "No se pudo comprobar que el motor anterior se haya detenido. La actualización está en pausa. Reinicia el teléfono y vuelve a intentarlo. Si el problema persiste, exporta el diagnóstico. No restablezcas el entorno ni desinstales la aplicación.",
@@ -606,5 +606,8 @@
   "phoneParkedDisplayCloseHint": "Se cerrará y liberará esta pantalla en segundo plano. Podrías perder los cambios sin guardar. No se forzará la detención de la aplicación.",
   "phoneRestrictedXiaomiTry": "En Accesibilidad → Aplicaciones descargadas, toca Control del teléfono de DSH y acepta el aviso de restricción antes de abrir la información de la aplicación.",
   "phoneRestrictedXiaomiPermissions": "En Permisos, toca ⋮ arriba a la derecha y selecciona Permitir que la aplicación obtenga permisos.",
-  "phoneAppRulesMessaging": "Elegir una aplicación de mensajería"
+  "phoneAppRulesMessaging": "Elegir una aplicación de mensajería",
+  "phoneControlAccessLost": "Consulta los avisos de seguridad del sistema y revisa el interruptor de accesibilidad.",
+  "phoneControlAccessUnknown": "No se puede comprobar el estado de accesibilidad en este momento",
+  "phonePreviewProtected": "Esta pantalla está protegida. Consúltala en el teléfono."
 }

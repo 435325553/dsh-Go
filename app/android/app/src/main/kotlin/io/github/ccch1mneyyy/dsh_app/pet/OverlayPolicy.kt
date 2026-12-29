@@ -483,10 +483,11 @@ class OverlayMachine {
 
     fun decide(now: Long): Decision {
         val d = rule(now)
-        val shown = d.visibility != Visibility.HIDDEN
+        // A screen-off pause keeps the window, but starts no visible idle time.
+        val shown = d.visibility == Visibility.SHOWN
         if (shown && !wasShown) lastCallAt = now
         wasShown = shown
-        return if (shown && d.visibility == Visibility.SHOWN) withDim(d, now) else d
+        return if (shown) withDim(d, now) else d
     }
 
     private fun withDim(d: Decision, now: Long): Decision {

@@ -8,7 +8,6 @@ import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/mention_state.dart';
 import 'package:dsh_app/state/voice_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
-import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/mention/mention_chip.dart';
 import 'package:dsh_app/ui/chat/mention/mention_picker.dart';
 import 'package:dsh_app/ui/chat/slash_palette.dart';
@@ -295,7 +294,7 @@ void main() {
       );
       await pumpFrames(tester, 4);
       await expectLater(
-        find.byType(Composer),
+        find.byType(ChatScreen),
         matchesGoldenFile('goldens/composer_mention_chips_${brightness.name}.png'),
       );
     });

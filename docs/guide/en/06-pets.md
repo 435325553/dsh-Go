@@ -29,7 +29,7 @@ Pet choice, size and Quiet mode apply both inside and outside the app. On Androi
 
 1. Turn on **Show outside the app** (off by default) and grant "Display over other apps" (not needed again if phone control's accessibility service is on; otherwise the switch turns off and shows **Not allowed**). On Android 13+, if the switch stays blocked, tap **Switch disabled** for brand steps to **Allow restricted settings**.
 2. Under **When to show**, pick **When active** (default: replying, showing a bubble or active in the last 5 minutes) or **Always**. Hides automatically while the app is in the foreground or during phone control tasks.
-   Drag **Floating pet opacity** to preview and set the pet or companion’s opacity from 5% to 100%. The default is 100%. With **Fade when idle** on, the idle pet uses 60% of your chosen opacity. Bubbles and menus stay unchanged.
+   Drag **Floating pet opacity** to preview and set the pet or companion’s opacity from 5% to 100%. The default is 100%. With **Fade when idle** on, the pet fades to 60% of your chosen opacity after 10 idle seconds. If the pet is still visible when the screen wakes, the 10 seconds start over. Bubbles and menus stay unchanged.
 
    Turn on **Loop the idle animation** to keep your pixel pet moving. Turn off **Fade when idle** to keep its usual opacity. Looping may use more battery and is off by default. Sleep and reduced motion still apply.
 

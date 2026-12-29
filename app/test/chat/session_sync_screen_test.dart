@@ -13,6 +13,7 @@ import 'package:dsh_app/state/engine_settings_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/header_schedule_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
+import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
@@ -364,6 +365,33 @@ void main() {
       expect((h.boundary[1]['request'] as Map)['itemId'], 'queue-run-2');
       expect(runtime.stops, 0);
       expect(tester.takeException(), isNull);
+    } finally {
+      await _close(tester, h);
+    }
+  });
+
+  testWidgets('sending after a socket reconnect resumes the selected conversation exactly once', (tester) async {
+    final h = await _start(tester, runtime: _RuntimeSpy());
+    try {
+      await tester.runAsync(() => h.enter('new-mux-ready-snapshot-held'));
+      await tester.pump();
+      expect(h.container.read(currentSessionProvider), 'S');
+      expect(_writes(h), isEmpty);
+      await tester.runAsync(() async {
+        final follow = h.follows.last;
+        follow.socket.item(follow.id, idleSnapshot(preset: 'standard'));
+      });
+      await _pumpUntil(tester, () => h.state.controlReady && !h.state.running);
+      await tester.enterText(find.byType(TextField), 'after reconnect');
+      await tester.pump();
+      await tester.tap(find.byIcon(AppIcons.send));
+      await _pumpUntil(tester, () => _writes(h).isNotEmpty);
+      await _pumpUntil(tester, () => tester.widget<TextField>(find.byType(TextField)).controller!.text.isEmpty);
+      expect(_writes(h), ['session/prompt']);
+      expect((h.boundary.single['request'] as Map)['sessionId'], 'S');
+      expect(h.methods, isNot(contains('session/fork')));
+      expect((h.container.read(sessionsProvider.notifier) as FakeSessions).creates, 0);
+      expect(h.container.read(currentSessionProvider), 'S');
     } finally {
       await _close(tester, h);
     }

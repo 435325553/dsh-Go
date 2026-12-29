@@ -1855,6 +1855,17 @@ class L10nEn extends L10n {
   String get activityCacheUnreported => 'Not reported';
 
   @override
+  String get activityStepFirstText => 'First answer text';
+
+  @override
+  String get activityStepChunks => 'Streamed output';
+
+  @override
+  String activityStepChunkSpan(int count, String elapsed) {
+    return '$count chunks · $elapsed';
+  }
+
+  @override
   String get agentApiKeyUseAccount => 'Sign in with an account';
 
   @override
@@ -8431,8 +8442,34 @@ class L10nEn extends L10n {
       'The request is too large. Shorten the message or remove some attachments and try again.';
 
   @override
+  String get chatToolApprovalUnavailable => 'Approval unavailable';
+
+  @override
+  String get chatToolNotApproved => 'Not approved';
+
+  @override
+  String get chatSubagentApprovalHint =>
+      'The subagent could not request approval here. If you still need this action, request it again in the main chat.';
+
+  @override
   String get chatErrInvalidMessages =>
       'The provider rejected the message format. Switch models or try a new chat to check whether the history is involved.';
+
+  @override
+  String get chatErrModelDns => 'Couldn\'t resolve the model service hostname. Check the service URL and DNS.';
+
+  @override
+  String get chatErrModelRefused => 'Connection refused. Check the model service URL and port.';
+
+  @override
+  String get chatErrModelRoute => 'This host\'s network can\'t reach the model service.';
+
+  @override
+  String get chatErrModelDisconnected => 'The connection to the model service was interrupted.';
+
+  @override
+  String get chatErrModelCertificate =>
+      'Couldn\'t verify the model service certificate. Check the hostname and the host clock.';
 
   @override
   String get commonCancel => 'Cancel';
@@ -18615,7 +18652,7 @@ class L10nEn extends L10n {
 
   @override
   String get iosPhoneLinkIntro =>
-      'Reads the screen, taps, and types via this iPhone\'s developer services—no computer needed. Turn on Developer Mode and connect LocalDevVPN first.\n\nApprove each task once for up to 30 minutes; pause anytime.';
+      'Reads the screen, taps, and types via this iPhone\'s developer services—no computer needed. Turn on Developer Mode and connect the loopback VPN first.\n\nApprove each task once for up to 30 minutes. Pause anytime.';
 
   @override
   String get iosPhoneLinkUnavailable => 'Needs iOS 17 or later.';
@@ -18700,14 +18737,14 @@ class L10nEn extends L10n {
 
   @override
   String get iosPhoneLinkDdiCachedHint =>
-      'Image cached on this phone. Connect LocalDevVPN and tap Mount to personalize and mount.';
+      'Image cached on this phone. Connect the loopback VPN and tap Mount to personalize and mount.';
 
   @override
   String get iosPhoneLinkDdiDownloadOnly => 'Download image cache first';
 
   @override
   String get iosPhoneLinkDdiDownloadOnlyHint =>
-      'Doesn\'t need LocalDevVPN. Download while GitHub is reachable, then switch to LocalDevVPN to mount.';
+      'Doesn\'t need the loopback VPN. Download while GitHub is reachable, then switch to the loopback VPN to mount.';
 
   @override
   String get iosPhoneLinkDdiDownload => 'Download';
@@ -18758,7 +18795,7 @@ class L10nEn extends L10n {
 
   @override
   String get iosPhoneLinkErrorBusy =>
-      'Another setup step is still running. Return to “On-device connection”, tap Cancel, confirm LocalDevVPN is connected, and check again.';
+      'Another setup step is still running. Return to “On-device connection”, tap Cancel, confirm the loopback VPN is connected, and check again.';
 
   @override
   String get iosPhoneLinkErrorForeground => 'Do this with the app open and the phone unlocked.';
@@ -18774,7 +18811,7 @@ class L10nEn extends L10n {
 
   @override
   String get iosPhoneLinkErrorTunnel =>
-      'Can\'t reach on-device services. Confirm LocalDevVPN is connected and Developer Mode is on, then check again.';
+      'Can\'t reach on-device services. Turn on Developer Mode and check that the VPN routes 10.7.0.1 back to this iPhone. If you switched between Wi-Fi and cellular, reconnect the VPN and check again.';
 
   @override
   String get iosSpeechCallEndNoRecognizer =>
@@ -18906,7 +18943,7 @@ class L10nEn extends L10n {
 
   @override
   String get iosPhoneLinkVpnSetup =>
-      'Install and connect LocalDevVPN separately. Turning on the developer connection does not create a VPN profile.';
+      'Connect a VPN that routes 10.7.0.1 back to this iPhone. Turning on the developer connection does not create a VPN profile.';
 
   @override
   String get iosPhoneLinkPeerReached =>
@@ -22062,7 +22099,7 @@ class L10nEn extends L10n {
   String get phoneControlAccessibilityReady => 'Ready to read the screen and tap';
 
   @override
-  String get phoneControlAccessibilityReconnect => 'Service disconnected. Turn it off and on again.';
+  String get phoneControlAccessibilityReconnect => 'The switch is on. Waiting for Android to connect the service.';
 
   @override
   String get phoneControlAccessibilityHint => 'Needed to read the screen and tap';
@@ -23009,7 +23046,7 @@ class L10nEn extends L10n {
   String get phonePreviewOff => 'The task ended or preview is off';
 
   @override
-  String get phonePreviewUnavailable => 'Preview is unavailable or the screen is protected';
+  String get phonePreviewUnavailable => 'Preview is temporarily unavailable';
 
   @override
   String get phonePreviewWaiting => 'Waiting for a new background frame';
@@ -23426,7 +23463,7 @@ class L10nEn extends L10n {
       'Starts on demand after approval and stops when done, clearing the system “Automation Running” banner.';
 
   @override
-  String get phoneIosSetupHint => 'Keep LocalDevVPN connected. On first use, allow control for 30 minutes.';
+  String get phoneIosSetupHint => 'Keep the loopback VPN connected. On first use, allow control for 30 minutes.';
 
   @override
   String get phoneIosReturnHint =>
@@ -23488,6 +23525,15 @@ class L10nEn extends L10n {
 
   @override
   String get phoneAppRulesMessaging => 'Choose a messaging app';
+
+  @override
+  String get phoneControlAccessLost => 'Check your system security notifications, then check the accessibility switch.';
+
+  @override
+  String get phoneControlAccessUnknown => 'Accessibility status is temporarily unavailable';
+
+  @override
+  String get phonePreviewProtected => 'This screen is protected. Check it on your phone.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';

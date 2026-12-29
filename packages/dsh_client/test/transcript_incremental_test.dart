@@ -13,6 +13,7 @@ Object? norm(dynamic v) {
   if (v is Enum) return v.name;
   if (v is DateTime) return v.microsecondsSinceEpoch;
   if (v is Duration) return v.inMicroseconds;
+  if (v is TraceStreamTiming) return [v.chunks, norm(v.first), norm(v.last), norm(v.firstText)];
   if (v is Map) return {for (final e in v.entries) e.key.toString(): norm(e.value)};
   if (v is Iterable) return v.map(norm).toList();
   final m = reflect(v);

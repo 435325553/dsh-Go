@@ -180,6 +180,7 @@ class _ToolRowState extends State<ToolRow> {
       trail: (
         kind: kind,
         status: v.item.status,
+        outcome: v.item.approvalOutcome,
         orb: kind == 'spinner' && !AppMotion.fluid(context) ? _orbFor(toolKindOf(v.item)) : null,
         phone: phone == null ? null : (word: phone.word, fault: phone.isFault),
         counts: kind == ToolStatus.succeeded.name ? v.diffCounts : null,
@@ -265,6 +266,7 @@ class _ToolRowState extends State<ToolRow> {
 typedef _TrailData = ({
   String kind,
   ToolStatus status,
+  ApprovalOutcome? outcome,
   OrbState? orb,
   ({String word, bool fault})? phone,
   ({int added, int removed})? counts,
@@ -479,7 +481,7 @@ class _StatusTrail extends StatelessWidget {
         if (trail.kind == 'empty') return const SizedBox.shrink();
         return Icon(AppIcons.failed, size: 16, color: dsh.danger);
       case ToolStatus.denied:
-        return Text(l10n.commonDeclined, style: label?.copyWith(color: dsh.warning));
+        return Text(toolDenialLabel(l10n, trail.outcome), style: label?.copyWith(color: dsh.warning));
       case ToolStatus.cancelled:
         return Text(l10n.commonCancelled, style: label?.copyWith(color: dsh.textTertiary));
       case ToolStatus.succeeded:
@@ -684,7 +686,10 @@ class ToolDetail extends StatelessWidget {
         resultTitle,
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-          child: Text(l10n.chatToolDeclined, style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary)),
+          child: Text(
+            toolDenialLabel(l10n, item.approvalOutcome, expanded: true),
+            style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
+          ),
         ),
       );
     }

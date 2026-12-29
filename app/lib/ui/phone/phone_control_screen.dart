@@ -97,8 +97,8 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   /// Sent to the accessibility settings and not back with it on yet.
   bool _awaitingA11y = false;
 
-  /// Came back from there still off: point at the restricted-settings guide.
-  bool _a11yAttemptFailed = false;
+  /// A fresh read confirmed the switch turned off or stayed off after a settings visit.
+  bool _accessWarning = false;
   bool _testing = false;
   bool _ocrSaving = false;
   bool _dismissSaving = false;
@@ -131,14 +131,12 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     // Notifications, 实时活动 or the vendor's permission may have changed in the system settings.
     ref.invalidate(phoneSystemIslandProvider);
     final read = ++_resumeRead;
-    await _phone.refreshStatus();
-    if (!mounted || read != _resumeRead) return;
-    if (!_awaitingA11y) return;
-    final on = ref.read(phoneProvider).status.a11y.enabled;
-    setState(() {
-      _awaitingA11y = false;
-      _a11yAttemptFailed = !on;
-    });
+    final accepted = await _phone.refreshStatus();
+    if (!mounted || read != _resumeRead || !_awaitingA11y) return;
+    _awaitingA11y = false;
+    if (!accepted) return;
+    final status = ref.read(phoneProvider).status;
+    if (status.device.mayNeedRestrictedSettings) setState(() => _accessWarning = !status.a11y.enabled);
   }
 
   Future<void> _setLocalOcr(bool enabled) async {
@@ -384,9 +382,13 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     if (ref.watch(operatingSystemProvider) == 'ios') return _buildIOS();
     ref.watch(phoneSettingsObservingProvider);
     // The OS can turn accessibility off again after the settings screen has returned.
-    ref.listen(phoneProvider.select((s) => s.loaded && s.status.enabled ? s.status.a11y.enabled : null), (before, now) {
-      if (before == true && now == false) setState(() => _a11yAttemptFailed = true);
-    });
+    ref.listen(
+      phoneProvider.select((s) => s.loaded && s.status.ready && s.status.enabled ? s.status.a11y.enabled : null),
+      (before, now) {
+        if (now == true) _accessWarning = false;
+        if (before == true && now == false) _accessWarning = true;
+      },
+    );
     final l10n = context.l10n;
     final state = ref.watch(phoneProvider);
     final dismiss = state.policies?.autoDismissEnabled;
@@ -835,7 +837,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   List<Widget> _setup(PhoneStatus status) {
     final a11y = status.a11y;
     final confirmationReady = status.notifications && status.confirmationNotifications != false;
-    final showRestricted = !a11y.enabled && (status.device.mayNeedRestrictedSettings || _a11yAttemptFailed);
+    final showRestricted = !a11y.enabled && status.device.mayNeedRestrictedSettings;
     return [
       if (!a11y.ok || !confirmationReady)
         ListPageCard(
@@ -844,29 +846,27 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             if (!a11y.ok)
               PhoneStepRow(
                 step: 1,
-                done: a11y.ok,
+                done: false,
                 title: context.l10n.phoneControlAccessibilityService,
-                subtitle: a11y.ok
-                    ? context.l10n.phoneControlAccessibilityReady
-                    : a11y.enabled
+                subtitle: a11y.enabled
                     ? context.l10n.phoneControlAccessibilityReconnect
+                    : _accessWarning && !showRestricted
+                    ? context.l10n.phoneControlAccessLost
                     : context.l10n.phoneControlAccessibilityHint,
-                trailing: a11y.ok
-                    ? const DoneMark()
-                    : FixButton(
-                        label: a11y.enabled ? context.l10n.phoneControlGoSettings : context.l10n.phoneControlGoEnable,
-                        onPressed: _openA11y,
-                      ),
+                trailing: FixButton(
+                  label: a11y.enabled ? context.l10n.phoneControlGoSettings : context.l10n.phoneControlGoEnable,
+                  onPressed: _openA11y,
+                ),
               ),
             if (showRestricted)
               ListPageRow(
                 icon: AppIcons.unlock,
-                iconColor: _a11yAttemptFailed ? DshColors.of(context).warning : null,
+                iconColor: _accessWarning ? DshColors.of(context).warning : null,
                 title: context.l10n.phoneControlAccessibilityBlocked,
-                subtitle: _a11yAttemptFailed
+                subtitle: _accessWarning
                     ? context.l10n.phoneControlRestrictedAfterAttempt
                     : context.l10n.phoneControlRestrictedHint,
-                subtitleMaxLines: _a11yAttemptFailed ? 6 : 2,
+                subtitleMaxLines: _accessWarning ? 6 : 2,
                 onTap: () => _push(const RestrictedSettingsGuidePage()),
               ),
             if (a11y.ok && !confirmationReady)

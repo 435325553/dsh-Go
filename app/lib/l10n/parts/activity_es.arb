@@ -457,5 +457,8 @@
   "activityTokenPriceInvalid": "Introduce cero o un número positivo",
   "activityCacheCompare": "Comparar uso de caché",
   "activityCacheCompareHint": "Hasta cinco solicitudes cargadas del mismo modelo en este chat, desde este paso hacia atrás. El uso no explica la causa de los fallos de caché. No se envían solicitudes nuevas.",
-  "activityCacheUnreported": "Sin datos"
+  "activityCacheUnreported": "Sin datos",
+  "activityStepFirstText": "Inicio del texto",
+  "activityStepChunks": "Salida en directo",
+  "activityStepChunkSpan": "{count} fragmentos · {elapsed}"
 }

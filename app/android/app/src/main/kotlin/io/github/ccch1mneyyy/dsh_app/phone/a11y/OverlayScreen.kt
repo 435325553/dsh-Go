@@ -109,7 +109,7 @@ internal class OverlayScreen(
     // ---- views -----------------------------------------------------------------------------------
 
     private val image = ImageView(ctx).apply {
-        scaleType = ImageView.ScaleType.FIT_XY
+        scaleType = ImageView.ScaleType.FIT_CENTER
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 

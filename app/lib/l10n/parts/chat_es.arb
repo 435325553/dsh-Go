@@ -498,5 +498,13 @@
   "chatQuestionNoLongerPending": "La pregunta ya está cerrada",
   "chatInsertInDraft": "Insertar en el mensaje",
   "chatErrRequestTooLarge": "La solicitud es demasiado grande. Acorta el mensaje o quita algunos archivos adjuntos y vuelve a intentarlo.",
-  "chatErrInvalidMessages": "El proveedor rechazó el formato de los mensajes. Cambia de modelo o prueba en un chat nuevo para ver si influye el historial."
+  "chatToolApprovalUnavailable": "Aprobación no disponible",
+  "chatToolNotApproved": "Sin aprobar",
+  "chatSubagentApprovalHint": "No se pudo solicitar la aprobación en esta conversación secundaria. Si aún necesitas la acción, vuelve a solicitarla en la conversación principal.",
+  "chatErrInvalidMessages": "El proveedor rechazó el formato de los mensajes. Cambia de modelo o prueba en un chat nuevo para ver si influye el historial.",
+  "chatErrModelDns": "No se pudo resolver el dominio del servicio del modelo. Revisa la URL y el DNS.",
+  "chatErrModelRefused": "Conexión rechazada. Revisa la dirección y el puerto del servicio del modelo.",
+  "chatErrModelRoute": "La red de este equipo no puede acceder al servicio del modelo.",
+  "chatErrModelDisconnected": "Se interrumpió la conexión con el servicio del modelo.",
+  "chatErrModelCertificate": "No se pudo verificar el certificado del servicio del modelo. Revisa el dominio y la hora del equipo."
 }

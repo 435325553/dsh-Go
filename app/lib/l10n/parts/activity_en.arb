@@ -457,5 +457,8 @@
   "activityTokenPriceInvalid": "Enter zero or a positive number",
   "activityCacheCompare": "Compare cache usage",
   "activityCacheCompareHint": "Up to five loaded requests for this model in this chat, starting with this step and going back. Usage does not explain misses. No new requests are sent.",
-  "activityCacheUnreported": "Not reported"
+  "activityCacheUnreported": "Not reported",
+  "activityStepFirstText": "First answer text",
+  "activityStepChunks": "Streamed output",
+  "activityStepChunkSpan": "{count} chunks · {elapsed}"
 }

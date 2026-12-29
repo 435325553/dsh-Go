@@ -232,7 +232,7 @@
   "phoneControlSetup": "準備",
   "phoneControlAccessibilityService": "ユーザー補助サービス",
   "phoneControlAccessibilityReady": "画面の読み取りとタップが可能です",
-  "phoneControlAccessibilityReconnect": "サービスが切断されています。一度オフにして再度オンにしてください",
+  "phoneControlAccessibilityReconnect": "スイッチはオンです。システムがサービスに接続するのを待っています。",
   "phoneControlAccessibilityHint": "画面の読み取りとタップに必要です",
   "phoneControlGoSettings": "設定へ",
   "phoneControlGoEnable": "オンにする",
@@ -498,7 +498,7 @@
   "phonePreviewTask": "タスク {taskId} をプレビュー",
   "phonePreviewInUse": "別のタスクをプレビュー中です",
   "phonePreviewOff": "タスクが終了したか、プレビューがオフです",
-  "phonePreviewUnavailable": "現在プレビューできないか、画面が保護されています",
+  "phonePreviewUnavailable": "現在プレビューできません",
   "phonePreviewWaiting": "バックグラウンド画面の新しい映像を待機中",
   "phoneViewportTitle": "バックグラウンド画面の向き",
   "phoneViewportDescription": "次回新しくバックグラウンド画面を作成するときから反映されます（現在の画面は維持、引き継ぎ後の再作成時に適用）。アプリの回転は強制しません。",
@@ -589,7 +589,7 @@
   "phoneSkillReplaySendUncertain": "ルートメッセージの送信結果が未確認のため自動再生しませんでした。元のチャットでご確認ください。",
   "phoneIosServiceTitle": "iOS 自動化サービス",
   "phoneIosServiceHint": "許可後にオンデマンドで起動し、タスク完了時に自動停止するため、システムの「Automation Running」表示も消えます。",
-  "phoneIosSetupHint": "LocalDevVPN の接続を維持し、初回利用時に 30分間の操作を許可してください。",
+  "phoneIosSetupHint": "ループバック VPN の接続を維持し、初回利用時に 30分間の操作を許可してください。",
   "phoneIosReturnHint": "タスク完了後に現在のチャットへ戻り、スマホ操作サービスを停止します。",
   "phoneIosNeedsSetup": "ランナーの準備ができていません。ローカルエンジンと開発者環境の設定を確認してください。",
   "phoneRuntimeUpgradeObservationFailed": "旧エンジンの終了を確認できないため、更新を一時停止しました。端末を再起動してから再試行し、解決しない場合は診断情報をエクスポートしてください。環境のリセットやアプリのアンインストールはお控えください。",
@@ -606,5 +606,8 @@
   "phoneParkedDisplayCloseHint": "このバックグラウンド画面を閉じて解放します。未保存の内容は失われることがあります。アプリは強制停止しません。",
   "phoneRestrictedXiaomiTry": "「ユーザー補助 → ダウンロードしたアプリ」で「DSH スマホ操作」をタップし、制限の通知を確認してからアプリ情報を開きます。",
   "phoneRestrictedXiaomiPermissions": "「権限の管理」を開き、右上の ⋮ から「アプリによる権限の取得を許可」を選びます。",
-  "phoneAppRulesMessaging": "メッセージアプリを選択"
+  "phoneAppRulesMessaging": "メッセージアプリを選択",
+  "phoneControlAccessLost": "システムのセキュリティ通知を確認してから、ユーザー補助のスイッチを確認してください。",
+  "phoneControlAccessUnknown": "ユーザー補助の状態を一時的に確認できません",
+  "phonePreviewProtected": "保護された画面はプレビューできません。スマートフォンで確認してください。"
 }

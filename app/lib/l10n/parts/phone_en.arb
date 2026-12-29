@@ -239,7 +239,7 @@
   "phoneControlSetup": "Setup",
   "phoneControlAccessibilityService": "Accessibility service",
   "phoneControlAccessibilityReady": "Ready to read the screen and tap",
-  "phoneControlAccessibilityReconnect": "Service disconnected. Turn it off and on again.",
+  "phoneControlAccessibilityReconnect": "The switch is on. Waiting for Android to connect the service.",
   "phoneControlAccessibilityHint": "Needed to read the screen and tap",
   "phoneControlGoSettings": "Open settings",
   "phoneControlGoEnable": "Turn on",
@@ -519,7 +519,7 @@
   },
   "phonePreviewInUse": "Another task is being previewed",
   "phonePreviewOff": "The task ended or preview is off",
-  "phonePreviewUnavailable": "Preview is unavailable or the screen is protected",
+  "phonePreviewUnavailable": "Preview is temporarily unavailable",
   "phonePreviewWaiting": "Waiting for a new background frame",
   "phoneViewportTitle": "Background viewport",
   "phoneViewportDescription": "Applies to the next new background screen (including after handoff); the current one stays unchanged. Does not force apps to rotate.",
@@ -727,7 +727,7 @@
   "phoneSkillReplaySendUncertain": "Route delivery unconfirmed; not auto-replayed. Check the original chat.",
   "phoneIosServiceTitle": "iOS automation service",
   "phoneIosServiceHint": "Starts on demand after approval and stops when done, clearing the system “Automation Running” banner.",
-  "phoneIosSetupHint": "Keep LocalDevVPN connected. On first use, allow control for 30 minutes.",
+  "phoneIosSetupHint": "Keep the loopback VPN connected. On first use, allow control for 30 minutes.",
   "phoneIosReturnHint": "Return to this conversation when the task finishes, then stop the phone-control service.",
   "phoneIosNeedsSetup": "Runner not ready. Verify the local engine and developer setup.",
   "phoneRuntimeUpgradeObservationFailed": "Could not verify that the old engine has stopped. The update is paused. Restart your phone and try again. If it still fails, export diagnostics. Do not reset the environment or uninstall the app.",
@@ -744,5 +744,8 @@
   "phoneParkedDisplayCloseHint": "Closing releases this background screen. Unsaved changes may be lost. The app won’t be force-stopped.",
   "phoneRestrictedXiaomiTry": "Open Accessibility → Downloaded apps, tap DSH phone control and acknowledge the restriction before opening App info.",
   "phoneRestrictedXiaomiPermissions": "Open Permissions, tap ⋮ in the top right and choose Allow app to get permissions.",
-  "phoneAppRulesMessaging": "Choose a messaging app"
+  "phoneAppRulesMessaging": "Choose a messaging app",
+  "phoneControlAccessLost": "Check your system security notifications, then check the accessibility switch.",
+  "phoneControlAccessUnknown": "Accessibility status is temporarily unavailable",
+  "phonePreviewProtected": "This screen is protected. Check it on your phone."
 }

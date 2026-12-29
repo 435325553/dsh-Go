@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/agents_state.dart' show subagentParentProvider;
 import '../../state/chat_state.dart';
 import '../../state/hosts_state.dart';
 import '../common/app_sheet.dart';
@@ -97,7 +98,19 @@ class StepDetailPage extends ConsumerWidget {
       chatProvider(sessionId)
           .select((s) => s.items.reversed.whereType<ToolChatItem>().where((t) => t.callId == callId).firstOrNull),
     );
-    return _ToolStep(trace: trace, work: work, wait: wait, item: item, span: anchor, skew: skew);
+    final childApprovalUnavailable =
+        item?.status == ToolStatus.denied &&
+        item?.approvalOutcome == ApprovalOutcome.unavailable &&
+        ref.watch(subagentParentProvider(sessionId)) != null;
+    return _ToolStep(
+      trace: trace,
+      work: work,
+      wait: wait,
+      item: item,
+      span: anchor,
+      skew: skew,
+      childApprovalUnavailable: childApprovalUnavailable,
+    );
   }
 }
 
@@ -120,7 +133,17 @@ class _Missing extends StatelessWidget {
 // 工具调用
 
 class _ToolStep extends ConsumerWidget {
-  const _ToolStep({required this.trace, required this.span, required this.skew, this.work, this.wait, this.item});
+  const _ToolStep({
+    required this.trace,
+    required this.span,
+    required this.skew,
+    required this.childApprovalUnavailable,
+    this.work,
+    this.wait,
+    this.item,
+  });
+
+  final bool childApprovalUnavailable;
 
   final TurnTrace trace;
   final TraceSpan span;
@@ -151,7 +174,7 @@ class _ToolStep extends ConsumerWidget {
       ToolStatus.succeeded => (l10n.activityStepSuccess, dsh.success),
       ToolStatus.failed when view.sandboxBlocked => (l10n.chatSandboxUnavailable, dsh.textTertiary),
       ToolStatus.failed => (l10n.commonFailed, dsh.danger),
-      ToolStatus.denied => (l10n.commonDeclined, dsh.warning),
+      ToolStatus.denied => (toolDenialLabel(l10n, tool.approvalOutcome), dsh.warning),
       ToolStatus.cancelled => (l10n.commonCancelled, dsh.textTertiary),
       ToolStatus.awaitingApproval => (l10n.commonWaitingApproval, dsh.warning),
       ToolStatus.streaming || ToolStatus.running => (l10n.commonInProgress, theme.colorScheme.primary),
@@ -176,6 +199,7 @@ class _ToolStep extends ConsumerWidget {
 
     final sections = <Widget>[
       FactsCard(facts: facts),
+      if (childApprovalUnavailable) Text(l10n.chatSubagentApprovalHint, style: theme.textTheme.bodySmall),
       if (view.sandboxBlocked) Text(l10n.chatSandboxUnavailableHint, style: theme.textTheme.bodySmall),
       if (view.windowsJobInitFailed && _managedSsh(ref))
         SelectableText(
@@ -314,7 +338,9 @@ class _ToolStep extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
             child: Text(
-              tool.status == ToolStatus.denied ? l10n.activityStepDeclined : l10n.activityStepNoOutput,
+              tool.status == ToolStatus.denied
+                  ? toolDenialLabel(l10n, tool.approvalOutcome, expanded: true)
+                  : l10n.activityStepNoOutput,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
             ),
           ),
@@ -353,10 +379,28 @@ class _ModelStep extends StatelessWidget {
     final label = spanLabel(span);
     final usage = span.usage;
     final speed = span.tokensPerSecond;
+    final stream = span.streamTiming;
+    final textAt = stream?.firstText;
+    final spread = stream?.last.difference(stream.first);
     final timing = <(String, Widget)>[
       (l10n.activityStepStart, _plain(context, clockTime(span.start))),
       (l10n.activityDuration, _Elapsed(span: span, skew: skew)),
       if (span.ttft case final t?) (l10n.activityFirstToken, _measure(context, formatSpan(t))),
+      if (textAt != null && span.firstToken != null && textAt.isAfter(span.firstToken!) && !textAt.isBefore(span.start))
+        (l10n.activityStepFirstText, _measure(context, formatSpan(textAt.difference(span.start)))),
+      if (stream != null && stream.chunks > 1 && spread != null && !spread.isNegative)
+        (
+          l10n.activityStepChunks,
+          _measure(
+            context,
+            l10n.activityStepChunkSpan(
+              stream.chunks,
+              spread.inSeconds == 0
+                  ? l10n.engineFieldMilliseconds(spread.inMilliseconds.toString())
+                  : formatSpan(spread),
+            ),
+          ),
+        ),
       if (!span.open)
         if (span.decoding case final d?) (l10n.activityStepGeneration, _measure(context, formatSpan(d))),
       if (speed != null)
@@ -549,13 +593,8 @@ String clockTime(DateTime t) {
 }
 
 /// 审批答复的人话。
-String approvalLabel(ApprovalOutcome outcome) => switch (outcome) {
-  ApprovalOutcome.allowedOnce => appL10n.activityApprovalAllowed,
-  ApprovalOutcome.rejected => appL10n.commonDeclined,
-  ApprovalOutcome.cancelled => appL10n.commonCancelled,
-  ApprovalOutcome.unavailable => appL10n.activityApprovalUnanswered,
-  ApprovalOutcome.unknown => appL10n.activityApprovalAnswered,
-};
+String approvalLabel(ApprovalOutcome outcome) =>
+    outcome == ApprovalOutcome.allowedOnce ? appL10n.activityApprovalAllowed : toolDenialLabel(appL10n, outcome);
 
 /// JSON 原文缩进排好;不是 JSON 时原样。
 String prettyJson(String raw) {

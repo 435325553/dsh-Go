@@ -457,5 +457,8 @@
   "activityTokenPriceInvalid": "0 以上の数値を入力してください",
   "activityCacheCompare": "キャッシュ使用量を比較",
   "activityCacheCompareHint": "この会話に読み込み済みの同じモデルのリクエストを、このステップからさかのぼって最大 5 件比較します。使用量だけではミスの原因は分かりません。新しいリクエストは送信しません。",
-  "activityCacheUnreported": "報告なし"
+  "activityCacheUnreported": "報告なし",
+  "activityStepFirstText": "本文の先頭",
+  "activityStepChunks": "出力チャンク",
+  "activityStepChunkSpan": "{count} 件 · {elapsed}"
 }

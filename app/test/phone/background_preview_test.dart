@@ -433,6 +433,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final state in ['closed', 'protected']) {
+    testWidgets('a $state preview releases the last image and explains why', (tester) async {
+      await tester.runAsync<void>(() async {
+        final channel = _SynchronousPreviewChannel();
+        final images = _Images()..install();
+        try {
+          await _mount(tester, channel);
+          final created = Completer<ui.Image>();
+          images.next = created;
+          channel.emit(_event('frame', 1));
+          final image = await created.future.timeout(const Duration(seconds: 10));
+          await _flush(tester);
+          expect(tester.widget<RawImage>(find.byType(RawImage)).image, same(image));
+
+          if (state == 'closed') {
+            await channel.events.close();
+          } else {
+            channel.emit(_event(state, 2));
+          }
+          await _flush(tester);
+          expect(image.debugDisposed, isTrue);
+          expect(find.byType(RawImage), findsNothing);
+          expect(
+            find.text(state == 'closed' ? appL10n.phonePreviewOff : appL10n.phonePreviewProtected),
+            findsOneWidget,
+          );
+          expect(find.text(appL10n.phonePreviewUnavailable), findsNothing);
+        } finally {
+          try {
+            await _unmount(tester);
+            await channel.events.close();
+          } finally {
+            images.restore();
+          }
+        }
+      });
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('a new generation retires the in-flight decode before its replacement', (tester) async {
     await tester.runAsync<void>(() async {
       final channel = _SynchronousPreviewChannel();

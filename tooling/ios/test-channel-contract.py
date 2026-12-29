@@ -63,6 +63,15 @@ class SpeechChannelContract(unittest.TestCase):
         self.assertTrue({'open', 'write', 'callStart'} <= dart_methods)
         self.assertFalse(dart_methods - ios_methods, sorted(dart_methods - ios_methods))
 
+    def test_speech_player_connects_and_schedules_standard_format_pcm(self):
+        voice = (ROOT / 'app/ios/Runner/VoiceChannel.swift').read_text()
+        playback = voice.split('private func open(_ args:', 1)[1].split('private static func convert(', 1)[0]
+        self.assertNotIn('.pcmFormatInt16', playback)
+        self.assertIn('AVAudioFormat(standardFormatWithSampleRate:', voice)
+        self.assertIn('wireCallPlayback(format)', playback)
+        self.assertIn('playbackBuffer(data, format: playback.format)', playback)
+        self.assertIn('playback.pending += data.count', playback)
+
     def test_image_paste_uses_the_ios_files_channel(self):
         dart = (ROOT / 'app/lib/state/artifacts.dart').read_text()
         swift = (ROOT / 'app/ios/Runner/DshPlugin.swift').read_text()

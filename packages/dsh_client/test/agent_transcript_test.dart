@@ -284,6 +284,48 @@ void main() {
     expect(transcript.approvals, isEmpty);
   });
 
+  for (final outcome in [ApprovalOutcome.rejected, ApprovalOutcome.cancelled, ApprovalOutcome.unavailable]) {
+    test('the agent keeps an explicit ${outcome.name} outcome through the failed tool result', () {
+      final transcript = AgentTranscript()
+        ..reset([
+          turnStart(),
+          call(2, 't', 'read', {}),
+          {
+            'type': 'permission.request',
+            'request': {'requestId': 'p1', 'toolName': 'read', 'callId': 't'},
+          },
+          {'type': 'permission.settled', 'requestId': 'p1', 'outcome': outcome.name},
+        ]);
+      expect(only<ToolChatItem>(transcript).approvalOutcome, outcome);
+      transcript.apply([result(3, 't', text: 'stopped', error: true)]);
+      final tool = only<ToolChatItem>(transcript);
+      expect((tool.status, tool.approvalOutcome, tool.pendingApproval), (ToolStatus.denied, outcome, null));
+    });
+  }
+
+  test('a late cancellation cannot overwrite a newer approval waiting on the same tool', () {
+    final transcript = AgentTranscript()
+      ..reset([
+        turnStart(),
+        call(2, 't', 'read', {}),
+        for (final id in ['first', 'second'])
+          {
+            'type': 'permission.request',
+            'request': {'requestId': id, 'toolName': 'read', 'callId': 't'},
+          },
+        {'type': 'permission.settled', 'requestId': 'first', 'outcome': 'cancelled'},
+      ]);
+    final waiting = only<ToolChatItem>(transcript);
+    expect((waiting.status, waiting.pendingApproval?.eventId), (ToolStatus.awaitingApproval, 'second'));
+    transcript.apply([
+      {'type': 'permission.settled', 'requestId': 'second', 'outcome': 'allow-once'},
+      result(3, 't', text: 'ok'),
+    ]);
+    final finished = only<ToolChatItem>(transcript);
+    expect((finished.status, finished.approvalOutcome, finished.pendingApproval), (ToolStatus.succeeded, null, null));
+    expect(transcript.approvals, isEmpty);
+  });
+
   test('a plan review keeps its intent and detail', () {
     final transcript = AgentTranscript()
       ..reset([

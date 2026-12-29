@@ -26,7 +26,7 @@ import '../chat/diff_page.dart';
 import '../chat/run_info.dart';
 import '../chat/step_detail_page.dart';
 import '../chat/token_price_editor.dart';
-import '../chat/tool_view.dart' show PhoneResultText;
+import '../chat/tool_view.dart' show PhoneResultText, toolDenialLabel;
 import '../chat/trajectory_sheet.dart';
 import '../chat/turn_summary.dart';
 import '../chat/usage_sheet.dart';
@@ -1774,7 +1774,7 @@ class SubagentsTab extends ConsumerWidget {
                         ToolStatus.succeeded => l10n.commonCompleted,
                         ToolStatus.failed => l10n.commonFailed,
                         ToolStatus.cancelled => l10n.commonCancelled,
-                        ToolStatus.denied => l10n.commonDeclined,
+                        ToolStatus.denied => toolDenialLabel(l10n, call.approvalOutcome),
                         _ => l10n.commonInProgress,
                       };
                       return ListPageRow(

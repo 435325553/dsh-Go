@@ -189,6 +189,8 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                                         style: Theme.of(context).textTheme.bodySmall,
                                       ),
                                     ],
+                                    if (step.probeFailure case final detail?)
+                                      Text(detail, style: Theme.of(context).textTheme.bodySmall),
                                   ],
                                 ),
                               ),

@@ -129,6 +129,35 @@ class PhonePromptTest {
         assertEquals(PromptOutcome.ALLOW_ONCE, t.finalResult().outcome)
     }
 
+    @Test fun anInterruptedNativeWaitRetiresOnlyItsOwnConfirmationCard() {
+        val request = ConfirmRequest("tap", "App", "example.app", false, allowRound = false)
+        val content = PromptContent(PromptKind.NATIVE_CONFIRM, "tap", request)
+        val ticket = arbiter.begin(null, source, content, 30_000) { true }!!
+        val card = shown(ticket)
+        val finished = mutableListOf<PromptResult>()
+        ticket.onFinished { finished.add(it) }
+        val worker = Executors.newSingleThreadExecutor()
+        try {
+            val result = worker.submit<Pair<PromptResult, Boolean>> {
+                Thread.currentThread().interrupt()
+                ticket.await() to Thread.currentThread().isInterrupted
+            }.get(2, TimeUnit.SECONDS)
+            assertTrue(result.second)
+            assertEquals(PromptResult(PromptOutcome.STOPPED, PromptSurface.OVERLAY, "stale"), result.first)
+            assertEquals(listOf(result.first), finished)
+            assertNull(arbiter.current())
+
+            val next = arbiter.begin(null, source, content, 30_000) { true }!!
+            val current = shown(next)
+            assertFalse(card.choose(PromptChoice.ALLOW_ONCE))
+            assertTrue(current.live)
+            assertTrue(current.choose(PromptChoice.REJECT))
+            assertEquals(PromptOutcome.REJECT, next.finalResult().outcome)
+        } finally {
+            worker.shutdownNow()
+        }
+    }
+
     @Test fun passiveRevocationKeepsAReasonButAnActualUserStopDoesNot() {
         val active = begin("active", PromptKind.HANDOFF)
         assertTrue(shown(active).choose(PromptChoice.STOP))

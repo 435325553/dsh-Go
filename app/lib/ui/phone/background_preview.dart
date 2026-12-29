@@ -92,14 +92,21 @@ class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDia
     _transition = _transition.then((_) async {
       await _cancelSubscription();
       if (!mounted || !_visible || _epoch != epoch) return;
-      _subscription = widget.channel.previewFrames(widget.taskId).listen(
-        (frame) { if (mounted && _visible && _epoch == epoch) _receive(frame); },
-        onError: (Object _) {
-          if (!mounted || !_visible || _epoch != epoch) return;
-          _clearImage();
-          setState(() => _state = 'unavailable');
-        },
-      );
+      void clear(String state) {
+        if (!mounted || !_visible || _epoch != epoch) return;
+        _clearImage();
+        setState(() => _state = state);
+      }
+
+      _subscription = widget.channel
+          .previewFrames(widget.taskId)
+          .listen(
+            (frame) {
+              if (mounted && _visible && _epoch == epoch) _receive(frame);
+            },
+            onError: (Object _) => clear('unavailable'),
+            onDone: () => clear('off'),
+          );
     });
   }
 
@@ -191,12 +198,15 @@ class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDia
                   child: RawImage(image: _image, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
                 ),
               )
-            : Center(child: Text(switch (_state) {
-                'off' => l10n.phonePreviewOff,
-                'inUse' => l10n.phonePreviewInUse,
-                'unavailable' || 'protected' => l10n.phonePreviewUnavailable,
-                _ => l10n.phonePreviewWaiting,
-              }, textAlign: TextAlign.center)),
+            : Center(
+                child: Text(switch (widget.enabled ? _state : 'off') {
+                  'off' => l10n.phonePreviewOff,
+                  'inUse' => l10n.phonePreviewInUse,
+                  'protected' => l10n.phonePreviewProtected,
+                  'unavailable' => l10n.phonePreviewUnavailable,
+                  _ => l10n.phonePreviewWaiting,
+                }, textAlign: TextAlign.center),
+              ),
       ),
       actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose))],
     );

@@ -302,9 +302,14 @@ String _modeName(L10n l10n, SkydiveCaptureMode mode) => switch (mode) {
 
 /// Whether the way in that [mode] needs is there.
 bool _modeReady(SkydiveCaptureMode mode, SkydiveNativeStatus native, PhoneStatus phone) => switch (mode) {
-  SkydiveCaptureMode.mainA11y => phone.ready ? phone.a11y.serviceConnected : native.a11yConnected,
+  SkydiveCaptureMode.mainA11y => phone.ready && phone.a11y.ok,
   _ => phone.ready ? phone.background.effectiveReady : native.privilegedReady,
 };
+
+String _accessHint(L10n l10n, PhoneStatus phone) {
+  if (!phone.ready) return l10n.phoneControlAccessUnknown;
+  return phone.a11y.enabled ? l10n.skydiveAccessDisconnected : l10n.skydiveNeedsAccess;
+}
 
 /// A few words giving way to others in the same place: the old are gone before the new are
 /// legible, so two sentences that share a beginning never blur into each other.

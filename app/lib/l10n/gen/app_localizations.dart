@@ -3379,6 +3379,24 @@ abstract class L10n {
   /// **'未上报'**
   String get activityCacheUnreported;
 
+  /// No description provided for @activityStepFirstText.
+  ///
+  /// In zh, this message translates to:
+  /// **'正文首字'**
+  String get activityStepFirstText;
+
+  /// No description provided for @activityStepChunks.
+  ///
+  /// In zh, this message translates to:
+  /// **'输出分块'**
+  String get activityStepChunks;
+
+  /// 模型步骤最终一次请求中有内容的输出增量数和首末增量间隔。
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 段 · {elapsed}'**
+  String activityStepChunkSpan(int count, String elapsed);
+
   /// No description provided for @agentApiKeyUseAccount.
   ///
   /// In zh, this message translates to:
@@ -14713,11 +14731,59 @@ abstract class L10n {
   /// **'请求太大，请缩短内容或减少附件后重试'**
   String get chatErrRequestTooLarge;
 
+  /// No description provided for @chatToolApprovalUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'审批不可用'**
+  String get chatToolApprovalUnavailable;
+
+  /// No description provided for @chatToolNotApproved.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获批准'**
+  String get chatToolNotApproved;
+
+  /// No description provided for @chatSubagentApprovalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'子对话无法请求审批。如仍需要这项操作，请回到主对话重新发起。'**
+  String get chatSubagentApprovalHint;
+
   /// No description provided for @chatErrInvalidMessages.
   ///
   /// In zh, this message translates to:
   /// **'服务商拒绝了消息格式。可换模型，或用新对话检查是否与历史消息有关'**
   String get chatErrInvalidMessages;
+
+  /// No description provided for @chatErrModelDns.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法解析模型服务的域名，请检查服务地址和 DNS'**
+  String get chatErrModelDns;
+
+  /// No description provided for @chatErrModelRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'模型服务拒绝连接，请检查服务地址和端口'**
+  String get chatErrModelRefused;
+
+  /// No description provided for @chatErrModelRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机的网络无法到达模型服务'**
+  String get chatErrModelRoute;
+
+  /// No description provided for @chatErrModelDisconnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'与模型服务的连接中断了'**
+  String get chatErrModelDisconnected;
+
+  /// No description provided for @chatErrModelCertificate.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法验证模型服务的证书，请检查域名和主机时间'**
+  String get chatErrModelCertificate;
 
   /// No description provided for @commonCancel.
   ///
@@ -32642,7 +32708,7 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkIntro.
   ///
   /// In zh, this message translates to:
-  /// **'通过本机开发者服务读屏、点按与输入，无需一直连电脑。请先开启开发者模式，并接通 LocalDevVPN。\n\n每个任务首次授权一次，单次最长 30 分钟，可随时暂停。'**
+  /// **'通过本机开发者服务读屏、点按与输入，无需一直连电脑。请先开启开发者模式，并接通本机回环 VPN。\n\n每个任务首次授权一次，单次最长 30 分钟，可随时暂停。'**
   String get iosPhoneLinkIntro;
 
   /// No description provided for @iosPhoneLinkUnavailable.
@@ -32804,7 +32870,7 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkDdiCachedHint.
   ///
   /// In zh, this message translates to:
-  /// **'镜像已缓存在本机。接通 LocalDevVPN 后点「挂载」，由 Apple 个性化并挂载。'**
+  /// **'镜像已缓存在本机。接通本机回环 VPN 后点「挂载」，由 Apple 个性化并挂载。'**
   String get iosPhoneLinkDdiCachedHint;
 
   /// No description provided for @iosPhoneLinkDdiDownloadOnly.
@@ -32816,7 +32882,7 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkDdiDownloadOnlyHint.
   ///
   /// In zh, this message translates to:
-  /// **'无需 LocalDevVPN；可先在能访问 GitHub 的网络下下载，再切回 LocalDevVPN 挂载'**
+  /// **'下载时无需本机回环 VPN。可先在能访问 GitHub 的网络下下载，再接通回环 VPN 挂载。'**
   String get iosPhoneLinkDdiDownloadOnlyHint;
 
   /// No description provided for @iosPhoneLinkDdiDownload.
@@ -32906,7 +32972,7 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkErrorBusy.
   ///
   /// In zh, this message translates to:
-  /// **'另一项连接准备仍在进行。请回「本机连接」点取消，确认 LocalDevVPN 接通后再检查。'**
+  /// **'另一项连接准备仍在进行。请回「本机连接」点取消，确认本机回环 VPN 接通后再检查。'**
   String get iosPhoneLinkErrorBusy;
 
   /// No description provided for @iosPhoneLinkErrorForeground.
@@ -32936,7 +33002,7 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkErrorTunnel.
   ///
   /// In zh, this message translates to:
-  /// **'连不上本机服务。请确认 LocalDevVPN 已接通且开发者模式已开启，再重新检查。'**
+  /// **'连不上本机服务。请开启开发者模式，确认 VPN 将 10.7.0.1 回送到这台 iPhone。若刚切换 Wi-Fi 或蜂窝网络，请重连 VPN 后再检查。'**
   String get iosPhoneLinkErrorTunnel;
 
   /// No description provided for @iosSpeechCallEndNoRecognizer.
@@ -33176,7 +33242,7 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkVpnSetup.
   ///
   /// In zh, this message translates to:
-  /// **'请单独安装并连接 LocalDevVPN。打开开发者连接不会创建 VPN 配置。'**
+  /// **'请单独连接能将 10.7.0.1 回送到这台 iPhone 的 VPN。打开开发者连接不会创建 VPN 配置。'**
   String get iosPhoneLinkVpnSetup;
 
   /// No description provided for @iosPhoneLinkPeerReached.
@@ -39014,7 +39080,7 @@ abstract class L10n {
   /// No description provided for @phoneControlAccessibilityReconnect.
   ///
   /// In zh, this message translates to:
-  /// **'服务没连上，关掉再打开一次'**
+  /// **'开关已打开，正在等待系统连接服务。'**
   String get phoneControlAccessibilityReconnect;
 
   /// No description provided for @phoneControlAccessibilityHint.
@@ -40610,7 +40676,7 @@ abstract class L10n {
   /// No description provided for @phonePreviewUnavailable.
   ///
   /// In zh, this message translates to:
-  /// **'画面暂不可预览，或受到保护'**
+  /// **'画面暂不可预览'**
   String get phonePreviewUnavailable;
 
   /// No description provided for @phonePreviewWaiting.
@@ -41156,7 +41222,7 @@ abstract class L10n {
   /// No description provided for @phoneIosSetupHint.
   ///
   /// In zh, this message translates to:
-  /// **'保持 LocalDevVPN 已连接，首次使用时允许 30 分钟操控。'**
+  /// **'保持本机回环 VPN 已连接，首次使用时允许 30 分钟操控。'**
   String get phoneIosSetupHint;
 
   /// No description provided for @phoneIosReturnHint.
@@ -41260,6 +41326,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'选择常用通讯应用'**
   String get phoneAppRulesMessaging;
+
+  /// No description provided for @phoneControlAccessLost.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先查看系统安全通知，再检查无障碍开关。'**
+  String get phoneControlAccessLost;
+
+  /// No description provided for @phoneControlAccessUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法确认无障碍状态'**
+  String get phoneControlAccessUnknown;
+
+  /// No description provided for @phonePreviewProtected.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏幕受保护，无法预览。请在手机上查看。'**
+  String get phonePreviewProtected;
 
   /// No description provided for @phoneTaskResultReady.
   ///

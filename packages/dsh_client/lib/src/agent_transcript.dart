@@ -504,17 +504,21 @@ class AgentTranscript {
         _permission(asMapOrEmpty(event['request']));
       case 'permission.settled':
         final ask = _approvals.remove(asString(event['requestId']));
-        final rejected = event['outcome'] == 'rejected' || event['outcome'] == 'cancelled';
-        _setTool(
-          ask?.callId,
-          (tool) => _tool(
+        final outcome = ApprovalOutcome.parse(event['outcome']);
+        final denied = switch (outcome) {
+          ApprovalOutcome.rejected || ApprovalOutcome.cancelled || ApprovalOutcome.unavailable => true,
+          _ => false,
+        };
+        _setTool(ask?.callId, (tool) {
+          // A retry on the same call can already be waiting on another request.
+          if (tool.pendingApproval?.eventId != ask?.eventId) return tool;
+          return _tool(
             tool,
-            status: tool.status == ToolStatus.awaitingApproval
-                ? (rejected ? ToolStatus.denied : ToolStatus.running)
-                : null,
+            status: denied ? ToolStatus.denied : ToolStatus.running,
             approval: null,
-          ),
-        );
+            denial: denied ? outcome : null,
+          );
+        });
       case 'question.request':
         _question(asMapOrEmpty(event['request']), asEpochMs(event['time']));
       case 'question.settled':
@@ -1170,6 +1174,7 @@ class AgentTranscript {
     List<Part>? parts,
     Map<String, Object?>? meta,
     Object? approval = _keep,
+    ApprovalOutcome? denial,
   }) => ToolChatItem(
     callId: tool.callId,
     name: tool.name,
@@ -1179,6 +1184,7 @@ class AgentTranscript {
     callSeq: tool.callSeq,
     resultParts: parts ?? tool.resultParts,
     pendingApproval: identical(approval, _keep) ? tool.pendingApproval : approval as ApprovalRequest?,
+    approvalOutcome: (status ?? tool.status) == ToolStatus.denied ? denial ?? tool.approvalOutcome : null,
     meta: meta ?? tool.meta,
   );
 

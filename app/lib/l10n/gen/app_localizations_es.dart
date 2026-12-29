@@ -1879,6 +1879,17 @@ class L10nEs extends L10n {
   String get activityCacheUnreported => 'Sin datos';
 
   @override
+  String get activityStepFirstText => 'Inicio del texto';
+
+  @override
+  String get activityStepChunks => 'Salida en directo';
+
+  @override
+  String activityStepChunkSpan(int count, String elapsed) {
+    return '$count fragmentos · $elapsed';
+  }
+
+  @override
   String get agentApiKeyUseAccount => 'Iniciar sesión con cuenta';
 
   @override
@@ -8538,8 +8549,34 @@ class L10nEs extends L10n {
       'La solicitud es demasiado grande. Acorta el mensaje o quita algunos archivos adjuntos y vuelve a intentarlo.';
 
   @override
+  String get chatToolApprovalUnavailable => 'Aprobación no disponible';
+
+  @override
+  String get chatToolNotApproved => 'Sin aprobar';
+
+  @override
+  String get chatSubagentApprovalHint =>
+      'No se pudo solicitar la aprobación en esta conversación secundaria. Si aún necesitas la acción, vuelve a solicitarla en la conversación principal.';
+
+  @override
   String get chatErrInvalidMessages =>
       'El proveedor rechazó el formato de los mensajes. Cambia de modelo o prueba en un chat nuevo para ver si influye el historial.';
+
+  @override
+  String get chatErrModelDns => 'No se pudo resolver el dominio del servicio del modelo. Revisa la URL y el DNS.';
+
+  @override
+  String get chatErrModelRefused => 'Conexión rechazada. Revisa la dirección y el puerto del servicio del modelo.';
+
+  @override
+  String get chatErrModelRoute => 'La red de este equipo no puede acceder al servicio del modelo.';
+
+  @override
+  String get chatErrModelDisconnected => 'Se interrumpió la conexión con el servicio del modelo.';
+
+  @override
+  String get chatErrModelCertificate =>
+      'No se pudo verificar el certificado del servicio del modelo. Revisa el dominio y la hora del equipo.';
 
   @override
   String get commonCancel => 'Cancelar';
@@ -18839,7 +18876,7 @@ class L10nEs extends L10n {
 
   @override
   String get iosPhoneLinkIntro =>
-      'Lee la pantalla, toca y escribe mediante los servicios de desarrollador de este iPhone, sin depender de un equipo. Activa primero el Modo de desarrollador y conecta LocalDevVPN.\n\nCada tarea se autoriza una vez hasta por 30 minutos y puedes pausarla en cualquier momento.';
+      'Lee la pantalla, toca y escribe mediante los servicios de desarrollador de este iPhone, sin depender de un equipo. Activa primero el Modo de desarrollador y conecta la VPN de bucle local.\n\nCada tarea se autoriza una vez hasta por 30 minutos y puedes pausarla en cualquier momento.';
 
   @override
   String get iosPhoneLinkUnavailable => 'Requiere iOS 17 o posterior.';
@@ -18928,14 +18965,14 @@ class L10nEs extends L10n {
 
   @override
   String get iosPhoneLinkDdiCachedHint =>
-      'Imagen en caché en este teléfono. Conecta LocalDevVPN y toca \"Montar\" para personalizarla con Apple y montarla.';
+      'Imagen en caché en este teléfono. Conecta la VPN de bucle local y toca \"Montar\" para personalizarla con Apple y montarla.';
 
   @override
   String get iosPhoneLinkDdiDownloadOnly => 'Descargar caché de imagen primero';
 
   @override
   String get iosPhoneLinkDdiDownloadOnlyHint =>
-      'No requiere LocalDevVPN; descárgala primero en una red con acceso a GitHub y luego cambia a LocalDevVPN para montarla.';
+      'No requiere la VPN de bucle local. Descárgala primero en una red con acceso a GitHub y luego cambia a la VPN de bucle local para montarla.';
 
   @override
   String get iosPhoneLinkDdiDownload => 'Descargar';
@@ -18986,7 +19023,7 @@ class L10nEs extends L10n {
 
   @override
   String get iosPhoneLinkErrorBusy =>
-      'Otro paso de conexión sigue en curso. Vuelve a \"Conexión local\", toca Cancelar, confirma que LocalDevVPN esté conectado y vuelve a comprobar.';
+      'Otro paso de conexión sigue en curso. Vuelve a \"Conexión local\", toca Cancelar, confirma que la VPN de bucle local esté conectada y vuelve a comprobar.';
 
   @override
   String get iosPhoneLinkErrorForeground => 'Realiza esta acción con la app abierta y el teléfono desbloqueado.';
@@ -19003,7 +19040,7 @@ class L10nEs extends L10n {
 
   @override
   String get iosPhoneLinkErrorTunnel =>
-      'No se puede conectar con los servicios locales. Verifica que LocalDevVPN esté conectado y el Modo de desarrollador activado, y vuelve a comprobar.';
+      'No se puede acceder a los servicios locales. Activa el Modo de desarrollador y comprueba que la VPN redirija 10.7.0.1 a este mismo iPhone. Si cambiaste entre wifi y datos móviles, vuelve a conectar la VPN y repite la comprobación.';
 
   @override
   String get iosSpeechCallEndNoRecognizer =>
@@ -19138,7 +19175,7 @@ class L10nEs extends L10n {
 
   @override
   String get iosPhoneLinkVpnSetup =>
-      'Instala y conecta LocalDevVPN por separado. Activar la conexión de desarrollador no crea un perfil VPN.';
+      'Conecta una VPN que redirija 10.7.0.1 a este mismo iPhone. Activar la conexión de desarrollador no crea un perfil VPN.';
 
   @override
   String get iosPhoneLinkPeerReached =>
@@ -22330,7 +22367,8 @@ class L10nEs extends L10n {
   String get phoneControlAccessibilityReady => 'Listo para leer la pantalla y tocar por ti';
 
   @override
-  String get phoneControlAccessibilityReconnect => 'El servicio se desconectó; desactívalo y vuelve a activarlo';
+  String get phoneControlAccessibilityReconnect =>
+      'El interruptor está activado. Esperando a que Android conecte el servicio.';
 
   @override
   String get phoneControlAccessibilityHint => 'Necesario para leer la pantalla y tocar';
@@ -23297,7 +23335,7 @@ class L10nEs extends L10n {
   String get phonePreviewOff => 'La tarea terminó o la vista previa está desactivada';
 
   @override
-  String get phonePreviewUnavailable => 'Vista previa no disponible o pantalla protegida';
+  String get phonePreviewUnavailable => 'La vista previa no está disponible por el momento';
 
   @override
   String get phonePreviewWaiting => 'Esperando un nuevo fotograma de la pantalla en segundo plano';
@@ -23729,7 +23767,8 @@ class L10nEs extends L10n {
       'Se inicia bajo demanda tras tu autorización y se detiene al terminar, eliminando el aviso del sistema \"Automation Running\".';
 
   @override
-  String get phoneIosSetupHint => 'Mantén conectado LocalDevVPN; la primera vez permite el control durante 30 minutos.';
+  String get phoneIosSetupHint =>
+      'Mantén conectada la VPN de bucle local. La primera vez permite el control durante 30 minutos.';
 
   @override
   String get phoneIosReturnHint =>
@@ -23792,6 +23831,16 @@ class L10nEs extends L10n {
 
   @override
   String get phoneAppRulesMessaging => 'Elegir una aplicación de mensajería';
+
+  @override
+  String get phoneControlAccessLost =>
+      'Consulta los avisos de seguridad del sistema y revisa el interruptor de accesibilidad.';
+
+  @override
+  String get phoneControlAccessUnknown => 'No se puede comprobar el estado de accesibilidad en este momento';
+
+  @override
+  String get phonePreviewProtected => 'Esta pantalla está protegida. Consúltala en el teléfono.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';

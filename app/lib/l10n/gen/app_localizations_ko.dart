@@ -1775,6 +1775,17 @@ class L10nKo extends L10n {
   String get activityCacheUnreported => '보고되지 않음';
 
   @override
+  String get activityStepFirstText => '첫 본문';
+
+  @override
+  String get activityStepChunks => '스트리밍 출력';
+
+  @override
+  String activityStepChunkSpan(int count, String elapsed) {
+    return '$count개 · $elapsed';
+  }
+
+  @override
   String get agentApiKeyUseAccount => '계정으로 로그인';
 
   @override
@@ -8056,7 +8067,31 @@ class L10nKo extends L10n {
   String get chatErrRequestTooLarge => '요청이 너무 큽니다. 메시지를 줄이거나 첨부 파일을 일부 삭제한 후 다시 시도하세요.';
 
   @override
+  String get chatToolApprovalUnavailable => '승인할 수 없음';
+
+  @override
+  String get chatToolNotApproved => '미승인';
+
+  @override
+  String get chatSubagentApprovalHint => '하위 대화에서 승인을 요청할 수 없었어요. 여전히 필요한 작업이라면 기본 대화로 돌아가 다시 요청하세요.';
+
+  @override
   String get chatErrInvalidMessages => '서비스에서 메시지 형식을 거부했어요. 모델을 바꾸거나 새 대화에서 이전 기록이 원인인지 확인해 보세요.';
+
+  @override
+  String get chatErrModelDns => '모델 서비스의 도메인을 확인할 수 없어요. 서비스 주소와 DNS를 확인하세요.';
+
+  @override
+  String get chatErrModelRefused => '연결이 거부됐어요. 모델 서비스 주소와 포트를 확인하세요.';
+
+  @override
+  String get chatErrModelRoute => '현재 호스트의 네트워크에서 모델 서비스에 연결할 수 없어요.';
+
+  @override
+  String get chatErrModelDisconnected => '모델 서비스와의 연결이 끊어졌어요.';
+
+  @override
+  String get chatErrModelCertificate => '모델 서비스 인증서를 확인할 수 없어요. 도메인과 호스트 시간을 확인하세요.';
 
   @override
   String get commonCancel => '취소';
@@ -17829,7 +17864,7 @@ class L10nKo extends L10n {
 
   @override
   String get iosPhoneLinkIntro =>
-      '컴퓨터에 계속 연결하지 않고도 이 iPhone의 개발자 서비스를 통해 화면 읽기, 탭, 입력을 수행해요. 먼저 개발자 모드를 켜고 LocalDevVPN에 연결해 주세요.\n\n작업당 처음 한 번만 승인하면 최대 30분 동안 사용할 수 있으며 언제든 일시 중지할 수 있어요.';
+      '컴퓨터에 계속 연결하지 않고도 이 iPhone의 개발자 서비스를 통해 화면 읽기, 탭, 입력을 수행해요. 먼저 개발자 모드를 켜고 루프백 VPN에 연결해 주세요.\n\n작업당 처음 한 번만 승인하면 최대 30분 동안 사용할 수 있으며 언제든 일시 중지할 수 있어요.';
 
   @override
   String get iosPhoneLinkUnavailable => 'iOS 17 이상이 필요해요.';
@@ -17912,14 +17947,13 @@ class L10nKo extends L10n {
   String get iosPhoneLinkDdiMountedHint => '이 기기에서 개발자 디스크 이미지가 감지되었어요. 다시 다운로드할 필요가 없어요.';
 
   @override
-  String get iosPhoneLinkDdiCachedHint => '이미지가 기기에 캐시되었어요. LocalDevVPN에 연결한 뒤 \'마운트\'를 누르면 Apple이 개인화하고 마운트해요.';
+  String get iosPhoneLinkDdiCachedHint => '이미지가 기기에 캐시되었어요. 루프백 VPN에 연결한 뒤 \'마운트\'를 누르면 Apple이 개인화하고 마운트해요.';
 
   @override
   String get iosPhoneLinkDdiDownloadOnly => '이미지 캐시 먼저 다운로드';
 
   @override
-  String get iosPhoneLinkDdiDownloadOnlyHint =>
-      'LocalDevVPN 없이도 GitHub에 접속 가능한 네트워크에서 먼저 다운로드한 뒤 LocalDevVPN으로 전환해 마운트할 수 있어요';
+  String get iosPhoneLinkDdiDownloadOnlyHint => '루프백 VPN 없이도 GitHub에 접속 가능한 네트워크에서 먼저 다운로드한 뒤 루프백 VPN으로 전환해 마운트할 수 있어요';
 
   @override
   String get iosPhoneLinkDdiDownload => '다운로드';
@@ -17967,8 +18001,7 @@ class L10nKo extends L10n {
   String get iosPhoneLinkClipboardDiscard => '저장된 이전 클립보드 버리기';
 
   @override
-  String get iosPhoneLinkErrorBusy =>
-      '다른 연결 준비 작업이 아직 진행 중이에요. \'온디바이스 연결\'로 돌아가 취소를 누르고 LocalDevVPN 연결을 확인한 뒤 다시 점검하세요.';
+  String get iosPhoneLinkErrorBusy => '다른 연결 준비 작업이 아직 진행 중이에요. \'온디바이스 연결\'로 돌아가 취소를 누르고 루프백 VPN 연결을 확인한 뒤 다시 점검하세요.';
 
   @override
   String get iosPhoneLinkErrorForeground => '앱이 열려 있고 기기 잠금이 해제된 상태에서 진행해 주세요.';
@@ -17983,7 +18016,8 @@ class L10nKo extends L10n {
   String get iosPhoneLinkErrorPairingRequired => '먼저 페어링 자격 증명을 가져와 주세요.';
 
   @override
-  String get iosPhoneLinkErrorTunnel => '온디바이스 서비스에 연결할 수 없어요. LocalDevVPN이 연결되어 있고 개발자 모드가 켜져 있는지 확인한 뒤 다시 확인해 주세요.';
+  String get iosPhoneLinkErrorTunnel =>
+      '기기 내 서비스에 연결할 수 없어요. 개발자 모드를 켜고 VPN이 10.7.0.1로 가는 트래픽을 이 iPhone으로 돌려보내는지 확인하세요. Wi-Fi와 셀룰러 데이터 간에 전환했다면 VPN을 다시 연결하고 확인하세요.';
 
   @override
   String get iosSpeechCallEndNoRecognizer =>
@@ -18111,7 +18145,7 @@ class L10nKo extends L10n {
       '파일 앱의 ‘나의 iPhone’ 또는 ‘나의 iPad’ 아래 DSH Go 폴더에 페어링 파일을 복사하고 사본 이름을 pairingFile.plist로 지정하세요. 이 화면으로 돌아와 ‘마이그레이션’을 탭하세요. 마이그레이션이 완료되면 사본이 삭제됩니다.';
 
   @override
-  String get iosPhoneLinkVpnSetup => 'LocalDevVPN을 별도로 설치하고 연결하세요. 개발자 연결을 켜도 VPN 프로필은 생성되지 않습니다.';
+  String get iosPhoneLinkVpnSetup => '10.7.0.1로 가는 트래픽을 이 iPhone으로 돌려보내는 VPN에 따로 연결하세요. 개발자 연결을 켜도 VPN 프로필은 생성되지 않아요.';
 
   @override
   String get iosPhoneLinkPeerReached => '기기 서비스에 연결했지만 페어링은 아직 확인되지 않았습니다. 휴대전화를 잠금 해제한 채로 페어링 기록을 확인하세요.';
@@ -21181,7 +21215,7 @@ class L10nKo extends L10n {
   String get phoneControlAccessibilityReady => '화면을 보고 대신 탭할 준비가 됐어요';
 
   @override
-  String get phoneControlAccessibilityReconnect => '서비스 연결이 끊겼어요. 껐다가 다시 켜 주세요.';
+  String get phoneControlAccessibilityReconnect => '스위치가 켜져 있어요. 시스템이 서비스에 연결할 때까지 기다려 주세요.';
 
   @override
   String get phoneControlAccessibilityHint => '화면 읽기와 탭에 필요해요';
@@ -22068,7 +22102,7 @@ class L10nKo extends L10n {
   String get phonePreviewOff => '작업이 끝났거나 미리보기가 꺼졌어요';
 
   @override
-  String get phonePreviewUnavailable => '화면을 미리볼 수 없거나 보호된 화면이에요';
+  String get phonePreviewUnavailable => '지금은 화면을 미리 볼 수 없어요';
 
   @override
   String get phonePreviewWaiting => '백그라운드 화면의 새 프레임을 기다리는 중이에요';
@@ -22470,7 +22504,7 @@ class L10nKo extends L10n {
   String get phoneIosServiceHint => '허용 후 필요할 때만 시작되며 작업이 끝나면 자동으로 중지되어 시스템의 \'Automation Running\' 배너도 사라져요.';
 
   @override
-  String get phoneIosSetupHint => 'LocalDevVPN 연결을 유지하세요. 처음 사용할 때 30분 동안 제어를 허용해 주세요.';
+  String get phoneIosSetupHint => '루프백 VPN 연결을 유지하세요. 처음 사용할 때 30분 동안 제어를 허용해 주세요.';
 
   @override
   String get phoneIosReturnHint => '작업이 끝나면 현재 대화로 돌아오고 휴대폰 제어 서비스를 중지해요.';
@@ -22524,6 +22558,15 @@ class L10nKo extends L10n {
 
   @override
   String get phoneAppRulesMessaging => '메신저 앱 선택';
+
+  @override
+  String get phoneControlAccessLost => '시스템 보안 알림을 확인한 후 접근성 스위치를 확인하세요.';
+
+  @override
+  String get phoneControlAccessUnknown => '지금은 접근성 상태를 확인할 수 없어요';
+
+  @override
+  String get phonePreviewProtected => '보호된 화면은 미리 볼 수 없어요. 휴대전화에서 확인해 주세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';

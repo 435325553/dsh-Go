@@ -28,6 +28,27 @@ void main() {
     test('${entry.key}', () => expect(turnFailureText(entry.key), entry.value));
   }
 
+  test('specific network causes do not turn other failures into connection errors', () {
+    const causes = {
+      'ENOTFOUND': '域名',
+      'EAI_AGAIN': '域名',
+      'ECONNREFUSED': '拒绝连接',
+      'ENETUNREACH': '网络',
+      'UND_ERR_SOCKET': '中断',
+      'ECONNRESET': '中断',
+      'UND_ERR_CONNECT_TIMEOUT': '超时',
+      'CERT_HAS_EXPIRED': '证书',
+    };
+    for (final MapEntry(:key, :value) in causes.entries) {
+      final message = 'DeepSeek Messages transport failed ($key)';
+      expect(turnFailureText('TRANSPORT', message: message), contains(value));
+      expect(turnFailureText('AUTH', message: message), turnFailureText('AUTH'));
+    }
+    for (final message in ['unknown network (ENOTFOUND)', 'DeepSeek Messages transport failed (INTERNAL)']) {
+      expect(turnFailureText('TRANSPORT', message: message), turnFailureText('TRANSPORT'));
+    }
+  });
+
   test('a provider can report throttling as QUOTA without exhausting the balance', () {
     for (final message in ['rate_limit_exceeded', '429 Too Many Requests', 'Rate limit reached', '接口被限流']) {
       expect(turnFailureText('QUOTA', message: message), turnFailureText('RATE_LIMIT'));

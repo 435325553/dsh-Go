@@ -119,6 +119,25 @@ final class IOSAudioSessionCoordinatorTests: XCTestCase {
     IOSAudioSessionLease(role: role, coordinator: coordinator)
   }
 
+  func testSpeechPlayerUsesStandardFloatBuffersAtTheTTSRate() throws {
+    for rate in [8_000, 16_000, 24_000, 44_100, 48_000] {
+      let format = try XCTUnwrap(IOSSpeechChannel.playbackFormat(rate: rate))
+      XCTAssertEqual(format.commonFormat, .pcmFormatFloat32)
+      XCTAssertFalse(format.isInterleaved)
+      XCTAssertEqual(format.channelCount, 1)
+      XCTAssertEqual(format.sampleRate, Double(rate))
+      var joiner = IOSPCMChunkJoiner()
+      XCTAssertTrue(joiner.append(Data([0x00])).isEmpty)
+      let bytes = joiner.append(Data([0x80, 0xff, 0xff, 0, 0, 0, 0x40, 0xff, 0x7f]))
+      let buffer = try XCTUnwrap(IOSSpeechChannel.playbackBuffer(bytes, format: format))
+      XCTAssertEqual(buffer.format, format)
+      XCTAssertEqual(buffer.frameLength, 5)
+      let samples = try XCTUnwrap(buffer.floatChannelData?[0])
+      let expected: [Float] = [-1, -1 / 32_768, 0, 0.5, 32_767 / 32_768]
+      XCTAssertEqual(Array(UnsafeBufferPointer(start: samples, count: 5)), expected)
+    }
+  }
+
   func testCallTakesOnePlayAndRecordLeaseAndReleasesIt() throws {
     let backend = AudioCoordinatorRecordingBackend()
     let coordinator = IOSAudioSessionCoordinator(session: backend)

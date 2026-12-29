@@ -56,6 +56,39 @@ List<MethodCall> _mockGallery(WidgetTester tester) {
 void main() {
   setUpAll(loadTestFonts);
 
+  testWidgets('an unreadable draft thumbnail stays removable and does not leak into the next picture', (tester) async {
+    usePhoneView(tester);
+    final truncated = DraftAttachment.sniff('broken.png', Uint8List.fromList(tinyPng.take(8).toList()));
+    final items = [truncated, _drafts().first];
+    // A 56 dp tile capped to the 208 dp preview height at 2x. Finish
+    // decoding deterministically once the thumbnail is on screen.
+    final thumbnail = attachmentThumbnail(MemoryImage(truncated.bytes), width: 112, height: 416);
+    final key = await thumbnail.obtainKey(ImageConfiguration.empty);
+    final decode = Completer<ImageInfo>();
+    imageCache.putIfAbsent(key, () => OneFrameImageStreamCompleter(decode.future));
+    addTearDown(() => imageCache.evict(key));
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) =>
+                ComposerTray(items: items, onRemove: (item) => setState(() => items.remove(item))),
+          ),
+        ),
+      ),
+    );
+    final broken = find.byIcon(AppIcons.imageBroken);
+    decode.completeError(const FormatException('truncated image'));
+    await pumpFrames(tester);
+    expect(tester.takeException(), isNull);
+    expect(broken, findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'broken\.png')));
+    await pumpFrames(tester);
+    expect(items.single.name, 'first.png');
+    expect(broken, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final pending in [false, true]) {
     testWidgets('${pending ? 'pending message' : 'composer'} groups images, filters files and starts at second', (
       tester,

@@ -94,7 +94,7 @@ final class PhoneLinkStatus {
   /// A downloaded disk image passed its hash check in this run. Not that it is mounted.
   final bool ddiVerified;
 
-  /// The expected disk image files are cached locally and ready to personalize/mount over LocalDevVPN.
+  /// The expected disk image files are cached locally and ready to personalize/mount over the loopback VPN.
   final bool ddiCached;
   final bool ddiDownloading;
 

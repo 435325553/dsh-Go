@@ -30,6 +30,7 @@ flutter build ios --release --no-codesign
 
 - 未安装 Linux 时由 `just-bash` + 引擎 Node Worker 处理命令；已安装且接入可信原生 owner 后，普通脚本整段交给 iSH（`/bin/sh` Alpine ash，`git`/`rg`/`jq` 等按客体实际安装为准），缺包或故障直接报错、不静默回退虚拟后端。
 - 仅 `/workspace` 与私有 `/tmp` 挂载宿主目录，`danger-full-access` 也不能突破 iOS 沙箱；静态明确的 `node script.mjs` 仍走引擎 Node Worker，混用 guest 命令或动态执行的脚本直接拒绝。
+- iOS 客体默认设置 `PIP_NO_CACHE_DIR=1`。pip 的 HTTP 缓存会对 `/tmp` 的下载临时文件使用共享映射，绑定挂载只支持私有映射。禁用缓存可避开下载结束时的 `OSError(95)`，代价是再次安装可能重复下载。要复用依赖，可先用 `pip download -d wheels` 下载到工作区，后续安装时加 `--no-index --find-links wheels`。如已配置支持共享映射的临时目录，可在客体内执行 `unset PIP_NO_CACHE_DIR` 恢复缓存。
 
 离线回归检查（不启动 iSH）：
 

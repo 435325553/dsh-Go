@@ -269,15 +269,21 @@ class _AssistantMessageState extends State<AssistantMessage> {
     unicode: true,
   );
 
+  static const _snapshotHeader = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
+  static final _snapshotRole = RegExp(r'^user\r?\n' + RegExp.escape(_snapshotHeader), multiLine: true);
+
   static int? _contextStart(String text) {
-    const header = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
-    if ((text.startsWith(header) || text.startsWith('<system-reminder>\n$header')) &&
-        text.contains('\nCurrent working directory: "')) {
+    const cwd = '\nCurrent working directory: "';
+    if ((text.startsWith(_snapshotHeader) || text.startsWith('<system-reminder>\n$_snapshotHeader')) &&
+        text.contains(cwd)) {
       return 0;
     }
-    if (!text.contains('Time sampled while preparing turn ') || text.contains('~~~') || text.contains('`')) {
-      return null;
+    if (text.contains('~~~') || text.contains('`')) return null;
+    if (text.contains(_snapshotHeader)) {
+      final role = _snapshotRole.firstMatch(text);
+      if (role != null && text.contains(cwd, role.end)) return role.start;
     }
+    if (!text.contains('Time sampled while preparing turn ')) return null;
     final match = _timedRole.firstMatch(text);
     if (match == null) return null;
     final start = match.start + match[1]!.length;

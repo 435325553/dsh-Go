@@ -678,5 +678,13 @@
   "chatQuestionNoLongerPending": "This question is no longer open",
   "chatInsertInDraft": "Insert into message",
   "chatErrRequestTooLarge": "The request is too large. Shorten the message or remove some attachments and try again.",
-  "chatErrInvalidMessages": "The provider rejected the message format. Switch models or try a new chat to check whether the history is involved."
+  "chatToolApprovalUnavailable": "Approval unavailable",
+  "chatToolNotApproved": "Not approved",
+  "chatSubagentApprovalHint": "The subagent could not request approval here. If you still need this action, request it again in the main chat.",
+  "chatErrInvalidMessages": "The provider rejected the message format. Switch models or try a new chat to check whether the history is involved.",
+  "chatErrModelDns": "Couldn't resolve the model service hostname. Check the service URL and DNS.",
+  "chatErrModelRefused": "Connection refused. Check the model service URL and port.",
+  "chatErrModelRoute": "This host's network can't reach the model service.",
+  "chatErrModelDisconnected": "The connection to the model service was interrupted.",
+  "chatErrModelCertificate": "Couldn't verify the model service certificate. Check the hostname and the host clock."
 }

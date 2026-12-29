@@ -382,11 +382,15 @@ class _Thumb extends StatelessWidget {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final decodeWidth = ((size?.width ?? _singleMax) * dpr).round();
     Widget picture = Image(
+      // The next draft can take this slot while its first frame is still
+      // loading. Keep gapless resize, but only within the same picture.
+      key: ObjectKey(image.bytes),
       // A width alone can decode an entire long screenshot. Keep normal
       // portrait crops sharp but cap the height at the large preview size.
       image: attachmentThumbnail(image, width: decodeWidth, height: (_singleMax * dpr).round()),
       fit: size == null ? BoxFit.contain : BoxFit.cover,
       gaplessPlayback: true,
+      errorBuilder: (_, _, _) => _ImagePlaceholder(size: size, aspect: aspect ?? 1, failed: true),
       frameBuilder: (context, child, frame, sync) =>
           frame == null && !sync ? ColoredBox(color: placeholder, child: const SizedBox.expand()) : child,
     );

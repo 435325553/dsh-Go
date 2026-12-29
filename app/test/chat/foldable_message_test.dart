@@ -143,11 +143,36 @@ void main() {
     expect(tester.widget<MessageSelection>(find.byType(MessageSelection)).text, contextBlock);
   });
 
+  testWidgets('a user role followed by an echoed runtime snapshot folds only the leaked suffix', (tester) async {
+    for (final prefix in ['回复内容\n', '', '另一段\r\n']) {
+      final separator = prefix.endsWith('\r\n') ? '\r\n' : '\n';
+      final raw = '${prefix}user$separator$contextBlock';
+      final item = assistant(1, raw);
+      await show(tester, AssistantMessage(item: item, showActions: true));
+      final visible = find.byType(MessageSelection);
+      if (prefix.isEmpty) {
+        expect(visible, findsNothing);
+      } else {
+        expect(tester.widget<MessageSelection>(visible).text, prefix.trimRight());
+      }
+      expect(find.textContaining('Private working note.', findRichText: true), findsNothing);
+      await tester.tap(find.text('疑似混入上下文，查看原文'));
+      await pumpFrames(tester);
+      expect(tester.widget<MessageSelection>(visible).text, raw);
+      expect(item.text, raw);
+      await tester.tap(find.text('收起'));
+      await pumpFrames(tester);
+    }
+  });
+
   testWidgets('ordinary prompts, technical examples and quotations survive clock/context detection', (tester) async {
     for (final message in [
       'Time sampled while preparing turn 1, step 1: 09:00',
       'What does this mean?\n$contextBlock',
       '$snapshot\n\nThis is the heading alone.',
+      'Here is a transcript:\n~~~text\nuser\n$contextBlock\n~~~',
+      'A user\n$contextBlock',
+      'user\n$snapshot\nNo working directory here',
       'Here is the log:\n~~~text\n$clock\n~~~',
       '> $clock This is a quote',
       '    $clock example',

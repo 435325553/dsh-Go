@@ -463,6 +463,13 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     final quickPanelOn =
         !sidebar &&
         ref.watch(quickPanelProvider.select((p) => p.available || (p.swipe && (sessionId != null || external))));
+    // Switching to a persistent sidebar drops the swipe recognizer. A
+    // partly pulled drawer must not leave its scrim over the new columns.
+    if (sidebar && _drawer.value > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _drawer.value = 0;
+      });
+    }
     if (!quickPanelOn && _quickPanel.value > 0) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _quickPanel.value = 0;
@@ -555,7 +562,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                         // back; closed, nothing here is hit.
                         child: RawGestureDetector(
                           behavior: HitTestBehavior.deferToChild,
-                          gestures: _drawerGestures,
+                          gestures: sidebar ? const {} : _drawerGestures,
                           child: _DrawerOverlay(
                             animation: _drawer,
                             width: width,

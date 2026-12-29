@@ -1120,6 +1120,10 @@ class TraceUsage {
   );
 }
 
+/// Output deltas recorded by the Host for the committed attempt. A chunk
+/// may carry many tokens. No message content is retained here.
+typedef TraceStreamTiming = ({int chunks, DateTime first, DateTime last, DateTime? firstText});
+
 /// One timed span of a turn. Times are the Host's durable event timestamps;
 /// [end] is null while the span is still going on (nothing is invented for
 /// work in progress).
@@ -1136,6 +1140,7 @@ class TraceSpan {
     this.model,
     this.firstToken,
     this.lastToken,
+    this.streamTiming,
     this.retries = 0,
     this.retryFailures = const [],
     this.hasText = false,
@@ -1174,6 +1179,7 @@ class TraceSpan {
 
   /// Last streamed token, when recorded.
   final DateTime? lastToken;
+  final TraceStreamTiming? streamTiming;
   final int retries;
   final List<String> retryFailures;
   final bool hasText;
@@ -1407,7 +1413,7 @@ class _TurnTracer {
         stepStarts[step] = event.time;
         if (step > lastStep) lastStep = step;
       case AssistantAttemptEvent(:final step):
-        final first = _streamBounds(event.data['stream']).first;
+        final first = _streamBounds(event.data['stream'])?.first;
         if (first != null) {
           final known = attemptFirstToken[step];
           if (known == null || first.isBefore(known)) attemptFirstToken[step] = first;
@@ -1417,7 +1423,7 @@ class _TurnTracer {
       case AssistantMessageEvent(:final step, :final message):
         if (step > lastStep) lastStep = step;
         final bounds = _streamBounds(event.data['stream']);
-        var first = bounds.first;
+        var first = bounds?.first;
         final attempt = attemptFirstToken.remove(step);
         if (attempt != null && (first == null || attempt.isBefore(first))) first = attempt;
         final failures = retries.remove(step) ?? const [];
@@ -1432,7 +1438,8 @@ class _TurnTracer {
             provider: message.source.provider,
             model: message.source.model,
             firstToken: first,
-            lastToken: bounds.last,
+            lastToken: bounds?.last,
+            streamTiming: bounds,
             retries: failures.length,
             retryFailures: List.unmodifiable(failures.where((f) => f.isNotEmpty)),
             hasText: message.parts.any((p) => p is TextPart && p.text.trim().isNotEmpty),
@@ -1576,37 +1583,47 @@ class _TurnTracer {
   }
 }
 
-/// First and last token times of a stored assistant stream (the compact
-/// `AssistantStreamRecord[]` of `assistant/message` / `assistant/attempt`),
-/// without expanding every chunk.
-({DateTime? first, DateTime? last}) _streamBounds(Object? records) {
-  int? first;
-  int? last;
-  void see(int time) {
-    if (first == null || time < first!) first = time;
-    if (last == null || time > last!) last = time;
+/// Follow the Host's isTokenDelta rules without allocating a TimedChunk per
+/// fragment. Empty fragments still advance the packed stream clock.
+TraceStreamTiming? _streamBounds(Object? records) {
+  int? first, last, firstText;
+  var count = 0;
+  void see(int time, Object? fragment, {bool text = false, bool namedTool = false}) {
+    if (!namedTool && (fragment is! String || fragment.isEmpty)) return;
+    count++;
+    first ??= time;
+    last = time;
+    if (text && firstText == null && fragment is String && fragment.trim().isNotEmpty) firstText = time;
   }
 
   for (final record in asListOrEmpty(records)) {
     final map = asMapOrEmpty(record);
-    switch (asString(map['type'])) {
+    final type = map['type'];
+    switch (type) {
       case 'chunk':
-        final type = asString(asMapOrEmpty(map['chunk'])['type']);
-        if (type == 'text-delta' || type == 'reasoning-delta' || type == 'tool-call-delta') {
-          final time = asInt(map['time']);
-          if (time != null) see(time);
+        final chunk = asMapOrEmpty(map['chunk']);
+        final time = asInt(map['time']);
+        if (time == null) continue;
+        switch (chunk['type']) {
+          case 'text-delta' || 'reasoning-delta':
+            see(time, chunk['text'], text: chunk['type'] == 'text-delta');
+          case 'tool-call-delta':
+            see(time, chunk['argumentsDelta'], namedTool: chunk['name'] != null);
         }
       case 'text-chunks' || 'reasoning-chunks' || 'tool-call-chunks':
         final time0 = asInt(map['time0']);
-        if (time0 == null) break;
-        see(time0);
+        if (time0 == null) continue;
+        final tool = type == 'tool-call-chunks';
+        final parts = asListOrEmpty(map[tool ? 'args' : 'texts']);
+        final gaps = asListOrEmpty(map['dt']);
         var time = time0;
-        for (final dt in asListOrEmpty(map['dt'])) {
-          time += asInt(dt) ?? 0;
+        for (var i = 0; i < parts.length; i++) {
+          if (i > 0 && i <= gaps.length) time += asInt(gaps[i - 1]) ?? 0;
+          see(time, parts[i], text: type == 'text-chunks', namedTool: tool && map['name'] != null);
         }
-        see(time);
     }
   }
-  DateTime? at(int? ms) => ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
-  return (first: at(first), last: at(last));
+  if (count == 0) return null;
+  final at = DateTime.fromMillisecondsSinceEpoch;
+  return (chunks: count, first: at(first!), last: at(last!), firstText: firstText == null ? null : at(firstText!));
 }

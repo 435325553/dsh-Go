@@ -2569,9 +2569,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           makeVideo: readOnly || !mediaVideo
                               ? null
                               : (meta, item) => unawaited(_reuseMedia(sessionId, meta, item, video: true)),
-                          // Keyed by conversation: opening another one fades it in.
+                          // A copied session can share its ID across hosts,
+                          // but not its viewport, selection or pending jump.
                           child: FluidFadeIn(
-                            key: ValueKey(sessionId),
+                            key: ValueKey((host, sessionId)),
                             child: NotificationListener<ScrollMetricsNotification>(
                               onNotification: (n) {
                                 if (n.depth == 0) _edges.reportBottom(n.metrics);

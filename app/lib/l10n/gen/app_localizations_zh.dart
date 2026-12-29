@@ -1772,6 +1772,17 @@ class L10nZh extends L10n {
   String get activityCacheUnreported => '未上报';
 
   @override
+  String get activityStepFirstText => '正文首字';
+
+  @override
+  String get activityStepChunks => '输出分块';
+
+  @override
+  String activityStepChunkSpan(int count, String elapsed) {
+    return '$count 段 · $elapsed';
+  }
+
+  @override
   String get agentApiKeyUseAccount => '用账号登录';
 
   @override
@@ -8021,7 +8032,31 @@ class L10nZh extends L10n {
   String get chatErrRequestTooLarge => '请求太大，请缩短内容或减少附件后重试';
 
   @override
+  String get chatToolApprovalUnavailable => '审批不可用';
+
+  @override
+  String get chatToolNotApproved => '未获批准';
+
+  @override
+  String get chatSubagentApprovalHint => '子对话无法请求审批。如仍需要这项操作，请回到主对话重新发起。';
+
+  @override
   String get chatErrInvalidMessages => '服务商拒绝了消息格式。可换模型，或用新对话检查是否与历史消息有关';
+
+  @override
+  String get chatErrModelDns => '无法解析模型服务的域名，请检查服务地址和 DNS';
+
+  @override
+  String get chatErrModelRefused => '模型服务拒绝连接，请检查服务地址和端口';
+
+  @override
+  String get chatErrModelRoute => '当前主机的网络无法到达模型服务';
+
+  @override
+  String get chatErrModelDisconnected => '与模型服务的连接中断了';
+
+  @override
+  String get chatErrModelCertificate => '无法验证模型服务的证书，请检查域名和主机时间';
 
   @override
   String get commonCancel => '取消';
@@ -17739,8 +17774,7 @@ class L10nZh extends L10n {
   String get iosPhoneLinkTitle => '本机连接';
 
   @override
-  String get iosPhoneLinkIntro =>
-      '通过本机开发者服务读屏、点按与输入，无需一直连电脑。请先开启开发者模式，并接通 LocalDevVPN。\n\n每个任务首次授权一次，单次最长 30 分钟，可随时暂停。';
+  String get iosPhoneLinkIntro => '通过本机开发者服务读屏、点按与输入，无需一直连电脑。请先开启开发者模式，并接通本机回环 VPN。\n\n每个任务首次授权一次，单次最长 30 分钟，可随时暂停。';
 
   @override
   String get iosPhoneLinkUnavailable => '需要 iOS 17 或更高版本。';
@@ -17822,13 +17856,13 @@ class L10nZh extends L10n {
   String get iosPhoneLinkDdiMountedHint => '已检测到本机开发者镜像，无需重复下载。';
 
   @override
-  String get iosPhoneLinkDdiCachedHint => '镜像已缓存在本机。接通 LocalDevVPN 后点「挂载」，由 Apple 个性化并挂载。';
+  String get iosPhoneLinkDdiCachedHint => '镜像已缓存在本机。接通本机回环 VPN 后点「挂载」，由 Apple 个性化并挂载。';
 
   @override
   String get iosPhoneLinkDdiDownloadOnly => '先下载镜像缓存';
 
   @override
-  String get iosPhoneLinkDdiDownloadOnlyHint => '无需 LocalDevVPN；可先在能访问 GitHub 的网络下下载，再切回 LocalDevVPN 挂载';
+  String get iosPhoneLinkDdiDownloadOnlyHint => '下载时无需本机回环 VPN。可先在能访问 GitHub 的网络下下载，再接通回环 VPN 挂载。';
 
   @override
   String get iosPhoneLinkDdiDownload => '下载';
@@ -17875,7 +17909,7 @@ class L10nZh extends L10n {
   String get iosPhoneLinkClipboardDiscard => '丢弃保存的旧剪贴板';
 
   @override
-  String get iosPhoneLinkErrorBusy => '另一项连接准备仍在进行。请回「本机连接」点取消，确认 LocalDevVPN 接通后再检查。';
+  String get iosPhoneLinkErrorBusy => '另一项连接准备仍在进行。请回「本机连接」点取消，确认本机回环 VPN 接通后再检查。';
 
   @override
   String get iosPhoneLinkErrorForeground => '要在 App 打开、手机解锁时操作。';
@@ -17890,7 +17924,8 @@ class L10nZh extends L10n {
   String get iosPhoneLinkErrorPairingRequired => '先导入配对凭据。';
 
   @override
-  String get iosPhoneLinkErrorTunnel => '连不上本机服务。请确认 LocalDevVPN 已接通且开发者模式已开启，再重新检查。';
+  String get iosPhoneLinkErrorTunnel =>
+      '连不上本机服务。请开启开发者模式，确认 VPN 将 10.7.0.1 回送到这台 iPhone。若刚切换 Wi-Fi 或蜂窝网络，请重连 VPN 后再检查。';
 
   @override
   String get iosSpeechCallEndNoRecognizer => '尚无可用的语音识别方式：请登录 DeepSeek 账号、填 API Key 或配置其他云端识别。\n\niOS 暂不支持下载本地语音模型。';
@@ -18016,7 +18051,7 @@ class L10nZh extends L10n {
       '在「文件」中把配对文件复制到「我的 iPhone」或「我的 iPad」下的 DSH Go 文件夹，将副本命名为 pairingFile.plist。返回本页后点「迁移」。迁移成功后会删除这份副本。';
 
   @override
-  String get iosPhoneLinkVpnSetup => '请单独安装并连接 LocalDevVPN。打开开发者连接不会创建 VPN 配置。';
+  String get iosPhoneLinkVpnSetup => '请单独连接能将 10.7.0.1 回送到这台 iPhone 的 VPN。打开开发者连接不会创建 VPN 配置。';
 
   @override
   String get iosPhoneLinkPeerReached => '本次检查已连到本机服务，尚未确认配对通过。保持手机解锁并检查配对凭据。';
@@ -21068,7 +21103,7 @@ class L10nZh extends L10n {
   String get phoneControlAccessibilityReady => '能看屏幕、帮你点按了';
 
   @override
-  String get phoneControlAccessibilityReconnect => '服务没连上，关掉再打开一次';
+  String get phoneControlAccessibilityReconnect => '开关已打开，正在等待系统连接服务。';
 
   @override
   String get phoneControlAccessibilityHint => '看屏幕和点按都靠它';
@@ -21946,7 +21981,7 @@ class L10nZh extends L10n {
   String get phonePreviewOff => '任务已结束或预览已关闭';
 
   @override
-  String get phonePreviewUnavailable => '画面暂不可预览，或受到保护';
+  String get phonePreviewUnavailable => '画面暂不可预览';
 
   @override
   String get phonePreviewWaiting => '等待后台屏的新画面';
@@ -22344,7 +22379,7 @@ class L10nZh extends L10n {
   String get phoneIosServiceHint => '授权后按需启动；任务结束自动停服，系统的「Automation Running」提示随之消失。';
 
   @override
-  String get phoneIosSetupHint => '保持 LocalDevVPN 已连接，首次使用时允许 30 分钟操控。';
+  String get phoneIosSetupHint => '保持本机回环 VPN 已连接，首次使用时允许 30 分钟操控。';
 
   @override
   String get phoneIosReturnHint => '任务完成后回到当前对话，并停止手机操控服务。';
@@ -22396,6 +22431,15 @@ class L10nZh extends L10n {
 
   @override
   String get phoneAppRulesMessaging => '选择常用通讯应用';
+
+  @override
+  String get phoneControlAccessLost => '请先查看系统安全通知，再检查无障碍开关。';
+
+  @override
+  String get phoneControlAccessUnknown => '暂时无法确认无障碍状态';
+
+  @override
+  String get phonePreviewProtected => '屏幕受保护，无法预览。请在手机上查看。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';

@@ -216,7 +216,7 @@ void main() {
     link.nextCode = 'ERR_PHONE_TUNNEL';
     await tapAndSettle(tester, find.text('检查'));
     expect(link.calls.last, 'checkConnection');
-    expect(find.textContaining('LocalDevVPN 已接通'), findsOneWidget);
+    expect(find.textContaining('若刚切换 Wi-Fi 或蜂窝网络'), findsOneWidget);
 
     await tapAndSettle(tester, find.text('检查'));
     expect(find.text('上次连接检查通过，未测试读屏或打开应用'), findsOneWidget);
@@ -253,7 +253,7 @@ void main() {
     testWidgets('tunnel failures explain only confirmed checks (pairing verified: $paired)', (tester) async {
       link = _Link(_status(paired: true, enabled: true));
       await show(tester);
-      expect(find.textContaining('请单独安装并连接 LocalDevVPN'), findsOneWidget);
+      expect(find.textContaining('将 10.7.0.1 回送到这台 iPhone'), findsOneWidget);
 
       link.nextCode = 'ERR_PHONE_TUNNEL';
       link.next = _status(
@@ -265,13 +265,13 @@ void main() {
       await tapAndSettle(tester, find.text('检查'));
       final message = paired ? '本次检查已验证配对' : '本次检查已连到本机服务';
       expect(find.textContaining(message), findsOneWidget);
-      expect(find.textContaining('LocalDevVPN 已接通'), findsNothing);
+      expect(find.textContaining('若刚切换 Wi-Fi 或蜂窝网络'), findsNothing);
 
       // A failure before a new native snapshot cannot inherit the old progress.
       link.nextCode = 'ERR_PHONE_TUNNEL';
       await tapAndSettle(tester, find.text('检查'));
       expect(find.textContaining(message), findsNothing);
-      expect(find.textContaining('LocalDevVPN 已接通'), findsOneWidget);
+      expect(find.textContaining('若刚切换 Wi-Fi 或蜂窝网络'), findsOneWidget);
     }, variant: ios);
   }
 

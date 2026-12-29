@@ -51,6 +51,27 @@ String? attachmentFailureText(Object? code, {String? message}) => switch (code) 
   _ => null,
 };
 
+// Host transport errors carry only a network code, never the request URL.
+final _transportCause = RegExp(r'^DeepSeek Messages transport failed \(([A-Z_]+)\)$');
+
+String _transportText(String? message) => switch (_transportCause.firstMatch(message ?? '')?.group(1)) {
+  'EAI_AGAIN' || 'ENOTFOUND' => appL10n.chatErrModelDns,
+  'ECONNREFUSED' => appL10n.chatErrModelRefused,
+  'EHOSTUNREACH' || 'ENETUNREACH' => appL10n.chatErrModelRoute,
+  'ECONNRESET' || 'EPIPE' || 'UND_ERR_SOCKET' => appL10n.chatErrModelDisconnected,
+  'ETIMEDOUT' ||
+  'UND_ERR_CONNECT_TIMEOUT' ||
+  'UND_ERR_HEADERS_TIMEOUT' ||
+  'UND_ERR_BODY_TIMEOUT' => appL10n.chatErrModelTimeout,
+  'CERT_HAS_EXPIRED' ||
+  'ERR_TLS_CERT_ALTNAME_INVALID' ||
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY' ||
+  'SELF_SIGNED_CERT_IN_CHAIN' ||
+  'DEPTH_ZERO_SELF_SIGNED_CERT' => appL10n.chatErrModelCertificate,
+  _ => appL10n.chatErrModelConnection,
+};
+
 /// 一轮出错时说明行上的短句,按错误码给;后端原文放在点开的详情里。
 String turnFailureText(String? code, {String? message, int? status}) => switch (turnFailureCode(code, message)) {
   'AUTH' when status == 403 || (status == null && message != null && _forbidden.hasMatch(message)) =>
@@ -68,7 +89,7 @@ String turnFailureText(String? code, {String? message, int? status}) => switch (
   final value? when RegExp(r'^HTTP_5\d\d$').hasMatch(value) => appL10n.chatErrModelUnavailable,
   'session/model-unavailable' || 'session/provider-models-unavailable' => appL10n.stateChatModelUnavailable,
   'TIMEOUT' => appL10n.chatErrModelTimeout,
-  'TRANSPORT' => appL10n.chatErrModelConnection,
+  'TRANSPORT' => _transportText(message),
   'INVALID_REQUEST' || 'HTTP_400'
       when message?.contains('The request parameter messages is invalid or missing.') == true =>
     appL10n.chatErrInvalidMessages,

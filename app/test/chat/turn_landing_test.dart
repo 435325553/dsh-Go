@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:dsh_app/state/chat_reveal.dart';
 import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -99,6 +100,42 @@ class _IndexedChat extends FakeChatController {
 void main() {
   setUpAll(loadTestFonts);
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('a background message keeps history scrollable while switching hosts resets it', (tester) async {
+    final items = [for (var i = 0; i < 360; i++) _prompt(i)];
+    final container = await _pump(tester, ChatState(items: items, loading: false));
+    final chat = container.read(chatProvider('s1').notifier) as FakeChatController;
+    final list = find.byType(CustomScrollView);
+    final latest = find.text('Prompt 359').hitTestable();
+    expect(latest, findsOneWidget);
+    await tester.drag(list, const Offset(0, 700));
+    await pumpFrames(tester, 10);
+    expect(latest, findsNothing);
+    final position = tester.widget<CustomScrollView>(list).controller!.position;
+    final before = position.pixels;
+    final injected = UserChatItem(
+      seq: 721,
+      time: _today,
+      text: 'Background reflection',
+      sourceKind: 'plugin',
+      images: const [],
+      files: const [],
+    );
+    chat.emit(ChatState(loading: false, items: [...items, injected]));
+    await pumpFrames(tester, 10);
+    expect(position.pixels, closeTo(before, 1));
+    await tester.drag(list, const Offset(0, 350));
+    await pumpFrames(tester, 10);
+    expect(position.pixels, lessThan(before - 250));
+
+    // A notification can select both the host and an identically named
+    // session before the next frame.
+    container.read(activeHostProvider.notifier).select(const HostRef.ssh('other'));
+    container.read(currentSessionProvider.notifier).select('s1');
+    chat.emit(ChatState(items: items, loading: false));
+    await pumpFrames(tester, 10);
+    expect(latest, findsOneWidget);
+  });
 
   group('跳到这一轮', () {
     testWidgets('host snippets identify the exact folded step and space-separated text blocks', (tester) async {

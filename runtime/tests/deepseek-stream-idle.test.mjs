@@ -13,13 +13,14 @@ const [{ DeepSeekAdapter, resolveAdapterOptions }, { createUserMessage, LlmError
 
 const frame = (type, fields = {}) => 'event: ' + type + '\ndata: ' + JSON.stringify({ type, ...fields }) + '\n\n';
 
-async function messages(t, { purpose, idle, pause } = {}) {
+async function messages(t, { purpose, idle, pause, fetchError } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const user = new AbortController();
   let body;
   let requests = 0;
   t.mock.method(globalThis, 'fetch', async (_, { signal }) => {
     requests++;
+    if (fetchError) throw fetchError;
     return new Response(new ReadableStream({
       start(controller) {
         body = controller;
@@ -136,3 +137,19 @@ test('an early EOF without message_stop remains STREAM_CLOSED', async t => {
   stream.close();
   await assert.rejects(stream.done, { code: 'STREAM_CLOSED' });
 });
+
+for (const code of ['EAI_AGAIN', 'UND_ERR_CONNECT_TIMEOUT', 'ECONNRESET', 'CERT_HAS_EXPIRED', 'CUSTOM_PRIVATE_HOST']) {
+  test('transport records only a recognized network error code: ' + code, async t => {
+    const cause = Object.assign(new Error('private target and headers'), { code });
+    const fetchError = new TypeError('fetch failed for private endpoint', { cause });
+    const { done } = await messages(t, { fetchError });
+    await assert.rejects(done, error => {
+      assert.ok(error instanceof LlmError);
+      assert.equal(error.code, 'TRANSPORT');
+      assert.equal(error.cause, fetchError);
+      const suffix = code === 'CUSTOM_PRIVATE_HOST' ? '' : ' (' + code + ')';
+      assert.equal(error.message, 'DeepSeek Messages transport failed' + suffix);
+      return true;
+    });
+  });
+}

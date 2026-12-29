@@ -1935,6 +1935,17 @@ class L10nRu extends L10n {
   String get activityCacheUnreported => 'Нет данных';
 
   @override
+  String get activityStepFirstText => 'Начало текста';
+
+  @override
+  String get activityStepChunks => 'Поток ответа';
+
+  @override
+  String activityStepChunkSpan(int count, String elapsed) {
+    return 'Блоков: $count · $elapsed';
+  }
+
+  @override
   String get agentApiKeyUseAccount => 'Войти через аккаунт';
 
   @override
@@ -8884,8 +8895,34 @@ class L10nRu extends L10n {
       'Слишком большой запрос. Сократите сообщение или уберите часть вложений и повторите попытку.';
 
   @override
+  String get chatToolApprovalUnavailable => 'Подтверждение недоступно';
+
+  @override
+  String get chatToolNotApproved => 'Не подтверждено';
+
+  @override
+  String get chatSubagentApprovalHint =>
+      'В дочернем чате не удалось запросить подтверждение. Если действие по-прежнему нужно, запросите его снова в основном чате.';
+
+  @override
   String get chatErrInvalidMessages =>
       'Сервис отклонил формат сообщений. Смените модель или начните новый чат, чтобы проверить, связана ли ошибка с историей.';
+
+  @override
+  String get chatErrModelDns => 'Не удалось определить адрес сервиса модели. Проверьте URL и DNS.';
+
+  @override
+  String get chatErrModelRefused => 'В подключении отказано. Проверьте адрес и порт сервиса модели.';
+
+  @override
+  String get chatErrModelRoute => 'Сервис модели недоступен из сети этого хоста.';
+
+  @override
+  String get chatErrModelDisconnected => 'Соединение с сервисом модели прервалось.';
+
+  @override
+  String get chatErrModelCertificate =>
+      'Не удалось проверить сертификат сервиса модели. Проверьте доменное имя и время на хосте.';
 
   @override
   String get commonCancel => 'Отмена';
@@ -19379,7 +19416,7 @@ class L10nRu extends L10n {
 
   @override
   String get iosPhoneLinkIntro =>
-      'Читает экран, нажимает и вводит текст через службы разработчика этого iPhone — компьютер не нужен. Сначала включите «Режим разработчика» и подключите LocalDevVPN.\n\nКаждая задача подтверждается один раз на срок до 30 минут, в любой момент можно поставить на паузу.';
+      'Читает экран, нажимает и вводит текст через службы разработчика этого iPhone — компьютер не нужен. Сначала включите «Режим разработчика» и подключите локальный VPN.\n\nКаждая задача подтверждается один раз на срок до 30 минут, в любой момент можно поставить на паузу.';
 
   @override
   String get iosPhoneLinkUnavailable => 'Требуется iOS 17 или новее.';
@@ -19467,14 +19504,14 @@ class L10nRu extends L10n {
 
   @override
   String get iosPhoneLinkDdiCachedHint =>
-      'Образ сохранён в кэше на этом телефоне. Подключите LocalDevVPN и нажмите «Смонтировать» для персонализации и монтирования.';
+      'Образ сохранён в кэше на этом телефоне. Подключите локальный VPN и нажмите «Смонтировать» для персонализации и монтирования.';
 
   @override
   String get iosPhoneLinkDdiDownloadOnly => 'Сначала скачать кэш образа';
 
   @override
   String get iosPhoneLinkDdiDownloadOnlyHint =>
-      'LocalDevVPN не нужен: можно скачать в сети с доступом к GitHub, а затем переключиться на LocalDevVPN для монтирования';
+      'Локальный VPN не нужен. Можно скачать в сети с доступом к GitHub, а затем переключиться на локальный VPN для монтирования';
 
   @override
   String get iosPhoneLinkDdiDownload => 'Скачать';
@@ -19525,7 +19562,7 @@ class L10nRu extends L10n {
 
   @override
   String get iosPhoneLinkErrorBusy =>
-      'Ещё выполняется другой этап настройки. Вернитесь в «Локальное подключение», нажмите «Отмена», убедитесь, что LocalDevVPN подключён, и проверьте снова.';
+      'Ещё выполняется другой этап настройки. Вернитесь в «Локальное подключение», нажмите «Отмена», убедитесь, что локальный VPN подключён, и проверьте снова.';
 
   @override
   String get iosPhoneLinkErrorForeground =>
@@ -19543,7 +19580,7 @@ class L10nRu extends L10n {
 
   @override
   String get iosPhoneLinkErrorTunnel =>
-      'Нет связи с локальными службами. Убедитесь, что LocalDevVPN подключён и «Режим разработчика» включён, затем проверьте снова.';
+      'Нет связи с локальными службами. Включите «Режим разработчика» и проверьте, возвращает ли VPN трафик к 10.7.0.1 на этот же iPhone. Если вы переключались между Wi-Fi и сотовой сетью, переподключите VPN и повторите проверку.';
 
   @override
   String get iosSpeechCallEndNoRecognizer =>
@@ -19677,7 +19714,7 @@ class L10nRu extends L10n {
 
   @override
   String get iosPhoneLinkVpnSetup =>
-      'Установите и подключите LocalDevVPN отдельно. Включение подключения для разработчиков не создаёт профиль VPN.';
+      'Подключите VPN, который возвращает трафик к 10.7.0.1 на этот же iPhone. Включение подключения для разработчиков не создаёт профиль VPN.';
 
   @override
   String get iosPhoneLinkPeerReached =>
@@ -22874,7 +22911,7 @@ class L10nRu extends L10n {
   String get phoneControlAccessibilityReady => 'Может читать экран и выполнять нажатия';
 
   @override
-  String get phoneControlAccessibilityReconnect => 'Служба отключилась — выключите и включите её снова';
+  String get phoneControlAccessibilityReconnect => 'Служба включена. Ожидание подключения к системе.';
 
   @override
   String get phoneControlAccessibilityHint => 'Нужна для чтения экрана и нажатий';
@@ -23847,7 +23884,7 @@ class L10nRu extends L10n {
   String get phonePreviewOff => 'Задача завершена или просмотр выключен';
 
   @override
-  String get phonePreviewUnavailable => 'Просмотр недоступен или экран защищён';
+  String get phonePreviewUnavailable => 'Предпросмотр временно недоступен';
 
   @override
   String get phonePreviewWaiting => 'Ожидание нового кадра с фонового экрана';
@@ -24276,7 +24313,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneIosSetupHint =>
-      'Держите LocalDevVPN подключённым; при первом использовании разрешите управление на 30 минут.';
+      'Держите локальный VPN подключённым. При первом использовании разрешите управление на 30 минут.';
 
   @override
   String get phoneIosReturnHint =>
@@ -24338,6 +24375,16 @@ class L10nRu extends L10n {
 
   @override
   String get phoneAppRulesMessaging => 'Выбрать мессенджер';
+
+  @override
+  String get phoneControlAccessLost =>
+      'Проверьте системные уведомления безопасности и переключатель специальных возможностей.';
+
+  @override
+  String get phoneControlAccessUnknown => 'Не удалось проверить состояние специальных возможностей';
+
+  @override
+  String get phonePreviewProtected => 'Экран защищён. Посмотрите его на телефоне.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';

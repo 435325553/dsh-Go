@@ -48,6 +48,38 @@ void main() {
   tearDown(() => runClock = DateTime.now);
 
   group('behaviour', () {
+    testWidgets('model timing separates first output, visible answer and packed chunks', (tester) async {
+      usePhoneView(tester);
+      final first = runInfoT0.add(const Duration(milliseconds: 500));
+      final text = first.add(const Duration(seconds: 5));
+      final span = TraceSpan(
+        kind: TraceKind.model,
+        step: 1,
+        seq: 2,
+        start: runInfoT0,
+        end: text.add(const Duration(milliseconds: 200)),
+        firstToken: first,
+        streamTiming: (chunks: 137, first: text, last: text.add(const Duration(milliseconds: 16)), firstText: text),
+        retries: 1,
+      );
+      final trace = TurnTrace(turn: 1, startSeq: 1, start: runInfoT0, end: span.end, spans: [span]);
+      final harness = ChatHarness(
+        states: {
+          's1': ChatState(loading: false, turns: [trace]),
+        },
+      );
+      await tester.pumpWidget(
+        testApp(
+          const StepDetailPage(sessionId: 's1', turn: 1, kind: TraceKind.model, step: 1),
+          overrides: harness.overrides,
+        ),
+      );
+      await pumpFrames(tester, 4);
+      expect(find.text('正文首字'), findsOneWidget);
+      expect(find.text('5.5 秒', findRichText: true), findsOneWidget);
+      expect(find.text('137 段 · 16 毫秒', findRichText: true), findsOneWidget);
+    });
+
     for (final read in [null, 0, 80]) {
       testWidgets('SIWC step distinguishes missing and reported cache reads ($read)', (tester) async {
         usePhoneView(tester);
@@ -74,6 +106,8 @@ void main() {
           ),
         );
         await pumpFrames(tester, 4);
+        expect(find.text('正文首字'), findsNothing);
+        expect(find.text('输出分块'), findsNothing);
         expect(find.textContaining('命中缓存'), read == null ? findsNothing : findsOneWidget);
         expect(find.textContaining('未命中'), read == null ? findsNothing : findsOneWidget);
         expect(find.text('100', findRichText: true), read == 0 ? findsNWidgets(2) : findsOneWidget);

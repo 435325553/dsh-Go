@@ -24,8 +24,6 @@ Tap the terminal to reopen the on-screen keyboard, or choose **More**, then **Sh
 
 To copy across screens, choose **More**, then **Select text** on the current terminal. Scroll to select text or tap **Copy all**. This view keeps a snapshot of the available scrollback, so new output in the terminal leaves your selection intact.
 
-To copy across screens, choose **More**, then **Select text** on the current terminal. Scroll to select text or tap **Copy all**. This view keeps a snapshot of the available scrollback, so new output in the terminal leaves your selection intact.
-
 ## Install common Ubuntu tools
 
 <!-- nav: commonSettings,hubSettingsEngine,engineUbuntuTools -->

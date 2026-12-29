@@ -1143,5 +1143,13 @@
   "chatQuestionNoLongerPending": "这个问题已结束",
   "chatInsertInDraft": "填入输入框",
   "chatErrRequestTooLarge": "请求太大，请缩短内容或减少附件后重试",
-  "chatErrInvalidMessages": "服务商拒绝了消息格式。可换模型，或用新对话检查是否与历史消息有关"
+  "chatToolApprovalUnavailable": "审批不可用",
+  "chatToolNotApproved": "未获批准",
+  "chatSubagentApprovalHint": "子对话无法请求审批。如仍需要这项操作，请回到主对话重新发起。",
+  "chatErrInvalidMessages": "服务商拒绝了消息格式。可换模型，或用新对话检查是否与历史消息有关",
+  "chatErrModelDns": "无法解析模型服务的域名，请检查服务地址和 DNS",
+  "chatErrModelRefused": "模型服务拒绝连接，请检查服务地址和端口",
+  "chatErrModelRoute": "当前主机的网络无法到达模型服务",
+  "chatErrModelDisconnected": "与模型服务的连接中断了",
+  "chatErrModelCertificate": "无法验证模型服务的证书，请检查域名和主机时间"
 }

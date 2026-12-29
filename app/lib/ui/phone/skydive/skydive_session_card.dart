@@ -109,9 +109,16 @@ class _SessionCard extends ConsumerWidget {
                     value: idle && !ready ? s.mode : null,
                     builder: (context, mode) => mode == SkydiveCaptureMode.mainA11y
                         ? _FixLine(
-                            text: phone.a11y.enabled ? l10n.skydiveAccessDisconnected : l10n.skydiveNeedsAccess,
-                            action: l10n.skydiveEnable,
-                            onTap: () => unawaited(ref.read(phoneProvider.notifier).openAccessibilitySettings()),
+                            text: _accessHint(l10n, phone),
+                            action: !phone.ready
+                                ? l10n.commonRetry
+                                : phone.a11y.enabled
+                                ? l10n.skydiveOpenSettings
+                                : l10n.skydiveEnable,
+                            onTap: () {
+                              final ctrl = ref.read(phoneProvider.notifier);
+                              unawaited(phone.ready ? ctrl.openAccessibilitySettings() : ctrl.refreshStatus());
+                            },
                           )
                         : _FixLine(
                             text: l10n.skydiveNeedsChannel,

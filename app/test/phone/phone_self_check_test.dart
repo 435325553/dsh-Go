@@ -538,6 +538,49 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  for (final stage in ['input_send', 'receipt_wait', 'unrecognized']) {
+    testWidgets('technical details show only verified probe diagnostics for $stage', (tester) async {
+      final denied = stage == 'input_send';
+      final reason = denied ? 'systemOperationDenied' : 'inputUnconfirmed';
+      final probe = _step('input_probe', denied ? 'fail' : 'unknown', true, reason: reason)
+        ..['probeFailure'] = {
+          'stage': stage,
+          'type': denied ? 'SecurityException' : 'TimeoutException',
+          'elapsedMs': 58,
+          'message': 'private-device-content',
+        };
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        _phone,
+        (_) async => _reply(
+          'done',
+          profile: 'probe_b',
+          steps: [
+            probe,
+            _step('cleanup', 'unknown', true, reason: 'releaseUnconfirmed'),
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        goldenApp(
+          brightness: Brightness.light,
+          home: const Scaffold(body: SingleChildScrollView(child: PhoneSelfCheckPanel())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final l10n = tester.element(find.byType(PhoneSelfCheckPanel)).l10n;
+      await openPhoneFold(tester, 'self-check-details');
+      expect(find.textContaining('private-device-content'), findsNothing);
+      expect(find.textContaining('unrecognized'), findsNothing);
+      if (stage != 'unrecognized') {
+        final type = denied ? 'SecurityException' : 'TimeoutException';
+        expect(find.text('$stage, $type, 58 ms'), findsOneWidget);
+      }
+      expect(find.text(l10n.phoneSelfCheckReason(denied ? 'denied' : 'input')), findsWidgets);
+      final cleanup = tester.widget<Text>(find.byKey(const ValueKey('self-check-step-cleanup')));
+      expect(cleanup.data, l10n.phoneSelfCheckStepState('unknown'));
+    });
+  }
+
   test('reports separate receiver setup, missing touch receipt and denied display creation', () {
     String report(String stage, String reason, {String state = 'fail'}) => phoneSelfCheckMarkdown(
       PhoneSelfCheckSnapshot.parse(_reply('done', steps: [_step(stage, state, true, reason: reason)])),
