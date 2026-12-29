@@ -19,7 +19,7 @@ import { normalize as normalizeEffects, splitPending } from './bridge/effects.js
 import { ICON, ID, LIFECYCLE_EVENTS, LIMITS, PLACEMENTS, PROTOCOL, SURFACES, TONES } from './bridge/limits.js'
 import { insidePackage, parseManifest, renderPlugin } from './bridge/manifest.js'
 import {
-  chars, cleanBlock, cleanLine, isPlainObject, matchesBackend, sanitizeNotes,
+  chars, cleanBlock, cleanLine, isPlainObject, matchesBackend, normalizeScope, sanitizeNotes,
   sanitizeSessionBadges, sanitizeSettingsState, toJson, truncateChars, utf8Bytes, viewStats, withoutNulls,
 } from './bridge/util.js'
 
@@ -590,7 +590,7 @@ export function createTestHost(options = {}) {
    * Only insert / copy / toast / patch / attach are allowed in the result; the work gets an AbortSignal
    * that fires on timeout or cancel.
    */
-  function startPending(id, deferred, panels, source) {
+  function startPending(id, deferred, panels, source, draftGesture) {
     if (!deferred.ok) {
       violations.push({ id, issues: deferred.issues })
       return { effects: [], issues: deferred.issues }
@@ -622,7 +622,7 @@ export function createTestHost(options = {}) {
     const { canvases, canvasFallbacks } = canvasMeta()
     work.then((value) => {
       if (entry.done) return
-      const norm = normalizeEffects(value, { panels, canvases, canvasFallbacks, source, deferred: true, capabilities: { declared: parsed.capabilities ?? [], features: caps.features ?? [], media: (parsed.items.media ?? []).map(x => x.id), overlays: (parsed.items.overlays ?? []).map(x => x.id) } })
+      const norm = normalizeEffects(value, { panels, canvases, canvasFallbacks, source, draftGesture, deferred: true, capabilities: { declared: parsed.capabilities ?? [], features: caps.features ?? [], media: (parsed.items.media ?? []).map(x => x.id), overlays: (parsed.items.overlays ?? []).map(x => x.id) } })
       if (norm.violation) violations.push({ id, issues: norm.issues })
       finish({ t: 'done', effects: norm.effects, ...(norm.issues.length > 0 ? { issues: norm.issues } : {}) }, false)
     }, (error) => {
@@ -700,10 +700,11 @@ export function createTestHost(options = {}) {
       if (viewKind !== undefined && request.action !== undefined) fn = regs[viewKind].get(id)?.actions?.[request.action]
       fn ??= regs.handlers.get(id)
       if (typeof fn !== 'function') throw new HostError(409, 'no-handler', `no handler for ${id}${request.action ? `/${request.action}` : ''}`)
-      const arg = { ...(request.scope ?? {}) }
+      const arg = normalizeScope(request.scope)?.scope ?? {}
       for (const k of (CONTEXT_FOR[surface] ?? []).filter((k) => parsed.wants.includes(k))) {
         if (typeof request.context?.[k] === 'string') arg[k] = request.context[k]
       }
+      const draftGesture = request.userGesture === true && typeof arg.draft === 'string' && arg.draft.length > 0
       const event = { surface, id, locale: request.locale ?? caps.locale }
       if (request.action !== undefined) event.action = request.action
       if (request.value !== undefined) event.value = request.value
@@ -719,12 +720,13 @@ export function createTestHost(options = {}) {
       const { canvases, canvasFallbacks } = canvasMeta()
       const source = viewKind !== undefined ? id : undefined
       const deferred = splitPending(result)
-      if (deferred !== undefined) return startPending(id, deferred, panels, source)
+      if (deferred !== undefined) return startPending(id, deferred, panels, source, draftGesture)
       const norm = normalizeEffects(result, {
         panels,
         canvases,
         canvasFallbacks,
         source,
+        draftGesture,
         userGesture: request.userGesture === true,
         promptResult: request.promptResult === true,
         capabilities: { declared: parsed.capabilities ?? [], features: caps.features ?? [], media: (parsed.items.media ?? []).map(x => x.id), overlays: (parsed.items.overlays ?? []).map(x => x.id) },

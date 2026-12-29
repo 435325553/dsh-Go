@@ -18,6 +18,8 @@ import '../../companion/companion_adapt.dart';
 import '../../companion/companion_moves.dart';
 import '../../companion/companion_pack.dart';
 import '../../companion/companion_server.dart';
+import '../../diagnostics/app_error_log.dart';
+import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
 import '../../pets/pet_pack_validator.dart' show pngIntact, pngSize;
 import '../../state/settings_state.dart';
@@ -329,9 +331,10 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
         query['coverSide'] = '$workshopPreviewSide';
         query.putIfAbsent('maxTexture', () => '2048');
       }
+      final android = defaultTargetPlatform == TargetPlatform.android;
+      if (android && !cover && !widget.bare) query['checkFrame'] = '1';
       final page = server.pageUrl(query: query);
       final web = WebViewController(onPermissionRequest: (request) => unawaited(request.deny()));
-      final android = defaultTargetPlatform == TargetPlatform.android;
       final needsGuard = android || (cover && defaultTargetPlatform != TargetPlatform.iOS);
       if (cover && needsGuard) _webId = WebViewGuard.identifierOf(web);
       await web.setJavaScriptMode(JavaScriptMode.unrestricted);
@@ -484,6 +487,11 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
         if (CompanionProbe.fromJson(message['probe']) case final probe?) events.onProbe?.call(probe);
         events.onModel?.call(CompanionModelInfo.fromMessage(message));
         events.onReady();
+      case 'emptyFrame':
+        appErrorLog.record(AppErrorSource.platform, 'Companion WebGL frame has no visible pixels', StackTrace.empty);
+        if (!_lifecycleHidden && _routeVisible && ModalRoute.isCurrentOf(context) != false) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.companionBlankFrame)));
+        }
       case 'adapted':
         if (CompanionProbe.fromJson(message['probe']) case final probe?) events.onProbe?.call(probe);
       case 'error':

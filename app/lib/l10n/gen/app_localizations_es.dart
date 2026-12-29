@@ -1316,7 +1316,8 @@ class L10nEs extends L10n {
   String get activityUsageCumulativeInput => 'Entrada acumulada';
 
   @override
-  String get activityUsageContextFull => 'Contexto casi lleno. Envía /compact para compactarlo';
+  String get activityUsageContextFull =>
+      'El contexto está casi lleno. Puedes seguir enviando mensajes o iniciar un chat nuevo.';
 
   @override
   String get activitySpanZero => '0 s';
@@ -6288,6 +6289,18 @@ class L10nEs extends L10n {
       'La mascota flotante de píxeles sigue moviéndose en reposo y puede consumir más batería. Se respetan el sueño y la reducción de movimiento.';
 
   @override
+  String get botsPetOverlayPowerSave =>
+      'El modo de ahorro de batería muestra temporalmente la mascota de píxeles. Al desactivarlo, tu acompañante volverá automáticamente.';
+
+  @override
+  String get botsPetOverlayTimeout =>
+      'Se agotó el tiempo de carga de tu acompañante. Por ahora se muestra la mascota de píxeles. Puedes volver a intentarlo.';
+
+  @override
+  String get botsPetOverlayGraphics =>
+      'No se pudo mostrar a tu acompañante. Por ahora se muestra la mascota de píxeles. Vuelve a intentarlo o actualiza el WebView del sistema.';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -8466,6 +8479,10 @@ class L10nEs extends L10n {
 
   @override
   String get chatInsertInDraft => 'Insertar en el mensaje';
+
+  @override
+  String get chatErrRequestTooLarge =>
+      'La solicitud es demasiado grande. Acorta el mensaje o quita algunos archivos adjuntos y vuelve a intentarlo.';
 
   @override
   String get commonCancel => 'Cancelar';
@@ -11704,6 +11721,10 @@ class L10nEs extends L10n {
   String get companionBindSessionFailed => 'No se pudo vincular. Inténtalo de nuevo más tarde.';
 
   @override
+  String get companionBlankFrame =>
+      'Si no ves a tu acompañante, cambia la opción Compatibilidad de vista web en Ajustes y vuelve a entrar en la sala.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return 'En «$room» esperan tu decisión: $question';
   }
@@ -14495,6 +14516,20 @@ class L10nEs extends L10n {
       'Node no pudo crear un hilo de inicio. Cierra las aplicaciones y terminales que no uses y vuelve a intentarlo. Si el error persiste, exporta el diagnóstico.';
 
   @override
+  String get engineAccountAppearance => 'Foto y apodo locales';
+
+  @override
+  String get engineAccountAppearanceHint =>
+      'Solo se muestra en este dispositivo. Tu cuenta de DeepSeek no cambia. Borra el apodo para recuperar el nombre original.';
+
+  @override
+  String get engineAccountNickname => 'Apodo';
+
+  @override
+  String get engineSkippedSessionFiles =>
+      'El motor local omitió archivos de chat ilegibles. Si faltan chats, conserva los originales y las copias de seguridad y consulta los registros en la página del motor local.';
+
+  @override
   String get engineProviderSwitchOpenAi =>
       'Usa la URL base del proveedor, normalmente con /v1. Omite /chat/completions y /responses.';
 
@@ -14528,6 +14563,14 @@ class L10nEs extends L10n {
   @override
   String get engineBundledOverlayInvalid =>
       'No se pudo leer la configuración web de DSH incluida. Prueba a reinstalar solo el motor para conservar tus espacios de trabajo, ajustes y complementos. No hace falta restablecer Linux.';
+
+  @override
+  String get engineProviderVertexHint =>
+      'Vertex Express usa una clave de API. Introduce un ID de proyecto para la ubicación global o una URL base completa con la ubicación. Añade los modelos manualmente.';
+
+  @override
+  String get engineProotTraceFailed =>
+      'PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando.';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -18500,6 +18543,10 @@ class L10nEs extends L10n {
   String get hubSessionTurnNotFound => 'No se encontró la pregunta de este turno';
 
   @override
+  String get themeFontBudget =>
+      'Las fuentes y las imágenes pueden ocupar hasta 32 MiB en total. Cada fuente se cuenta una sola vez.';
+
+  @override
   String get iosSaveToFiles => 'Guardar en Archivos';
 
   @override
@@ -21349,6 +21396,13 @@ class L10nEs extends L10n {
   String get searchKwRefreshRate => 'frecuencia de actualización tasa de refresco 120Hz 90Hz fluidez';
 
   @override
+  String get performanceKeepScreenOn => 'Mantener la pantalla encendida durante una tarea';
+
+  @override
+  String get performanceKeepScreenOnHint =>
+      'Evita que la pantalla se apague mientras ves un chat en ejecución. Al salir del chat, cambiar de aplicación o terminar la tarea, se restablece el tiempo de espera del sistema.';
+
+  @override
   String get petActionSending => 'Enviando…';
 
   @override
@@ -23252,10 +23306,14 @@ class L10nEs extends L10n {
       'identity': 'La identidad de la ejecución o del canal original cambió.',
       'invalid': 'No se pudo verificar la solicitud o el resultado.',
       'display': 'No se confirmó la pantalla temporal.',
+      'input_window':
+          'La ventana de prueba no estaba lista o ya se había cerrado. No se pudo verificar la recepción del toque.',
       'input': 'No se confirmó la entrega de entrada; las entradas ya enviadas no se reintentan.',
       'cleanup': 'No se confirmó la limpieza de recursos. Reconecta el canal y vuelve a comprobar.',
       'denied': 'El sistema denegó esta operación.',
       'timeout': 'Tiempo de espera agotado; las tareas ya enviadas aún pueden completarse.',
+      'channel':
+          'No se pudo usar el canal seleccionado para la comprobación. Revisa la conexión en Modo sin interrupciones.',
       'unavailable': 'El estado local o el canal seleccionado no están disponibles.',
       'target_unavailable': 'No se pudo verificar el objetivo fijo. Completa la limpieza antes de repetir.',
       'target_changed': 'El objetivo original cambió. Continúa solo con la limpieza.',
@@ -23525,6 +23583,9 @@ class L10nEs extends L10n {
   @override
   String get phoneScreenshotLabelsSummary =>
       'Desactiva para ocultar los recuadros y números en capturas de la pantalla principal. La lista de texto conserva los números y se siguen ocultando los datos privados.';
+
+  @override
+  String get phoneSelfCheckNoReport => 'Todavía no hay resultados. Inicia la comprobación antes de guardar el informe.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -26427,6 +26488,9 @@ class L10nEs extends L10n {
   String plugslotsChatWebFrom(String names) {
     return 'Plugins web · $names';
   }
+
+  @override
+  String get plugslotsDraftPreserved => 'Se conservó el borrador actual sin reemplazarlo.';
 
   @override
   String get plugViewInvalid => 'La vista del plugin tiene un error';
@@ -30165,7 +30229,8 @@ class L10nEs extends L10n {
   String get shellDeleteRunning => 'Detén primero las tareas en curso (activas y programadas).';
 
   @override
-  String get shellDeleteRelated => 'Bloqueado por el host: este chat aún tiene tareas programadas.';
+  String get shellDeleteRelated =>
+      'Revisa las tareas programadas vinculadas y actualiza la lista. Los chats de subagentes solo se pueden eliminar junto con el chat principal.';
 
   @override
   String get shellDeleteWriterHeld => 'Otro proceso está usando este chat. Ciérralo allí y reintenta.';
@@ -34331,6 +34396,14 @@ class L10nEs extends L10n {
 
   @override
   String get stateMissingProviderCredential => 'Falta la clave de API (MISSING_CREDENTIAL)';
+
+  @override
+  String get stateProviderWriteRejected =>
+      'El host rechazó la configuración del proveedor. Comprueba la compatibilidad del modelo con el protocolo y los permisos de escritura del directorio de configuración del host.';
+
+  @override
+  String get stateProviderKeyServiceAccount =>
+      'Introduce una clave de API. Configura el JSON de la cuenta de servicio en el host.';
 
   @override
   String get systemActionsTitle => 'Acciones del sistema';
@@ -38944,7 +39017,7 @@ class L10nEs extends L10n {
 
   @override
   String get updateInstallBlockedMessage =>
-      'Permite la instalación en el aviso del sistema. Si el sistema la bloquea directamente (p. ej., Xiaomi), prueba Shizuku o ADB local en \"Vía de instalación\" sin volver a firmar.';
+      'El sistema bloqueó la instalación. Comprueba el motivo indicado por el sistema y verifica la versión y el origen en la página de la versión. Si aparece una alerta de seguridad, detén la instalación. En dispositivos gestionados, consulta al administrador.';
 
   @override
   String get updateInstallIncomplete => 'Instalación incompleta';
@@ -39041,7 +39114,7 @@ class L10nEs extends L10n {
 
   @override
   String get updateExportApkMessage =>
-      'Copia el paquete verificado en Descargas/DSH-Go para poder volver a firmarlo e instalarlo (p. ej., con MT Manager).\n\nNota: las compilaciones autofirmadas no coinciden con la firma oficial, por lo que las futuras actualizaciones desde la app mostrarán \"Las firmas no coinciden\" y requerirán firma manual.\n\nSi el sistema simplemente bloquea la instalación (p. ej., Xiaomi), prueba primero Shizuku o ADB local en \"Vía de instalación\" sin volver a firmar.';
+      'Copia el paquete verificado en Descargas/DSH-Go sin instalarlo ni modificarlo.\n\nSi cambias su firma, no podrás instalar las actualizaciones oficiales sobre esa compilación.';
 
   @override
   String updateExportApkDone(String path) {
@@ -41822,7 +41895,7 @@ class L10nEs extends L10n {
 
   @override
   String get voiceModelDeleteBody =>
-      'La entrada de voz volverá a usar el reconocimiento del sistema. Puedes descargarlo de nuevo cuando quieras.';
+      'Al eliminar el modelo también se desactiva el paquete de entrada por voz de este dispositivo. Los demás plugins de reconocimiento de voz que dependen de él dejarán de funcionar. El paquete se reactiva al descargar el modelo de nuevo.';
 
   @override
   String get voiceModelDeleteFailed => 'No se pudo eliminar el modelo de voz. Inténtalo de nuevo.';
@@ -42230,6 +42303,10 @@ class L10nEs extends L10n {
 
   @override
   String get webPageBlank => 'La página sigue en blanco. Vuelve a intentarlo o usa la interfaz nativa.';
+
+  @override
+  String get webMicrophoneUnsupported =>
+      'Esta página no puede usar el micrófono directamente. Usa la entrada de voz en el chat nativo de la aplicación.';
 
   @override
   String get workshopTitle => 'Taller';

@@ -44,7 +44,8 @@ String phoneSelfCheckReasonGroup(String? reason) => switch (reason) {
   'identityChanged' => 'identity',
   'invalidResponse' || 'invalidArguments' => 'invalid',
   'displayUnsupported' || 'displayMissing' => 'display',
-  'inputWindowNotReady' || 'inputUnconfirmed' || 'inputRejected' => 'input',
+  'inputWindowNotReady' => 'input_window',
+  'inputUnconfirmed' || 'inputRejected' => 'input',
   'cleanupFailed' || 'releasePending' || 'releaseUnconfirmed' || 'releaseFailed' ||
   'releaseQueryFailed' || 'releaseReceiptRequired' || 'inputProbeCleanupFailed' => 'cleanup',
   'systemOperationDenied' => 'denied',
@@ -63,7 +64,8 @@ String phoneSelfCheckReasonGroup(String? reason) => switch (reason) {
   'mainSamplesUnchanged' => 'main_unchanged',
   'mainSamplesIncomplete' => 'main_incomplete',
   'notInstalled' => 'not_installed',
-  'unavailable' || 'channelUnavailable' || 'deviceUnavailable' => 'unavailable',
+  'channelUnavailable' => 'channel',
+  'unavailable' || 'deviceUnavailable' => 'unavailable',
   _ => 'other',
 };
 

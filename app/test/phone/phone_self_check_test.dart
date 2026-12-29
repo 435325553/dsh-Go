@@ -498,10 +498,23 @@ void main() {
     await tester.pump();
     await tester.pump();
     final context = tester.element(find.byType(PhoneSelfCheckPanel));
-    expect(find.text(context.l10n.phoneSelfCheckReason('unavailable')), findsOneWidget);
+    expect(find.text(context.l10n.phoneSelfCheckReason('channel')), findsOneWidget);
+    expect(find.textContaining(context.l10n.phoneDndTitle), findsOneWidget);
     expect(find.byKey(const ValueKey('self-check-reason-channel')), findsNothing);
     expect(find.text('channelUnavailable'), findsNothing);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test('reports separate receiver setup, missing touch receipt and denied display creation', () {
+    String report(String stage, String reason, {String state = 'fail'}) => phoneSelfCheckMarkdown(
+      PhoneSelfCheckSnapshot.parse(_reply('done', steps: [_step(stage, state, true, reason: reason)])),
+    );
+    expect(report('input_probe', 'inputWindowNotReady'), contains('| input_probe | fail | true | input_window |'));
+    expect(
+      report('input_probe', 'inputUnconfirmed', state: 'unknown'),
+      contains('| input_probe | unknown | true | input |'),
+    );
+    expect(report('display', 'systemOperationDenied'), contains('| display | fail | true | denied |'));
   });
 
   testWidgets('actual failed step shows a fixed next-step explanation without a top reason', (tester) async {
@@ -531,6 +544,42 @@ void main() {
       context.l10n.phoneSelfCheckStepState('not_run'),
     );
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('an idle template cannot be saved, but an actual start refusal can', (tester) async {
+    final report = _RecordingReport();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_phone, (call) async {
+      if (call.method == 'startPhoneSelfCheck') {
+        return _reply('idle', profile: 'probe_b', reason: 'channelUnavailable')..['accepted'] = false;
+      }
+      return _reply('idle', profile: 'probe_b');
+    });
+    await tester.pumpWidget(
+      goldenApp(
+        brightness: Brightness.light,
+        home: Scaffold(
+          body: SingleChildScrollView(child: PhoneSelfCheckPanel(report: report)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openPhoneFold(tester, 'self-check-details');
+    final save = find.byKey(const ValueKey('self-check-save'));
+    expect(tester.widget<TextButton>(save).onPressed, isNull);
+    expect(report.saved, isEmpty);
+
+    final start = find.byKey(const ValueKey('self-check-start'));
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pump();
+    expect(report.saved.single.reason, 'channelUnavailable');
+    expect(phoneSelfCheckMarkdown(report.saved.single), contains('Reason: channel'));
+    report.done.complete();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Save button is explicit and a late export cannot revive a disposed panel', (tester) async {

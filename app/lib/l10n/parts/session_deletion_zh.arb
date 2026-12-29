@@ -43,7 +43,7 @@
     }
   },
   "shellDeleteRunning": "请先停掉正在跑的任务（含活动任务和定时任务）。",
-  "shellDeleteRelated": "这个对话还挂着定时任务，主机已拦下删除。",
+  "shellDeleteRelated": "请检查关联的定时任务，并刷新列表。子代理对话只能随主对话一起删除。",
   "shellDeleteWriterHeld": "别的进程正占着这个对话，先关掉再试。",
   "shellDeleteNotFound": "主机上找不到这个对话了，刷新一下列表吧。",
   "shellDeleteConnectionLost": "连接断了，不确定删没删掉。请刷新列表后再看。",

@@ -18,6 +18,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
 
+class _ConcurrentAdd extends FakeProviderBackend {
+  _ConcurrentAdd() : super(isLocal: false);
+
+  bool addWhileSaving = false;
+
+  @override
+  Future<ProviderSettings?> read() async {
+    final snapshot = await super.read();
+    if (addWhileSaving) {
+      addWhileSaving = false;
+      profiles.add(const ProviderProfile(route: 'custom-my-gateway', displayName: 'From another device'));
+      revision++;
+    }
+    return snapshot;
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -125,6 +142,15 @@ void main() {
       });
     }
 
+    test('Vertex preserves a full regional collection, including gateway prefixes', () {
+      const region = 'https://gw.example.com/proxy/v1/projects/tenant/locations/asia-east1';
+      expect(normalizeBaseUrl('$region/', ProviderApi.googleVertex), region);
+      expect(
+        normalizeBaseUrl('tenant', ProviderApi.googleVertex),
+        'https://aiplatform.googleapis.com/v1beta1/projects/tenant/locations/global',
+      );
+    });
+
     test('Base URL endpoints do not consume authority or another protocol path', () {
       for (final api in ProviderApi.values) {
         for (final url in ['https://messages', 'https://v1', 'https://responses', 'https://chat/completions']) {
@@ -209,6 +235,14 @@ void main() {
       expect(copy('shadowed', 'credential/rejected'), '该 Key 由引擎启动环境提供，此处不可修改');
       expect(copy('no such method', 'gateway/not-found'), '当前引擎版本不支持这个操作');
       expect(copy('llm-pi-ai: provider "x" names api "y"'), '引擎拒绝了这个配置，检查协议和模型');
+    });
+
+    test('a rejected profile does not echo the gateway response', () {
+      final reason = copy('bad schema: key=private-value', 'settings/rejected');
+      expect(reason, contains('渠道'));
+      expect(reason, isNot(contains('private-value')));
+      expect(copy('EACCES permission denied /private/path', 'settings/rejected'), '引擎配置目录不可写');
+      expect(copy('not implemented', 'METHOD_NOT_FOUND'), '当前引擎版本不支持这个操作');
     });
 
     test('a missing reference and a refused write give different safe guidance', () {
@@ -379,6 +413,39 @@ void main() {
       expect(backend.callNames.where((c) => c == 'create'), hasLength(1));
       expect(backend.calls.firstWhere((c) => c.$1 == 'update').$2['expectedRevision'], snapshot.revision);
       expect(binding.boundRef, saved.keyRef);
+    });
+
+    test('a concurrent remote creation cannot overwrite the route or its key', () async {
+      final remote = _ConcurrentAdd();
+      container = start(remote);
+      await container.read(customProvidersProvider.future);
+      remote.addWhileSaving = true;
+      final actions = container.read(providerActionsProvider);
+      await expectLater(
+        actions.save(draft),
+        throwsA(isA<DshRemoteException>().having((error) => error.code, 'code', 'settings/conflict')),
+      );
+      expect(remote.profiles.single.displayName, 'From another device');
+      expect(remote.stored, isEmpty);
+      expect(await actions.save(draft), 'custom-my-gateway-2');
+      expect(remote.profiles, hasLength(2));
+    });
+
+    test('a remote that became read-only or lost its provider plugin gets no write', () async {
+      container = start(FakeProviderBackend(isLocal: false));
+      await container.read(customProvidersProvider.future);
+      final actions = container.read(providerActionsProvider);
+      backend.writable = false;
+      await expectLater(
+        actions.save(draft),
+        throwsA(isA<ProviderFailure>().having((f) => f.message, 'message', contains('只读'))),
+      );
+      backend.supported = false;
+      await expectLater(
+        actions.save(draft),
+        throwsA(isA<ProviderFailure>().having((f) => f.message, 'message', contains('不支持'))),
+      );
+      expect(backend.callNames.toSet(), {'read'});
     });
 
     test('a failed key write reports the id that was saved', () async {

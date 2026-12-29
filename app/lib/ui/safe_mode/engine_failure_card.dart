@@ -45,6 +45,19 @@ class FailureCardModel {
   final List<FailureAction> secondary;
   final StatusTone tone;
 
+  static String _launchHint(String summary, {required bool tawcRecoveryAvailable, required bool engineRepairAvailable}) {
+    if (tawcRecoveryAvailable) return appL10n.phoneFailureTawcHint;
+    if (engineRepairAvailable && summary.contains('dsh-web-app/cordis.patch.yml: YAMLException:')) {
+      return appL10n.engineBundledOverlayInvalid;
+    }
+    if (summary.contains('uv_thread_create(')) return appL10n.engineThreadStartFailed;
+    // CrashClassifier keeps this assertion verbatim. PRoot versions use different source line numbers.
+    if (summary.startsWith('./tracee/event.c:') && summary.endsWith('assertion "IS_IN_SYSENTER(tracee)" failed')) {
+      return appL10n.engineProotTraceFailed;
+    }
+    return appL10n.phoneFailureLaunchHint;
+  }
+
   /// [held]: the engine won't start by itself until someone says so ([EngineControl.shouldAutoStart]).
   static FailureCardModel of(
     RuntimeFailure f, {
@@ -72,13 +85,11 @@ class FailureCardModel {
       case FailureKind.launchFailed:
         return FailureCardModel(
           title: appL10n.phoneFailureLaunch,
-          body: tawcRecoveryAvailable
-              ? appL10n.phoneFailureTawcHint
-              : engineRepairAvailable && (f.summary?.contains('dsh-web-app/cordis.patch.yml: YAMLException:') ?? false)
-              ? appL10n.engineBundledOverlayInvalid
-              : (f.summary?.contains('uv_thread_create(') ?? false)
-              ? appL10n.engineThreadStartFailed
-              : appL10n.phoneFailureLaunchHint,
+          body: _launchHint(
+            f.summary ?? '',
+            tawcRecoveryAvailable: tawcRecoveryAvailable,
+            engineRepairAvailable: engineRepairAvailable,
+          ),
           detail: f.causeUnknown ? null : f.summary,
           primary: tawcRecoveryAvailable ? FailureAction.retryWithTawcroot : FailureAction.retry,
           secondary: [

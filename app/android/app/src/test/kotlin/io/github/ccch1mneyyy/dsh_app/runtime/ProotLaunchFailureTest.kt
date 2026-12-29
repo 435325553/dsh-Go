@@ -116,6 +116,8 @@ class ProotLaunchFailureTest {
                     lkgBundles = emptyList(), lkgVersions = emptyMap(), failureLog = listOf(error),
                 ))
                 assertTrue(briefing.contains(error))
+                assertTrue(briefing.contains("/root/.l2s"))
+                assertTrue(briefing.contains("/root/.dsh/sessions"))
                 assertFalse(briefing.contains("unrelated-plugin"))
                 assertFalse(briefing.contains("unrelated-row"))
             }

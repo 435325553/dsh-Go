@@ -13,6 +13,7 @@ import 'package:dsh_app/ui/chat/voice/voice_bridge.dart';
 import 'package:dsh_app/ui/chat/voice/voice_controller.dart';
 import 'package:dsh_app/ui/chat/voice/voice_widgets.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
+import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -282,6 +283,30 @@ void main() {
     rig.bridge.emit(const VoiceFinal('旧语音'));
     await _settle(tester);
     expect(rig.input.text, '改主意了');
+    expect(rig.sent, 0);
+  });
+
+  testWidgets('#1228 a held microphone shows elapsed time even as words replace the hint', (tester) async {
+    final oldClock = runClock;
+    addTearDown(() => runClock = oldClock);
+    var now = DateTime(2026, 12, 1);
+    runClock = () => now;
+    final rig = _Rig();
+    await rig.pump(tester);
+    final touch = await tester.startGesture(tester.getCenter(_mic));
+    await tester.pump(const Duration(milliseconds: 600));
+    await _settle(tester);
+    expect(find.text('0:00'), findsOneWidget);
+    rig.bridge.emit(const VoicePartial('先看'));
+    now = now.add(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('0:02'), findsOneWidget);
+    expect(rig.input.text, '先看');
+    await touch.up();
+    await _settle(tester);
+    expect(find.text('0:02'), findsNothing);
+    rig.bridge.emit(const VoiceFinal('先看一下'));
+    await _settle(tester);
     expect(rig.sent, 0);
   });
 

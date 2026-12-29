@@ -580,6 +580,8 @@ void main() {
     expect(find.textContaining('(session-active)'), findsOneWidget);
     expect(find.textContaining('A second\ns2\n'), findsOneWidget);
     expect(find.textContaining('(session-related)'), findsOneWidget);
+    expect(find.textContaining('请检查关联的定时任务'), findsOneWidget);
+    expect(find.textContaining('主对话'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

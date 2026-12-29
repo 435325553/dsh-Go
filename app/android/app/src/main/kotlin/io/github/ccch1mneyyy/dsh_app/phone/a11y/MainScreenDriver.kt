@@ -1976,7 +1976,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
                       numberedTap: Boolean = false, admittedTap: ScreenObservation? = beforeDispatch): ActionResult {
         if (cancelled(gen)) throw InterruptedException()
         if (dispatchDeadline?.blocked == true) return ActionResult(ok, message, deadlineReached = true)
-        val observations = ActionObservations(previous?.observation, beforeDispatch)
+        val observations = ActionObservations(previous?.observation, beforeDispatch, scrolled)
         val cap = try {
             waitCapture(before, observations.waitBaseline, gen, 1_500, 300,
                 previousPoorTree = observations.previousPoorTree, typed = navigation != null,

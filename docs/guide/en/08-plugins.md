@@ -70,6 +70,8 @@ Some items can only be edited on the web. Their rows say **Edit this item on the
 
 Locked settings, read-only hosts and disconnected hosts can't be edited. If a save fails, check the reason shown on the page and try again. If DSH Web can't be opened over DSH Remote, make the change in DSH Web on that computer.
 
+Some plugins run on the host and show their panels only in DSH Web. Open the enabled plugin’s details and look under **In DSH Web**. A chat panel opens the current conversation in the web app, where you may need to select the plugin tab. Some Remote hosts can only open the web home page. You do not need to copy or share a login token.
+
 ## Native UI
 
 To hide a web plugin in chats, open its details and turn off **Show web plugin in conversations** under **In-app interface**. This device remembers the choice separately for each host. The web entries disappear from chats and conversation details. The plugin and its native panels remain available. The switch appears when the host reports a web entry.

@@ -928,7 +928,8 @@ class PrivilegedDisplayCore internal constructor(
                 display = null; reader = null; pendingReader = null
                 releasingDisplayId = null; displayCreationAttempted = false
             }
-            if (e is Fault || e is ActionDeadline.Reached) throw e else throw Fault("displayUnsupported")
+            if (e is Fault || e is ActionDeadline.Reached || e is SecurityException) throw e
+            throw Fault("displayUnsupported")
         }
     }
 

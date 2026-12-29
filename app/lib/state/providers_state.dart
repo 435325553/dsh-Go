@@ -45,6 +45,7 @@ String protocolLabel(ProviderApi api) => switch (api) {
   ProviderApi.openaiCompletions => appL10n.stateProviderOpenAi,
   ProviderApi.anthropicMessages => appL10n.stateProviderAnthropic,
   ProviderApi.openaiResponses => 'Responses',
+  ProviderApi.googleVertex => 'Vertex AI',
 };
 
 /// A custom provider (自定义渠道) as the app shows it: one `llm-pi-ai` route
@@ -262,6 +263,15 @@ String? providerHeadersError(Iterable<MapEntry<String, String>> rows) {
   return null;
 }
 
+/// A Vertex collection may also be a gateway or a project in a specific
+/// location. Only expand a bare project ID; preserve the user's full URL.
+String vertexBaseUrl(String raw) {
+  final value = raw.trim();
+  return RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9-]*$').hasMatch(value)
+      ? 'https://aiplatform.googleapis.com/v1beta1/projects/$value/locations/global'
+      : value;
+}
+
 /// After [baseUrlError] succeeds, trims and removes one matching protocol endpoint.
 /// Trailing slashes are dropped first.
 /// Otherwise Anthropic drops a trailing `/v1`, as its SDK appends `/v1/messages`.
@@ -273,7 +283,9 @@ String normalizeBaseUrl(String raw, ProviderApi api) {
     ProviderApi.openaiCompletions => r'/chat/completions$',
     ProviderApi.openaiResponses => r'/responses$',
     ProviderApi.anthropicMessages => r'/(?:v1/)?messages$',
+    ProviderApi.googleVertex => null,
   };
+  if (pattern == null) return vertexBaseUrl(url);
   final endpoint = RegExp(pattern, caseSensitive: false).firstMatch(uri.path)?.group(0);
   // Match the path, never the authority; retain the original escaped prefix.
   if (endpoint != null && url.toLowerCase().endsWith(endpoint.toLowerCase())) {
@@ -308,6 +320,11 @@ String normalizeProviderKey(String raw) => raw.replaceAll(RegExp(r'\s'), '');
 String? providerKeyError(String key, {required bool required}) {
   if (key.isEmpty) return required ? appL10n.stateProviderKeyRequired : null;
   if (RegExp(r'^[A-Z][A-Z0-9_]*=[^=]').hasMatch(key)) return appL10n.stateProviderKeyOnly;
+  // A pasted Google credential includes a private key and would otherwise
+  // pass the printable-ASCII check after whitespace normalization.
+  if (key.startsWith('{') && key.contains('"type":"service_account"')) {
+    return appL10n.stateProviderKeyServiceAccount;
+  }
   final first = key[0];
   if ((first == '"' || first == "'" || first == '`') && key.length > 1 && key.endsWith(first)) {
     return appL10n.stateProviderKeyQuotes;
@@ -408,9 +425,14 @@ String describeProviderError(Object error) {
     final message = error.message;
     final code = error.code;
     if (code == 'settings/conflict') return appL10n.stateProviderConflict;
+    if (code == 'settings/rejected') {
+      if (RegExp(r'\b(EACCES|EROFS|EPERM)\b').hasMatch(message)) return appL10n.statePluginConfigReadOnly;
+      if (message.contains('llm-pi-ai:')) return appL10n.stateProviderConfigRejected;
+      return appL10n.stateProviderWriteRejected;
+    }
     if (code == 'credential/rejected') return credentialRejectionReason(message);
     if (code == 'MISSING_CREDENTIAL') return appL10n.stateMissingProviderCredential;
-    if (code == 'gateway/method-not-found' || code == 'gateway/not-found') {
+    if (code == 'gateway/method-not-found' || code == 'gateway/not-found' || code == 'METHOD_NOT_FOUND') {
       return appL10n.stateProviderUnsupported;
     }
     if (error.isGatewayError) {
@@ -645,10 +667,12 @@ class ProviderActions {
     if (existing == null) {
       // Read back first: the id must not land on a route someone just added.
       final current = await backend.read();
+      if (current == null) throw ProviderFailure(appL10n.stateProviderUnsupported);
+      if (!current.writable) throw ProviderFailure(appL10n.engineProvidersReadOnly);
       id = newProviderId(
         name: draft.name,
         baseUrl: draft.baseUrl,
-        taken: {...?current?.profiles.map((p) => p.route), ...?before?.takenIds},
+        taken: {...current.profiles.map((p) => p.route), ...?before?.takenIds},
       );
       keyRef = deriveProviderKeyRef(id);
       await backend.create(
@@ -662,6 +686,9 @@ class ProviderActions {
           models: models,
           headers: draft.headers ?? const {},
         ),
+        // The profile write replaces the entire route. Use the revision that
+        // chose its name so a concurrent addition cannot be overwritten.
+        expectedRevision: current.revision,
       );
     } else {
       id = existing.id;

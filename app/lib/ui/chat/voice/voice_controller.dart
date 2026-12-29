@@ -227,7 +227,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     return _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
   }
 
-  /// A model change must not be absorbed by a probe of its previous state.
+  /// A model change or foreground return must not reuse a probe of the old state.
   /// Wait for that probe, without replaying the event onto a replacement host.
   Future<void> refreshAfterModelChange() async {
     if (_disposed) return;
@@ -896,7 +896,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
         if (active && !_requestingPermission) unawaited(cancel());
       case AppLifecycleState.resumed:
         _foreground = true;
-        unawaited(refresh());
+        unawaited(refreshAfterModelChange());
       default:
         break;
     }

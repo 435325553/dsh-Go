@@ -70,7 +70,7 @@
   "voiceModelMeteredTitle": "Download over mobile data?",
   "voiceModelMeteredBody": "The voice model is about {size} and will use mobile data.",
   "voiceModelDeleteTitle": "Delete the voice model?",
-  "voiceModelDeleteBody": "Voice input will use the phone’s service. You can download the model again any time.",
+  "voiceModelDeleteBody": "Deleting the model also disables the voice input bundle on this device. Other speech recognition plugins that depend on it will stop working. Downloading the model again re-enables the bundle.",
   "voiceModelDeleteFailed": "Couldn’t delete the voice model. Try again.",
   "voiceModelDeleteStopping": "The download is still stopping. Delete again in a moment.",
   "voiceModelStartedToast": "Downloading the voice model · about {size}",

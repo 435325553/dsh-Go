@@ -90,5 +90,6 @@
   "plugslotsPlaceElsewhere": "기타 위치",
   "plugslotsPlaceUnknown": "전용 웹 인터페이스",
   "plugslotsChatEntry": "플러그인",
-  "plugslotsChatWebFrom": "웹 플러그인 · {names}"
+  "plugslotsChatWebFrom": "웹 플러그인 · {names}",
+  "plugslotsDraftPreserved": "현재 초안을 바꾸지 않고 그대로 유지했어요."
 }

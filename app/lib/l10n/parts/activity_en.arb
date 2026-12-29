@@ -339,7 +339,7 @@
   "activityUsageLastRequest": "Last request",
   "activityUsageBreakdownEstimate": "Items are estimated separately and may not sum to the exact total",
   "activityUsageCumulativeInput": "Total input",
-  "activityUsageContextFull": "Context nearly full. Send /compact to compact it",
+  "activityUsageContextFull": "Context nearly full. You can keep sending messages or start a new chat.",
   "activitySpanZero": "0 sec",
   "activitySpanTiny": "<0.1 sec",
   "activityTokensTenThousands": "{value}K",

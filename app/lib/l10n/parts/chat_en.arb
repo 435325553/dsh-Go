@@ -671,5 +671,6 @@
   "chatTranslateOnExpandHint": "In native chats, reasoning you open by hand goes to the current host’s translation service. Automatically expanded text stays untranslated.",
   "chatQuestionContinued": "Still open",
   "chatQuestionNoLongerPending": "This question is no longer open",
-  "chatInsertInDraft": "Insert into message"
+  "chatInsertInDraft": "Insert into message",
+  "chatErrRequestTooLarge": "The request is too large. Shorten the message or remove some attachments and try again."
 }

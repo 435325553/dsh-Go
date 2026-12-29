@@ -582,5 +582,6 @@
   "whaleIslandCardVerseSakuraLoft": "茶凉了一半，\n花还在落。",
   "themeApplyFontToUiAndTavern": "界面和酒馆也用此字体",
   "hubSessionJumpByTurn": "按轮次跳转",
-  "hubSessionTurnNotFound": "没有找到这一轮的提问"
+  "hubSessionTurnNotFound": "没有找到这一轮的提问",
+  "themeFontBudget": "字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。"
 }

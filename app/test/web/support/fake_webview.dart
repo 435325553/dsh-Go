@@ -12,6 +12,8 @@ import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
+import '../../support/web_permission.dart';
+
 class FakeWebViewPlatform extends WebViewPlatform {
   final controllers = <FakeWebViewController>[];
   void Function(FakeWebViewController)? onCreate;
@@ -35,7 +37,7 @@ class FakeWebViewPlatform extends WebViewPlatform {
       _FakeWebViewWidget(params);
 }
 
-class FakeWebViewController extends PlatformWebViewController {
+class FakeWebViewController extends PlatformWebViewController with WebPermissionFake {
   FakeWebViewController(super.params) : webViewIdentifier = _nextId++, super.implementation();
 
   static int _nextId = 1;

@@ -83,6 +83,8 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final snapshot = _controller.snapshot;
+    // A rejected start can still report why the check did not run.
+    final emptyReport = snapshot.state == 'idle' && snapshot.reason == null;
     final failedStep = snapshot.steps
         .where((step) => step.reason != null && (step.state == 'fail' || step.state == 'unknown'))
         .firstOrNull;
@@ -201,10 +203,12 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                           ),
                         ),
                       const SizedBox(height: 12),
-                      Text(l10n.phoneSelfCheckReportHint),
+                      Text(emptyReport ? l10n.phoneSelfCheckNoReport : l10n.phoneSelfCheckReportHint),
                       TextButton(
                         key: const ValueKey('self-check-save'),
-                        onPressed: _saving || _controller.commandPending ? null : _save,
+                        onPressed: _saving || _controller.commandPending || !snapshot.available || emptyReport
+                            ? null
+                            : _save,
                         child: Text(_saving ? l10n.phoneSelfCheckSaving : l10n.phoneSelfCheckSave),
                       ),
                     ],

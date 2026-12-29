@@ -491,5 +491,6 @@
   "chatTranslateOnExpandHint": "ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。",
   "chatQuestionContinued": "あとから回答",
   "chatQuestionNoLongerPending": "この質問は終了しました",
-  "chatInsertInDraft": "入力欄に挿入"
+  "chatInsertInDraft": "入力欄に挿入",
+  "chatErrRequestTooLarge": "リクエストが大きすぎます。本文を短くするか添付ファイルを減らして、もう一度お試しください。"
 }

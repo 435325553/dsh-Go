@@ -491,5 +491,6 @@
   "chatTranslateOnExpandHint": "기본 채팅에서 직접 펼친 사고 과정은 현재 호스트에 설정된 번역 서비스로 전송됩니다. 자동으로 펼친 내용은 전송되지 않습니다.",
   "chatQuestionContinued": "지금도 답변 가능",
   "chatQuestionNoLongerPending": "이미 종료된 질문입니다",
-  "chatInsertInDraft": "입력란에 삽입"
+  "chatInsertInDraft": "입력란에 삽입",
+  "chatErrRequestTooLarge": "요청이 너무 큽니다. 메시지를 줄이거나 첨부 파일을 일부 삭제한 후 다시 시도하세요."
 }

@@ -339,7 +339,7 @@
   "activityUsageLastRequest": "上次请求",
   "activityUsageBreakdownEstimate": "分项单独估算，合计可能略有出入",
   "activityUsageCumulativeInput": "累计输入",
-  "activityUsageContextFull": "上下文将满，发送 /compact 可压缩",
+  "activityUsageContextFull": "上下文将满。可以继续发送，或新建对话。",
   "activitySpanZero": "0 秒",
   "activitySpanTiny": "<0.1 秒",
   "activityTokensTenThousands": "{value} 万",

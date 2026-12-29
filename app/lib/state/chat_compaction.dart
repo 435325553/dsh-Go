@@ -92,7 +92,7 @@ class _RemoteCompaction {
 
   bool get supported {
     final session = carrier.session;
-    return session != null && !session.isClosed && session.capabilities.contains('remote.compaction.async.v1');
+    return session != null && !session.isClosed && session.supportsAsyncCompaction;
   }
 
   Future<bool> run({bool start = false, bool cancel = false}) {

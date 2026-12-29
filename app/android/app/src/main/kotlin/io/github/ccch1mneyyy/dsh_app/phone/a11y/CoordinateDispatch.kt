@@ -84,5 +84,5 @@ internal fun coordinateChangeMessage(windows: List<UiWindow>, ownPackage: String
         }) {
         return "截图目标被 DSH 窗口遮挡，没有点击。请移开窗口后重新看屏幕。" // l10n:keep agent screen result
     }
-    return "截图目标附近或当前应用已变化，没有点击。请重新看屏幕。" // l10n:keep agent screen result
+    return "截图目标附近或当前应用已变化，没有点击。等滚动或动画稳定后用 screen(image:true) 重新核对，不要沿用旧坐标。" // l10n:keep agent screen result
 }

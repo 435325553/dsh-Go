@@ -122,6 +122,25 @@ void main() {
     expect(find.textContaining('授权 Shizuku 不等于直接安装'), findsOneWidget);
   });
 
+  testWidgets('#1106 an explicit system block points to the release, not permission settings', (tester) async {
+    final update = await pump(tester, _ready().copyWith(
+      task: UpdateTaskPhase.failed,
+      problem: () => UpdateProblem.blocked,
+    ));
+    expect(find.textContaining('风险警告'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '打开发布页'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, '重试'), findsOneWidget);
+    expect(find.byKey(const ValueKey('update-system-installer')), findsNothing);
+    expect(find.text('去开启'), findsNothing);
+    expect(update.calls, isEmpty);
+  });
+
+  testWidgets('#1106 missing install permission still opens the normal settings flow', (tester) async {
+    await pump(tester, _ready().copyWith(task: UpdateTaskPhase.needsPermission));
+    expect(find.widgetWithText(FilledButton, '去开启'), findsOneWidget);
+    expect(find.textContaining('风险警告'), findsNothing);
+  });
+
   for (final phase in [UpdateTaskPhase.ready, UpdateTaskPhase.needsPermission, UpdateTaskPhase.failed]) {
     testWidgets('queued $phase submit rejects the current invalid ADB port before dispatch', (tester) async {
       final update = await pump(tester, _ready().copyWith(

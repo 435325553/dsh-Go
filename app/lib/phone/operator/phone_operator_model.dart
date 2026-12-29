@@ -59,6 +59,7 @@ final class PhoneOperatorModel {
           'type': 'image_url',
           'image_url': {'url': 'data:image/jpeg;base64,$data'},
         },
+        ProviderApi.googleVertex => throw const PhoneOperatorModelError('unsupported_protocol'),
         ProviderApi.openaiResponses => {
           'type': 'input_image',
           'detail': 'auto',
@@ -93,6 +94,7 @@ final class PhoneOperatorModel {
       ...thinkingOptions,
       'stream': true,
     },
+    ProviderApi.googleVertex => throw const PhoneOperatorModelError('unsupported_protocol'),
     ProviderApi.openaiResponses => {
       'model': model,
       'instructions': rules,
@@ -355,6 +357,7 @@ final class _PhoneOperatorWire {
     return switch (protocol) {
       ProviderApi.anthropicMessages => _messages(raw),
       ProviderApi.openaiCompletions => _completions(raw),
+      ProviderApi.googleVertex => throw const PhoneOperatorModelError('unsupported_protocol'),
       ProviderApi.openaiResponses => _responses(raw),
     };
   }

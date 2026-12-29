@@ -577,7 +577,7 @@ internal object PetOverlay {
         ) + if (companionEndpoint == null) emptyMap() else mapOf(
             "companionRendering" to (companionView != null),
             "companionFallback" to companionRecovery.fallback,
-            "companionProblem" to companionProblem,
+            "companionProblem" to if (!companionRecovery.fallback && companionPowerSave()) "companion_power_save" else companionProblem,
         )
     }
 
@@ -712,11 +712,14 @@ internal object PetOverlay {
 
     // ---- companion renderer ---------------------------------------------------------------------
 
+    private fun companionPowerSave() =
+        companionEndpoint != null && app.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+
     private fun companionAllowed() = companionCanRender(
         selected = companionEndpoint != null, fallback = companionRecovery.fallback,
         shown = lastVisibility == Visibility.SHOWN, interactive = machine.interactive,
         systemShown = systemShown, capturing = capture.inFlight,
-        powerSave = companionEndpoint != null && app.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true,
+        powerSave = companionPowerSave(),
     )
 
     private fun startCompanion() {

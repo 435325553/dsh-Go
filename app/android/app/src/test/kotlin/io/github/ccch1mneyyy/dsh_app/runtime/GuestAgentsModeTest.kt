@@ -39,6 +39,20 @@ class GuestAgentsModeTest {
         } finally { root.deleteRecursively() }
     }
 
+    @Test fun cleanupInstructionsCoverLiveHardlinksAndSessionFilesInBothLocales() {
+        val root = kotlin.io.path.createTempDirectory("agents-cleanup").toFile()
+        try {
+            for (locale in listOf("zh-CN", "en")) for (direct in listOf(false, true)) {
+                GuestSetup.writeAgentsMd(root, phoneStorage = false, directEngine = direct, nativeLocale = locale)
+                val text = File(root, "root/.dsh/AGENTS.md").readText()
+                val warning = text.lines().single { it.contains("/root/.l2s") }
+                assertTrue(warning.contains("/root/.dsh/sessions"))
+                assertTrue(warning.contains(if (locale == "en") "rename" else "改名"))
+                assertTrue(warning.contains(if (locale == "en") "chat list" else "对话列表"))
+            }
+        } finally { root.deleteRecursively() }
+    }
+
     @Test fun identicalEnglishInstructionsAreNotRewritten() {
         val root = kotlin.io.path.createTempDirectory("agents-locale-unchanged").toFile()
         try {

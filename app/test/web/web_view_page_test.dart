@@ -312,6 +312,23 @@ void main() {
       expect(_platform.controller.scripts.any((s) => s.contains('__dshAppSidebar')), isTrue);
     });
 
+    testWidgets('#1222 WebKit retains the platform media prompt', (tester) async {
+      await _pump(tester, _phonePortrait);
+      expect(_platform.controller.requestMedia(WebViewPermissionResourceType.microphone), isEmpty);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('#1222 DSH Web explains microphone access without exposing its URL', (tester) async {
+      await _pump(tester, _phonePortrait);
+      final web = _platform.controller;
+      expect(web.requestMedia(WebViewPermissionResourceType.camera), [false]);
+      await tester.pump();
+      expect(find.textContaining('直接使用麦克风'), findsNothing);
+      expect(web.requestMedia(WebViewPermissionResourceType.microphone), [false]);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('直接使用麦克风'), findsOneWidget);
+      expect(find.textContaining(_url.toString()), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
     testWidgets('an empty DSH mount point offers an explicit retry without showing the URL', (tester) async {
       await _pump(tester, _phonePortrait);
       final web = _platform.controller;

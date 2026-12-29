@@ -14,6 +14,8 @@ import 'package:dsh_app/ui/plugins/islands/islands.dart';
 import 'package:flutter/widgets.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
+import '../../../support/web_permission.dart';
+
 class FakeWebViewPlatform extends WebViewPlatform {
   final controllers = <FakeWebViewController>[];
 
@@ -33,7 +35,7 @@ class FakeWebViewPlatform extends WebViewPlatform {
       _FakeWebViewWidget(params);
 }
 
-class FakeWebViewController extends PlatformWebViewController {
+class FakeWebViewController extends PlatformWebViewController with WebPermissionFake {
   FakeWebViewController(super.params) : super.implementation();
 
   final loads = <Uri>[];
@@ -58,11 +60,6 @@ class FakeWebViewController extends PlatformWebViewController {
   @override
   Future<void> addJavaScriptChannel(JavaScriptChannelParams javaScriptChannelParams) async =>
       channels[javaScriptChannelParams.name] = javaScriptChannelParams;
-
-  @override
-  Future<void> setOnPlatformPermissionRequest(
-    void Function(PlatformWebViewPermissionRequest request) onPermissionRequest,
-  ) async {}
 
   /// The page posts [message] on the island channel.
   void post(String message) => channels['DshGoIsland']!.onMessageReceived(JavaScriptMessage(message: message));

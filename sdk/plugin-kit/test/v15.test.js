@@ -317,3 +317,16 @@ test('validate-wire checks NA v1.5 HTTP routes and WS lifecycle.event frames', (
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('replace writes the whole draft only for capable apps, not as a static button', () => {
+  const capabilities = { declared: [], features: ['draft.replace'] }
+  const rewrite = effects.replace('Translated draft')
+  assert.deepEqual(rewrite, { type: 'replace', text: 'Translated draft' })
+  ok(rewrite, 'invoke.schema.json', '/$defs/effect')
+  ok(rewrite, 'invoke.schema.json', '/$defs/deferredEffect')
+  bad(rewrite, 'invoke.schema.json', '/$defs/staticEffect')
+  ok({ t: 'hello', v: [1], features: capabilities.features }, 'stream.schema.json', '/$defs/up')
+  assert.deepEqual(checkEffects({ replace: rewrite.text }, { capabilities, draftGesture: true }).effects, [rewrite])
+  assert.equal(checkEffects(rewrite, { capabilities }).effects.length, 0)
+  assert.equal(checkEffects(rewrite, { draftGesture: true }).issues[0].code, 'unknown-effect')
+})

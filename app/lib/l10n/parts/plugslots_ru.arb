@@ -90,5 +90,6 @@
   "plugslotsPlaceElsewhere": "В других местах",
   "plugslotsPlaceUnknown": "Веб-интерфейс плагина",
   "plugslotsChatEntry": "Плагины",
-  "plugslotsChatWebFrom": "Веб-плагины · {names}"
+  "plugslotsChatWebFrom": "Веб-плагины · {names}",
+  "plugslotsDraftPreserved": "Текущий черновик сохранён без замены."
 }

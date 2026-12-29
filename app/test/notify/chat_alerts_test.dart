@@ -362,6 +362,14 @@ void main() {
         outcome(
           1,
           'error',
+          error: const LlmFailure(message: 'private details', code: 'INVALID_REQUEST', status: 413),
+        ).text,
+        '出错了 · 请求太大，请缩短内容或减少附件后重试',
+      );
+      expect(
+        outcome(
+          1,
+          'error',
           error: const LlmFailure(message: 'rate limited', code: 'RATE_LIMIT'),
         ).text,
         '出错了 · 请求太频繁，稍后再试',

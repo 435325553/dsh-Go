@@ -106,7 +106,10 @@ class FakeProviderBackend implements ProviderBackend {
   Future<Map<String, String>> diagnostics() async => diagnosticsByRoute;
 
   @override
-  Future<ProviderSettings> create(ProviderProfile profile) async {
+  Future<ProviderSettings> create(ProviderProfile profile, {required int expectedRevision}) async {
+    if (expectedRevision != revision) {
+      throw const DshRemoteException('settings/conflict', 'settings changed on the host');
+    }
     calls.add(('create', profile.toJson()..['route'] = profile.route));
     profiles
       ..removeWhere((p) => p.route == profile.route)

@@ -650,7 +650,7 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
                 ? VoiceCancelKey(key: const ValueKey('voice-cancel'), onPressed: voice!.cancel)
                 : widget.leading;
             final accessory = dictating
-                ? VoiceWaveform(level: voice!.level, active: phase == VoicePhase.listening)
+                ? VoiceWaveform(level: voice!.level, active: phase == VoicePhase.listening, holding: voice.holding)
                 : widget.accessory;
 
             final _KeyMode mode;

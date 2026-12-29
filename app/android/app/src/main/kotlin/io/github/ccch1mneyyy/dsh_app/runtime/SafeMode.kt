@@ -462,7 +462,7 @@ object SafeMode {
         // l10n:keep agent repair briefing
         appendLine("- 不要结束 `/tmp/dsh-web.pid` 里的进程（那就是你自己），不要 `pkill node`。")
         // l10n:keep agent repair briefing
-        appendLine("- 不要删 `/root/.dsh/sessions`、`/root/.dsh/storages`、`/root/.dsh/.credentials.yaml`。")
+        appendLine("- 不要删除、移动或改名 `/root/.l2s`（PRoot 硬链接实际文件）、`/root/.dsh/sessions`、`/root/.dsh/storages`、`/root/.dsh/.credentials.yaml` 及其中的文件。")
         // l10n:keep agent repair briefing
         appendLine("- 诊断文件和日志里可能有密钥，不要整段贴给用户。")
     }

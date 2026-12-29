@@ -448,5 +448,8 @@
   "botsTeamModeFailed": "No se pudo cambiar. Inténtalo de nuevo",
   "botsTeamModeUnsupported": "Esta conexión aún no admite cambiar el modo equipo",
   "botsPetAnimateIdle": "Repetir la animación en reposo",
-  "botsPetAnimateIdleHint": "La mascota flotante de píxeles sigue moviéndose en reposo y puede consumir más batería. Se respetan el sueño y la reducción de movimiento."
+  "botsPetAnimateIdleHint": "La mascota flotante de píxeles sigue moviéndose en reposo y puede consumir más batería. Se respetan el sueño y la reducción de movimiento.",
+  "botsPetOverlayPowerSave": "El modo de ahorro de batería muestra temporalmente la mascota de píxeles. Al desactivarlo, tu acompañante volverá automáticamente.",
+  "botsPetOverlayTimeout": "Se agotó el tiempo de carga de tu acompañante. Por ahora se muestra la mascota de píxeles. Puedes volver a intentarlo.",
+  "botsPetOverlayGraphics": "No se pudo mostrar a tu acompañante. Por ahora se muestra la mascota de píxeles. Vuelve a intentarlo o actualiza el WebView del sistema."
 }

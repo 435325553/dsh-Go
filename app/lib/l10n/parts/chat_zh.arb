@@ -1136,5 +1136,6 @@
   "chatTranslateOnExpandHint": "在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。",
   "chatQuestionContinued": "仍可补答",
   "chatQuestionNoLongerPending": "这个问题已结束",
-  "chatInsertInDraft": "填入输入框"
+  "chatInsertInDraft": "填入输入框",
+  "chatErrRequestTooLarge": "请求太大，请缩短内容或减少附件后重试"
 }

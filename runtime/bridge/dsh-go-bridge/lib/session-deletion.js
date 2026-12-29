@@ -111,10 +111,11 @@ export function createSessionDeletion(ctx, { readBody, send, onSessionDeleted })
         const code = Object.hasOwn(STATUS, error?.code) ? error.code
           : error?.name === "SessionAlreadyOwnedError" ? "writer-held" : "failed";
         // Never send filesystem paths, transcript fragments, or engine stacks to clients.
-        const messages = { "session-active": "Session has active work.", "session-related": "Session has related scheduled tasks.",
+        const messages = { "session-active": "Session has active work.", "session-related": "Check linked schedules and refresh the session list. Subagent sessions are deleted with their parent.",
           "writer-held": "Session is owned by another writer. Try again after it closes.", "not-found": "Session was not found.",
           unavailable: "Safe session deletion is unavailable.", failed: "Session deletion failed. Retry to finish cleanup." };
-        ctx.logger?.warn?.(`session deletion: ${code}`);
+        const io = code === "failed" && error?.syscall && error.code ? ` (${error.syscall} ${error.code})` : "";
+        ctx.logger?.warn?.(`session deletion: ${code}${io}`);
         send(res, STATUS[code], errorBody(code, messages[code]));
       }
       return true;

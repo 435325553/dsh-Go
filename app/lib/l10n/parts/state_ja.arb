@@ -401,5 +401,7 @@
   "stateForumTimedOut": "フォーラムの応答がタイムアウトしました。時間を置くか、ネットワークを変えてお試しください。",
   "stateForumTlsFailed": "フォーラムとの安全な接続を確立できませんでした。",
   "stateCredentialWriteRejected": "エンジンが認証情報を保存できませんでした。認証情報ファイルと書き込み権限を確認してください。",
-  "stateMissingProviderCredential": "API Key が未設定です（MISSING_CREDENTIAL）"
+  "stateMissingProviderCredential": "API Key が未設定です（MISSING_CREDENTIAL）",
+  "stateProviderWriteRejected": "ホストがプロバイダー設定の保存を拒否しました。モデルとプロトコルの互換性、ホストの設定ディレクトリへの書き込み権限を確認してください。",
+  "stateProviderKeyServiceAccount": "API キーを入力してください。サービス アカウントの JSON はホストで設定してください。"
 }

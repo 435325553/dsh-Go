@@ -45,10 +45,12 @@ Providers come in three groups:
 <!-- nav: commonSettings,hubSettingsProviders,engineProviderAdd -->
 `Settings › Models › Add provider`
 
-1. Under **Compatible protocol**, choose OpenAI, Anthropic or Responses, as the service's docs say.
+1. Under **Compatible protocol**, choose OpenAI, Anthropic, Responses or Vertex, as the service's docs say.
 2. Enter the Base URL and API key. A new provider needs an API key. **Name** is optional; it defaults to the domain in the URL. When switching protocols, check the hint below the address. If it includes an endpoint path, Trim suffix removes that path while keeping your gateway and tenant prefix.
 3. Tap **Fetch models** and select the models you want. If the service lists none, tap **Add manually** and enter the **Model ID**. When editing a provider, expand “Not returned this time” and check any models you want to remove. A provider may return a partial list. Select all checks only new models.
 4. Add at least one model, then tap **Save**.
+
+For Vertex Express, make sure your host supports `google-vertex`. Enter a project ID in Base URL for the `global` location or provide the full URL including the project and location, such as `https://aiplatform.googleapis.com/v1beta1/projects/my-project/locations/global`. Enter your API key and tap **Add manually** to enter an available model ID. Configure service account JSON on the host and keep it out of the API key field.
 
 If a provider rejects the `developer` role, open the custom provider, turn on **Use the system role** and save. This option applies to OpenAI-compatible APIs. Turn it off to let the engine choose the role from the provider and model settings.
 

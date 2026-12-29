@@ -269,7 +269,8 @@ void main() {
     await _check(
       tester,
       SettingsPageId.performance,
-      () => _app(tester, const PerformancePage(), _running()),
+      () =>
+          _app(tester, const PerformancePage(), [..._running(), operatingSystemProvider.overrideWithValue('android')]),
       // Only with animations on, which tests run without.
       absent: {'fluid-motion', 'progressive-blur', 'text-shimmer', 'text-scramble', 'dynamic-toolbar'},
     );

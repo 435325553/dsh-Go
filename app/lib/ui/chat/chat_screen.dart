@@ -23,6 +23,7 @@ import '../../desktop/platform.dart';
 import '../../desktop/ui/file_drop_overlay.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../performance/performance_state.dart' show taskScreenProvider;
 import '../../remote/computer/computer_link.dart' show ComputerLink;
 import '../../remote/computer/unified_computer_link.dart' show UnifiedComputerLink;
 import '../../notify/chat_alerts.dart' show AlertKind, approvalText, questionText;
@@ -226,9 +227,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       // A chat opened over this one (伙伴小屋's) may have changed the same draft.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_routeCurrent) return;
-        final stored = ref.read(draftStoreProvider).drafts[_draftKey];
-        if ((stored?.text ?? '') != _input.text || (stored?.attachments.length ?? 0) != _drafts.length) {
-          _showDraft(stored);
+        if (!_draftStore.matches(_draftKey, _input.text, _drafts)) {
+          setState(() => _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]));
         }
       });
       _scheduleInteraction();
@@ -2178,6 +2178,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               ),
             ),
           );
+    if (_routeCurrent && chat?.running == true) ref.watch(taskScreenProvider);
     final listedTitle = sessionId == null
         ? null
         : ref.watch(
@@ -3085,7 +3086,17 @@ class _ChatComposerHost implements NativeAttachmentComposerHost, NativeBackendCo
   String get draft => _state._input.text;
 
   @override
+  bool get draftIsCurrent =>
+      _state.mounted && _state._draftStore.matches(_state._draftKey, _state._input.text, _state._drafts);
+
+  @override
   void insert(String text) => _state._insertText(text);
+
+  @override
+  void replaceDraft(String text) {
+    _state._input.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    _state._focus.requestFocus();
+  }
 
   @override
   void attach(List<DraftAttachment> drafts) => _state._addPluginDrafts(drafts);

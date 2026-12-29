@@ -100,6 +100,8 @@ Shown on Android once the local runtime is unpacked. Exposes directories to exte
 - **Ubuntu rootfs (maintenance mode)**: high-risk repair switch. Stops and locks the engine so external file managers can repair system libraries or configs inside the full rootfs; turn it off when done to resume engine starts.
 - **Open in file manager**: launches the system file browser, or shows manual mount instructions on ROMs without a native entry.
 
+When freeing up space on Android, keep `/root/.l2s`, `/root/.dsh/sessions` and their contents intact. The first directory holds files backing PRoot hard links. The second holds chat history. Even renaming or moving these files can prevent plugins and chats from loading. To remove old chats, export any records you need, then press and hold the chat in the list and choose **Delete permanently**.
+
 ## Reset the runtime
 
 <!-- nav: commonSettings,hubSettingsEngine,phoneEngineReset -->
@@ -120,6 +122,8 @@ With the defaults, chats, workspaces, plugins and settings are deleted, includin
 Frees up storage. Chats, workspaces, plugins, settings, interface settings and skills on this phone are all deleted, and nothing is reinstalled. To use this phone's engine again, tap **Install runtime** on the same page. If you only need a break, stop the engine and turn off **Start when DSH Go opens**.
 
 ## Switch hosts
+
+To continue a desktop chat on your phone, connect to the computer that hosts it, select the same workspace and open the conversation. Each host keeps its own chats and workspace files. Switch back to the local engine for chats created on your phone. To copy history between two Remote hosts that support conversation backups, see Conversation backups and restore below.
 
 If a remote host disconnects, tap **Reconnect** in the chat or at the bottom of the sidebar. Once connected, tap **Sync again** if the conversation is still out of date. Repeated short connections gradually slow automatic retries. Manual retries start immediately.
 

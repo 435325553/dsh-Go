@@ -40,6 +40,15 @@ class PhoneSelfCheckReportTest {
         }
     }
 
+    @Test fun displayCreationDeniedKeepsItsReasonAndDoesNotClaimAnInputAttempt() {
+        val report = PhoneSelfCheckReport()
+        assertTrue(report.acceptProbe("resource", "resource", 1, false, false, null, "systemOperationDenied", null, 42))
+        assertEquals("fail", row(report, Stage.DISPLAY)["state"])
+        assertEquals("systemOperationDenied", row(report, Stage.DISPLAY)["reason"])
+        assertEquals("not_run", row(report, Stage.INPUT_PROBE)["state"])
+        assertEquals(false, row(report, Stage.INPUT_PROBE)["observed"])
+    }
+
     @Test fun actualDeliveryRemainsPassedWhenCleanupIsUnconfirmed() {
         val report = PhoneSelfCheckReport()
         assertTrue(report.acceptProbe("resource", "resource", 1, true, true, true, null, null, 42))

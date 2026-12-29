@@ -53,7 +53,7 @@ In Android split screen, drag a file from an app that supports drag and drop int
 
 Tap an image to view it full screen: pinch to zoom up to 8x, or double-tap to zoom to 2.5x and double-tap again to fit. Swipe left or right through images in the same attachment group, reply or tool output; tool image reads also preview inline in the chat stream, with thumbnail strips on folded tool groups and turn summaries. Workspace and web images in a reply form separate groups; while zoomed in, dragging pans instead of swiping. Save and the long-press menu apply to the current picture.
 
-When the composer is empty, press and hold it or the microphone to speak. Lift your finger to stop recording, or slide up to cancel. By default, the transcript goes into the composer. To send it directly, enable **Send dictated text on release** in [Voice settings](dshgo://open/voice). This only sends a final transcript received after you release a hold started in an empty draft. If recognition is incomplete or you have attachments, review the draft and send it yourself. If there’s already text, a long press still selects it. To paste with a long press, open [Voice settings](dshgo://open/voice) and turn off **Hold the empty message field to talk**. You can still hold the microphone to speak.
+When the composer is empty, press and hold it or the microphone to speak. The bars and timer show the audio level and recording time. Lift your finger to stop recording, or slide up to cancel. By default, the transcript goes into the composer. To send it directly, enable **Send dictated text on release** in [Voice settings](dshgo://open/voice). This only sends a final transcript received after you release a hold started in an empty draft. If recognition is incomplete or you have attachments, review the draft and send it yourself. If there’s already text, a long press still selects it. To paste with a long press, open [Voice settings](dshgo://open/voice) and turn off **Hold the empty message field to talk**. You can still hold the microphone to speak.
 
 To dictate hands-free, tap the microphone, then tap Stop when you’re done. With a draft, hold Send to keep talking (while the AI works, choose **Keep talking** in the menu); the transcript is inserted at the cursor. Cancel to restore the draft.
 
@@ -109,7 +109,7 @@ To insert a skill while writing, type `/` after a space, line break or Chinese c
 
 Type `/` in the composer for commands, or `@` to reference a file or another chat. Common commands:
 
-- `/compact`: compact earlier turns to free up context. When context is nearly full, the usage sheet shows the command it will run. It prefers a no-argument `/acompact` registered by the host. On remote hosts with background compaction, you can check progress and cancel. The app waits up to 30 minutes for a synchronous command on older hosts.
+- `/compact`: compact earlier turns to free up context. You can keep sending messages when context is nearly full. For remote hosts, the usage sheet shows a command only if the host offers it or supports background compaction. It prefers a no-argument `/acompact` registered by the host. On remote hosts with background compaction, you can check progress and cancel. The app waits up to 30 minutes for a synchronous command on older hosts.
 - `/export`: export this chat's full history as a ZIP to share or save to Downloads.
 - `/plan`: enter or leave Plan mode.
 - `/goal`: set or view the goal for a long-running task.
@@ -129,7 +129,7 @@ In a DSH chat, sending a message during a reply defaults to **Steer**. Turn this
 
 Steered and queued messages sit at the bottom of the chat where you can **Send now**, **Steer instead** or **Undo** back into the composer. When the composer is empty during a reply, Send becomes Stop; stopping lets queued messages start the next turn. If a turn fails, tap **Continue** or **Retry** when available. If the original attachment is unavailable, attach it again before sending. When a file search cannot read some folders, the step notes that results may be **Incomplete**.
 
-If an undelivered message was kept, choose **Edit and resend** or **Discard**. Discard removes that local copy only. It leaves the current draft and any message the host already received intact.
+If the host cancels your interjection as a turn stops and neither echoes it nor puts it back in the queue, the app keeps your message and attachments for you to review. For a retained message, choose **Edit and resend** or **Discard**. Discard removes that local copy only. It leaves the current draft and any message the host already received intact.
 
 In a native chat, if progress stalls for 10 seconds while receiving or preparing a large chat, tap **Sync again** to restart the download. After a network change the app resumes syncing once it reconnects.
 
@@ -162,6 +162,8 @@ The action row under a reply copies, shares, branches and regenerates in one tap
 `Settings › Interface › Collapse long messages`
 
 Native chats show full messages by default. Choose 4, 8 or 12 lines to preview long prompts and completed final replies at that height. Tap **Read all** or **Show less** to switch views. Copying a whole message still copies all of it. The collapsed reasoning preview shows up to three headings or the first line if there are no headings.
+
+In **Light** mode, very long replies loaded as you scroll back start with a text preview. Tap **Read all** to render the full tables, code and other content. The most recent page and search matches still follow your usual settings.
 
 Hold your sent message text and tap **Edit and resend** in the toolbar, or **More** for the full menu.
 

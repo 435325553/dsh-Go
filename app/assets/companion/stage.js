@@ -723,10 +723,18 @@
     }
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    // WebGL 1 cannot sample a non-power-of-two texture with mipmaps or
+    // wrapping. Check the final bitmap: scaling an atlas can change its shape.
+    const powerOfTwo = n => (n & (n - 1)) === 0;
+    const mipmaps = typeof gl.texStorage2D === 'function' || (powerOfTwo(bitmap.width) && powerOfTwo(bitmap.height));
+    if (!mipmaps) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmaps ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    if (mipmaps) gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindTexture(gl.TEXTURE_2D, null);
     bitmap.close();
     return texture;
@@ -2086,6 +2094,21 @@
     throw new Error('cover empty');
   }
 
+  // A WebView can load the model but draw no character. Sample once, after
+  // shader startup, in the draw task before the default framebuffer clears.
+  let checkFrame = query.get('checkFrame') === '1';
+  function checkRoomFrame() {
+    checkFrame = false;
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = 64;
+    const ctx = sample.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(canvas, 0, 0, sample.width, sample.height);
+    const { data } = ctx.getImageData(0, 0, sample.width, sample.height);
+    for (let i = 3; i < data.length; i += 4) if (data[i]) return;
+    post({ type: 'emptyFrame' });
+  }
+
   let wasWindowed = false;
 
   function render(ts) {
@@ -2124,6 +2147,7 @@
     }
     model.tick(dt, animate);
     drawCharacter(projection());
+    if (checkFrame && ts >= settleUntil && !covered && !windowed() && canvas.width && canvas.height) checkRoomFrame();
     if (windowed()) {
       if (!wasWindowed) {
         wasWindowed = true;

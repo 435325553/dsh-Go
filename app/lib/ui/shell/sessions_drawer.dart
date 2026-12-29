@@ -1068,7 +1068,18 @@ class _EmptyState extends ConsumerWidget {
     if (ref.watch(homeEngineFailureProvider)) {
       return const SingleChildScrollView(padding: EdgeInsets.fromLTRB(10, 8, 10, 16), child: EngineFailureCard());
     }
+    final skipped = ref.watch(
+      localRuntimeProvider.select((s) => s.storageIssues.contains(RuntimeStorageIssue.unreadableSession)),
+    );
     final view = switch (status.phase) {
+      RuntimePhase.running when skipped => EmptyView(
+        compact: true,
+        icon: AppIcons.warning,
+        title: l10n.shellChatsLoadFailed,
+        message: l10n.engineSkippedSessionFiles,
+        actionLabel: l10n.commonRetry,
+        onAction: () => unawaited(ref.read(sessionsProvider.notifier).refresh()),
+      ),
       RuntimePhase.running => EmptyView(
         compact: true,
         icon: AppIcons.chat,

@@ -32,7 +32,8 @@ const String piAiSettingsNs = 'llm-pi-ai';
 enum ProviderApi {
   openaiCompletions('openai-completions'),
   openaiResponses('openai-responses'),
-  anthropicMessages('anthropic-messages');
+  anthropicMessages('anthropic-messages'),
+  googleVertex('google-vertex');
 
   const ProviderApi(this.wire);
 

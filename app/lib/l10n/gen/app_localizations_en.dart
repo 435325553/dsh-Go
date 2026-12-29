@@ -1313,7 +1313,7 @@ class L10nEn extends L10n {
   String get activityUsageCumulativeInput => 'Total input';
 
   @override
-  String get activityUsageContextFull => 'Context nearly full. Send /compact to compact it';
+  String get activityUsageContextFull => 'Context nearly full. You can keep sending messages or start a new chat.';
 
   @override
   String get activitySpanZero => '0 sec';
@@ -6207,6 +6207,18 @@ class L10nEn extends L10n {
       'The floating pixel pet keeps moving while idle. This may use more battery. Sleep and reduced motion still apply.';
 
   @override
+  String get botsPetOverlayPowerSave =>
+      'Battery Saver temporarily shows the pixel pet. Your companion returns when you turn it off.';
+
+  @override
+  String get botsPetOverlayTimeout =>
+      'The companion took too long to load. The pixel pet is filling in. You can retry.';
+
+  @override
+  String get botsPetOverlayGraphics =>
+      'The companion couldn’t be drawn. The pixel pet is filling in. Try again or update the system WebView.';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -8361,6 +8373,10 @@ class L10nEn extends L10n {
 
   @override
   String get chatInsertInDraft => 'Insert into message';
+
+  @override
+  String get chatErrRequestTooLarge =>
+      'The request is too large. Shorten the message or remove some attachments and try again.';
 
   @override
   String get commonCancel => 'Cancel';
@@ -11556,6 +11572,10 @@ class L10nEn extends L10n {
   String get companionBindSessionFailed => 'Couldn’t bind that chat. Try again later.';
 
   @override
+  String get companionBlankFrame =>
+      'If your companion is missing, toggle Web display compatibility in Settings and reopen the room.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '“$room” needs you to decide: $question';
   }
@@ -14329,6 +14349,20 @@ class L10nEn extends L10n {
       'Node could not start a required thread. Close unused apps and terminals, then retry. Export diagnostics if the failure persists.';
 
   @override
+  String get engineAccountAppearance => 'Local profile picture and nickname';
+
+  @override
+  String get engineAccountAppearanceHint =>
+      'Only shown on this device. Your DeepSeek account stays unchanged. Clear the nickname to restore the original name.';
+
+  @override
+  String get engineAccountNickname => 'Nickname';
+
+  @override
+  String get engineSkippedSessionFiles =>
+      'The local engine skipped unreadable chat files. If chats are missing, keep the originals and backups and check the logs on the local engine page.';
+
+  @override
   String get engineProviderSwitchOpenAi =>
       'Enter the provider\'s base URL, usually with /v1. Omit /chat/completions and /responses.';
 
@@ -14362,6 +14396,14 @@ class L10nEn extends L10n {
   @override
   String get engineBundledOverlayInvalid =>
       'The bundled DSH web configuration could not be parsed. Try reinstalling only the engine layer to keep your workspaces, settings and plugins. You do not need to reset Linux.';
+
+  @override
+  String get engineProviderVertexHint =>
+      'Vertex Express uses an API key. Enter a project ID for the global location or a full base URL with a location. Add models manually.';
+
+  @override
+  String get engineProotTraceFailed =>
+      'PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working.';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -18282,6 +18324,9 @@ class L10nEn extends L10n {
   String get hubSessionTurnNotFound => 'No prompt found for this turn';
 
   @override
+  String get themeFontBudget => 'Fonts and images can total up to 32 MiB. Reusing a font counts it only once.';
+
+  @override
   String get iosSaveToFiles => 'Save to Files';
 
   @override
@@ -21098,6 +21143,13 @@ class L10nEn extends L10n {
   String get searchKwRefreshRate => 'refresh rate high refresh 120Hz 90Hz smooth';
 
   @override
+  String get performanceKeepScreenOn => 'Keep screen on during a task';
+
+  @override
+  String get performanceKeepScreenOnHint =>
+      'Prevents the screen from sleeping while you watch a chat run. Leaving the chat, switching apps or finishing the task restores the system timeout.';
+
+  @override
   String get petActionSending => 'Sending…';
 
   @override
@@ -22964,10 +23016,12 @@ class L10nEn extends L10n {
       'identity': 'Original run or channel identity changed.',
       'invalid': 'Request or result couldn’t be verified.',
       'display': 'Temporary display wasn’t confirmed.',
+      'input_window': 'The touch test window was not ready or had closed. Touch delivery could not be verified.',
       'input': 'Input delivery wasn’t confirmed; sent input isn’t retried.',
       'cleanup': 'Resource cleanup unconfirmed. Reconnect the channel and check again.',
       'denied': 'The system denied this action.',
       'timeout': 'Timed out; sent work may still complete.',
+      'channel': 'The check could not use the selected channel. Check the connection in Non-disruptive mode.',
       'unavailable': 'Local state or selected channel is unavailable.',
       'target_unavailable': 'Couldn’t verify the fixed target. Finish cleanup before restarting.',
       'target_changed': 'Original target changed. Continue cleanup only.',
@@ -23227,6 +23281,9 @@ class L10nEn extends L10n {
   @override
   String get phoneScreenshotLabelsSummary =>
       'Turn off to hide boxes and numbers on main screen images. The text list keeps its numbers and privacy masking stays on.';
+
+  @override
+  String get phoneSelfCheckNoReport => 'No results yet. Tap Start check before saving a report.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -26103,6 +26160,9 @@ class L10nEn extends L10n {
   String plugslotsChatWebFrom(String names) {
     return 'Web plugins · $names';
   }
+
+  @override
+  String get plugslotsDraftPreserved => 'Kept your current draft without replacing it.';
 
   @override
   String get plugViewInvalid => 'Plugin view has an error';
@@ -29782,7 +29842,8 @@ class L10nEn extends L10n {
   String get shellDeleteRunning => 'Stop running work first (including active and scheduled tasks).';
 
   @override
-  String get shellDeleteRelated => 'Blocked by host: this chat still has scheduled tasks.';
+  String get shellDeleteRelated =>
+      'Check linked schedules and refresh the list. Subagent chats can only be deleted together with their parent chat.';
 
   @override
   String get shellDeleteWriterHeld => 'Another process is using this chat. Close it there and retry.';
@@ -33906,6 +33967,13 @@ class L10nEn extends L10n {
 
   @override
   String get stateMissingProviderCredential => 'Missing API key (MISSING_CREDENTIAL)';
+
+  @override
+  String get stateProviderWriteRejected =>
+      'The host rejected the provider settings. Check model and protocol compatibility and write permissions for the host’s config directory.';
+
+  @override
+  String get stateProviderKeyServiceAccount => 'Enter an API key. Configure service account JSON on the host.';
 
   @override
   String get systemActionsTitle => 'System actions';
@@ -38347,7 +38415,7 @@ class L10nEn extends L10n {
 
   @override
   String get updateInstallBlockedMessage =>
-      'Allow installation in the system prompt. If blocked outright (e.g., Xiaomi), try Shizuku or on-device ADB under “Installation route”—no re-signing needed.';
+      'The system blocked installation. Check the reason shown by the system and verify the version and source on the release page. Stop if you see a security warning. For managed devices, contact your administrator.';
 
   @override
   String get updateInstallIncomplete => 'Installation incomplete';
@@ -38444,7 +38512,7 @@ class L10nEn extends L10n {
 
   @override
   String get updateExportApkMessage =>
-      'Copies the verified package to Downloads/DSH-Go so you can re-sign and install it (e.g., with MT Manager).\n\nNote: self-signed builds won\'t match our official signature, so future in-app updates will always fail with a signature mismatch and need manual re-signing.\n\nIf the system just blocks installs (e.g., Xiaomi), try Shizuku or on-device ADB under “Installation route” first—no re-signing needed.';
+      'Copies the verified package to Downloads/DSH-Go without installing or changing it.\n\nIf you change its signature, official updates will no longer install over your build.';
 
   @override
   String updateExportApkDone(String path) {
@@ -41118,7 +41186,7 @@ class L10nEn extends L10n {
 
   @override
   String get voiceModelDeleteBody =>
-      'Voice input will use the phone’s service. You can download the model again any time.';
+      'Deleting the model also disables the voice input bundle on this device. Other speech recognition plugins that depend on it will stop working. Downloading the model again re-enables the bundle.';
 
   @override
   String get voiceModelDeleteFailed => 'Couldn’t delete the voice model. Try again.';
@@ -41524,6 +41592,10 @@ class L10nEn extends L10n {
 
   @override
   String get webPageBlank => 'The page is still blank. Retry or switch back to the native interface.';
+
+  @override
+  String get webMicrophoneUnsupported =>
+      'This page can’t use the microphone directly. Use voice input in the native chat.';
 
   @override
   String get workshopTitle => 'Workshop';

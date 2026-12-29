@@ -104,7 +104,7 @@ App 另有全局上限：输入框上方胶囊合计 8 个、加号面板工具�
 
 - `title`、`label`、`text` 写字符串或 `{ "zh": "…", "en": "…" }`；中英文都不能超上限。插件名 `title` ≤ 24 字。
 - `id`：字母数字开头，字母数字和 `_ . -`，≤ 40 字；**整个插件内不能重复**（跨插槽也算）。
-- `wants`：`clipboard`、`draft`（输入框文字）只给胶囊和 `composer.tools`；`message`（被长按的回复正文）只给菜单项。
+- `wants`：`clipboard`、`draft`（输入框文字）只给胶囊、`composer.tools` 和 `composer.commands`；`message`（被长按的回复正文）只给菜单项。
 - `placement`：`session.tab`（对话详情页，scope 带 sessionId，缺省）、`features`（全部功能）、`chat.panel`（聊天页输入框上方「插件」胶囊打开的弹层，scope 带 sessionId）、`plugin`（插件自己入口里的面板，较新 App）。可写一个字符串或数组；老 App 不认识的值会忽略，只放在 `plugin` 的面板退回 `session.tab`。
 - `presentation`：`page`（推整页，缺省）或 `sheet`（弹层）；较新 App 才认，老 App 忽略，仍按页打开。
 - 视图函数按 `caps.components` 判断可绘制组件，按 `caps.surfaces` 判断贡献能力（例如 `hasSurface(caps, 'panels')`）。`chat.panel` 是清单中的 `placement` 值，`caps.surfaces` 不用于探测它；`plugin` 位置的协商与回退沿用上文规则。
@@ -157,6 +157,7 @@ export function apply(ctx) {
 | 写法 | 作用 |
 |---|---|
 | `{ insert: '…' }` | 放进输入框（≤ 2000 字），**绝不自动发送** |
+| `{ replace: '…' }` 或 `effects.replace(text)` | 改写整份草稿（1–2000 字，不能全是空白），保留附件，由用户发送 |
 | `{ toast: '…' }` | 一行提示（≤ 40 字） |
 | `{ copy: '…' }` | 复制（≤ 8000 字） |
 | `{ link: 'https://…' }` | 用户确认后浏览器打开，只收 https |
@@ -169,7 +170,9 @@ export function apply(ctx) {
 
 面板 `actions` 有默认面板来源，胶囊 / 菜单的 `on(id)` 没有，需显式指定目标。简写只展开顶层效果键：`{ patch: X }` 把整个 `X` 当作数据，不会把里面的 `id` 当面板目标；指定目标时用上表的完整 `type` 写法。
 
-**慢活（调模型、联网）用延后效果**：先回 `pending`，App 显示等待；结果 ≤ 60 秒到，只能是 `insert` `copy` `toast` `patch`；每插件同时最多 2 个；`signal` 在取消 / 超时 / 断开时触发，收到就停。
+改写或翻译输入框内容时，在插件的 `wants` 中声明 `draft`，给入口加 `requires: ["draft.replace"]`。处理函数收到 `scope.draft` 后才可返回 `replace`，例如 `scope.draft ? effects.replace(rewrite(scope.draft)) : { toast: '请先输入要改写的文字' }`。用户换了对话、继续编辑或草稿过长只传了前缀时，App 保留原文。静态按钮不能改写草稿。
+
+**慢活（调模型、联网）用延后效果**：先回 `pending`，App 显示等待；结果 ≤ 60 秒到，可用 `insert` `replace` `copy` `toast` `patch`；每插件同时最多 2 个；`signal` 在取消 / 超时 / 断开时触发，收到就停。
 
 ```js
 ctx.dshGo.on('translate', (scope) => ({
@@ -284,5 +287,5 @@ ctx.dshGo.onCapability((scope, { event }) => {})   // audio.ended / voice.speech
 - v1 保留原样式；v2 可用文档列出的颜色、语义字号、字重、spans 和容器样式。不要写任意 CSS、字体文件、尺寸、透明度、渐变或动画参数；实际几何、可读色和内容边界仍由 App 决定。
 - 文案短、全角标点；报错像人话（「剪贴板里没有文字」），不写英文异常。
 - 不在视图、清单、代码里放密钥和令牌；读到的剪贴板 / 消息只用于这一次点按。
-- 不在没有点按时做有副作用的事；`insert` 永远不发送。
+- 不在没有点按时做有副作用的事；`insert` 和 `replace` 永远不发送。
 - 按所选视图版本的 schema 和组件目录写字段，用自带检查器验证；不要编造未支持的字段。完整说明在 App 仓库的 `docs/plugins/`。

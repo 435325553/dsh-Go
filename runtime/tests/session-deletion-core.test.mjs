@@ -144,6 +144,43 @@ test('removes every stored generation, clears derived state, and leaves a durabl
   assert.throws(() => seam.assertParent({ id: 'child', origin: 'subagent', parentSession: 's1' }), (e) => e.code === 'not-found');
 });
 
+for (const code of ['EACCES', 'EPERM']) test(`deletion survives Android hard link denial (${code})`, async t => {
+  const original = fs.link;
+  let target;
+  fs.link = async (_, path) => {
+    target = path;
+    throw Object.assign(new Error('link denied'), { code });
+  };
+  syncBuiltinESMExports();
+  t.after(() => { fs.link = original; syncBuiltinESMExports(); });
+
+  await seam.delete('s1', hooks());
+  assert.deepEqual(JSON.parse(await readFile(target, 'utf8')), { version: 1, directory: 'aa/s1' });
+  assert.deepEqual(await readdir(directory('s1')), []);
+  assert.deepEqual(cleanups, ['s1']);
+  const peer = createDeletionSeam(storage(), { acquire, parseGeneration, notFound });
+  assert.throws(() => peer.assertAdmit('s1'), { code: 'not-found' });
+  await peer.delete('s1', hooks());
+  assert.deepEqual(cleanups, ['s1', 's1']);
+});
+
+test('a denied link never replaces an existing tombstone or removes its session log', async t => {
+  const original = fs.link;
+  let target;
+  fs.link = async (_, path) => {
+    target = path;
+    await writeFile(path, 'existing marker', { flag: 'wx' });
+    throw Object.assign(new Error('link denied'), { code: 'EACCES' });
+  };
+  syncBuiltinESMExports();
+  t.after(() => { fs.link = original; syncBuiltinESMExports(); });
+
+  await assert.rejects(seam.delete('s1', hooks()), { code: 'EACCES' });
+  assert.equal(await readFile(target, 'utf8'), 'existing marker');
+  assert.deepEqual(await readdir(directory('s1')), ['session.jsonl']);
+  assert.deepEqual(cleanups, []);
+});
+
 test('unrelated files beside the logs are left alone', async () => {
   await writeFile(join(directory('s1'), 'notes.md'), 'keep');
   await seam.delete('s1', hooks());

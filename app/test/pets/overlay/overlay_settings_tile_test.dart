@@ -239,6 +239,24 @@ void main() {
     expect(find.text('点一下和她互动，连点两下打开对话。比像素宠物更耗电，熄屏和隐藏时会停下来'), findsNothing);
   });
 
+  for (final (code, reason, retry) in [
+    ('companion_power_save', '省电模式下暂时显示像素宠物', false),
+    ('companion_start_timeout', '伙伴加载超时', true),
+    ('companion_context_lost', '伙伴画面渲染失败', true),
+  ]) {
+    testWidgets('#1163 the companion choice explains $code', (tester) async {
+      _companionChosen();
+      FakeOverlayNative(permission: 'granted', enabled: true, companionFallback: retry, companionProblem: code).install();
+      await _pump(
+        tester,
+        companionProblem: null,
+        float: _QuietFloatController(const CompanionFloatState(configured: true)),
+      );
+      expect(find.textContaining(reason), findsOneWidget);
+      expect(find.descendant(of: _renderer, matching: find.widgetWithText(TextButton, '重试')), retry ? findsOneWidget : findsNothing);
+    });
+  }
+
   testWidgets('fallen back to the pixel pet: the row says so, and 重试 after it asks for her again', (tester) async {
     _companionChosen();
     FakeOverlayNative(permission: 'granted', enabled: true, companionFallback: true).install();

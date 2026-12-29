@@ -12,6 +12,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../diagnostics/app_error_log.dart';
 import '../../l10n/l10n.dart';
+import '../common/brief_notice.dart';
 import '../common/empty_view.dart';
 import '../common/expand_reveal.dart';
 import '../shell/page_frame.dart';
@@ -682,7 +683,20 @@ class _WebViewPageState extends State<WebViewPage> {
   /// A new WebView for [WebViewPage.url].
   void _open() {
     _files.invalidate();
-    final controller = _controller = WebViewController();
+    final generation = _generation;
+    final controller = _controller = WebViewController(
+      // Android's permission request exposes resource types, not the origin
+      // of the requesting frame. Keep the default denial and explain it.
+      // Leave WebKit's own media prompt intact.
+      onPermissionRequest: widget.dshWeb && defaultTargetPlatform == TargetPlatform.android
+          ? (request) {
+              unawaited(request.deny());
+              if (!request.types.contains(WebViewPermissionResourceType.microphone)) return;
+              if (!mounted || _gone || _appHidden || !_routeVisible || _generation != generation) return;
+              if (ModalRoute.isCurrentOf(context) != false) showBriefNotice(context, context.l10n.webMicrophoneUnsupported);
+            }
+          : null,
+    );
     _loading = true;
     _progress = 0;
     _error = null;

@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
@@ -467,6 +468,21 @@ void main() {
       await pumpFrames(tester, 3);
       expect(button, findsNothing);
       expect(harness.controllers['s1']!.commandLines, isEmpty);
+    });
+
+    testWidgets('the context warning leaves normal sending available', (tester) async {
+      final harness = fullContext();
+      await pumpChat(tester, harness);
+      await _openUsageSheet(tester);
+      expect(find.text(appL10n.activityUsageContextFull), findsOneWidget);
+      expect(appL10n.activityUsageContextFull, isNot(contains('/compact')));
+      await tester.binding.handlePopRoute();
+      await pumpFrames(tester, 8);
+      await tester.enterText(find.byType(TextField), 'continue');
+      await pumpFrames(tester, 2);
+      await tester.tap(find.byIcon(AppIcons.send));
+      await pumpFrames(tester, 2);
+      expect(harness.controllers['s1']!.sent, ['continue']);
     });
 
     testWidgets('full context keeps /compact executable when commands/list omits it', (tester) async {

@@ -427,5 +427,6 @@
   "whaleIslandCardVerseSakuraLoft": "The tea half cold,\nthe blossoms still falling.",
   "themeApplyFontToUiAndTavern": "Also use this font for the interface and Tavern",
   "hubSessionJumpByTurn": "Go to turn",
-  "hubSessionTurnNotFound": "No prompt found for this turn"
+  "hubSessionTurnNotFound": "No prompt found for this turn",
+  "themeFontBudget": "Fonts and images can total up to 32 MiB. Reusing a font counts it only once."
 }

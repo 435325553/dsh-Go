@@ -79,8 +79,9 @@ String formatUpdateSize(int bytes) => '${(bytes / 1024 / 1024).toStringAsFixed(1
   UpdateProblem.installFailed => (appL10n.updateInstallIncomplete, appL10n.updateInstallIncompleteMessage),
 };
 
-/// Problems where retrying in the app can't help: the way out is the browser.
-const _browserOnly = {
+/// Use the release page as the primary action for package conflicts and system blocks.
+const _showReleasePage = {
+  UpdateProblem.blocked,
   UpdateProblem.signature,
   UpdateProblem.notDsh,
   UpdateProblem.noChecksum,
@@ -88,8 +89,8 @@ const _browserOnly = {
   UpdateProblem.downgrade,
 };
 
-/// Install failures the system's own installer may get past (the package is still here).
-const _systemInstallerHelps = {UpdateProblem.installFailed, UpdateProblem.blocked};
+/// The verified package is still available to retry after the user resolves an installation problem.
+const _installProblems = {UpdateProblem.installFailed, UpdateProblem.blocked};
 
 /// An install that was cancelled, or whose result never came back: the package is ready again.
 const _installUnfinished = {UpdateProblem.installCancelled, UpdateProblem.installUnconfirmed};
@@ -261,7 +262,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
             update.checkFailure == null ? l10n.updateNewVersionFound : l10n.updateTileUnavailable,
             actions: [
               if (update.installerLink case final installer?) ...[
-                if (update.task != UpdateTaskPhase.failed || !_browserOnly.contains(update.problem))
+                if (update.task != UpdateTaskPhase.failed || !_showReleasePage.contains(update.problem))
                   SheetIconButton(
                     icon: AppIcons.openExternal,
                     tooltip: l10n.updateOpenReleasePage,
@@ -332,7 +333,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                   if (_status(context, update) case final status?) ...[status, const SizedBox(height: 16)],
                   if (!update.desktopInstaller && !update.busy && (update.task == UpdateTaskPhase.ready ||
                       update.task == UpdateTaskPhase.needsPermission ||
-                      update.task == UpdateTaskPhase.failed && _systemInstallerHelps.contains(update.problem))) ...[
+                      update.task == UpdateTaskPhase.failed && _installProblems.contains(update.problem))) ...[
                     _routeControls(context, update),
                     const SizedBox(height: 16),
                   ],
@@ -790,13 +791,19 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
           () => unawaited(controller.requestInstallPermission()),
         );
       case UpdateTaskPhase.failed:
-        if (_browserOnly.contains(update.problem)) {
-          final buttons = pair(l10n.commonClose, close, l10n.updateOpenReleasePage, () => unawaited(_openPage(context, page)));
+        final retryInstall = update.loadingInstallStatus || !_validPort ? null : () => _submitInstall(retry: true);
+        if (_showReleasePage.contains(update.problem)) {
+          final blocked = update.problem == UpdateProblem.blocked;
+          final buttons = pair(
+            blocked ? l10n.commonRetry : l10n.commonClose,
+            blocked ? retryInstall : close,
+            l10n.updateOpenReleasePage,
+            () => unawaited(_openPage(context, page)),
+          );
           return update.apkHere ? withExport(buttons) : buttons;
         }
-        final retry = pair(l10n.commonLater, close, l10n.commonRetry,
-          update.loadingInstallStatus || !_validPort ? null : () => _submitInstall(retry: true));
-        final buttons = _route(update) == UpdateInstallRoute.system && _systemInstallerHelps.contains(update.problem)
+        final retry = pair(l10n.commonLater, close, l10n.commonRetry, retryInstall);
+        final buttons = _route(update) == UpdateInstallRoute.system && update.problem == UpdateProblem.installFailed
             ? withSystemInstaller(retry) : retry;
         return update.apkHere ? withExport(buttons) : buttons;
     }

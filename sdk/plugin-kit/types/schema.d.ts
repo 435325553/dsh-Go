@@ -513,8 +513,8 @@ export type ManifestIconName = string
 
 export type ManifestCapability = "audio" | "voice" | "micro" | "overlay" | "files" | "host-root" | "canvas" | "hooks" | "before-send" | "attach"
 
-/** App-negotiated feature names usable in `requires` and WS hello/welcome `features` (includes app-side features `prompt` and `open-params` that are not declared in `capabilities`). */
-export type ManifestFeature = "audio" | "voice" | "micro" | "overlay" | "files" | "host-root" | "canvas" | "hooks" | "before-send" | "attach" | "prompt" | "open-params"
+/** App-negotiated feature names usable in `requires` and WS hello/welcome `features` (includes app-side features `prompt`, `open-params` and `draft.replace` that are not declared in `capabilities`). */
+export type ManifestFeature = "audio" | "voice" | "micro" | "overlay" | "files" | "host-root" | "canvas" | "hooks" | "before-send" | "attach" | "prompt" | "open-params" | "draft.replace"
 
 /** Optional backend filter (dsh, external, * or backend id); omitted means ["dsh"]. */
 export type ManifestBackends = string[]
@@ -944,7 +944,7 @@ export interface InvokeResponse {
 
 export type InvokeError = ContributionsError
 
-export type InvokeEffect = InvokeInsert | InvokeCommand | InvokeOpen | InvokeLink | InvokeToast | InvokeCopy | InvokeRefresh | InvokePatch | InvokeAudio | InvokeVoice | InvokeOverlay | InvokePickFile | InvokePickImage | InvokeHostRoot | InvokeAttach | InvokePrompt
+export type InvokeEffect = InvokeInsert | InvokeReplace | InvokeCommand | InvokeOpen | InvokeLink | InvokeToast | InvokeCopy | InvokeRefresh | InvokePatch | InvokeAudio | InvokeVoice | InvokeOverlay | InvokePickFile | InvokePickImage | InvokeHostRoot | InvokeAttach | InvokePrompt
 
 /** Effects allowed in a manifest action's static `effect` (no refresh / patch / prompt / stage attach). */
 export type InvokeStaticEffect = InvokeInsert | InvokeCommand | InvokeOpen | InvokeLink | InvokeToast | InvokeCopy | InvokeStaticAttach
@@ -952,6 +952,12 @@ export type InvokeStaticEffect = InvokeInsert | InvokeCommand | InvokeOpen | Inv
 /** Put text into the composer at the cursor. Never sends. */
 export interface InvokeInsert {
   type: "insert"
+  text: string
+}
+
+/** Replace the unedited draft from a composer tap with draft.replace negotiated. Never sends. */
+export interface InvokeReplace {
+  type: "replace"
   text: string
 }
 
@@ -1046,7 +1052,7 @@ export interface InvokePrompt {
 }
 
 /** Effects a deferred result may carry (§4.7). */
-export type InvokeDeferredEffect = InvokeInsert | InvokeCopy | InvokeToast | InvokePatch | InvokeAttach
+export type InvokeDeferredEffect = InvokeInsert | InvokeReplace | InvokeCopy | InvokeToast | InvokePatch | InvokeAttach
 
 export type InvokeAudio = {
   type: "audio"

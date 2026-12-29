@@ -45,10 +45,12 @@
 <!-- nav: commonSettings,hubSettingsProviders,engineProviderAdd -->
 `设置 › 模型 › 添加渠道`
 
-1. **兼容协议**选 OpenAI、Anthropic 或 Responses，按服务方的说明选。
+1. **兼容协议**选 OpenAI、Anthropic、Responses 或 Vertex，按服务方的说明选。
 2. 填写 Base URL 和 API Key。新建渠道必须填 API Key；**名称**可以留空，留空时用地址里的域名。 切换协议后，如果地址末尾带有旧接口路径，请查看地址下方的提示。点“去掉后缀”会保留网关和租户路径。
 3. 点**获取模型**，勾选要用的模型。服务方没有列出模型时，点**手动添加**，填写**模型 ID**。 编辑已有渠道时，在“本次未返回”里勾选要移除的模型。列表可能不完整，全选只勾选新模型，未勾选的旧模型仍保留。
 4. 至少添加一个模型，点**保存**。
+
+使用 Vertex Express 时，先确认主机支持 `google-vertex`。在 Base URL 填项目 ID 即可连接 `global` 区域，或填写包含项目和区域的完整地址，例如 `https://aiplatform.googleapis.com/v1beta1/projects/my-project/locations/global`。填写 API Key 后点**手动添加**，输入可用的模型 ID。服务账号 JSON 请在主机上配置，勿粘贴到 API Key 栏。
 
 如果服务商明确提示不支持 `developer` 角色，在自定义渠道打开**使用 system 角色**并保存。该选项适用于 OpenAI 兼容接口。关闭后由引擎按渠道和模型配置选择角色。
 

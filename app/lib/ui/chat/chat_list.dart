@@ -228,6 +228,10 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   String? _splitKey;
   bool _splitChosen = false;
   int? _oldestRowSeq;
+
+  /// Remember where the first page began. Incoming replies must never make
+  /// a message the reader already has on screen shrink into a preview.
+  int? _historyBefore;
   ({String key, double offset})? _prependAnchor;
   String? _snapPaddingKey;
 
@@ -348,6 +352,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     if (oldWidget.bottomInset != widget.bottomInset && _pinned) _follow();
     if (oldWidget.sessionId != widget.sessionId) {
       _accountSwitch = null;
+      _historyBefore = null;
     }
     // Rows call the callbacks through `widget` when tapped; only whether
     // each is there shapes what they show.
@@ -432,6 +437,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     bool compactTools = false,
   }) {
     final previous = _builtState;
+    if (s.loading) _historyBefore = null;
     if (s.loading || !foldTurns) {
       _settling.clear();
     } else if (_pinned && previous != null && !previous.loading && !identical(previous.turns, s.turns)) {
@@ -494,6 +500,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     final oldestTurn = s.turns.firstOrNull?.startSeq;
     if (oldestTurn != null) _oldestRowSeq = math.min(_oldestRowSeq ?? oldestTurn, oldestTurn);
     final prepended = previousOldest != null && _oldestRowSeq != null && _oldestRowSeq! < previousOldest;
+    if (!s.loading) _historyBefore ??= _oldestRowSeq;
     _rows = _rowCache.update(
       s,
       foldTurns: foldTurns,
@@ -1403,6 +1410,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         ? regenerablePrompt(ref.read(chatProvider(widget.sessionId)), item)
         : null;
     final stamp = replyStampOf(item);
+    final boundary = _historyBefore;
     final message = AssistantMessage(
       key: _builtFenceKey.isEmpty ? null : ValueKey('dsh-reply|${item.id}|$_builtFenceKey'),
       item: item,
@@ -1412,6 +1420,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         _ => null,
       },
       foldAfterLines: _foldAfterLines,
+      olderPage: boundary != null && item.seq != null && item.seq! < boundary && item.key != _searchKey,
       showActions: showActions,
       onBranch: branchable ? () => _branch(item.id, (chat) => chat.branchAfter(item)) : null,
       branching: _forkingId == item.id,

@@ -323,5 +323,6 @@
   "whaleIslandCardVerseSakuraLoft": "El té medio frío,\nlas flores siguen cayendo.",
   "themeApplyFontToUiAndTavern": "Usar también esta fuente en la interfaz y la Taberna",
   "hubSessionJumpByTurn": "Ir al turno",
-  "hubSessionTurnNotFound": "No se encontró la pregunta de este turno"
+  "hubSessionTurnNotFound": "No se encontró la pregunta de este turno",
+  "themeFontBudget": "Las fuentes y las imágenes pueden ocupar hasta 32 MiB en total. Cada fuente se cuenta una sola vez."
 }

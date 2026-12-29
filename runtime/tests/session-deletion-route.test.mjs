@@ -274,6 +274,16 @@ test('a reminder on any member refuses the tree without disposal or cleanup', as
   assert.deepEqual(h.calls.filter(([kind]) => kind === 'dispose' || kind === 'cache'), []);
 });
 
+test('a filesystem failure identifies the syscall and errno only in the host log', async () => {
+  const fail = Object.assign(new Error('link /private/path'), { code: 'EACCES', syscall: 'link' });
+  const h = harness({ fail });
+  const { last } = await h.request('POST', DEL, { body: '{"sessionId":"s1"}' });
+  assert.equal(last[0], 500);
+  assert.equal(last[1].error.code, 'failed');
+  assert.doesNotMatch(JSON.stringify(last), /EACCES|link|private/);
+  assert.deepEqual(h.warnings, ['session deletion: failed (link EACCES)']);
+});
+
 test('engine refusals map to stable codes without leaking host details', async () => {
   for (const [error, status, code] of [
     [Object.assign(new Error('busy'), { code: 'session-active' }), 409, 'session-active'],

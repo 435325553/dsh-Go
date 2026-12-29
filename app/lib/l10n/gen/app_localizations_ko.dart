@@ -1306,7 +1306,7 @@ class L10nKo extends L10n {
   String get activityUsageCumulativeInput => '누적 입력';
 
   @override
-  String get activityUsageContextFull => '컨텍스트가 거의 찼어요. /compact를 보내 압축해 보세요';
+  String get activityUsageContextFull => '컨텍스트가 거의 찼습니다. 메시지를 계속 보내거나 새 채팅을 시작할 수 있습니다.';
 
   @override
   String get activitySpanZero => '0초';
@@ -5977,6 +5977,15 @@ class L10nKo extends L10n {
   String get botsPetAnimateIdleHint => '떠 있는 픽셀 펫이 대기 중에도 계속 움직여 배터리 사용량이 늘 수 있어요. 수면과 동작 줄이기 설정은 유지돼요.';
 
   @override
+  String get botsPetOverlayPowerSave => '절전 모드에서는 픽셀 펫이 대신 표시됩니다. 절전 모드를 끄면 동반자가 자동으로 돌아옵니다.';
+
+  @override
+  String get botsPetOverlayTimeout => '동반자 로딩 시간이 초과되어 픽셀 펫이 표시됩니다. 다시 시도할 수 있습니다.';
+
+  @override
+  String get botsPetOverlayGraphics => '동반자를 표시할 수 없어 픽셀 펫이 대신 표시됩니다. 다시 시도하거나 시스템 WebView를 업데이트하세요.';
+
+  @override
   String get brandXiaomi => '샤오미 / Redmi';
 
   @override
@@ -7991,6 +8000,9 @@ class L10nKo extends L10n {
 
   @override
   String get chatInsertInDraft => '입력란에 삽입';
+
+  @override
+  String get chatErrRequestTooLarge => '요청이 너무 큽니다. 메시지를 줄이거나 첨부 파일을 일부 삭제한 후 다시 시도하세요.';
 
   @override
   String get commonCancel => '취소';
@@ -11052,6 +11064,9 @@ class L10nKo extends L10n {
   String get companionBindSessionFailed => '연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
 
   @override
+  String get companionBlankFrame => '동반자가 보이지 않으면 설정에서 웹 화면 호환 모드를 전환하고 하우스에 다시 들어가세요.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '\'$room\' 방에서 결정을 기다리고 있어요: $question';
   }
@@ -13734,6 +13749,19 @@ class L10nKo extends L10n {
       'Node에서 시작에 필요한 스레드를 만들 수 없습니다. 사용하지 않는 앱과 터미널을 닫고 다시 시도하세요. 문제가 계속되면 진단 정보를 내보내세요.';
 
   @override
+  String get engineAccountAppearance => '이 기기의 프로필 사진과 별명';
+
+  @override
+  String get engineAccountAppearanceHint => '이 기기에만 표시되며 DeepSeek 계정에 동기화되지 않습니다. 별명을 지우면 원래 이름으로 돌아갑니다.';
+
+  @override
+  String get engineAccountNickname => '별명';
+
+  @override
+  String get engineSkippedSessionFiles =>
+      '로컬 엔진이 읽을 수 없는 대화 파일을 건너뛰었습니다. 대화가 보이지 않으면 원본과 백업을 보관하고 로컬 엔진 페이지에서 로그를 확인하세요.';
+
+  @override
   String get engineProviderSwitchOpenAi => '제공업체의 기본 URL을 입력하세요. 보통 /v1을 포함하며 /chat/completions와 /responses는 제외합니다.';
 
   @override
@@ -13763,6 +13791,14 @@ class L10nKo extends L10n {
   @override
   String get engineBundledOverlayInvalid =>
       '내장 DSH 웹 설정을 읽을 수 없습니다. 작업 공간, 개인 설정 및 플러그인을 유지하려면 엔진 계층만 다시 설치해 보세요. Linux를 초기화할 필요가 없습니다.';
+
+  @override
+  String get engineProviderVertexHint =>
+      'Vertex Express는 API 키를 사용합니다. global 리전은 프로젝트 ID를, 다른 리전은 위치가 포함된 전체 기본 URL을 입력하세요. 모델은 직접 추가하세요.';
+
+  @override
+  String get engineProotTraceFailed =>
+      'PRoot가 시스템 호출을 추적하는 중에 중단되었습니다. 현재 커널과 호환되지 않을 수 있습니다. 진단 정보를 내보내거나 원격 호스트에 연결해 작업을 계속하세요.';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -17515,6 +17551,9 @@ class L10nKo extends L10n {
   String get hubSessionTurnNotFound => '이 턴의 질문을 찾을 수 없습니다';
 
   @override
+  String get themeFontBudget => '글꼴과 이미지의 합계는 32 MiB까지입니다. 같은 글꼴을 여러 곳에 사용해도 한 번만 계산합니다.';
+
+  @override
   String get iosSaveToFiles => '\'파일\'에 저장';
 
   @override
@@ -20246,6 +20285,13 @@ class L10nKo extends L10n {
   String get searchKwRefreshRate => '주사율 고주사율 120Hz 90Hz 부드러움 refresh rate';
 
   @override
+  String get performanceKeepScreenOn => '작업 중 화면 켜 두기';
+
+  @override
+  String get performanceKeepScreenOnHint =>
+      '실행 중인 채팅을 보는 동안에만 화면이 자동으로 꺼지지 않습니다. 채팅을 나가거나 앱을 전환하거나 작업이 끝나면 시스템 설정으로 돌아갑니다.';
+
+  @override
   String get petActionSending => '전송 중…';
 
   @override
@@ -22036,10 +22082,12 @@ class L10nKo extends L10n {
       'identity': '기존 실행 또는 채널 식별 정보가 변경됐어요.',
       'invalid': '요청 또는 결과를 검증할 수 없어요.',
       'display': '임시 백그라운드 화면을 확인하지 못했어요.',
+      'input_window': '터치 수신 테스트 창이 준비되지 않았거나 이미 닫혀 터치 전달을 확인할 수 없어요.',
       'input': '입력 전달이 확인되지 않았어요. 이미 전송된 입력은 재전송하지 않아요.',
       'cleanup': '리소스 정리가 확인되지 않았어요. 채널을 다시 연결한 뒤 확인해 주세요.',
       'denied': '시스템이 이 작업을 거부했어요.',
       'timeout': '작업 시간이 초과됐어요. 이미 전송된 작업은 계속 완료될 수 있어요.',
+      'channel': '선택한 채널로 점검할 수 없어요. 방해 금지 모드에서 연결을 확인해 주세요.',
       'unavailable': '기기 상태 또는 선택한 채널을 사용할 수 없어요.',
       'target_unavailable': '고정 대상을 확인할 수 없어요. 정리를 마친 뒤 다시 점검해 주세요.',
       'target_changed': '원래 대상이 변경됐어요. 정리만 계속 진행해 주세요.',
@@ -22284,6 +22332,9 @@ class L10nKo extends L10n {
 
   @override
   String get phoneScreenshotLabelsSummary => '끄면 기본 화면 스크린샷의 테두리와 번호를 숨깁니다. 텍스트 목록 번호와 개인정보 가리기는 유지됩니다.';
+
+  @override
+  String get phoneSelfCheckNoReport => '아직 결과가 없습니다. 검사를 시작한 후 보고서를 저장하세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -25050,6 +25101,9 @@ class L10nKo extends L10n {
   String plugslotsChatWebFrom(String names) {
     return '웹 플러그인 · $names';
   }
+
+  @override
+  String get plugslotsDraftPreserved => '현재 초안을 바꾸지 않고 그대로 유지했어요.';
 
   @override
   String get plugViewInvalid => '플러그인 뷰에 오류가 있어요';
@@ -28541,7 +28595,7 @@ class L10nKo extends L10n {
   String get shellDeleteRunning => '실행 중인 작업(활성 작업 및 예약 작업 포함)을 먼저 중지해 주세요.';
 
   @override
-  String get shellDeleteRelated => '이 채팅에 예약 작업이 남아 있어 호스트가 삭제를 차단했어요.';
+  String get shellDeleteRelated => '연결된 예약 작업을 확인하고 목록을 새로 고치세요. 하위 에이전트 대화는 상위 대화와 함께만 삭제할 수 있습니다.';
 
   @override
   String get shellDeleteWriterHeld => '다른 프로세스가 이 채팅을 사용 중이에요. 먼저 닫은 뒤 다시 시도해 주세요.';
@@ -32454,6 +32508,12 @@ class L10nKo extends L10n {
 
   @override
   String get stateMissingProviderCredential => 'API 키가 없습니다(MISSING_CREDENTIAL)';
+
+  @override
+  String get stateProviderWriteRejected => '호스트가 제공업체 설정 저장을 거부했습니다. 모델과 프로토콜의 호환성 및 호스트 설정 디렉터리의 쓰기 권한을 확인하세요.';
+
+  @override
+  String get stateProviderKeyServiceAccount => 'API 키를 입력하세요. 서비스 계정 JSON은 호스트에서 설정하세요.';
 
   @override
   String get systemActionsTitle => '시스템 작업';
@@ -36736,7 +36796,7 @@ class L10nKo extends L10n {
 
   @override
   String get updateInstallBlockedMessage =>
-      '시스템 팝업에서 설치를 허용해 주세요. 시스템이 바로 차단하는 경우(샤오미 등) 아래 \'설치 경로\'에서 Shizuku나 로컬 ADB를 사용하면 재서명 없이 설치할 수 있어요.';
+      '시스템에서 설치를 차단했습니다. 시스템에 표시된 이유를 확인하고 릴리스 페이지에서 버전과 출처를 확인하세요. 보안 경고가 표시되면 설치를 중단하세요. 관리 대상 기기라면 관리자에게 문의하세요.';
 
   @override
   String get updateInstallIncomplete => '설치가 완료되지 않았어요';
@@ -36832,7 +36892,7 @@ class L10nKo extends L10n {
 
   @override
   String get updateExportApkMessage =>
-      '검증된 설치 파일을 \'다운로드/DSH-Go\'로 복사해 MT Manager 등으로 재서명해 설치할 수 있게 해요.\n\n참고: 자체 서명은 공식 서명과 달라 이후 앱 내 업데이트마다 \'서명 불일치\'가 발생해 매번 직접 재서명해야 해요.\n\n단순 시스템 차단(샤오미 등)이라면 재서명이 필요 없는 \'설치 경로\'의 Shizuku나 로컬 ADB를 먼저 시도해 보세요.';
+      '검증된 설치 파일을 \'다운로드/DSH-Go\'에 복사합니다. 파일을 설치하거나 변경하지 않습니다.\n\n서명을 변경하면 공식 서명으로 배포되는 업데이트를 이 버전 위에 설치할 수 없습니다.';
 
   @override
   String updateExportApkDone(String path) {
@@ -39350,7 +39410,8 @@ class L10nKo extends L10n {
   String get voiceModelDeleteTitle => '음성 모델을 삭제할까요?';
 
   @override
-  String get voiceModelDeleteBody => '삭제하면 음성 입력은 시스템 인식으로 전환되며, 필요할 때 언제든 다시 다운로드할 수 있어요.';
+  String get voiceModelDeleteBody =>
+      '모델을 삭제하면 이 기기의 음성 입력 플러그인 번들도 비활성화되어 여기에 의존하는 다른 음성 인식 플러그인이 작동하지 않습니다. 모델을 다시 다운로드하면 번들이 다시 활성화됩니다.';
 
   @override
   String get voiceModelDeleteFailed => '음성 모델을 삭제하지 못했어요. 다시 시도해 주세요';
@@ -39746,6 +39807,9 @@ class L10nKo extends L10n {
 
   @override
   String get webPageBlank => '아직 페이지에 내용이 표시되지 않아요. 다시 시도하거나 네이티브 화면으로 돌아가세요.';
+
+  @override
+  String get webMicrophoneUnsupported => '이 페이지에서는 마이크를 직접 사용할 수 없습니다. 앱의 기본 채팅 화면에서 음성 입력을 사용하세요.';
 
   @override
   String get workshopTitle => '워크숍';

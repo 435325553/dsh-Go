@@ -226,6 +226,77 @@ void main() {
       expect(d.wait(const Duration(milliseconds: 400)).shown, PetStateName.idle);
     });
 
+    test('#1146 a background finish can precede both idle signals', () {
+      final d = Drive();
+      final busy = focus('a', PetActivity.working);
+      final running = run('a', since: t0.subtract(const Duration(seconds: 10)));
+      d.set(focus: busy, runs: [running], events: [event(PetEventKind.done, 'a', t0)]);
+      d.wait(const Duration(milliseconds: 250));
+      d.set(focus: busy);
+      d.wait(const Duration(milliseconds: 700));
+      d.set(focus: focus('a'));
+      expect(d.mood.bubble, isNull);
+      expect(d.wait(const Duration(milliseconds: 550)).bubble?.kind, PetBubbleKind.done);
+      expect(d.mood.held, isEmpty);
+      expect(d.wait(const Duration(seconds: 6)).bubble, isNull);
+    });
+
+    test('#1146 a slow Host and stale foreground state do not erase a completed turn', () {
+      final d = Drive();
+      d.set(
+        focus: focus('a', PetActivity.working),
+        runs: [run('a', since: t0.subtract(const Duration(seconds: 20)))],
+        events: [event(PetEventKind.done, 'a', t0)],
+      );
+      expect(d.wait(PetTimings.doneHold).bubble?.kind, PetBubbleKind.done);
+      final id = d.mood.bubble!.id;
+      d.set(focus: focus('a'));
+      expect(d.mood.bubble?.id, id);
+      expect(d.mood.held, isEmpty);
+    });
+
+    test('#1146 an observed idle-to-running edge retires the finish without a timestamp', () {
+      final d = Drive();
+      final busy = focus('a', PetActivity.working);
+      d.set(focus: busy, events: [event(PetEventKind.done, 'a', t0)]);
+      d.set(focus: focus('a'));
+      d.set(focus: busy);
+      d.set(focus: focus('a'));
+      expect(d.wait(PetTimings.doneHold).bubble, isNull);
+    });
+
+    test('#1146 a new round suppresses celebration but keeps the background completion unseen', () {
+      final d = Drive();
+      d.set(events: [event(PetEventKind.done, 'a', t0)]);
+      d.wait(const Duration(milliseconds: 500));
+      d.set(runs: [run('a', since: d.now)]);
+      d.set();
+      expect(d.wait(PetTimings.doneHold).bubble, isNull);
+      expect(d.mood.held, isEmpty);
+      expect(d.mood.unseen[const PetTarget(local, 'a')]?.kind, PetBubbleKind.done);
+      d.set(focus: focus('a'), viewed: true);
+      expect(d.mood.unseen, isEmpty);
+    });
+
+    test('#1146 a later result supersedes only a matching host and session', () {
+      final d = Drive();
+      d.set(
+        events: [
+          event(PetEventKind.done, 'a', t0),
+          event(PetEventKind.done, 'a', t0, host: ssh),
+        ],
+      );
+      d.wait(const Duration(milliseconds: 200));
+      d.step(events: [event(PetEventKind.done, 'a', d.now, title: 'latest')]);
+      expect(d.mood.held, hasLength(2));
+      d.step(events: [event(PetEventKind.failed, 'a', d.now, host: ssh)]);
+      expect(d.mood.held.values.single.event.title, 'latest');
+      d.wait(PetTimings.doneHold);
+      expect(d.mood.unseen[const PetTarget(ssh, 'a')]?.kind, PetBubbleKind.failed);
+      expect(d.mood.unseen[const PetTarget(local, 'a')]?.kind, PetBubbleKind.done);
+      expect(d.mood.held, isEmpty);
+    });
+
     test('a goal round that starts again within 1.5 s is not celebrated', () {
       final d = Drive();
       d.set(focus: focus('a'), events: [event(PetEventKind.done, 'a', t0)]);

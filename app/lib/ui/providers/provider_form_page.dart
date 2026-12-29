@@ -48,11 +48,12 @@ ProviderModelSpec _withModelDefaults(ProviderModelSpec spec) => ProviderModelSpe
 );
 
 /// Protocol choices, in the adapter's order. 「兼容」 lives in the field label
-/// so all three labels fit one capsule without shrinking.
+/// so the choices can use short names.
 const _protocols = [
   PillSegment(ProviderApi.openaiCompletions, 'OpenAI'),
   PillSegment(ProviderApi.anthropicMessages, 'Anthropic'),
   PillSegment(ProviderApi.openaiResponses, 'Responses'),
+  PillSegment(ProviderApi.googleVertex, 'Vertex'),
 ];
 
 /// Pops with the provider id once saved.
@@ -125,7 +126,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       _modelsError = null;
       _suggestedBaseUrl = null;
       _baseUrlNote = null;
-      if (baseUrlError(raw) != null) return;
+      _errors = {..._errors}..remove(_F.baseUrl);
+      if (next == ProviderApi.googleVertex || baseUrlError(raw) != null) return;
       _baseUrlNote = anthropic ? l10n.engineProviderSwitchAnthropic : l10n.engineProviderSwitchOpenAi;
       // A tenant's path can be intentional. Offer the edit, never rewrite a gateway automatically.
       final suffix = RegExp(
@@ -362,7 +364,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     FocusManager.instance.primaryFocus?.unfocus();
     final key = normalizeProviderKey(_key.text);
     final errors = <_F, String>{
-      _F.baseUrl: ?baseUrlError(_baseUrl.text),
+      _F.baseUrl: ?baseUrlError(_api == ProviderApi.googleVertex ? vertexBaseUrl(_baseUrl.text) : _baseUrl.text),
       _F.key: ?providerKeyError(key, required: !_isEdit),
       _F.headers: ?_headersError(),
       if (_models.isEmpty) _F.models: context.l10n.engineProviderNeedModel,
@@ -375,7 +377,10 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       api: _api,
       baseUrl: _baseUrlForRequest(_baseUrl.text, _api),
       apiKey: key,
-      useSystemRole: _api == ProviderApi.anthropicMessages || _useSystemRole == (_editing?.useSystemRole ?? false)
+      useSystemRole:
+          _api == ProviderApi.anthropicMessages ||
+              _api == ProviderApi.googleVertex ||
+              _useSystemRole == (_editing?.useSystemRole ?? false)
           ? null
           : _useSystemRole,
       models: _models,
@@ -425,6 +430,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       null => false,
     };
     final anthropic = _api == ProviderApi.anthropicMessages;
+    final vertex = _api == ProviderApi.googleVertex;
     final busy = _saving || _discovering || !sameHost;
     final formError = sameHost ? _formError : l10n.engineSettingsHostChanged;
     final modelsMessage = _errors[_F.models] ?? _modelsError;
@@ -473,7 +479,9 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                       key: _fieldKeys[_F.baseUrl],
                       error: _errors[_F.baseUrl],
                       label: 'Base URL',
-                      helper: _errors[_F.baseUrl] == null ? _baseUrlNote : null,
+                      helper: _errors[_F.baseUrl] == null
+                          ? (vertex ? l10n.engineProviderVertexHint : _baseUrlNote)
+                          : null,
                       child: TextField(
                         controller: _baseUrl,
                         enabled: !_saving,
@@ -503,7 +511,11 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                                         }),
                                   child: Text(l10n.engineProviderTrimEndpoint),
                                 ),
-                          hintText: anthropic ? 'https://api.example.com' : 'https://api.example.com/v1',
+                          hintText: vertex
+                              ? 'my-project-id'
+                              : anthropic
+                              ? 'https://api.example.com'
+                              : 'https://api.example.com/v1',
                           error: _errors[_F.baseUrl] == null ? null : const SizedBox.shrink(),
                         ),
                       ),
@@ -541,7 +553,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
             ),
             SettingsSection(
               children: [
-                if (!anthropic)
+                if (!anthropic && !vertex)
                   SettingsSwitchTile(
                     title: l10n.engineProviderSystemRole,
                     subtitle: l10n.engineProviderSystemRoleHint,
@@ -637,6 +649,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
               child: _ModelsCard(
                 models: _models,
                 defaults: _editing?.defaults ?? const ModelDefaults(),
+                manualOnly: vertex,
                 discovering: _discovering,
                 onDiscover: backend == null || busy ? null : _discover,
                 onAdd: busy ? null : _addByHand,
@@ -703,6 +716,7 @@ class _ModelsCard extends StatelessWidget {
   const _ModelsCard({
     required this.models,
     required this.defaults,
+    required this.manualOnly,
     required this.discovering,
     required this.onDiscover,
     required this.onAdd,
@@ -713,6 +727,7 @@ class _ModelsCard extends StatelessWidget {
 
   final List<ProviderModelSpec> models;
   final ModelDefaults defaults;
+  final bool manualOnly;
   final bool discovering;
   final VoidCallback? onDiscover;
   final VoidCallback? onAdd;
@@ -731,22 +746,23 @@ class _ModelsCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       footer: message == null ? null : Text(message!, style: TextStyle(color: colors.danger)),
       children: [
-        SettingsTile(
-          icon: AppIcons.fetchModels,
-          tinted: false,
-          title: discovering ? l10n.engineProviderFetchingModels : l10n.engineProviderFetchModels,
-          chevron: false,
-          trailing: discovering
-              ? Padding(
-                  padding: const EdgeInsets.only(right: SettingsMetrics.inset - SettingsMetrics.trailingPad),
-                  child: SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: colors.textTertiary),
-                  ),
-                )
-              : null,
-          onTap: onDiscover,
-        ),
+        if (!manualOnly)
+          SettingsTile(
+            icon: AppIcons.fetchModels,
+            tinted: false,
+            title: discovering ? l10n.engineProviderFetchingModels : l10n.engineProviderFetchModels,
+            chevron: false,
+            trailing: discovering
+                ? Padding(
+                    padding: const EdgeInsets.only(right: SettingsMetrics.inset - SettingsMetrics.trailingPad),
+                    child: SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: colors.textTertiary),
+                    ),
+                  )
+                : null,
+            onTap: onDiscover,
+          ),
         for (final model in models)
           _ModelRow(
             model: model,

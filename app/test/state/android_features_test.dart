@@ -96,6 +96,7 @@ const _rows = {
   'saf-open-documents-ui',
   'feel-sounds',
   'feel-launch-sound',
+  'keep-screen-on',
 };
 
 final _zh = lookupL10n(AppLocale.zhCN);
@@ -253,6 +254,13 @@ void main() {
       ))
         h.spot?.id ?? 'feature:${h.feature!.id}',
     ];
+
+    test('keep screen on is searchable only on Android', () {
+      for (final term in [_zh.performanceKeepScreenOn, _en.performanceKeepScreenOn]) {
+        expect(ids(term, android: true), contains('keep-screen-on'));
+        expect(ids(term, android: false), isNot(contains('keep-screen-on')));
+      }
+    });
 
     test('standalone Ubuntu tools are searchable on Android by name and command', () {
       for (final term in [_zh.engineUbuntuTools, _en.engineUbuntuTools, 'apt-get', 'zstd']) {

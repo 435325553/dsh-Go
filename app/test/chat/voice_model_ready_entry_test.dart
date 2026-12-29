@@ -234,6 +234,23 @@ void main() {
     expect(rig.carrier.probes, 2);
   });
 
+  testWidgets('#1231 resuming during a stale lookup rechecks the local microphone', (tester) async {
+    final pending = Completer<Object?>();
+    final rig = _Rig();
+    rig.carrier.pendingCatalog = pending.future;
+    await rig.pump(tester);
+    expect(rig.carrier.probes, 1);
+    final voice = rig.voice(tester);
+    voice.didChangeAppLifecycleState(AppLifecycleState.hidden);
+    rig.carrier.phase = 'standby';
+    voice.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    pending.complete(readySpeechCatalog(phase: 'unprepared'));
+    await pumpFrames(tester);
+    expect(_mic, findsOneWidget);
+    expect(rig.carrier.probes, 2);
+    expect(rig.bridge.calls, isEmpty, reason: 'returning to the app does not open the microphone');
+  });
+
   testWidgets('a pending local refresh cannot replay a model event onto a replacement host', (tester) async {
     final pending = Completer<Object?>();
     final rig = _Rig();

@@ -43,6 +43,7 @@ Future<ProviderContainer> _pump(
   DrawerView view = sampleFolders,
   Map<String, PendingKind> pending = const {},
   double textScale = 1,
+  Set<RuntimeStorageIssue> storageIssues = const {},
 }) async {
   SharedPreferences.setMockInitialValues(storedView(view));
   usePhoneSurface(tester);
@@ -54,7 +55,7 @@ Future<ProviderContainer> _pump(
       home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
       overrides: [
         localRuntimeProvider.overrideWith(
-          () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
+          () => FakeRuntime(LocalRuntimeState(loaded: true, status: runningStatus, storageIssues: storageIssues)),
         ),
         sessionsProvider.overrideWith(() => FakeSessions(sessions ?? sampleSessions())),
         currentSessionProvider.overrideWith(() => FakeCurrentSession('s2')),
@@ -308,6 +309,18 @@ void main() {
   group('empty', () {
     // No folders either: since #230 a folder keeps the list (its long press
     // starts a chat in it) even with no conversations.
+    testWidgets('unreadable local history offers a retry instead of claiming there are no chats', (tester) async {
+      await _pump(
+        tester,
+        sessions: const [],
+        view: const DrawerView(loaded: true),
+        storageIssues: const {RuntimeStorageIssue.unreadableSession},
+      );
+      expect(find.textContaining('无法读取的对话文件'), findsOneWidget);
+      expect(find.text('重试'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('no conversations: no filters, the empty view centred in the drawer', (tester) async {
       await _pump(tester, sessions: const [], view: const DrawerView(loaded: true));
       final drawer = _rect(tester, find.byType(SessionsDrawer));

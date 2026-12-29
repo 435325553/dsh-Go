@@ -43,6 +43,8 @@ Further down **Interface** are DSH Web's own options, kept in the current host's
 
 If a local or SSH page returns HTTP 401 after the login redirect, the app tries the original launch address once. If it still fails, check your host connection and tap **Retry**.
 
+On Android, DSH Web and embedded plugin pages cannot record directly from the microphone. Their voice controls may report a permission denial even if the app has microphone access. Use voice input in the native chat instead.
+
 If an Android page stays blank and warns that the system WebView is outdated, update the system WebView and tap **Retry**. If an update is unavailable, switch back to the native interface.
 
 - **This computer** on Windows needs the built-in engine running and Microsoft Edge WebView2 Runtime installed.

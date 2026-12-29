@@ -63,7 +63,7 @@
   "voiceModelMeteredTitle": "모바일 데이터로 다운로드할까요?",
   "voiceModelMeteredBody": "음성 모델 크기: 약 {size}. 모바일 데이터가 사용돼요.",
   "voiceModelDeleteTitle": "음성 모델을 삭제할까요?",
-  "voiceModelDeleteBody": "삭제하면 음성 입력은 시스템 인식으로 전환되며, 필요할 때 언제든 다시 다운로드할 수 있어요.",
+  "voiceModelDeleteBody": "모델을 삭제하면 이 기기의 음성 입력 플러그인 번들도 비활성화되어 여기에 의존하는 다른 음성 인식 플러그인이 작동하지 않습니다. 모델을 다시 다운로드하면 번들이 다시 활성화됩니다.",
   "voiceModelDeleteFailed": "음성 모델을 삭제하지 못했어요. 다시 시도해 주세요",
   "voiceModelDeleteStopping": "다운로드 중지 처리 중이에요. 잠시 후 삭제해 주세요",
   "voiceModelStartedToast": "음성 모델 다운로드 시작 · 약 {size}",

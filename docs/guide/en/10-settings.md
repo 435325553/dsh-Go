@@ -17,6 +17,8 @@ With the search field empty, you can remove individual searches or clear the set
 
 The top card shows your DeepSeek account or API key and balance; tap it to open your account ([Open](dshgo://open/account)). The bottom line shows the local engine state and opens its page. If no local runtime is installed, you aren't signed in, and a remote host is active, the card shows that host instead.
 
+After signing in, tap the pencil on the account card to change your **Local profile picture and nickname**. Tap **Save** to see them in Settings and on the account page. Changes stay on this device, separately for each account. To undo them, clear the nickname, reset the picture and save.
+
 Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D cabin; see About DSH Go below. Desktop builds without an embedded browser show a still preview. You can still view the number, claim the island and share its poster.
 
 ## AI
@@ -65,6 +67,7 @@ Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D ca
   - To use Volcengine, open **Reading voice** and choose Doubao 2.0 or 3.0 under **Popular services**. Enter your API key, keep the default voice or enter a voice ID for that version, then tap **Preview**. Each version saves its own key and voice. Previews and read-aloud send the text to Volcengine.
   - On devices other than iPhone, when connected over SSH or DSH Remote, you can manage the current host’s voice models here. Downloading a model leaves your recognition mode unchanged. Host recognition sends recordings to that host for processing by its model or cloud service.
 - **Performance** ([Open](dshgo://open/performance)): choose **Auto**, **Full** or **Light**, adjust glass blur, interface motion, fluid motion and **Motion details** (when animations are on, toggle **Progressive edge blur**, **Thinking text shimmer**, **Text scramble reveal** and **Dynamic toolbar motion** individually), plus **Refresh rate** (Auto / Max / System; hidden on iPhone, where iOS manages pacing).
+  - On Android, **Keep screen on during a task** is off by default. Turn it on to prevent automatic sleep while viewing a running task in native work chat. Leaving the chat, switching apps or finishing the task restores the system timeout. Manually locking the phone can still interrupt a task.
 - **Background running** ([Open](dshgo://open/background)): see [Troubleshooting](11-faq.md). Shows when setup is still needed.
 - **System permissions** ([Open](dshgo://open/system-permissions)): review the system permissions each feature uses.
 - **Privacy and sharing** ([Open](dshgo://open/privacy)):

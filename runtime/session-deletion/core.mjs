@@ -68,6 +68,20 @@ export function createDeletionSeam(storage, { acquire, parseGeneration, notFound
     await syncDir(root);
     await syncDir(dirname(root));
   };
+  const publishMarker = async (source, target) => {
+    try { await link(source, target); }
+    catch (error) {
+      if (error.code !== 'EACCES' && error.code !== 'EPERM') throw error;
+      // Android Direct can deny hard links. Both the ID and mutation leases
+      // are held, so a missing marker can be published by same-directory rename.
+      try { await lstat(target); }
+      catch (check) {
+        if (check.code !== 'ENOENT') throw check;
+        return rename(source, target);
+      }
+      throw error;
+    }
+  };
   const writeMarker = async (id, dir) => {
     await mkdir(slot(id), { recursive: true, mode: 0o700 });
     const temporary = join(slot(id), `.${randomUUID()}.tmp`);
@@ -77,7 +91,7 @@ export function createDeletionSeam(storage, { acquire, parseGeneration, notFound
         await handle.writeFile(JSON.stringify({ version: 1, directory: relative(root, dir) }));
         await handle.sync();
       } finally { await handle.close(); }
-      await link(temporary, marker(id));
+      await publishMarker(temporary, marker(id));
     } finally { await rm(temporary, { force: true }); }
     await syncMarkerDirectories(id);
   };

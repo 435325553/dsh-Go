@@ -194,7 +194,15 @@ class IslandHandle extends ChangeNotifier {
   /// Creates the WebView, takes it over on the platform side, loads.
   Future<void> start() async {
     clock.start();
-    controller = WebViewController(onPermissionRequest: (request) => unawaited(request.deny()));
+    controller = WebViewController(
+      onPermissionRequest: (request) {
+        unawaited(request.deny());
+        if (_phase != IslandPhase.ready || !visible || paused || views == 0) return;
+        if (request.types.contains(WebViewPermissionResourceType.microphone)) {
+          _request(const IslandMicrophoneDenied());
+        }
+      },
+    );
     await Future.wait<void>(
       [
         controller.setJavaScriptMode(JavaScriptMode.unrestricted),
@@ -350,7 +358,7 @@ class IslandHandle extends ChangeNotifier {
       case IslandHit(:final rects):
         _hitRects = rects;
         notifyListeners();
-      case IslandLink() || IslandOpenSession():
+      case IslandLink() || IslandOpenSession() || IslandMicrophoneDenied():
         if (_phase == IslandPhase.ready) _request(message);
     }
   }

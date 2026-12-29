@@ -33,5 +33,7 @@
   "performanceRefreshHintOhos": "自动：动画和滚动时用最高刷新率，停下交回系统；最高：一直最高，更耗电也更热；系统：不额外要求。",
   "performanceFrameCache": "帧缓存",
   "performanceFrameCacheHint": "更顺滑，触摸响应略慢一点",
-  "searchKwRefreshRate": "刷新率 高刷 120Hz 90Hz 流畅"
+  "searchKwRefreshRate": "刷新率 高刷 120Hz 90Hz 流畅",
+  "performanceKeepScreenOn": "任务运行时保持屏幕常亮",
+  "performanceKeepScreenOnHint": "只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。"
 }

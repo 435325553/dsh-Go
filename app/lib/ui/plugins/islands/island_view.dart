@@ -11,6 +11,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../l10n/l10n.dart';
 import '../../../plugins/seams/seat_models.dart';
 import '../../common/app_dialog.dart';
+import '../../common/brief_notice.dart';
 import '../../common/smooth_size.dart';
 import '../../theme/theme.dart';
 import 'island_gate.dart';
@@ -248,6 +249,8 @@ class _IslandViewState extends ConsumerState<IslandView> {
   Future<void> _onRequest(IslandMessage message) async {
     if (!mounted) return;
     switch (message) {
+      case IslandMicrophoneDenied():
+        if (_visible(context)) showBriefNotice(context, context.l10n.webMicrophoneUnsupported);
       case IslandLink(:final url):
         if (await _confirmLink(context, url)) {
           await launchUrl(url, mode: LaunchMode.externalApplication).catchError((_) => false);

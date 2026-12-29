@@ -1306,7 +1306,7 @@ class L10nJa extends L10n {
   String get activityUsageCumulativeInput => '累計入力';
 
   @override
-  String get activityUsageContextFull => 'コンテキスト残量がわずかです。/compact で圧縮できます';
+  String get activityUsageContextFull => 'コンテキストがもうすぐいっぱいです。引き続き送信するか、新しいチャットを開始できます。';
 
   @override
   String get activitySpanZero => '0秒';
@@ -5970,6 +5970,15 @@ class L10nJa extends L10n {
   String get botsPetAnimateIdleHint => 'フロート中のドット絵ペットが待機中も動き続けます。バッテリー消費が増える場合があります。睡眠や動きを減らす設定には影響しません。';
 
   @override
+  String get botsPetOverlayPowerSave => '省電力モード中は代わりにドット絵のペットを表示します。解除するとパートナーが自動で戻ります。';
+
+  @override
+  String get botsPetOverlayTimeout => 'パートナーの読み込みがタイムアウトしました。今はドット絵のペットを表示しています。もう一度試せます。';
+
+  @override
+  String get botsPetOverlayGraphics => 'パートナーの描画に失敗したため、ドット絵のペットを表示しています。再試行するか、システムの WebView を更新してください。';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -7976,6 +7985,9 @@ class L10nJa extends L10n {
 
   @override
   String get chatInsertInDraft => '入力欄に挿入';
+
+  @override
+  String get chatErrRequestTooLarge => 'リクエストが大きすぎます。本文を短くするか添付ファイルを減らして、もう一度お試しください。';
 
   @override
   String get commonCancel => 'キャンセル';
@@ -11029,6 +11041,9 @@ class L10nJa extends L10n {
   String get companionBindSessionFailed => '紐づけられませんでした。後でもう一度お試しください。';
 
   @override
+  String get companionBlankFrame => 'パートナーが見えない場合は、設定で「ウェブ表示の互換モード」を切り替え、ルームに入り直してください。';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '「$room」があなたの判断を待っているよ：$question';
   }
@@ -13711,6 +13726,19 @@ class L10nJa extends L10n {
       'Node が起動に必要なスレッドを作成できませんでした。使っていないアプリや端末を閉じてから再試行してください。問題が続く場合は診断情報をエクスポートしてください。';
 
   @override
+  String get engineAccountAppearance => 'この端末のアイコンとニックネーム';
+
+  @override
+  String get engineAccountAppearanceHint => 'この端末でのみ表示され、DeepSeek アカウントには同期されません。空欄にすると元の名前に戻ります。';
+
+  @override
+  String get engineAccountNickname => 'ニックネーム';
+
+  @override
+  String get engineSkippedSessionFiles =>
+      '本機のエンジンが読み取れないチャットファイルをスキップしました。チャットが見つからない場合は元のファイルとバックアップを残し、本機のエンジンのページでログを確認してください。';
+
+  @override
   String get engineProviderSwitchOpenAi => '提供元のベース URL を入力してください。通常は /v1 までで、/chat/completions や /responses は不要です。';
 
   @override
@@ -13740,6 +13768,14 @@ class L10nJa extends L10n {
   @override
   String get engineBundledOverlayInvalid =>
       '内蔵 DSH のウェブ設定を読み取れません。エンジン層のみ再インストールすると、ワークスペース、個人設定、プラグインを保持できます。Linux の初期化は不要です。';
+
+  @override
+  String get engineProviderVertexHint =>
+      'Vertex Express は API キーを使用します。global を使う場合はプロジェクト ID、他のリージョンは完全なベース URL を入力してください。モデルは手動で追加します。';
+
+  @override
+  String get engineProotTraceFailed =>
+      'PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -17489,6 +17525,9 @@ class L10nJa extends L10n {
   String get hubSessionTurnNotFound => 'このターンの質問が見つかりません';
 
   @override
+  String get themeFontBudget => 'フォントと画像は合計 32 MiB までです。同じフォントを複数の場所で使っても、容量は 1 回分です。';
+
+  @override
   String get iosSaveToFiles => '「ファイル」に保存';
 
   @override
@@ -20217,6 +20256,12 @@ class L10nJa extends L10n {
   String get searchKwRefreshRate => 'リフレッシュレート 高リフレッシュ 120Hz 90Hz 滑らか';
 
   @override
+  String get performanceKeepScreenOn => 'タスク実行中は画面を点灯したままにする';
+
+  @override
+  String get performanceKeepScreenOnHint => '実行中のチャットを開いている間だけ自動消灯を防ぎます。チャットを離れる、別のアプリに切り替える、またはタスクが終了すると、システム設定に戻ります。';
+
+  @override
   String get petActionSending => '送信中…';
 
   @override
@@ -22003,10 +22048,12 @@ class L10nJa extends L10n {
       'identity': '元の実行またはチャンネルの識別子が変化しました。',
       'invalid': 'リクエストまたは結果を検証できませんでした。',
       'display': '一時ディスプレイを確認できませんでした。',
+      'input_window': 'タッチを受け取るテスト画面が準備中か、すでに閉じていたため、タッチの到達を確認できませんでした。',
       'input': '入力の到達を確認できませんでした。送信済み入力は再送しません。',
       'cleanup': 'リソースのクリーンアップを確認できませんでした。チャンネルを再接続して確認してください。',
       'denied': 'システムによって操作が拒否されました。',
       'timeout': 'タイムアウトしました。送信済み処理は完了している場合があります。',
+      'channel': '選択したチャンネルで確認できませんでした。「邪魔しないモード」で接続を確認してください。',
       'unavailable': '端末の状態または選択チャンネルが利用できません。',
       'target_unavailable': '固定ターゲットを確認できませんでした。クリーンアップ後に再試行してください。',
       'target_changed': '元のターゲットが変化しました。クリーンアップのみ続行してください。',
@@ -22251,6 +22298,9 @@ class L10nJa extends L10n {
 
   @override
   String get phoneScreenshotLabelsSummary => 'オフにするとメイン画面の画像に枠や番号を表示しません。テキスト一覧の番号と個人情報のマスクは維持されます。';
+
+  @override
+  String get phoneSelfCheckNoReport => 'まだ結果がありません。「チェック開始」をタップしてからレポートを保存してください。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -25012,6 +25062,9 @@ class L10nJa extends L10n {
   String plugslotsChatWebFrom(String names) {
     return 'Web プラグイン · $names';
   }
+
+  @override
+  String get plugslotsDraftPreserved => '下書きを置き換えず、現在の文章を残しました。';
 
   @override
   String get plugViewInvalid => 'プラグインビューにエラーがあります';
@@ -28491,7 +28544,7 @@ class L10nJa extends L10n {
   String get shellDeleteRunning => '先に実行中のタスク（アクティブな処理やスケジュールタスクを含む）を停止してください。';
 
   @override
-  String get shellDeleteRelated => 'このチャットにはスケジュールタスクが残っているため、ホストが削除をブロックしました。';
+  String get shellDeleteRelated => '関連するスケジュールを確認して一覧を更新してください。サブエージェントのチャットは親チャットと一緒にのみ削除できます。';
 
   @override
   String get shellDeleteWriterHeld => '別のプロセスがこのチャットを使用中です。そちらを閉じてから再試行してください。';
@@ -32399,6 +32452,12 @@ class L10nJa extends L10n {
 
   @override
   String get stateMissingProviderCredential => 'API Key が未設定です（MISSING_CREDENTIAL）';
+
+  @override
+  String get stateProviderWriteRejected => 'ホストがプロバイダー設定の保存を拒否しました。モデルとプロトコルの互換性、ホストの設定ディレクトリへの書き込み権限を確認してください。';
+
+  @override
+  String get stateProviderKeyServiceAccount => 'API キーを入力してください。サービス アカウントの JSON はホストで設定してください。';
 
   @override
   String get systemActionsTitle => 'システム操作';
@@ -36678,7 +36737,7 @@ class L10nJa extends L10n {
 
   @override
   String get updateInstallBlockedMessage =>
-      'システムのダイアログでインストールを許可してください。システムにブロックされる場合（Xiaomi端末など）は、下の「インストール経路」でShizukuまたはローカルADBをお試しください（再署名は不要です）。';
+      'システムがインストールをブロックしました。システムに表示された理由を確認し、リリースページでバージョンと配布元を確認してください。セキュリティ警告が出た場合はインストールを中止してください。管理対象の端末では管理者にお問い合わせください。';
 
   @override
   String get updateInstallIncomplete => 'インストールが完了しませんでした';
@@ -36774,7 +36833,7 @@ class L10nJa extends L10n {
 
   @override
   String get updateExportApkMessage =>
-      '検証済みのパッケージを「ダウンロード/DSH-Go」にコピーし、MTマネージャー等で再署名インストールできるようにします。\n\n注意：自己署名は公式署名と異なるため、今後のアプリ内更新はすべて「署名不一致」となり毎回手動での再署名が必要です。\n\n単にシステムにブロックされる場合（Xiaomi端末など）は、先に「インストール経路」のShizukuまたはローカルADBをお試しください（再署名不要）。';
+      '検証済みのパッケージを「ダウンロード/DSH-Go」にコピーします。インストールやファイルの変更は行いません。\n\n署名を変更すると、公式署名の更新パッケージで上書きインストールできなくなります。';
 
   @override
   String updateExportApkDone(String path) {
@@ -39292,7 +39351,8 @@ class L10nJa extends L10n {
   String get voiceModelDeleteTitle => '音声モデルを削除しますか？';
 
   @override
-  String get voiceModelDeleteBody => '削除すると音声入力はシステム認識を使用します。必要になったらいつでも再ダウンロードできます。';
+  String get voiceModelDeleteBody =>
+      'モデルを削除すると、この端末の音声入力バンドルも無効になり、これに依存する他の音声認識プラグインも使えなくなります。モデルを再ダウンロードすると、バンドルが再び有効になります。';
 
   @override
   String get voiceModelDeleteFailed => '音声モデルを削除できませんでした。もう一度お試しください';
@@ -39689,6 +39749,9 @@ class L10nJa extends L10n {
 
   @override
   String get webPageBlank => 'ページがまだ空白です。再試行するか、ネイティブ画面に戻ってください。';
+
+  @override
+  String get webMicrophoneUnsupported => 'このページではマイクを直接使えません。アプリのネイティブチャットで音声入力を使ってください。';
 
   @override
   String get workshopTitle => 'ワークショップ';

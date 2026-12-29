@@ -401,5 +401,7 @@
   "stateForumTimedOut": "Форум не ответил вовремя. Повторите попытку позже или смените сеть.",
   "stateForumTlsFailed": "Не удалось установить защищённое соединение с форумом.",
   "stateCredentialWriteRejected": "Движок не смог сохранить учётные данные. Проверьте файл учётных данных и права на запись.",
-  "stateMissingProviderCredential": "Не задан ключ API (MISSING_CREDENTIAL)"
+  "stateMissingProviderCredential": "Не задан ключ API (MISSING_CREDENTIAL)",
+  "stateProviderWriteRejected": "Хост отклонил настройки провайдера. Проверьте совместимость модели с протоколом и права на запись в каталог настроек хоста.",
+  "stateProviderKeyServiceAccount": "Введите API-ключ. Настройте JSON сервисного аккаунта на хосте."
 }

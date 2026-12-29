@@ -2662,7 +2662,7 @@ abstract class L10n {
   /// No description provided for @activityUsageContextFull.
   ///
   /// In zh, this message translates to:
-  /// **'上下文将满，发送 /compact 可压缩'**
+  /// **'上下文将满。可以继续发送，或新建对话。'**
   String get activityUsageContextFull;
 
   /// No description provided for @activitySpanZero.
@@ -10921,6 +10921,24 @@ abstract class L10n {
   /// **'悬浮像素宠物会一直播放待机动作，可能增加耗电。休眠和减弱动画不受影响。'**
   String get botsPetAnimateIdleHint;
 
+  /// No description provided for @botsPetOverlayPowerSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'省电模式下暂时显示像素宠物。关闭省电模式后会自动恢复伙伴。'**
+  String get botsPetOverlayPowerSave;
+
+  /// No description provided for @botsPetOverlayTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'伙伴加载超时，暂时显示像素宠物。可以重试。'**
+  String get botsPetOverlayTimeout;
+
+  /// No description provided for @botsPetOverlayGraphics.
+  ///
+  /// In zh, this message translates to:
+  /// **'伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。'**
+  String get botsPetOverlayGraphics;
+
   /// No description provided for @brandXiaomi.
   ///
   /// In zh, this message translates to:
@@ -14592,6 +14610,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'填入输入框'**
   String get chatInsertInDraft;
+
+  /// No description provided for @chatErrRequestTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求太大，请缩短内容或减少附件后重试'**
+  String get chatErrRequestTooLarge;
 
   /// No description provided for @commonCancel.
   ///
@@ -20339,6 +20363,12 @@ abstract class L10n {
   /// **'没绑上，稍后再试一次。'**
   String get companionBindSessionFailed;
 
+  /// No description provided for @companionBlankFrame.
+  ///
+  /// In zh, this message translates to:
+  /// **'如果看不到伙伴，请在设置里切换「网页兼容显示」，再重新进入小屋。'**
+  String get companionBlankFrame;
+
   /// No description provided for @companionHiveLineDecide.
   ///
   /// In zh, this message translates to:
@@ -25271,6 +25301,30 @@ abstract class L10n {
   /// **'Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。'**
   String get engineThreadStartFailed;
 
+  /// No description provided for @engineAccountAppearance.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机头像与昵称'**
+  String get engineAccountAppearance;
+
+  /// No description provided for @engineAccountAppearanceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。'**
+  String get engineAccountAppearanceHint;
+
+  /// No description provided for @engineAccountNickname.
+  ///
+  /// In zh, this message translates to:
+  /// **'昵称'**
+  String get engineAccountNickname;
+
+  /// No description provided for @engineSkippedSessionFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。'**
+  String get engineSkippedSessionFiles;
+
   /// No description provided for @engineProviderSwitchOpenAi.
   ///
   /// In zh, this message translates to:
@@ -25330,6 +25384,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。'**
   String get engineBundledOverlayInvalid;
+
+  /// No description provided for @engineProviderVertexHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。'**
+  String get engineProviderVertexHint;
+
+  /// No description provided for @engineProotTraceFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。'**
+  String get engineProotTraceFailed;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -32045,6 +32111,12 @@ abstract class L10n {
   /// **'没有找到这一轮的提问'**
   String get hubSessionTurnNotFound;
 
+  /// No description provided for @themeFontBudget.
+  ///
+  /// In zh, this message translates to:
+  /// **'字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。'**
+  String get themeFontBudget;
+
   /// No description provided for @iosSaveToFiles.
   ///
   /// In zh, this message translates to:
@@ -37181,6 +37253,18 @@ abstract class L10n {
   /// **'刷新率 高刷 120Hz 90Hz 流畅'**
   String get searchKwRefreshRate;
 
+  /// No description provided for @performanceKeepScreenOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'任务运行时保持屏幕常亮'**
+  String get performanceKeepScreenOn;
+
+  /// No description provided for @performanceKeepScreenOnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。'**
+  String get performanceKeepScreenOnHint;
+
   /// No description provided for @petActionSending.
   ///
   /// In zh, this message translates to:
@@ -40454,7 +40538,7 @@ abstract class L10n {
   /// No description provided for @phoneSelfCheckReason.
   ///
   /// In zh, this message translates to:
-  /// **'{reason, select, busy{手机或通道正忙。} unsupported{设备或特权端不支持此自检。} cancelled{本次请求已取消或失效。} disabled{手机操控未开启。} locked{设备已锁屏。} identity{原运行或通道身份已变化。} invalid{请求或结果无法核验。} display{临时展示屏未能确认。} input{输入送达未确认，不会重放已派发输入。} cleanup{资源清理未确认，请重连通道后再查。} denied{系统拒绝了该操作。} timeout{操作超时，已派发任务仍可能完成。} unavailable{本机状态或所选通道不可用。} target_unavailable{无法核实固定目标，请先完成清理再重测。} target_changed{原目标已变化，请仅继续清理。} target_cleanup{目标清理未确认，请重连通道后再查。} target_main{目标曾出现在主屏，已停止后续步骤，请完成清理。} target_readback{固定目标计数或文本回读不符；请勿重复操作，直接完成清理。} tree_cleanup{控件树清理未确认，请重连通道后再查。} target_launch{目标启动被拒或未确认，请检查设备并完成清理。} frame_unavailable{未取得可用本地图样帧，请清理后再开新自检。} frame_mismatch{画面与当前目标或阶段不符，请完成清理。} continuity{有限受控刷新序列未确认（非帧率结果）。} main_changed{主屏采样点有变化（可能含用户操作），请完成清理；不能据此定因。} main_unchanged{有限采样点未见变化，采样间隔内是否受扰未知。} main_incomplete{主屏样本不完整，无法证明未受扰。} not_installed{本自检未接入 OCR，未测识别。} other{收到无法识别的结果。}}'**
+  /// **'{reason, select, busy{手机或通道正忙。} unsupported{设备或特权端不支持此自检。} cancelled{本次请求已取消或失效。} disabled{手机操控未开启。} locked{设备已锁屏。} identity{原运行或通道身份已变化。} invalid{请求或结果无法核验。} display{临时展示屏未能确认。} input_window{自检的触摸接收窗口未就绪或已关闭，无法核实触摸是否送达。} input{输入送达未确认，不会重放已派发输入。} cleanup{资源清理未确认，请重连通道后再查。} denied{系统拒绝了该操作。} timeout{操作超时，已派发任务仍可能完成。} channel{自检无法使用所选通道。请在「不打扰模式」中检查连接。} unavailable{本机状态或所选通道不可用。} target_unavailable{无法核实固定目标，请先完成清理再重测。} target_changed{原目标已变化，请仅继续清理。} target_cleanup{目标清理未确认，请重连通道后再查。} target_main{目标曾出现在主屏，已停止后续步骤，请完成清理。} target_readback{固定目标计数或文本回读不符；请勿重复操作，直接完成清理。} tree_cleanup{控件树清理未确认，请重连通道后再查。} target_launch{目标启动被拒或未确认，请检查设备并完成清理。} frame_unavailable{未取得可用本地图样帧，请清理后再开新自检。} frame_mismatch{画面与当前目标或阶段不符，请完成清理。} continuity{有限受控刷新序列未确认（非帧率结果）。} main_changed{主屏采样点有变化（可能含用户操作），请完成清理；不能据此定因。} main_unchanged{有限采样点未见变化，采样间隔内是否受扰未知。} main_incomplete{主屏样本不完整，无法证明未受扰。} not_installed{本自检未接入 OCR，未测识别。} other{收到无法识别的结果。}}'**
   String phoneSelfCheckReason(String reason);
 
   /// No description provided for @phoneSelfCheckTargetScope.
@@ -40816,6 +40900,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'关闭后，主屏截图不画蓝框和编号，文字列表仍保留编号。隐私遮挡不变。'**
   String get phoneScreenshotLabelsSummary;
+
+  /// No description provided for @phoneSelfCheckNoReport.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚无自检结果。请点「开始检查」，再保存报告。'**
+  String get phoneSelfCheckNoReport;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -45766,6 +45856,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'网页插件 · {names}'**
   String plugslotsChatWebFrom(String names);
+
+  /// No description provided for @plugslotsDraftPreserved.
+  ///
+  /// In zh, this message translates to:
+  /// **'草稿未替换，已保留当前文字。'**
+  String get plugslotsDraftPreserved;
 
   /// No description provided for @plugViewInvalid.
   ///
@@ -52058,7 +52154,7 @@ abstract class L10n {
   /// No description provided for @shellDeleteRelated.
   ///
   /// In zh, this message translates to:
-  /// **'这个对话还挂着定时任务，主机已拦下删除。'**
+  /// **'请检查关联的定时任务，并刷新列表。子代理对话只能随主对话一起删除。'**
   String get shellDeleteRelated;
 
   /// No description provided for @shellDeleteWriterHeld.
@@ -59212,6 +59308,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'缺少 API Key（MISSING_CREDENTIAL）'**
   String get stateMissingProviderCredential;
+
+  /// No description provided for @stateProviderWriteRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机拒绝保存渠道。请检查模型和协议是否兼容，以及主机配置目录的写入权限'**
+  String get stateProviderWriteRejected;
+
+  /// No description provided for @stateProviderKeyServiceAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写 API Key，服务账号 JSON 需在主机上配置'**
+  String get stateProviderKeyServiceAccount;
 
   /// No description provided for @systemActionsTitle.
   ///
@@ -66974,7 +67082,7 @@ abstract class L10n {
   /// No description provided for @updateInstallBlockedMessage.
   ///
   /// In zh, this message translates to:
-  /// **'请在系统弹窗中允许安装。若被系统直接拦截（小米等机型），可在下方「安装路线」改用 Shizuku 或本机 ADB，无需重签。'**
+  /// **'系统已拦截安装。请查看系统给出的原因，并在发布页核对版本和来源。若有风险警告，请停止安装。受管理的设备请联系管理员。'**
   String get updateInstallBlockedMessage;
 
   /// No description provided for @updateInstallIncomplete.
@@ -67148,7 +67256,7 @@ abstract class L10n {
   /// No description provided for @updateExportApkMessage.
   ///
   /// In zh, this message translates to:
-  /// **'将已校验的安装包复制到「下载/DSH-Go」，供 MT 管理器等工具重签安装。\n\n注意：自签名与官方签名不同，之后 App 内更新都会提示「签名不一致」，每次需手动重签。\n\n若只是系统拦截（小米等机型），建议先试「安装路线」里的 Shizuku 或本机 ADB，无需重签。'**
+  /// **'将已校验的安装包复制到「下载/DSH-Go」。导出不会安装应用，也不会更改签名。\n\n如果自行更改签名，之后将无法直接用官方签名的更新包覆盖安装。'**
   String get updateExportApkMessage;
 
   /// No description provided for @updateExportApkDone.
@@ -71308,7 +71416,7 @@ abstract class L10n {
   /// No description provided for @voiceModelDeleteBody.
   ///
   /// In zh, this message translates to:
-  /// **'删除后语音输入改用系统识别，需要时可以重新下载。'**
+  /// **'删除模型也会停用本机的语音输入插件包，依赖它的其他识别插件将暂停工作。重新下载模型会再次启用该插件包。'**
   String get voiceModelDeleteBody;
 
   /// No description provided for @voiceModelDeleteFailed.
@@ -72066,6 +72174,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'网页仍未显示内容。可以重试，或切回原生界面。'**
   String get webPageBlank;
+
+  /// No description provided for @webMicrophoneUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前页面暂不支持直接使用麦克风。请在原生聊天界面使用语音输入。'**
+  String get webMicrophoneUnsupported;
 
   /// No description provided for @workshopTitle.
   ///

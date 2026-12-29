@@ -59,6 +59,28 @@ void main() {
     expect(find.text('重试'), findsNothing);
     expect(reply.text, isEmpty);
   });
+  testWidgets('status 413 on INVALID_REQUEST explains the size limit without exposing the response', (tester) async {
+    const message = 'private provider response';
+    await mount(
+      tester,
+      ChatState(
+        loading: false,
+        items: [
+          user(1, 'retained original'),
+          const NoticeChatItem(
+            seq: 10,
+            kind: 'error',
+            text: message,
+            failure: LlmFailure(code: 'INVALID_REQUEST', status: 413, message: message),
+          ),
+        ],
+        turns: [turn()],
+      ),
+    );
+    expect(find.text('请求太大，请缩短内容或减少附件后重试'), findsOneWidget);
+    expect(find.textContaining(message), findsNothing);
+  });
+
   testWidgets('a text-only failed turn retries the original prompt', (tester) async {
     final harness = await mount(tester, ChatState(loading: false, items: [user(1, '原文'), notice()], turns: [turn()]));
     expect(find.text('重试'), findsOneWidget);

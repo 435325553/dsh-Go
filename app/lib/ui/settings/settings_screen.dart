@@ -575,8 +575,9 @@ class _SettingsOverviewState extends ConsumerState<SettingsOverview> {
     String? hostLink;
     switch (account.phase) {
       case AccountPhase.signedIn:
-        leading = AccountAvatar(profile: account.profile, size: OverviewCard.avatarSize);
-        title = account.profile?.displayName ?? l10n.hubSettingsAccount;
+        final appearance = watchAccountAppearance(ref, account.profile);
+        leading = AccountAvatar(profile: account.profile, appearance: appearance, size: OverviewCard.avatarSize);
+        title = appearance?.nickname ?? account.profile?.displayName ?? l10n.hubSettingsAccount;
         subtitle = balanceLine ?? account.profile?.contact ?? l10n.commonSignedIn;
       case AccountPhase.signingIn:
         leading = const OverviewGlyph(AppIcons.apiKey);

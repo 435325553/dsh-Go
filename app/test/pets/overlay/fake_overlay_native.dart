@@ -14,6 +14,7 @@ class FakeOverlayNative {
     this.manufacturer = 'vivo',
     this.opens = true,
     this.companionFallback = false,
+    this.companionProblem,
   });
 
   static const channel = MethodChannel('dsh/pet_overlay');
@@ -31,6 +32,7 @@ class FakeOverlayNative {
 
   /// The companion gave up and the pixel pet is filling in.
   bool companionFallback;
+  String? companionProblem;
 
   final calls = <MethodCall>[];
 
@@ -48,6 +50,7 @@ class FakeOverlayNative {
     'sdk': sdk,
     'manufacturer': manufacturer,
     if (companionFallback) 'companionFallback': true,
+    'companionProblem': ?companionProblem,
   };
 
   TestDefaultBinaryMessenger get _messenger => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

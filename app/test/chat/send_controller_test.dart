@@ -1566,7 +1566,7 @@ void main() {
           expect(client.prompts, hasLength(1), reason: 'Recovery never automatically resends.');
           if (terminal == 'restored-after') {
             splice(inserted: [msg('original', 'new input', requestId)]);
-            await settle();
+            await waitForChat((next) => next.pending.any((p) => p.inboxId == 'original'));
             expect(state().pending.single.failed, isFalse);
             expect(state().pending.single.inboxId, 'original');
             expect(state().pending.single.attachments, [image, file]);
@@ -1985,6 +1985,65 @@ void main() {
       expect(state().pending, isEmpty);
     });
 
+    for (final resync in [false, true]) {
+      test('an aborted turn that canceled an unacknowledged steer allows explicit resend (resync: $resync)', () async {
+        await chat().send('steer', mode: SendMode.steer, attachments: [image, file]);
+        final id = client.prompts.single.requestId!;
+        var seq = 0;
+        Map<String, Object?> event(String type, Map<String, Object?> data) => {
+          'seq': ++seq,
+          'time': 1792700000000 + seq,
+          'type': type,
+          'data': data,
+        };
+        final events = [
+          event('turn/start', {'turn': 1}),
+          event('agent/inbox/spliced', {
+            'target': 'next-step',
+            'start': 0,
+            'removedCount': 0,
+            'inserted': [msg('s', 'steer', id)],
+          }),
+          event('agent/inbox/spliced', {
+            'target': 'next-step',
+            'start': 0,
+            'removedCount': 1,
+            'inserted': <Object?>[],
+            'outcome': 'canceled',
+          }),
+          event('turn/end', {
+            'turn': 1,
+            'reason': {'kind': 'aborted'},
+          }),
+        ];
+        if (resync) {
+          client.events.add(
+            SessionSnapshotEvent.fromJson('s1', {
+              'cursor': seq,
+              'records': [
+                for (final e in events) {'type': 'event', 'event': e},
+              ],
+            }, isResync: true),
+          );
+        } else {
+          for (final e in events.take(3)) {
+            client.events.add(SessionLogEvent.fromJson(e));
+          }
+          await waitForChat((next) => next.pending.isEmpty);
+          expect(state().pending, isEmpty, reason: 'A withdrawn steer no longer appears in the inbox.');
+          client.events.add(SessionLogEvent.fromJson(events.last));
+        }
+        await waitForChat((next) => next.pending.any((p) => p.failed));
+        final failed = state().pending.single;
+        expect(failed.requestId, id);
+        expect(failed.failed, isTrue);
+        expect(failed.attachments, [image, file]);
+        expect(client.prompts, hasLength(1));
+        expect(await chat().retryFailed(failed, 'steer'), isTrue);
+        expect(client.prompts.last.requestId, isNot(id));
+      });
+    }
+
     test('an explicitly cancelled queue item is not a failed claim', () async {
       await chat().send('cancel this', mode: SendMode.queue);
       final requestId = client.prompts.single.requestId!;
@@ -2191,6 +2250,29 @@ void main() {
       );
       client.calls.clear();
       return ids.values.toList();
+    }
+
+    for (final fate in ['withdrawn', 'restored', 'echoed', 'completed']) {
+      test('canceling a steer does not leave a failed copy when $fate', () async {
+        final id = (await waiting(['steer'])).single;
+        if (fate == 'withdrawn') expect(await chat().withdrawQueued(bubble('steer')), isTrue);
+        splice('next-step', removed: 1, canceled: true);
+        await settle();
+        final input = msg('i-steer', 'steer', id);
+        if (fate == 'restored') splice('next-turn', inserted: [input]);
+        if (fate == 'echoed') log('user/message', input);
+        log('turn/end', {
+          'turn': 1,
+          'reason': {'kind': fate == 'completed' ? 'completed' : 'aborted'},
+        });
+        await settle();
+        if (fate == 'restored') {
+          expect(state().pending.single.inboxId, 'i-steer');
+          expect(state().pending.single.failed, isFalse);
+        } else {
+          expect(state().pending, isEmpty);
+        }
+      });
     }
 
     Future<List<PendingPrompt>> sendNowAfterStop(PendingPrompt prompt) async {

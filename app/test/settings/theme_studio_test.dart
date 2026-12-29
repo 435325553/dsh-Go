@@ -256,6 +256,59 @@ void main() {
     expect(apply, findsOneWidget);
   });
 
+  testWidgets('reusing a local font keeps its loaded family and undo releases the draft file', (tester) async {
+    final c = ThemeStudioController(initial: ThemePack.paper);
+    addTearDown(c.dispose);
+    final bytes = File('assets/fonts/JetBrainsMono-Regular.ttf').readAsBytesSync();
+    await tester.runAsync(() async {
+      await c.useFont(ThemeFontRole.reading, 'Book.ttf', bytes);
+      final preview = c.fontFamilies['Book.ttf'];
+      expect(preview, isNotNull);
+      await c.useFont(ThemeFontRole.ui, '书体.ttf', Uint8List.fromList(bytes));
+      expect(c.pack.typography.uiFont, 'Book.ttf');
+      expect(c.assets, hasLength(1));
+      expect(c.fontFamilies['Book.ttf'], preview);
+      expect(c.assets['Book.ttf'], same(bytes));
+    });
+    c.undo();
+    expect(c.pack.typography.readingFont, 'Book.ttf');
+    c.undo();
+    expect(c.assets, isEmpty);
+    expect(c.fontFamilies, isEmpty);
+    expect(c.isDirty, isFalse);
+  });
+
+  testWidgets('a saved font reuses its preview only for this revision of the theme', (tester) async {
+    final c = ThemeStudioController(initial: ThemePack.paper);
+    addTearDown(c.dispose);
+    final bytes = File('assets/fonts/JetBrainsMono-Regular.ttf').readAsBytesSync();
+    await tester.runAsync(() async {
+      await c.useFont(ThemeFontRole.reading, 'Book.ttf', bytes);
+      final temp = await Directory.systemTemp.createTemp('studio-font-');
+      final fonts = ThemeFonts.instance;
+      final library = ThemeLibrary(() async => temp);
+      try {
+        final saved = await library.saveCustom(c.forSave, assets: c.assets);
+        fonts.keepPreviewFonts(saved, c.fontFamilies);
+        expect(await fonts.loadFor(await library.load(saved.id)), c.fontFamilies);
+        final edited = ThemeStudioController(initial: saved, editing: true);
+        try {
+          await edited.useFont(ThemeFontRole.ui, 'another-name.ttf', Uint8List.fromList(bytes));
+          expect(edited.assets, isEmpty);
+          expect(edited.pack.typography.uiFont, 'Book.ttf');
+        } finally {
+          edited.dispose();
+        }
+        final replaced = await fonts.loadFor(saved.copyWith(assetRevision: saved.assetRevision + 1));
+        expect(replaced['Book.ttf'], isNotNull);
+        expect(replaced['Book.ttf'], isNot(c.fontFamilies['Book.ttf']));
+        fonts.forget(saved.id);
+      } finally {
+        await temp.delete(recursive: true);
+      }
+    });
+  });
+
   test('two different fonts picked under one file name stay two files', () async {
     Uint8List font(int mark) => Uint8List.fromList([0x4F, 0x54, 0x54, 0x4F, 0, 0, 0, 0, 0, 0, 0, mark]);
     final c = ThemeStudioController(initial: ThemePack.paper);

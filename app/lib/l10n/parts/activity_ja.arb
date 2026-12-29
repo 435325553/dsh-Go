@@ -339,7 +339,7 @@
   "activityUsageLastRequest": "前回のリクエスト",
   "activityUsageBreakdownEstimate": "項目ごとに個別推計しているため、合計とわずかにずれる場合があります",
   "activityUsageCumulativeInput": "累計入力",
-  "activityUsageContextFull": "コンテキスト残量がわずかです。/compact で圧縮できます",
+  "activityUsageContextFull": "コンテキストがもうすぐいっぱいです。引き続き送信するか、新しいチャットを開始できます。",
   "activitySpanZero": "0秒",
   "activitySpanTiny": "<0.1秒",
   "activityTokensTenThousands": "{value}K",

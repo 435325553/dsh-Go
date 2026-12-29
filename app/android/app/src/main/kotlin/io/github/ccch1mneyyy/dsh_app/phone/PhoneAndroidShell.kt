@@ -79,6 +79,7 @@ object PhoneAndroidShell {
             }
         }
         val message = when (result["errorCode"]) {
+            "shizukuMissing" -> "未安装 Shizuku，命令未执行。请用户安装并启动 Shizuku，或在「手机操控 → 更多设置 → Android Shell」中选择自连 ADB 配对。已启用本机 Root 插件的设备也可选择 Root。" // l10n:keep agent tool result
             "confirmationTimeout" -> "用户未回应确认卡；命令没有执行。" // l10n:keep agent tool result
             "confirmationUnavailable" -> "当前无法完成确认，命令未执行。请用户回到应用并检查通知权限。" // l10n:keep agent tool result
             else -> return result

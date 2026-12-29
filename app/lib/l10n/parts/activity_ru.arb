@@ -339,7 +339,7 @@
   "activityUsageLastRequest": "Последний запрос",
   "activityUsageBreakdownEstimate": "Статьи оцениваются отдельно, поэтому сумма может слегка отличаться",
   "activityUsageCumulativeInput": "Всего на входе",
-  "activityUsageContextFull": "Контекст почти заполнен — отправьте /compact для сжатия",
+  "activityUsageContextFull": "Контекст почти заполнен. Можно продолжить отправку сообщений или начать новый чат.",
   "activitySpanZero": "0 с",
   "activitySpanTiny": "<0,1 с",
   "activityTokensTenThousands": "{value} тыс.",

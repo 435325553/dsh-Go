@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
+import '../../../performance/performance_state.dart';
 import '../../../performance/refresh_rate.dart';
 import '../../../speech/read_aloud.dart';
 import '../../../state/chat_state.dart';
@@ -62,6 +63,7 @@ class AssistantMessage extends StatefulWidget {
     this.expandThinking = false,
     this.translateOnOpen,
     this.foldAfterLines = 0,
+    this.olderPage = false,
     this.onBranch,
     this.branching = false,
     this.onRegenerate,
@@ -80,6 +82,7 @@ class AssistantMessage extends StatefulWidget {
   final bool expandThinking;
   final TranslationTarget? translateOnOpen;
   final int foldAfterLines;
+  final bool olderPage;
 
   /// "从这里分叉";null = 这条不是已完成一轮的最后一条回复。
   final VoidCallback? onBranch;
@@ -128,6 +131,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
   /// 正文是思考之后才开始的:第一段淡入。
   bool _textAfterThinking = false;
   bool _showContext = false;
+  bool _historyExpanded = false;
 
   static bool _waiting(AssistantChatItem item) =>
       item.streaming && item.text.trimRight().isEmpty && item.reasoning.trim().isEmpty;
@@ -152,7 +156,10 @@ class _AssistantMessageState extends State<AssistantMessage> {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget.item;
     final item = widget.item;
-    if (old.id != item.id) _showContext = false;
+    if (old.id != item.id) {
+      _showContext = false;
+      _historyExpanded = false;
+    }
     _waited = _waited || _waiting(item);
     if (!_textAfterThinking &&
         old.streaming &&
@@ -309,6 +316,15 @@ class _AssistantMessageState extends State<AssistantMessage> {
 
     final textAfterThinking = _textAfterThinking && reasoning.isNotEmpty;
     final actions = widget.showActions && !streaming && text.isNotEmpty;
+    // Clipping a Markdown table still lays out every cell. Mount the full
+    // tree only on request for large replies fetched while scrolling back.
+    final preview =
+        widget.olderPage &&
+        !streaming &&
+        !_showContext &&
+        display.length >= 4096 &&
+        ref != null &&
+        ref.watch(performanceDefaultsProvider.select((p) => p.lightweight));
     final reply = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -356,10 +372,18 @@ class _AssistantMessageState extends State<AssistantMessage> {
                   ),
                 ];
               },
-              child: textAfterThinking
+              child: preview && !_historyExpanded
+                  ? _historyPreview(display)
+                  : textAfterThinking
                   ? _FirstTextIn(child: _markdown(display, streaming))
                   : _markdown(display, streaming),
             ),
+            preview: preview,
+          ),
+        if (preview)
+          TextButton(
+            onPressed: () => setState(() => _historyExpanded = !_historyExpanded),
+            child: Text(_historyExpanded ? l10n.commonCollapse : l10n.chatTimelineReadMore),
           ),
         if (excerpt != null)
           TextButton(
@@ -416,8 +440,19 @@ class _AssistantMessageState extends State<AssistantMessage> {
     return _waited ? _HandOff(waiting: false, child: message) : message;
   }
 
-  Widget _wrapAssistantBody(BuildContext context, WidgetRef? ref, Widget child) {
-    if (!_showContext && widget.foldAfterLines > 0 && widget.showActions && !widget.item.streaming) {
+  Widget _historyPreview(String display) {
+    final theme = DshThemeStyle.of(context);
+    final style = AppType.chatBody(context, color: theme.onAssistantBubble ?? Theme.of(context).colorScheme.onSurface);
+    return Text(
+      menuPreview(dshUiPlainText(display).characters.take(640).toString()),
+      style: theme.components.useReadingFontForReply ? theme.readingTextStyle(style) : style,
+      maxLines: widget.foldAfterLines > 0 ? widget.foldAfterLines : 6,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+
+  Widget _wrapAssistantBody(BuildContext context, WidgetRef? ref, Widget child, {required bool preview}) {
+    if (!preview && !_showContext && widget.foldAfterLines > 0 && widget.showActions && !widget.item.streaming) {
       child = FoldableMessage(key: ValueKey(widget.item.id), lines: widget.foldAfterLines, child: child);
     }
     final themeStyle = DshThemeStyle.of(context);

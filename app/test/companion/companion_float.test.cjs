@@ -134,7 +134,7 @@ function stage(float = true, fetcher, devices = {}) {
   vm.runInContext(source.replace(entry, `
   globalThis.harness = { boot, render,
     texture(url) { return loadTexture(gl, url, []); },
-    install(m, g) { model = m; gl = g; },
+    install(m, g, settled = 0) { model = m; gl = g; settleUntil = settled; },
     mappings(e, a) { emotions = e; actions = a; authored = { emotions: e, actions: a }; },
     character(c) { character = c; adapter = null; applyCharacter(); },
     actionStart(name) { return life.actions.get(name)?.start; },
@@ -144,7 +144,7 @@ function stage(float = true, fetcher, devices = {}) {
   };
 })();`), context, { timeout: 1000 });
   return { api: context.harness, command: value => window.stage.command(value), debug: () => window.stage.debug(), canvas, elements, model,
-    install: () => context.harness.install(model, gl), document, documentEvents, canvasEvents, windowEvents, posts, frames,
+    install: settled => context.harness.install(model, gl, settled), document, documentEvents, canvasEvents, windowEvents, posts, frames,
     at(time) { now = time; },
     render(time) { now = time; context.harness.render(time); },
     next(time) { const [id, fn] = frames.entries().next().value; frames.delete(id); now = time; fn(time); },
@@ -273,6 +273,28 @@ test('dispose during character loading fences even a fetch that resolves after a
   assert.equal(s.posts.length, 0);
 });
 
+test('#1240 the room checks a settled frame once and reports only an empty canvas', () => {
+  for (const visible of [true, false]) {
+    const s = stage(false, undefined, { search: '?checkFrame=1' });
+    let samples = 0;
+    s.document.createElement = tag => {
+      assert.equal(tag, 'canvas');
+      return { getContext: () => ({
+        drawImage(source) { assert.equal(source, s.canvas); },
+        getImageData() { samples++; return { data: new Uint8Array([1, 2, 3, visible ? 1 : 0]) }; },
+      }) };
+    };
+    s.install(3000);
+    s.render(100);
+    assert.equal(samples, 0, 'shaders are still loading');
+    s.next(3200);
+    s.next(3300);
+    assert.equal(samples, 1);
+    assert.equal(s.posts.filter(m => m.type === 'emptyFrame').length, visible ? 0 : 1);
+    assert.equal(s.frames.size, 1, 'a warning never stops the stage');
+  }
+});
+
 test('room mode keeps its pointer handlers, pause/resume and context restore behavior', () => {
   const s = stage(false); s.install(); s.render(100);
   assert.equal(s.canvasEvents.has('pointerdown'), true);
@@ -381,6 +403,36 @@ for (const phase of ['metadata', 'resize']) test(`dispose during texture ${phase
   assert.equal(closed, phase === 'metadata' ? 1 : 2);
   assert.equal(s.counts().textures, 0);
   assert.equal(s.counts().lost, 1);
+});
+
+test('#1240 WebGL 1 can sample a non-power-of-two model texture, including after resizing', async () => {
+  for (const [width, height, webgl2, mipmap] of [
+    [1024, 512, false, true],
+    [640, 512, false, false],
+    [2048, 768, false, false], // The 1024 limit produces 1024 × 384.
+    [640, 512, true, true],
+  ]) {
+    const params = {};
+    let generated = false;
+    const s = stage(true, async () => ({ blob: async () => ({}) }), {
+      createImageBitmap: async (_, opts) => ({
+        width: opts.resizeWidth ?? width, height: opts.resizeHeight ?? height, close() {},
+      }),
+      glExtra: {
+        TEXTURE_MIN_FILTER: 'min', TEXTURE_MAG_FILTER: 'mag', TEXTURE_WRAP_S: 's', TEXTURE_WRAP_T: 't',
+        LINEAR: 'linear', LINEAR_MIPMAP_LINEAR: 'mip', CLAMP_TO_EDGE: 'clamp',
+        texStorage2D: webgl2 ? () => {} : undefined,
+        texParameteri(_, parameter, value) { params[parameter] = value; },
+        generateMipmap() { generated = true; },
+      },
+    });
+    s.install();
+    await s.api.texture('http://127.0.0.1/model.png');
+    assert.equal(generated, mipmap, `${width} × ${height}, WebGL ${webgl2 ? 2 : 1}`);
+    assert.deepEqual(params, mipmap
+      ? { min: 'mip', mag: 'linear' }
+      : { min: 'linear', mag: 'linear', s: 'clamp', t: 'clamp' });
+  }
 });
 
 test('a texture within the limit is decoded once; a larger one again, scaled from the source', async () => {

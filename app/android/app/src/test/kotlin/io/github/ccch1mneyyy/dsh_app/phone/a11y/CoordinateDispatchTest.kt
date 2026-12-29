@@ -25,6 +25,13 @@ class CoordinateDispatchTest {
         assertFalse(hint(small))
     }
 
+    @Test fun changedScreenshotTargetCallsForAFreshObservationAfterScrollingStops() {
+        val message = coordinateChangeMessage(emptyList(), "own", 60, 80)
+        assertTrue(message.contains("没有点击"))
+        assertTrue(message.contains("稳定"))
+        assertTrue(message.contains("screen(image:true)"))
+    }
+
     @Test fun queuedTimeoutSealsTheOriginalTicketAgainstLateMainAndThreadReuse() {
         val sent = AtomicInteger()
         val ticket = CoordinateDispatch(Thread.currentThread(), { true }, { it() }) { sent.incrementAndGet(); true }

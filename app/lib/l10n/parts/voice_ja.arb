@@ -63,7 +63,7 @@
   "voiceModelMeteredTitle": "モバイルデータ通信でダウンロードしますか？",
   "voiceModelMeteredBody": "音声モデルは約{size}あり、モバイルデータ通信量を消費します。",
   "voiceModelDeleteTitle": "音声モデルを削除しますか？",
-  "voiceModelDeleteBody": "削除すると音声入力はシステム認識を使用します。必要になったらいつでも再ダウンロードできます。",
+  "voiceModelDeleteBody": "モデルを削除すると、この端末の音声入力バンドルも無効になり、これに依存する他の音声認識プラグインも使えなくなります。モデルを再ダウンロードすると、バンドルが再び有効になります。",
   "voiceModelDeleteFailed": "音声モデルを削除できませんでした。もう一度お試しください",
   "voiceModelDeleteStopping": "ダウンロードを停止中です。少し待ってから削除してください",
   "voiceModelStartedToast": "音声モデルのダウンロードを開始しました・約{size}",

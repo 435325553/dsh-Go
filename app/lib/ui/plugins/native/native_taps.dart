@@ -87,9 +87,20 @@ abstract interface class NativeAttachmentComposerHost implements NativeComposerH
 /// an external agent id) and message-id resolution for message menus.
 abstract interface class NativeBackendComposerHost implements NativeComposerHost {
   String get backend;
+  bool get draftIsCurrent;
+  void replaceDraft(String text);
   String? replyMessageId(Object item);
   String? userMessageId(Object item);
 }
+
+// A menu can still carry the previous session before the next frame. Bind
+// direct taps (including slash commands) before consent and stream setup.
+// A covered editor can also fall behind another page on the *same* draft.
+bool _ownsComposer(NativeComposerHost? composer, Object? owner, DshGoScope scope) =>
+    composer == null ||
+    (identical(composer.draftOwner, owner) &&
+        (scope.sessionId == null || composer.sessionId == scope.sessionId) &&
+        (composer is! NativeBackendComposerHost || composer.draftIsCurrent));
 
 /// Callback registered by the offline canvas runtime to open a plugin canvas.
 /// Kept as a provider hook so core taps stay decoupled from WebView UI.
@@ -247,18 +258,15 @@ Future<void> runNativeAction(
 }) async {
   if (!context.mounted || !ref.context.mounted) return;
   composer ??= NativeComposerScope.maybeOf(context);
-  final targetComposer = composer;
-  // A capsule/menu closure can still carry the previous session before the
-  // next frame. Do not send that scope with the new composer's contents.
-  if (targetComposer != null && scope.sessionId != null && targetComposer.sessionId != scope.sessionId) return;
-  final owner = targetComposer?.draftOwner;
+  final owner = composer?.draftOwner;
+  if (!_ownsComposer(composer, owner, scope)) return;
   final host = ref.read(activeHostProvider);
   final bridge = ref.read(nativeBridgeProvider);
   bool current() =>
       ref.context.mounted &&
       ref.read(activeHostProvider) == host &&
       identical(ref.read(nativeBridgeProvider), bridge) &&
-      (targetComposer == null || identical(targetComposer.draftOwner, owner));
+      _ownsComposer(composer, owner, scope);
   if (action.panel case final panelId?) {
     Feel.tick();
     final plugin = ref.read(nativeContributionsProvider).plugin(action.package);
@@ -328,7 +336,6 @@ Future<void> runNativeAction(
     message: message,
     diff: diff,
     composer: composer,
-    stillCurrent: current,
     onReveal: onReveal,
   );
 }
@@ -384,7 +391,9 @@ Future<bool> runNativeTap(
     return false;
   }
 
-  final guard = _NativeInvokeGuard(ref, package, client, target, stillCurrent);
+  final draftOwner = composer?.draftOwner;
+  bool current() => stillCurrent?.call() != false && _ownsComposer(composer, draftOwner, scope);
+  final guard = _NativeInvokeGuard(ref, package, client, target, current);
   if (!guard.current) return false;
   final owner = Object();
 
@@ -565,6 +574,23 @@ Future<bool> _invoke(
     guard.acceptRefresh(_dataEffect(ref, plugin, target, effect));
   }
 
+  void replaceDraft(BuildContext host, String text, List<NativeIssue> issues) {
+    final original = invocation.draft;
+    if (composer is! NativeBackendComposerHost ||
+        original == null ||
+        stream?.negotiatedFeatures.contains('draft.replace') != true) {
+      issues.add(NativeIssue('/effects', nativeIssueText('bad-effect'), code: 'bad-effect'));
+      return;
+    }
+    // A deferred answer must not overwrite newer typing, or replace a long
+    // draft when the handler received only its capped prefix.
+    if (composer.draft != original) {
+      _toast(host, l10n.plugslotsDraftPreserved);
+      return;
+    }
+    composer.replaceDraft(text);
+  }
+
   final issues = [for (final i in result.issues) NativeIssue.fromBridge(i)];
   final arrived = clock();
   // v1.2 capability effects go their own way (below); the rest as in v1.1.
@@ -597,6 +623,10 @@ Future<bool> _invoke(
       continue;
     }
     if (!context.mounted) break;
+    if (effect is ReplaceEffect) {
+      replaceDraft(context, effect.text, issues);
+      continue;
+    }
     if (effect is HostRootEffect) {
       await _hostRoot(
         context,
@@ -869,6 +899,8 @@ Future<bool> _invoke(
             } else {
               later.add(NativeIssue('/effects', nativeIssueText('bad-effect'), code: 'bad-effect'));
             }
+          case ReplaceEffect(:final text):
+            if (host != null && host.mounted) replaceDraft(host, text, later);
           case InsertEffect() || CopyEffect() || ToastEffect():
             if (host != null && host.mounted) {
               await _runEffect(
@@ -1015,7 +1047,7 @@ Future<void> _runEffect(
     case CopyEffect(:final text):
       await Clipboard.setData(ClipboardData(text: text));
       if (context.mounted && stillCurrent?.call() != false) _toast(context, l10n.commonCopied);
-    case PickFileEffect() || HostRootEffect() || AttachEffect() || PromptEffect():
+    case PickFileEffect() || HostRootEffect() || AttachEffect() || PromptEffect() || ReplaceEffect():
       issues.add(NativeIssue('/effects', nativeIssueText('bad-effect'), code: 'bad-effect'));
     case OpenEffect() || RefreshEffect() || PatchEffect():
       break;

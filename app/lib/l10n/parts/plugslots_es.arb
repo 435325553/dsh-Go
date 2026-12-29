@@ -90,5 +90,6 @@
   "plugslotsPlaceElsewhere": "Otra ubicación",
   "plugslotsPlaceUnknown": "Su interfaz web",
   "plugslotsChatEntry": "Plugins",
-  "plugslotsChatWebFrom": "Plugins web · {names}"
+  "plugslotsChatWebFrom": "Plugins web · {names}",
+  "plugslotsDraftPreserved": "Se conservó el borrador actual sin reemplazarlo."
 }

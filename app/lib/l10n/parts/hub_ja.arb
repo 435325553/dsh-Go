@@ -323,5 +323,6 @@
   "whaleIslandCardVerseSakuraLoft": "お茶がぬるくなっても、\n花びらはまだ舞っている。",
   "themeApplyFontToUiAndTavern": "画面とタバーンにもこのフォントを使う",
   "hubSessionJumpByTurn": "ターン番号で移動",
-  "hubSessionTurnNotFound": "このターンの質問が見つかりません"
+  "hubSessionTurnNotFound": "このターンの質問が見つかりません",
+  "themeFontBudget": "フォントと画像は合計 32 MiB までです。同じフォントを複数の場所で使っても、容量は 1 回分です。"
 }

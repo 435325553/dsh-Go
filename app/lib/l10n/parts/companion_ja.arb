@@ -876,5 +876,6 @@
   "companionBindSessionUnsupported": "このホストのエンジンはバージョンが古いため、既存セッションの紐づけに対応していません。先にホストを更新してください。",
   "companionBindSessionInUse": "このチャットはすでに別のコンパニオンに紐づけられています。",
   "companionBindSessionStale": "この会話は紐付けできません。分岐元の会話を選んでください。",
-  "companionBindSessionFailed": "紐づけられませんでした。後でもう一度お試しください。"
+  "companionBindSessionFailed": "紐づけられませんでした。後でもう一度お試しください。",
+  "companionBlankFrame": "パートナーが見えない場合は、設定で「ウェブ表示の互換モード」を切り替え、ルームに入り直してください。"
 }

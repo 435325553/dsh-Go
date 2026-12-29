@@ -469,5 +469,8 @@
   "botsTeamModeFailed": "That didn’t switch. Try again",
   "botsTeamModeUnsupported": "This connection can't switch team mode yet",
   "botsPetAnimateIdle": "Loop the idle animation",
-  "botsPetAnimateIdleHint": "The floating pixel pet keeps moving while idle. This may use more battery. Sleep and reduced motion still apply."
+  "botsPetAnimateIdleHint": "The floating pixel pet keeps moving while idle. This may use more battery. Sleep and reduced motion still apply.",
+  "botsPetOverlayPowerSave": "Battery Saver temporarily shows the pixel pet. Your companion returns when you turn it off.",
+  "botsPetOverlayTimeout": "The companion took too long to load. The pixel pet is filling in. You can retry.",
+  "botsPetOverlayGraphics": "The companion couldn’t be drawn. The pixel pet is filling in. Try again or update the system WebView."
 }

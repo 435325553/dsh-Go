@@ -12,7 +12,7 @@
   "shellChatsDeleted": "{count, plural, =1{Permanently deleted 1 chat} other{Permanently deleted {count} chats}}",
   "shellDeletePartial": "{deleted, plural, =1{Deleted 1 chat} other{Deleted {deleted} chats}}; {failed, plural, =1{1 failed} other{{failed} failed}}",
   "shellDeleteRunning": "Stop running work first (including active and scheduled tasks).",
-  "shellDeleteRelated": "Blocked by host: this chat still has scheduled tasks.",
+  "shellDeleteRelated": "Check linked schedules and refresh the list. Subagent chats can only be deleted together with their parent chat.",
   "shellDeleteWriterHeld": "Another process is using this chat. Close it there and retry.",
   "shellDeleteNotFound": "This chat is no longer on the host. Refresh the list.",
   "shellDeleteConnectionLost": "Connection lost—deletion unconfirmed. Refresh the chat list first.",

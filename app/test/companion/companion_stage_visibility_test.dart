@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/companion/companion_pack.dart';
+import 'package:dsh_app/diagnostics/app_error_log.dart';
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/ui/companion/companion_stage.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
 import 'package:flutter/material.dart';
@@ -119,6 +121,21 @@ void main() {
     IslandPlatform.instance = previousPlatform;
     root.deleteSync(recursive: true);
   });
+
+  testWidgets('#1240 a transparent stage leaves chat available and records no page data', (tester) async {
+    final room = _Room(root);
+    await room.open(tester);
+    expect(room.page.loads.single.queryParameters['checkFrame'], '1');
+    room.ready();
+    room.page.channels['DshCompanion']!.onMessageReceived(
+      const JavaScriptMessage(message: '{"type":"emptyFrame","url":"private/page"}'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(tester.element(find.byType(CompanionStage)).l10n.companionBlankFrame), findsOneWidget);
+    expect(appErrorLog.snapshot().last.message, 'Companion WebGL frame has no visible pixels');
+    expect(room.failures, isEmpty);
+    await room.close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('#2189 initial loading waits for a visible room and still times out when stuck', (tester) async {
     final room = _Room(root);

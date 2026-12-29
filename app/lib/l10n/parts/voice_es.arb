@@ -63,7 +63,7 @@
   "voiceModelMeteredTitle": "¿Descargar con datos móviles?",
   "voiceModelMeteredBody": "El modelo de voz pesa aprox. {size} y consumirá datos móviles.",
   "voiceModelDeleteTitle": "¿Eliminar el modelo de voz?",
-  "voiceModelDeleteBody": "La entrada de voz volverá a usar el reconocimiento del sistema. Puedes descargarlo de nuevo cuando quieras.",
+  "voiceModelDeleteBody": "Al eliminar el modelo también se desactiva el paquete de entrada por voz de este dispositivo. Los demás plugins de reconocimiento de voz que dependen de él dejarán de funcionar. El paquete se reactiva al descargar el modelo de nuevo.",
   "voiceModelDeleteFailed": "No se pudo eliminar el modelo de voz. Inténtalo de nuevo.",
   "voiceModelDeleteStopping": "La descarga aún se está deteniendo. Inténtalo de nuevo en un momento.",
   "voiceModelStartedToast": "Descargando modelo de voz · aprox. {size}",

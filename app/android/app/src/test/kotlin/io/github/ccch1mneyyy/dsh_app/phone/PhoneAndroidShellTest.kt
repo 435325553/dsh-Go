@@ -217,6 +217,21 @@ class PhoneAndroidShellTest {
         }
     }
 
+    @Test fun missingShizukuReportsTheSetupChoicesWithoutRetryingOnAnotherBackend() {
+        Fixture().use { f ->
+            f.result = PhoneAndroidShell.failure("shizukuMissing") + ("backend" to "shizuku")
+            val out = f.call()
+            val result = Json.parse(out.text) as Map<*, *>
+            assertTrue(out.isError)
+            assertEquals("shizukuMissing", result["errorCode"])
+            assertEquals("shizuku", result["backend"])
+            assertEquals(false, result["started"])
+            val message = result["message"] as? String
+            assertTrue(message?.contains("Shizuku") == true && message.contains("ADB") && message.contains("Root"))
+            assertEquals(1, f.executorCalls)
+        }
+    }
+
     @Test fun unavailableConfirmationIsNotReportedAsAUserDenial() {
         for (available in listOf(false, true)) Fixture().use { f ->
             f.gateAvailable = available

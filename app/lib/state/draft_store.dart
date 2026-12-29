@@ -158,13 +158,16 @@ class DraftStore extends Notifier<DraftState> {
     return Map.unmodifiable(Map.fromEntries(entries.take(limit)));
   }
 
+  /// Two stacked chat pages can show the same conversation. Compare the
+  /// complete draft, including a change of files with the same count.
+  bool matches(String key, String text, List<DraftAttachment> attachments) {
+    final current = state.drafts[key];
+    return (current?.text ?? '') == text && listEquals(current?.attachments ?? const [], attachments);
+  }
+
   /// Empty text and no attachments drops the slot.
   void save(String key, String text, List<DraftAttachment> attachments) {
-    if (_forgotten.contains(key)) return;
-    final current = state.drafts[key];
-    if ((current?.text ?? '') == text && listEquals(current?.attachments ?? const [], attachments)) {
-      return;
-    }
+    if (_forgotten.contains(key) || matches(key, text, attachments)) return;
     _editedBeforeRestore?.add(key);
     final next = {...state.drafts};
     if (text.isEmpty && attachments.isEmpty) {

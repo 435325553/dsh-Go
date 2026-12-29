@@ -491,5 +491,6 @@
   "chatTranslateOnExpandHint": "En el chat nativo, el razonamiento que abras se enviará al servicio de traducción configurado en el host actual. Si se despliega automáticamente, no se enviará.",
   "chatQuestionContinued": "Aún puedes responder",
   "chatQuestionNoLongerPending": "La pregunta ya está cerrada",
-  "chatInsertInDraft": "Insertar en el mensaje"
+  "chatInsertInDraft": "Insertar en el mensaje",
+  "chatErrRequestTooLarge": "La solicitud es demasiado grande. Acorta el mensaje o quita algunos archivos adjuntos y vuelve a intentarlo."
 }

@@ -116,8 +116,9 @@ class _GlowPainter extends CustomPainter {
   /// Up fast, held while the eye arrives, then a long ease away.
   static double _envelope(double t) {
     if (t < 0.12) return Curves.easeOut.transform(t / 0.12);
-    if (t < 0.42) return 1;
-    return 1 - Curves.easeInOutCubic.transform((t - 0.42) / 0.58);
+    const fadeStart = 0.42;
+    if (t < fadeStart) return 1;
+    return 1 - Curves.easeInOutCubic.transform((t - fadeStart) / (1 - fadeStart));
   }
 
   @override

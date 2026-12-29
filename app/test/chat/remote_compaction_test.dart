@@ -5,12 +5,14 @@ import 'package:clock/clock.dart';
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/commands_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/features_state.dart' show skillsProvider;
 import 'package:dsh_app/state/header_schedule_state.dart' show sessionSchedulesProvider;
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart' show appForegroundProvider;
 import 'package:dsh_app/state/session_detail_state.dart';
+import 'package:dsh_app/state/usage_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/slash_palette.dart';
 import 'package:dsh_app/ui/chat/widgets/command_row.dart';
@@ -115,11 +117,11 @@ class _NoPanels extends SessionPanelsController {
 }
 
 class _Chat {
-  _Chat(_Rpc rpc, MemorySecretStore store, {this.id = 'S'}) : wire = _Tunnel(rpc) {
+  _Chat(_Rpc rpc, MemorySecretStore store, {this.id = 'S', ChatHarness? harness}) : wire = _Tunnel(rpc) {
     final connection = HostConnection(client: client, isLocal: false, kind: HostKind.relay, hostId: wire.hostId);
     scope = ProviderContainer(
       overrides: [
-        for (final o in ChatHarness(session: id).overrides)
+        for (final o in (harness ?? ChatHarness(session: id)).overrides)
           if (o.origin != activeConnectionProvider && o.origin != chatProvider) o,
         activeConnectionProvider.overrideWithValue(AsyncData(connection)),
         secretStoreProvider.overrideWithValue(store),
@@ -145,6 +147,34 @@ class _Chat {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  for (final enabled in [false, true]) {
+    test('a remote host without /compact only gets the async fallback when advertised: $enabled', () async {
+      final rpc = _Rpc();
+      final harness = ChatHarness(
+        session: 'S',
+        hostCommands: const [],
+        usage: const {
+          'S': SessionUsage(
+            uncachedInput: 800,
+            cacheRead: 0,
+            cacheWrite: 0,
+            output: 90,
+            pressureTokens: 800,
+            projectedTokens: 890,
+            contextWindow: 1000,
+          ),
+        },
+      );
+      final run = _Chat(rpc, MemorySecretStore(), harness: harness);
+      addTearDown(run.close);
+      run.wire.replace(rpc, enabled: enabled);
+      await run.scope.read(hostCommandsProvider('S').future);
+      final commands = run.scope.read(slashCommandsProvider('S'));
+      expect(compactCommandName(commands), enabled ? 'compact' : null);
+      expect(rpc.methods, isEmpty);
+    });
+  }
 
   testWidgets('palette → tracked /compact → cancel, then wait for Host confirmation', (tester) async {
     usePhoneView(tester);

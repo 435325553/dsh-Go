@@ -12,7 +12,7 @@
   "shellChatsDeleted": "{count, plural, one{Навсегда удалён {count} чат} few{Навсегда удалено {count} чата} many{Навсегда удалено {count} чатов} other{Навсегда удалено {count} чата}}",
   "shellDeletePartial": "{deleted, plural, one{Удалён {deleted} чат} few{Удалено {deleted} чата} many{Удалено {deleted} чатов} other{Удалено {deleted} чата}}; {failed, plural, one{не удалось: {failed}} few{не удалось: {failed}} many{не удалось: {failed}} other{не удалось: {failed}}}",
   "shellDeleteRunning": "Сначала остановите выполняющиеся задачи (включая активные и запланированные).",
-  "shellDeleteRelated": "Хост заблокировал удаление: к этому чату привязаны задачи по расписанию.",
+  "shellDeleteRelated": "Проверьте связанные задачи по расписанию и обновите список. Чаты субагентов можно удалить только вместе с родительским чатом.",
   "shellDeleteWriterHeld": "Этот чат использует другой процесс. Закройте его там и повторите попытку.",
   "shellDeleteNotFound": "Этого чата больше нет на хосте. Обновите список.",
   "shellDeleteConnectionLost": "Соединение потеряно — удаление не подтверждено. Сначала обновите список чатов.",

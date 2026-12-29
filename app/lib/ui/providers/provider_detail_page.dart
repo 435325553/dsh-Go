@@ -27,6 +27,7 @@ String _protocolShort(ProviderApi? api) => switch (api) {
   ProviderApi.openaiCompletions => 'OpenAI',
   ProviderApi.anthropicMessages => 'Anthropic',
   ProviderApi.openaiResponses => 'Responses',
+  ProviderApi.googleVertex => 'Vertex',
   null => '—',
 };
 

@@ -281,3 +281,23 @@ test('ctx.on listeners follow manual unregister and host disposal', () => {
   host.emitEvent('session/event', session, event)
   assert.equal(seen.length, 3, 'repeated disposal leaves listeners unregistered')
 })
+
+test('draft replacement uses the original gesture context through deferred work', async () => {
+  const host = createTestHost({
+    pkg: pkg({ ...manifest, wants: ['draft'] }),
+    dir: '/nonexistent',
+    caps: { features: ['draft.replace'] },
+  })
+  host.ctx.inject(['dshGo'], (ctx) => ctx.dshGo.on('dyn', (scope) => {
+    const next = (scope.draft ?? 'absent') + '!'
+    scope.draft = 'changed by handler'
+    return { pending: { label: 'Rewriting' }, result: async () => ({ replace: next }) }
+  }))
+  const rewrite = async (request) => (await (await host.invoke('dyn', request)).settled).effects
+  assert.deepEqual(await rewrite({ userGesture: true, context: { draft: 'original' } }), [
+    { type: 'replace', text: 'original!' },
+  ])
+  assert.deepEqual(await rewrite({ context: { draft: 'original' } }), [])
+  assert.deepEqual(await rewrite({ userGesture: true, scope: { draft: 'wrong field' } }), [])
+  assert.deepEqual(await rewrite({ userGesture: true }), [])
+})

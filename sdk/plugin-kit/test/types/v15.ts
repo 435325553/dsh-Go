@@ -14,6 +14,9 @@ import { createTestHost } from '../../types/testing.js'
 const surface: Surface = 'composer.mentions'
 void surface
 
+const rewriteFeature: Feature = 'draft.replace'
+const rewrite: DeferredEffect = effects.replace('new draft')
+void [rewriteFeature, rewrite]
 const appFeature: Feature = 'prompt'
 // @ts-expect-error prompt is a negotiated app feature, not a manifest capability
 const notManifestCap: Capability = 'prompt'

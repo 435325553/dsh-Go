@@ -31,19 +31,15 @@ final modelChannelsProvider = FutureProvider.autoDispose<ModelChannels?>((ref) a
   }
 }, retry: (_, _) => null);
 
-/// The DSH engine speaks these; the first one a channel has is the route's.
-ProviderApi? dshApiOf(Map<String, String> endpoints) => switch (endpoints) {
-  {'openai': final url} when url.isNotEmpty => ProviderApi.openaiCompletions,
-  {'anthropic': final url} when url.isNotEmpty => ProviderApi.anthropicMessages,
-  {'responses': final url} when url.isNotEmpty => ProviderApi.openaiResponses,
+/// The first endpoint that the Host and a shared agent channel both speak.
+({ProviderApi api, String url})? _dshEndpoint(Map<String, String> endpoints) => switch (endpoints) {
+  {'openai': final url} when url.isNotEmpty => (api: ProviderApi.openaiCompletions, url: url),
+  {'anthropic': final url} when url.isNotEmpty => (api: ProviderApi.anthropicMessages, url: url),
+  {'responses': final url} when url.isNotEmpty => (api: ProviderApi.openaiResponses, url: url),
   _ => null,
 };
 
-String _dshProtocol(ProviderApi api) => switch (api) {
-  ProviderApi.openaiCompletions => 'openai',
-  ProviderApi.anthropicMessages => 'anthropic',
-  ProviderApi.openaiResponses => 'responses',
-};
+ProviderApi? dshApiOf(Map<String, String> endpoints) => _dshEndpoint(endpoints)?.api;
 
 /// Whether DSH can be given the channel as a route of its own: an address of
 /// the person's own, whose models they named. A known service goes into DSH
@@ -167,7 +163,7 @@ class ModelChannelActions {
   /// Renewing a linked route keeps per-model edits while following the
   /// channel's current model list. Claude's context variants share one id.
   Future<ModelChannel> giveToDsh(ModelChannel channel, String key) => _withDshRoute(channel, (host, existing) async {
-    final api = dshApiOf(channel.endpoints)!;
+    final (:api, :url) = _dshEndpoint(channel.endpoints)!;
     final previous = {for (final model in existing?.models ?? const <ProviderModelSpec>[]) model.id: model};
     final ids = {for (final model in channel.models) model.replaceFirst(RegExp(r'\[[^\]]*\]$'), '')};
     final route = await _ref
@@ -176,7 +172,7 @@ class ModelChannelActions {
           ProviderDraft(
             name: channel.name,
             api: api,
-            baseUrl: normalizeBaseUrl(channel.endpoints[_dshProtocol(api)]!, api),
+            baseUrl: normalizeBaseUrl(url, api),
             apiKey: key,
             models: [for (final id in ids) previous[id] ?? ProviderModelSpec(id: id)],
           ),

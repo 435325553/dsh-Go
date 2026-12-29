@@ -106,6 +106,17 @@ void main() {
     expect(shown, 1);
   });
 
+  _testIsland('#1222 visible plugin pages explain why the web microphone cannot start', (tester) async {
+    await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
+    await _settle(tester);
+    expect(_page.requestMedia(WebViewPermissionResourceType.microphone), [false]);
+    await _ready(tester);
+    expect(find.textContaining('直接使用麦克风'), findsNothing);
+    expect(_page.requestMedia(WebViewPermissionResourceType.microphone), [false]);
+    await _settle(tester);
+    expect(find.textContaining('直接使用麦克风'), findsOneWidget);
+  });
+
   _testIsland('page: hidden behind a skeleton until ready, then shown', (tester) async {
     await tester.pumpWidget(_app(IslandView(spec: _models, fallback: _fallback)));
     await _settle(tester);

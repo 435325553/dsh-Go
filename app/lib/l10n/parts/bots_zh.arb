@@ -1081,5 +1081,8 @@
   "botsTeamModeFailed": "没切换成，请重试",
   "botsTeamModeUnsupported": "这条连接还切换不了团队模式",
   "botsPetAnimateIdle": "待机时持续播放动画",
-  "botsPetAnimateIdleHint": "悬浮像素宠物会一直播放待机动作，可能增加耗电。休眠和减弱动画不受影响。"
+  "botsPetAnimateIdleHint": "悬浮像素宠物会一直播放待机动作，可能增加耗电。休眠和减弱动画不受影响。",
+  "botsPetOverlayPowerSave": "省电模式下暂时显示像素宠物。关闭省电模式后会自动恢复伙伴。",
+  "botsPetOverlayTimeout": "伙伴加载超时，暂时显示像素宠物。可以重试。",
+  "botsPetOverlayGraphics": "伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。"
 }

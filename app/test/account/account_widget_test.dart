@@ -1,6 +1,7 @@
 // Onboarding choice, signing-in state and account page, driven through the UI
 // with the real controller against an in-memory Host.
 
+import 'package:dsh_app/state/account_appearance_state.dart';
 import 'package:dsh_app/state/account_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/ui/account/account_page.dart';
@@ -13,6 +14,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 import 'support.dart';
 
@@ -203,6 +205,49 @@ void main() {
       await _settle(tester);
       expect(browser.opened.single.toString(), links.topUpUrl);
       expect(api.calls.where((c) => c == 'getBalance'), hasLength(1));
+    });
+
+    testWidgets('#1226 a nickname is local, cancellable and removable', (tester) async {
+      final (api, _) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
+      final before = List.of(api.calls);
+      Future<void> edit(String name, String action) async {
+        await tester.tap(find.byTooltip('本机头像与昵称'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('不会同步到 DeepSeek'), findsOneWidget);
+        await tester.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), name);
+        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(action)));
+        await tester.pumpAndSettle();
+      }
+
+      await edit('只在本机', '取消');
+      expect(find.text('雾蓝'), findsOneWidget);
+      await edit('  只在本机  ', '保存');
+      expect(find.text('只在本机'), findsOneWidget);
+      expect(find.text('138****5678'), findsOneWidget);
+      expect(_containerOf(tester, AccountPage).read(accountProvider).profile, same(sampleProfile));
+      await edit('', '保存');
+      expect(find.text('雾蓝'), findsOneWidget);
+      expect(api.calls, before);
+    });
+
+    testWidgets('#1226 clearing just the picture restores the nickname initial', (tester) async {
+      final (api, _) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
+      final key = accountAppearanceProvider(sampleProfile.id!);
+      final scope = _containerOf(tester, AccountPage);
+      final bytes = img.encodePng(img.Image(width: 10, height: 10));
+      await scope.read(key.notifier).save(AccountAppearance(nickname: '晴天', avatar: bytes));
+      await tester.pump();
+      expect(find.descendant(of: find.byType(AccountAvatar), matching: find.byType(Image)), findsOneWidget);
+      await tester.tap(find.byTooltip('本机头像与昵称'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('恢复默认头像'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('保存')));
+      await tester.pumpAndSettle();
+      expect(scope.read(key).requireValue.avatar, isNull);
+      expect(find.text('晴天'), findsOneWidget);
+      expect(find.text('晴'), findsOneWidget);
+      expect(api.profile, same(sampleProfile));
     });
 
     testWidgets('sign-out asks first, then lands on the sign-in panel', (tester) async {

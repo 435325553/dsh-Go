@@ -179,6 +179,7 @@ export function apply(ctx) {
 | 简写 | 等价 |
 |---|---|
 | `{ insert: "…" }` | `{ type: "insert", text: "…" }` |
+| `{ replace: "…" }` | `{ type: "replace", text: "…" }`，需协商 `draft.replace` 并收到当前草稿 |
 | `{ toast: "…" }` / `{ copy: "…" }` | 同理，字段名 `text` |
 | `{ link: "https://…" }` | `{ type: "link", url }` |
 | `{ open: "panel:usage" }` | `{ type: "open", page }` |
@@ -197,7 +198,7 @@ ctx.dshGo.on('translate', (scope, event) => ({
 }))
 ```
 
-`result` 的值和普通返回值一样写（效果、数组或简写），但只能用 `insert` `copy` `toast` `patch`。与 `pending` 并列的其他键被忽略（记一条问题）。
+`result` 的值和普通返回值一样写（效果、数组或简写），但只能用 `insert` `replace` `copy` `toast` `patch`。与 `pending` 并列的其他键被忽略（记一条问题）。
 
 ### 2.3 隔离
 
@@ -466,7 +467,7 @@ handler 在 3 秒内返回 `{ pending, result }`（§2.2），桥接立即回：
 
 | 规则 | 值 |
 |---|---|
-| 允许的效果 | `insert`、`copy`、`toast`、`patch`。`command` / `open` / `link` / `refresh` 不允许（仍必须在 3 秒窗口内直接返回）；混进来的被丢弃并记 `bad-effect`，算违规 |
+| 允许的效果 | `insert`、`replace`、`copy`、`toast`、`patch`。`command` / `open` / `link` / `refresh` 不允许（仍必须在 3 秒窗口内直接返回）；混进来的被丢弃并记 `bad-effect`，算违规 |
 | `label` | 可选，≤ 16 字，超长截断。App 在点按的元素上显示「进行中」+ label |
 | `timeoutMs` | 缺省 30000；取值夹在 1000–60000 之间。到点 → `void timeout`，`signal` 触发 |
 | 投递对象 | 只推给 `stream` 指定的连接；其他连接（包括同一台主机上的别的 App 实例）收不到 |
@@ -486,6 +487,7 @@ handler 在 3 秒内返回 `{ pending, result }`（§2.2），桥接立即回：
 | type | 字段 | 约束 | App 行为 |
 |---|---|---|---|
 | `insert` | `text` | 1–2000 字 | 插到输入框光标处，**不发送**（总设计 §7.1 决定 2：v1 没有「直接发送」） |
+| `replace` | `text` | 1–2000 字，至少含一个非空白字符 | 替换用户授权的完整草稿，光标移到末尾，保留附件，仍由用户发送。仅适用于下述输入框交互。 |
 | `command` | `name`, `args?` | `name` 匹配 `^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$`（不带 `/`）；`args` ≤ 500 字 | 在绑定的 DSH 对话执行斜杠命令（`commands/execute`）。未绑定对话时展示插件、主机和命令，确认后新建对话执行。外部代理不转发给 DSH |
 | `open` | `page` | `panel:<id>`（必须是本插件声明的面板）或 App 页面 id `^[a-z][a-z0-9-]{0,31}$`（`feature_catalog.dart` 的 id，App 校验，不认识就忽略） | 打开页面 / 本插件面板 |
 | `link` | `url` | 只收 `https://`，≤ 2048 字符，不得带用户名密码 | 每次弹确认（显示域名），外部浏览器打开 |
@@ -494,8 +496,9 @@ handler 在 3 秒内返回 `{ pending, result }`（§2.2），桥接立即回：
 | `refresh` | `id?` | 本插件面板 id；缺省 = 发起点按的面板 | 重新 GET 视图 |
 | `patch` | `data`, `id?` | Merge Patch 对象，≤ 16 KiB；`id` 同上 | App 立即合并到该面板的数据；桥接同时并入该 `{pkg, id, scope}` 的数据源（若在运行），其他订阅者经流收到 |
 
-- 清单里的静态 `effect` 只能用前六种（没有 `refresh` / `patch`）。
-- 延后结果（§4.7）只能用 `insert`、`copy`、`toast`、`patch`。
+- 清单里的静态 `effect` 限于 `insert`、`command`、`open`、`link`、`copy`、`toast`。
+- 改写草稿的插件在 `wants` 声明 `draft`，建议给相应入口标上 `requires: ["draft.replace"]`。用户点按 `composer.actions`、`composer.tools` 或 `composer.commands` 并授权后，处理函数可依据实际收到的非空 `scope.draft` 返回 `replace`。即时结果和延后结果使用同一份原始草稿。若连接未协商该能力、用户已切换对话或当前文本与传入值不同，保留输入框原文。这也适用于因 16 KiB 上限只传递了前缀的长草稿。
+- 延后结果（§4.7）只能用 `insert`、`replace`、`copy`、`toast`、`patch`。
 - **永不开放**：批准工具调用、改权限模式、手机操控、装卸插件、切主机、读 App 设置或凭据、无点按自动触发（总设计 §3.5）。
 - 第二期：`attach {asset}`、`play {asset}`（只认本路由的同源资源）。
 
@@ -523,7 +526,7 @@ handler 在 3 秒内返回 `{ pending, result }`（§2.2），桥接立即回：
 | 数据频率 | 每个数据源 4 Hz | 桥接 | 合并，只发最后一份 |
 | invoke 请求 / `value` / 每个 `context` 字段 | 64 KiB / 4 KiB / 16 KiB | 桥接 | 413 |
 | invoke 频率 | 每插件桶 8、每秒 4；并发 4 | 桥接 | 429 |
-| 效果 | 每次 4 个；`insert` 2000 字、`copy` 8000 字、`args` 500 字、`url` 2048、`patch` 16 KiB | 桥接（App 再校验一次） | 丢弃该效果 |
+| 效果 | 每次 4 个；`insert` / `replace` 各 2000 字、`copy` 8000 字、`args` 500 字、`url` 2048、`patch` 16 KiB | 桥接（App 再校验一次） | 丢弃该效果 |
 | 插件回调超时 | 视图 3 s、handler 3 s；首份数据等 1 s | 桥接 | 504 / `data: null` |
 | 效果执行窗口 | 点按后 3 s | App | 丢弃 |
 | 流 | 每主机 8 条连接、每连接 32 个订阅、上行帧 4 KiB、下行帧 48 KiB、积压 1 MiB | 桥接 | 1013 / `end limit` / 1009 / 1013 |
@@ -772,7 +775,7 @@ const dispose = ctx.dshGo.mcpServer(id, {
   - 本体接缝：`settings.items`（每插件 4，分组 `ai|appearance|general|phone|host|plugins`，类型 `toggle|select|action|panel`，单插件宿主级订阅 `id: "settings.items", scope: {}`）、`chat.header.actions`（1，icon 必填）、`emptyState.starters`（2）、`quickPanel.entries`（2）、`drawer.shortcuts`（1）、`drawer.sessionBadge`（1，宿主级单订阅 `scope: {}`，上限 128 会话）、`overview.cards`（1，视图上限 16 KiB / 40 节点 / 6 层，复用 `GET /views/<pkg>/<id>`）、`files.actions`（2，可选 `extensions`）、`diff.actions`（2）、`artifacts.actions`（2，可选 `extensions`）、`terminal.toolbar`（2）。
   - 输入与消息流：`composer.commands`（4，禁内置保留斜杠名）、`composer.mentions`（2，禁保留前缀，走只读路由 `POST /dsh-go/v1/mentions/query`，单源超时 800 ms、最多 10 项、16 KiB）、`message.fences`（2，禁内置保留语言标签，走只读路由 `POST /dsh-go/v1/fence/render`，超时 2000 ms、16 KiB / 60 节点 / 6 层、桥接 64 条 LRU 缓存）、`composer.docks`（1，视图上限 12 KiB / 24 节点 / 4 层，复用 `GET /views/<pkg>/<id>`）。
   - 外观与画布：`themes`（2，单条 ≤ 4 KiB，零图片/字体/自定义文案，严格对齐 `ThemePack` 48 语义色键与真实表面/气泡枚举，仅 `cardFill`/`chromeFill`/`sheetFill` 允许 `#AARRGGBB`）、`canvases`（2，需声明 `capabilities: ["canvas"]`，声明包内非根静态子目录 `root`、入口 `.html`、`placement`、`presentation` 及可选 `fallbackPanel`）。
-- **能力协商**：`manifest.capabilities` 接受 10 项插件声明能力（`audio`、`voice`、`micro`、`overlay`、`files`、`host-root`、`canvas`、`hooks`、`before-send`、`attach`）；`FEATURES`（`contributions?features=` 与流 `hello.features`）及条目 `requires` 额外接受 App 协商特征 `"prompt"` 与 `"open-params"`（无需写入 `manifest.capabilities`）。`canvas`/`hooks`/`before-send`/`attach` 须插件声明且 App 协商；无 WebView 端未协商 `"canvas"` 但画布声明了本插件就绪的 `fallbackPanel` 时仍保持 `ready: true` 以退化打开面板。`contributions` 查询参数 `components` 上限放宽至 128；贡献 `id` 保留 `"settings.items"` 不可与普通贡献冲突。
+- **能力协商**：`manifest.capabilities` 接受 10 项插件声明能力（`audio`、`voice`、`micro`、`overlay`、`files`、`host-root`、`canvas`、`hooks`、`before-send`、`attach`）；`FEATURES`（`contributions?features=` 与流 `hello.features`）及条目 `requires` 额外接受 App 协商特征 `"prompt"`、`"open-params"` 与 `"draft.replace"`（无需写入 `manifest.capabilities`）。`canvas`/`hooks`/`before-send`/`attach` 须插件声明且 App 协商；无 WebView 端未协商 `"canvas"` 但画布声明了本插件就绪的 `fallbackPanel` 时仍保持 `ready: true` 以退化打开面板。`contributions` 查询参数 `components` 上限放宽至 128；贡献 `id` 保留 `"settings.items"` 不可与普通贡献冲突。
 
 ### 14.2 效果扩展（`attach` / 带参 `open` / `prompt`）
 

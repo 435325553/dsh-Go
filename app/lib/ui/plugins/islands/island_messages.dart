@@ -84,6 +84,11 @@ final class IslandHit extends IslandMessage {
   final List<Rect> rects;
 }
 
+/// Native permission feedback only. The page cannot post this message.
+final class IslandMicrophoneDenied extends IslandMessage {
+  const IslandMicrophoneDenied();
+}
+
 /// A link the island's content wants to open outside: https only, and the
 /// app asks first.
 final class IslandLink extends IslandMessage {

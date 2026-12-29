@@ -83,8 +83,8 @@
     "companion/dsh-llm-pi-ai.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "b5e03d5094a0a6791cfbf934fb142d1689023b6defd7e9575f5966efc0dd4768",
-          "before": "7cebb293090f4828c0bd573d82792be55629b437da1565349a780dfdf13bde6d"
+          "after": "b7778a5a73c70fd2e3b692f7e34d653d808847495dba4dedfbcd1f6b88da4ff7",
+          "before": "714fdadb1dd1a210ecac831d6547363175001280e989677d44ad896b0f85e223"
         }
       }
     },
@@ -1248,6 +1248,22 @@
         }
       }
     },
+    "dsh-vertex-express.diff": {
+      "0.3.0-rc.2": {
+        "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
+          "after": "714fdadb1dd1a210ecac831d6547363175001280e989677d44ad896b0f85e223",
+          "before": "7cebb293090f4828c0bd573d82792be55629b437da1565349a780dfdf13bde6d"
+        },
+        "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/provider-row.js": {
+          "after": "6d6adfb52ab070295bbaaa61fa8698a5ef3424406f94bad7f37f4e63988c9449",
+          "before": "f4b6e0b6841c8a9dc9d95d62be796da71df9bb8dacb9e234383ca8d234430c7c"
+        },
+        "node_modules/@deepseek-ai/dsh-llm-pi-ai/src/provider.ts": {
+          "after": "f50b701f4e8bf4b283988842c187462127a68e9f0b67188088811f04bf974360",
+          "before": "d8499ec0e8e6195c29dec38518cacdab9626a6c8d188f07fca30867ac88e978f"
+        }
+      }
+    },
     "dsh-web-fetch-http.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-web-fetch-http/lib/index.js": {
@@ -1407,8 +1423,8 @@
     "ohos/dsh-llm-pi-ai.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js": {
-          "after": "b7d71663915660cbe97edce7bfae31e6a0bcc4f297c607898edd55090edcc191",
-          "before": "b5e03d5094a0a6791cfbf934fb142d1689023b6defd7e9575f5966efc0dd4768"
+          "after": "c3a102f4129d3070641ec8d522c2cd803521e945993295c1d5bcc34c0ddaf51d",
+          "before": "b7778a5a73c70fd2e3b692f7e34d653d808847495dba4dedfbcd1f6b88da4ff7"
         }
       }
     },
@@ -1687,6 +1703,7 @@
       "dsh-jobs-local.diff",
       "dsh-mcp-resources.diff",
       "dsh-llm-pi-ai.diff",
+      "dsh-vertex-express.diff",
       "dsh-agent-preset-registry.diff",
       "dsh-system-prompt.diff",
       "dsh-session-reference.diff",
@@ -1809,6 +1826,7 @@
       "dsh-jobs-local.diff",
       "dsh-mcp-resources.diff",
       "dsh-llm-pi-ai.diff",
+      "dsh-vertex-express.diff",
       "dsh-agent-preset-registry.diff",
       "dsh-system-prompt.diff",
       "dsh-session-reference.diff",

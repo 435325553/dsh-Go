@@ -571,7 +571,7 @@ class ChatController extends Notifier<ChatState> {
 
   /// Observed inbox claims, keyed by request identity and durable sequence.
   /// A pre-step hook may consume input without writing a user/message echo.
-  final _claimedAt = <String, int>{};
+  final _claimedAt = <String, ({int seq, bool canceled})>{};
   final _retryingFailed = <String>{};
 
   /// Sends still waiting for the Host to answer the prompt RPC. A prompt
@@ -1079,12 +1079,10 @@ class ChatController extends Notifier<ChatState> {
             if (_awayLong && !_quiet && _transcript.running) scheduleMicrotask(_quietIfRunning);
             if (reconcile) {
               final removed = before.difference(_inboxIds());
-              if (event is InboxSplicedEvent && !event.canceled) {
+              if (event is InboxSplicedEvent) {
                 for (final prompt in _pending) {
-                  if (removed.contains(prompt.requestId)) _claimedAt[prompt.requestId] = event.seq;
+                  if (removed.contains(prompt.requestId)) _trackRemoval(prompt.requestId, event);
                 }
-              } else if (event is! SessionSnapshotEvent) {
-                _withdrawn.addAll(removed);
               }
               // A restored claim is waiting again, not a failed submission.
               // The recovery splice can arrive before or after turn/end.
@@ -1166,6 +1164,18 @@ class ChatController extends Notifier<ChatState> {
 
   Set<String> _inboxIds() => {for (final q in _transcript.inbox) ?q.requestId};
 
+  // Some Hosts cancel the next-step claim while aborting a turn. Hide the
+  // removed steer like any withdrawal, but keep our bytes until the turn
+  // ends. A confirmed local withdrawal or a user echo drops them earlier.
+  void _trackRemoval(String id, InboxSplicedEvent event) {
+    if (event.canceled && (event.target != 'next-step' || _isMoving(id))) {
+      _claimedAt.remove(id);
+      _withdrawn.add(id);
+    } else {
+      _claimedAt[id] = (seq: event.seq, canceled: event.canceled);
+    }
+  }
+
   /// Replay only unseen queue mutations: a claim and its end can both happen
   /// during disconnection, leaving no inbox diff in the replacement snapshot.
   void _trackSnapshotClaims(List<SessionLogEvent> events) {
@@ -1188,12 +1198,7 @@ class ChatController extends Notifier<ChatState> {
         if (position.target != event.target || position.index < event.start) continue;
         if (position.index < end) {
           positions.remove(entry.key);
-          if (event.canceled) {
-            _claimedAt.remove(entry.key);
-            _withdrawn.add(entry.key);
-          } else {
-            _claimedAt[entry.key] = event.seq;
-          }
+          _trackRemoval(entry.key, event);
         } else {
           positions[entry.key] = (
             target: event.target,
@@ -1215,8 +1220,8 @@ class ChatController extends Notifier<ChatState> {
     final recover = const {'error', 'aborted', 'interrupted'}.contains(end.reason.kind);
     final inbox = _inboxIds();
     final settled = <String>{};
-    _claimedAt.removeWhere((id, seq) {
-      if (seq >= end.seq || inbox.contains(id)) return false;
+    _claimedAt.removeWhere((id, claim) {
+      if (claim.seq >= end.seq || inbox.contains(id)) return false;
       settled.add(id);
       return true;
     });
@@ -1607,7 +1612,7 @@ class ChatController extends Notifier<ChatState> {
     final inbox = _transcript.inbox;
     final inboxIds = {for (final q in inbox) q.id};
     _inboxSeen.removeWhere((id, _) => !inboxIds.contains(id));
-    if (inbox.isEmpty && _moving.isEmpty) return _pending;
+    if (inbox.isEmpty && _moving.isEmpty && _claimedAt.isEmpty) return _pending;
     final byRequest = {for (final q in inbox) ?q.requestId: q};
     final ours = {for (final p in _pending) p.requestId};
     InboxSlot slotOf(QueuedPrompt q) => q.steering ? InboxSlot.nextStep : InboxSlot.nextTurn;
@@ -1617,7 +1622,7 @@ class ChatController extends Notifier<ChatState> {
           p.withMode(SendMode.now)
         else if (byRequest[p.requestId] case final q?)
           p.placed(q.id, slotOf(q), source: q.message.source)
-        else
+        else if (p.failed || _claimedAt[p.requestId]?.canceled != true)
           p,
       for (final q in inbox)
         if (!ours.contains(q.requestId))

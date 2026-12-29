@@ -1465,5 +1465,6 @@
   "companionBindSessionUnsupported": "This host engine is too old to rebind an existing chat. Update the host first.",
   "companionBindSessionInUse": "That chat is already bound to another companion.",
   "companionBindSessionStale": "This chat cannot be linked. Choose the original chat instead of a fork.",
-  "companionBindSessionFailed": "Couldn’t bind that chat. Try again later."
+  "companionBindSessionFailed": "Couldn’t bind that chat. Try again later.",
+  "companionBlankFrame": "If your companion is missing, toggle Web display compatibility in Settings and reopen the room."
 }

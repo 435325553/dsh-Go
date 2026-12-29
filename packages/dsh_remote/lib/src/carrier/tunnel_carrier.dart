@@ -98,6 +98,7 @@ class RemoteHostSession {
   // Generic transfer support is not evidence of file receipt support.
   bool _hasIssuedReceipt = false;
 
+  bool get supportsAsyncCompaction => capabilities.contains('remote.compaction.async.v1');
   bool get supportsTransfer => capabilities.contains('harness.remote.transfer.v1');
   bool get supportsStreamTransfer => capabilities.contains('harness.remote.stream.transfer.v1');
 

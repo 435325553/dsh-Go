@@ -38,6 +38,7 @@ dsh-api-job-controller.diff
 dsh-jobs-local.diff
 dsh-mcp-resources.diff
 dsh-llm-pi-ai.diff
+dsh-vertex-express.diff
 dsh-agent-preset-registry.diff
 dsh-system-prompt.diff
 dsh-session-reference.diff

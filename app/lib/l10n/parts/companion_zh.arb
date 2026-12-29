@@ -1497,5 +1497,6 @@
   "companionBindSessionUnsupported": "这台主机的引擎版本太旧，先升级主机再绑定旧会话吧。",
   "companionBindSessionInUse": "这段对话正绑在另一位伙伴身上。",
   "companionBindSessionStale": "这段对话无法绑定。请选原始对话，分叉对话不能绑定。",
-  "companionBindSessionFailed": "没绑上，稍后再试一次。"
+  "companionBindSessionFailed": "没绑上，稍后再试一次。",
+  "companionBlankFrame": "如果看不到伙伴，请在设置里切换「网页兼容显示」，再重新进入小屋。"
 }

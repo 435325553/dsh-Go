@@ -156,8 +156,8 @@ class EngineScreen extends ConsumerWidget {
                 child: Text(l10n.engineStartReopensApp, style: Theme.of(context).textTheme.bodySmall),
               ),
             const EngineFailureCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 16)),
-            for (final issue in state.relocation)
-              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: _RelocationNote(issue.text)),
+            for (final issue in state.storageIssues)
+              Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: _StorageNote(issue.text)),
             const SafeModeCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 16)),
             const RootMaintenanceBanner(padding: EdgeInsets.fromLTRB(16, 0, 16, 16)),
             if (status.resetPending) ...[const ResetPendingNote(), const SizedBox(height: 10)],
@@ -612,8 +612,8 @@ class _KeepOption extends StatelessWidget {
 
 /// A lasting note beside the engine's controls: the toast is gone by the time someone comes
 /// looking for old conversations here. It offers nothing to press, since the data is safe as it is.
-class _RelocationNote extends StatelessWidget {
-  const _RelocationNote(this.text);
+class _StorageNote extends StatelessWidget {
+  const _StorageNote(this.text);
 
   final String text;
 

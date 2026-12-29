@@ -103,7 +103,7 @@ class _NoticeRowState extends State<NoticeRow> {
           if (widget.useAccount != null) return (AppIcons.noApiKey, appL10n.chatStillOnApiKeyChannel);
           return (AppIcons.noApiKey, appL10n.chatDeepSeekKeyMissing);
         }
-        return (AppIcons.error, turnFailureText(failure?.code, message: failure?.message));
+        return (AppIcons.error, turnFailureText(failure?.code, message: failure?.message, status: failure?.status));
       case 'aborted':
         return (AppIcons.stopped, appL10n.commonStopped);
       case 'reasoning-only':

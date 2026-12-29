@@ -2080,8 +2080,8 @@ const dshGoManifestCapabilities = {
 };
 
 /// All negotiated `features` (`contributions?features=` & WS `hello.features`):
-/// manifest capabilities plus app-only render flags (`prompt`, `open-params`).
-const dshGoFeatures = {...dshGoManifestCapabilities, 'prompt', 'open-params'};
+/// manifest capabilities plus app-only features.
+const dshGoFeatures = {...dshGoManifestCapabilities, 'prompt', 'open-params', 'draft.replace'};
 
 /// Allowed read-only upward lifecycle events sent over WS or `POST /hooks/event`.
 const dshGoLifecycleEvents = {'session.opened', 'app.foreground'};

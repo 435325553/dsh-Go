@@ -151,6 +151,41 @@ Future<void> _manualModel(WidgetTester tester) async {
 
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  testWidgets('Vertex uses the project collection and manual models without a discovery probe', (tester) async {
+    final backend = FakeProviderBackend(isLocal: false);
+    await _open(tester, backend);
+    await tester.tap(find.text('Vertex'));
+    await settle(tester);
+    expect(find.textContaining('Vertex Express'), findsOneWidget);
+    expect(find.text('获取模型'), findsNothing);
+    await _type(tester, 'Base URL', 'example-project');
+    await _type(tester, 'API Key', 'synthetic');
+    await _manualModel(tester);
+    await tester.tap(find.text('保存'));
+    await settle(tester);
+    final route = backend.profiles.single;
+    expect(route.api, 'google-vertex');
+    expect(route.baseUrl, 'https://aiplatform.googleapis.com/v1beta1/projects/example-project/locations/global');
+    expect(route.models.single.id, 'm1');
+    expect(backend.stored.values.single, 'synthetic');
+    expect(backend.callNames, isNot(contains('discover')));
+  });
+
+  testWidgets('a service account document cannot be sent as a Vertex API key', (tester) async {
+    final backend = FakeProviderBackend(isLocal: false);
+    await _open(tester, backend);
+    await tester.tap(find.text('Vertex'));
+    await settle(tester);
+    await _type(tester, 'Base URL', 'example-project');
+    await _type(tester, 'API Key', '{"private_key": "synthetic", "type": "service_account"}');
+    await _manualModel(tester);
+    await tester.tap(find.text('保存'));
+    await settle(tester);
+    expect(find.textContaining('服务账号 JSON'), findsOneWidget);
+    expect(backend.stored, isEmpty);
+    expect(backend.profiles, isEmpty);
+  });
+
   group('refreshing existing models', () {
     const profile = ProviderProfile(
       route: 'custom-stored',

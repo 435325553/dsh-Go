@@ -20,7 +20,9 @@ Adjust light and dark, colors, icons, the launch screen, wallpaper, theme packs 
 
 For a solid look without borders, choose “Flat” in Theme Studio and set “Edge width” in materials and “Border width” in shapes to zero. Adjust “Edge highlight” separately. Save and apply the theme to update cards, bubbles and glass surfaces.
 
-After choosing a reply font in Theme Studio, tap **Also use this font for the interface and Tavern**. Code keeps its own font, and a character card’s own font still takes precedence.
+In [Theme settings](dshgo://open/appearance), tap “Create Custom Theme Pack”, expand “Fonts” and tap “Pick a font file” to import a local TTF or OTF. Replies and headings preview the new font. Tap **Also use this font for the interface and Tavern** to use it there too. Code and character cards with their own font keep their settings. “Save & Apply Theme Pack” stores a copy in the app. Chat text size remains independent.
+
+Each theme can contain up to 32 MiB of fonts and images combined. Reusing a font file counts it only once. Exporting the theme includes its font files. For compatibility with older app or Workshop versions, keep each font at or below 16 MiB.
 
 At the bottom of Theme settings under "Theme Packs & Workshop", switch between built-in presets, import or export `.zip` theme packs, or open Theme Studio to build your own:
 

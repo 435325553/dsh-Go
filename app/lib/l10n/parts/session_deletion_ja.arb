@@ -12,7 +12,7 @@
   "shellChatsDeleted": "{count}件のチャットを完全に削除しました",
   "shellDeletePartial": "{deleted}件を削除、{failed}件が失敗しました",
   "shellDeleteRunning": "先に実行中のタスク（アクティブな処理やスケジュールタスクを含む）を停止してください。",
-  "shellDeleteRelated": "このチャットにはスケジュールタスクが残っているため、ホストが削除をブロックしました。",
+  "shellDeleteRelated": "関連するスケジュールを確認して一覧を更新してください。サブエージェントのチャットは親チャットと一緒にのみ削除できます。",
   "shellDeleteWriterHeld": "別のプロセスがこのチャットを使用中です。そちらを閉じてから再試行してください。",
   "shellDeleteNotFound": "ホスト上にこのチャットが見つかりません。一覧を更新してください。",
   "shellDeleteConnectionLost": "接続が切れたため削除できたか確認できません。まず一覧を更新して確認してください。",

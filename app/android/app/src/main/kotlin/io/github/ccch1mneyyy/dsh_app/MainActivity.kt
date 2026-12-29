@@ -26,6 +26,7 @@ import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
 import io.github.ccch1mneyyy.dsh_app.companion.CompanionAssistant
 import io.github.ccch1mneyyy.dsh_app.files.cameraCaptureFallback
+import io.github.ccch1mneyyy.dsh_app.files.separateFileShareTask
 import io.github.ccch1mneyyy.dsh_app.launch.LaunchScreen
 import io.github.ccch1mneyyy.dsh_app.launch.LaunchThemeSync
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneControl
@@ -38,6 +39,7 @@ import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     private var appChannel: MethodChannel? = null
+    private var taskScreenView: View? = null
     private val assistantMain = Handler(Looper.getMainLooper())
     private var assistantYield: MethodChannel.Result? = null
     private val assistantYieldTimeout = Runnable { finishAssistantYield(false) }
@@ -65,6 +67,7 @@ class MainActivity : FlutterActivity() {
     // Let image_picker keep its pending file, request code, resize and cancellation flow.
     @Suppress("DEPRECATION")
     override fun startActivityForResult(intent: Intent, requestCode: Int) {
+        separateFileShareTask(intent)
         val camera = cameraCaptureFallback(intent) {
             packageManager.queryIntentActivities(it, PackageManager.MATCH_DEFAULT_ONLY)
         }
@@ -237,8 +240,24 @@ class MainActivity : FlutterActivity() {
         return null
     }
 
+    // A view request is independent of the voice call's window flag. Release
+    // only a request we made, including when the cached engine loses this Activity.
+    private fun setTaskScreenOn(on: Boolean) {
+        if (!on) {
+            taskScreenView?.keepScreenOn = false
+            taskScreenView = null
+            return
+        }
+        val view = window.decorView
+        if (!view.keepScreenOn) {
+            view.keepScreenOn = true
+            taskScreenView = view
+        }
+    }
+
     override fun onPause() {
         inForeground = false
+        setTaskScreenOn(false)
         applyRefreshRate()
         super.onPause()
         PhoneControl.peek()?.onAppVisibilityChanged(resumed = false)
@@ -304,6 +323,10 @@ class MainActivity : FlutterActivity() {
                     applyRefreshRate()
                     result.success(null)
                 }
+                "setTaskScreenOn" -> {
+                    setTaskScreenOn(inForeground && call.argument<Boolean>("on") == true)
+                    result.success(null)
+                }
                 "setFrameActive" -> {
                     framesActive = call.argument<Boolean>("active") ?: framesActive
                     applyRefreshRate()
@@ -323,6 +346,7 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         finishAssistantYield(false)
+        setTaskScreenOn(false)
         appChannel?.setMethodCallHandler(null)
         appChannel = null
         textActions = null

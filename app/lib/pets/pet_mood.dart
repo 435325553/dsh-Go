@@ -243,7 +243,7 @@ class PetSignals {
     return has ? listed : listed + 1;
   }
 
-  /// Whether [sessionId] on [host] runs (a new round started).
+  /// Whether [sessionId] on [host] is still reported as running.
   bool runsNow(HostRef host, String sessionId) =>
       (focus?.isOf(host, sessionId) ?? false) && focus!.running ||
       runs.any((r) => !r.subagent && r.host == host && r.sessionId == sessionId);
@@ -427,7 +427,7 @@ class PetMood {
     this.lowerTier,
     this.lowerSince,
     this.flash,
-    this.held = const [],
+    this.held = const {},
     this.bubble,
     this.bubbleAt,
     this.merged = const {},
@@ -454,7 +454,7 @@ class PetMood {
   final PetFlash? flash;
 
   /// Finished turns waiting [PetTimings.doneHold] for a next round.
-  final List<PetEvent> held;
+  final Map<PetTarget, ({PetEvent event, bool seenIdle})> held;
   final PetBubble? bubble;
 
   /// When [bubble] went up, and the conversations merged into it.
@@ -528,7 +528,7 @@ PetMood reducePetMood(
   var queued = prev.queued;
   var queuedAt = prev.queuedAt;
   final unseen = {...prev.unseen};
-  final held = [...prev.held];
+  final held = {...prev.held};
 
   void flashOf(PetStateName state, PetTarget target) {
     if (!inScope(target.host, target.sessionId)) return;
@@ -579,8 +579,9 @@ PetMood reducePetMood(
   for (final e in events) {
     switch (e.kind) {
       case PetEventKind.done:
-        held.add(e);
+        held[e.target] = (event: e, seenIdle: false);
       case PetEventKind.failed:
+        held.remove(e.target);
         flashOf(PetStateName.error, e.target);
         if (!viewing(e.host, e.sessionId)) unseen[e.target] = PetUnseen(PetBubbleKind.failed, now);
         offer(e);
@@ -588,24 +589,30 @@ PetMood reducePetMood(
         offer(e);
       case PetEventKind.stopped:
         // Quietly back to idle: no celebration, no error.
-        held.removeWhere((h) => h.host == e.host && h.sessionId == e.sessionId);
+        held.remove(e.target);
     }
   }
 
-  // A finish counts once no new round started within doneHold.
-  for (final h in [...held]) {
-    if (signals.runsNow(h.host, h.sessionId)) {
-      held.remove(h);
-      continue;
-    }
+  // A finish can beat both "idle" signals. A still-busy level is not a
+  // restart: wait for an idle → busy edge or a newer Host start time.
+  for (final (event: h, :seenIdle) in held.values.toList()) {
+    final running = signals.runsNow(h.host, h.sessionId);
+    final restarted =
+        running &&
+        (seenIdle ||
+            signals.runs.any(
+              (r) => !r.subagent && r.host == h.host && r.sessionId == h.sessionId && (r.since?.isAfter(h.at) ?? false),
+            ));
     final ripe = h.at.add(PetTimings.doneHold);
-    if (ripe.isAfter(now)) {
+    if (!restarted && ripe.isAfter(now)) {
+      if (!running && !seenIdle) held[h.target] = (event: h, seenIdle: true);
       at(ripe);
       continue;
     }
-    held.remove(h);
-    flashOf(PetStateName.attention, h.target);
+    held.remove(h.target);
     if (!viewing(h.host, h.sessionId)) unseen[h.target] = PetUnseen(PetBubbleKind.done, now);
+    if (restarted) continue;
+    flashOf(PetStateName.attention, h.target);
     offer(h);
   }
 

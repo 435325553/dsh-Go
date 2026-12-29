@@ -10,6 +10,7 @@ void main() {
     'RATE_LIMIT': '请求太频繁，稍后再试',
     'CONTEXT_WINDOW_EXCEEDED': '对话太长。若 /compact 也失败，请新建对话或换模型',
     'SERVER': '模型服务暂时不可用',
+    'HTTP_413': '请求太大，请缩短内容或减少附件后重试',
     'HTTP_503': '模型服务暂时不可用',
     'TIMEOUT': '模型响应超时',
     'TRANSPORT': '没能连上模型服务',
@@ -26,6 +27,13 @@ void main() {
   for (final entry in cases.entries) {
     test('${entry.key}', () => expect(turnFailureText(entry.key), entry.value));
   }
+
+  test('typed status distinguishes otherwise generic request and permission failures', () {
+    expect(turnFailureText('INVALID_REQUEST', status: 413), turnFailureText('HTTP_413'));
+    expect(turnFailureText('INVALID_REQUEST', status: 400), turnFailureText(null));
+    expect(turnFailureText('AUTH', status: 403), '凭据不可用或权限不足');
+    expect(turnFailureText('AUTH', status: 401, message: 'trace 403'), 'API Key 无效或已过期');
+  });
 
   test('only a tools-array rejection points to on-demand loading', () {
     const reason = "Invalid 'tools': array too long. Expected an array with maximum length 128";

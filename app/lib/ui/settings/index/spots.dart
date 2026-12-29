@@ -1226,6 +1226,13 @@ abstract final class Spots {
     keywords: (l) => l.searchKwRefreshRate,
     iosLacks: true,
   );
+  static final keepScreenOn = SettingSpot(
+    'keep-screen-on',
+    page: SettingsPageId.performance,
+    title: (l) => l.performanceKeepScreenOn,
+    keywords: (l) => l.performanceKeepScreenOnHint,
+    androidOnly: true,
+  );
   static final blur = SettingSpot(
     'blur',
     page: SettingsPageId.performance,
@@ -1637,6 +1644,7 @@ final _rows = <SettingSpot>[
   Spots.webCollapse,
   Spots.webBusySend,
   Spots.refreshRate,
+  Spots.keepScreenOn,
   Spots.blur,
   Spots.animations,
   Spots.fluidMotion,

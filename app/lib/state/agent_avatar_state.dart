@@ -39,7 +39,7 @@ class CustomAgentAvatar extends AsyncNotifier<Uint8List?> {
   Future<void> replace(Uint8List? source) async {
     final current = await future;
     if (current == null && source == null) return;
-    final png = source == null ? null : await _thumbnail(source);
+    final png = source == null ? null : await avatarThumbnail(source);
     if (png == null) {
       if (await _file.exists()) await _file.delete();
     } else {
@@ -57,7 +57,7 @@ class CustomAgentAvatar extends AsyncNotifier<Uint8List?> {
 }
 
 /// Store only a square first frame, without the source path or photo metadata.
-Future<Uint8List> _thumbnail(Uint8List source) async {
+Future<Uint8List> avatarThumbnail(Uint8List source) async {
   const side = 192;
   final buffer = await ui.ImmutableBuffer.fromUint8List(source);
   ui.ImageDescriptor? descriptor;

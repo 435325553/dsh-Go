@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:dsh_remote/dsh_remote.dart' show RemoteTunnelCarrier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
@@ -211,8 +212,8 @@ List<SlashCommand> mergeSlashCommands(
   for (final c in skills) {
     if (seen.add(c.name.toLowerCase())) all.add(c);
   }
-  // Keep the recovery command from the usage warning reachable even if
-  // commands/list is incomplete. Never replace a registered command.
+  // Fallback for hosts with a known compaction path and an incomplete
+  // commands/list. Never replace a registered command.
   if (contextNearlyFull && !seen.contains('compact')) {
     all.add(slashCommandFromJson(const {'name': 'compact'})!);
   }
@@ -369,13 +370,26 @@ final nativeSlashCommandsProvider = Provider.autoDispose.family<List<SlashComman
   ];
 });
 
+// A remote preset may disable /compact entirely. Only suggest an unlisted
+// command for our bundled host or an explicit Remote compaction endpoint.
+bool _hasCompactFallback(HostConnection? connection) {
+  if (connection == null) return false;
+  if (connection.isThisDevice) return true;
+  final carrier = connection.client.carrier;
+  if (carrier is! RemoteTunnelCarrier) return false;
+  final session = carrier.session;
+  return session != null && !session.isClosed && session.supportsAsyncCompaction;
+}
+
 /// Everything the palette offers for [sessionId].
 final slashCommandsProvider = Provider.autoDispose.family<List<SlashCommand>, String?>((ref, sessionId) {
   final host = ref.watch(hostCommandsProvider(sessionId)).value ?? const [];
   return mergeSlashCommands(
     host,
     contextNearlyFull:
-        sessionId != null && ref.watch(sessionUsageProvider(sessionId).select((u) => u.contextNearlyFull)),
+        sessionId != null &&
+        ref.watch(sessionUsageProvider(sessionId).select((u) => u.contextNearlyFull)) &&
+        _hasCompactFallback(ref.watch(activeConnectionProvider).value),
     plugins: ref.watch(nativeSlashCommandsProvider('dsh')),
     skills: ref.watch(skillCommandsProvider(sessionId)),
     harmony: ref.watch(operatingSystemProvider) == 'ohos',

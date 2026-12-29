@@ -124,6 +124,26 @@ void main() {
       expect(description, contains('不会卸载插件'));
     });
 
+    test('#1120 a PRoot trace assertion explains kernel compatibility unless tawcroot can recover', () {
+      for (final line in [704, 714]) {
+        final failure = RuntimeFailure(
+          kind: FailureKind.launchFailed,
+          at: failedAt,
+          summary: './tracee/event.c:$line: int handle_tracee_event(Tracee *, int): assertion "IS_IN_SYSENTER(tracee)" failed',
+        );
+        final card = FailureCardModel.of(failure, lkgUseful: false);
+        expect(card.body, contains('PRoot'));
+        expect(card.body, contains('内核'));
+        expect(card.detail, failure.summary);
+        expect(card.secondary, contains(FailureAction.remote));
+        final recovery = FailureCardModel.of(failure, lkgUseful: false, tawcRecoveryAvailable: true);
+        expect(recovery.body, contains('tawcroot'));
+        expect(recovery.primary, FailureAction.retryWithTawcroot);
+      }
+      final other = RuntimeFailure(kind: FailureKind.launchFailed, at: failedAt, summary: 'plugin IS_IN_SYSENTER(tracee)');
+      expect(FailureCardModel.of(other, lkgUseful: false).body, isNot(contains('内核')));
+    });
+
     test('a damaged bundled overlay offers engine-only repair where available', () {
       final failure = RuntimeFailure(
         kind: FailureKind.launchFailed,

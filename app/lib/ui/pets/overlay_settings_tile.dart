@@ -198,7 +198,7 @@ class _OverlayRendererTile extends ConsumerWidget {
     final l10n = context.l10n;
     final availability = ref.watch(companionFloatAvailabilityProvider);
     final running = ref.watch(companionFloatProvider);
-    final fallback = ref.watch(petOverlayProvider.select((s) => s.companionFallback));
+    final (fallback, problem) = ref.watch(petOverlayProvider.select((s) => (s.companionFallback, s.companionProblem)));
     final name = ref.watch(companionNameProvider);
     final selected = ref.watch(petPrefsProvider.select((p) => p.overlayRenderer)) == PetOverlayRenderer.companion;
     final available = availability is AsyncData<String?> && availability.value == null;
@@ -209,8 +209,17 @@ class _OverlayRendererTile extends ConsumerWidget {
       subtitle = l10n.botsPetOverlayLoading;
     } else if (reason != null) {
       subtitle = _why(l10n, reason);
+    } else if (selected && problem == 'companion_power_save') {
+      subtitle = l10n.botsPetOverlayPowerSave;
     } else if (failed) {
-      subtitle = l10n.botsPetOverlayFallback;
+      subtitle = switch (problem) {
+        'companion_start_timeout' => l10n.botsPetOverlayTimeout,
+        'companion_context_lost' ||
+        'companion_renderer_gone' ||
+        'companion_render_failed' ||
+        'companion_hardware_unavailable' => l10n.botsPetOverlayGraphics,
+        _ => l10n.botsPetOverlayFallback,
+      };
     } else {
       subtitle = selected ? l10n.botsPetOverlayCompanionHint : null;
     }

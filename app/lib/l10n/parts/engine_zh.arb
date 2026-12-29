@@ -739,6 +739,10 @@
   "engineExitUnconfirmed": "引擎已退出，原因未确认",
   "engineExitUnconfirmedHint": "退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
   "engineThreadStartFailed": "Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。",
+  "engineAccountAppearance": "本机头像与昵称",
+  "engineAccountAppearanceHint": "仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。",
+  "engineAccountNickname": "昵称",
+  "engineSkippedSessionFiles": "本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。",
   "engineProviderSwitchOpenAi": "填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。",
   "engineProviderSwitchAnthropic": "填写 Anthropic 兼容服务的基础地址，去掉末尾的 /v1/messages 或 /v1。",
   "engineProviderTrimEndpoint": "去掉后缀",
@@ -748,5 +752,7 @@
   "engineSearchBillingHint": "联网搜索单独使用这里的服务和密钥。即使对话选用其他模型，搜索仍可能产生费用。",
   "engineModelsNotListed": "本次未返回",
   "engineModelsNotListedHint": "渠道可能只返回部分模型。勾选要移除的模型，保存渠道后生效。",
-  "engineBundledOverlayInvalid": "内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。"
+  "engineBundledOverlayInvalid": "内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。",
+  "engineProviderVertexHint": "Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。",
+  "engineProotTraceFailed": "PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。"
 }

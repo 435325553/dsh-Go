@@ -448,5 +448,8 @@
   "botsTeamModeFailed": "切り替えできませんでした。もう一度お試しください",
   "botsTeamModeUnsupported": "この接続ではまだチームモードを切り替えられません",
   "botsPetAnimateIdle": "待機アニメをループ",
-  "botsPetAnimateIdleHint": "フロート中のドット絵ペットが待機中も動き続けます。バッテリー消費が増える場合があります。睡眠や動きを減らす設定には影響しません。"
+  "botsPetAnimateIdleHint": "フロート中のドット絵ペットが待機中も動き続けます。バッテリー消費が増える場合があります。睡眠や動きを減らす設定には影響しません。",
+  "botsPetOverlayPowerSave": "省電力モード中は代わりにドット絵のペットを表示します。解除するとパートナーが自動で戻ります。",
+  "botsPetOverlayTimeout": "パートナーの読み込みがタイムアウトしました。今はドット絵のペットを表示しています。もう一度試せます。",
+  "botsPetOverlayGraphics": "パートナーの描画に失敗したため、ドット絵のペットを表示しています。再試行するか、システムの WebView を更新してください。"
 }

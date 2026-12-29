@@ -425,5 +425,7 @@
   "stateForumTimedOut": "The forum timed out. Try again later or switch networks.",
   "stateForumTlsFailed": "Couldn’t establish a secure connection to the forum.",
   "stateCredentialWriteRejected": "The engine couldn’t save the credential. Check the credentials file and its write permissions.",
-  "stateMissingProviderCredential": "Missing API key (MISSING_CREDENTIAL)"
+  "stateMissingProviderCredential": "Missing API key (MISSING_CREDENTIAL)",
+  "stateProviderWriteRejected": "The host rejected the provider settings. Check model and protocol compatibility and write permissions for the host’s config directory.",
+  "stateProviderKeyServiceAccount": "Enter an API key. Configure service account JSON on the host."
 }

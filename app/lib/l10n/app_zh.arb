@@ -492,7 +492,7 @@
   "activityUsageLastRequest": "上次请求",
   "activityUsageBreakdownEstimate": "分项单独估算，合计可能略有出入",
   "activityUsageCumulativeInput": "累计输入",
-  "activityUsageContextFull": "上下文将满，发送 /compact 可压缩",
+  "activityUsageContextFull": "上下文将满。可以继续发送，或新建对话。",
   "activitySpanZero": "0 秒",
   "activitySpanTiny": "<0.1 秒",
   "activityTokensTenThousands": "{value} 万",
@@ -3718,6 +3718,9 @@
   "botsTeamModeUnsupported": "这条连接还切换不了团队模式",
   "botsPetAnimateIdle": "待机时持续播放动画",
   "botsPetAnimateIdleHint": "悬浮像素宠物会一直播放待机动作，可能增加耗电。休眠和减弱动画不受影响。",
+  "botsPetOverlayPowerSave": "省电模式下暂时显示像素宠物。关闭省电模式后会自动恢复伙伴。",
+  "botsPetOverlayTimeout": "伙伴加载超时，暂时显示像素宠物。可以重试。",
+  "botsPetOverlayGraphics": "伙伴画面渲染失败，暂时显示像素宠物。请重试或更新系统 WebView。",
   "brandXiaomi": "小米 / Redmi",
   "brandHuawei": "华为",
   "brandHonor": "荣耀",
@@ -4996,6 +4999,7 @@
   "chatQuestionContinued": "仍可补答",
   "chatQuestionNoLongerPending": "这个问题已结束",
   "chatInsertInDraft": "填入输入框",
+  "chatErrRequestTooLarge": "请求太大，请缩短内容或减少附件后重试",
   "commonCancel": "取消",
   "commonRetry": "重试",
   "commonClose": "关闭",
@@ -6589,6 +6593,7 @@
   "companionBindSessionInUse": "这段对话正绑在另一位伙伴身上。",
   "companionBindSessionStale": "这段对话无法绑定。请选原始对话，分叉对话不能绑定。",
   "companionBindSessionFailed": "没绑上，稍后再试一次。",
+  "companionBlankFrame": "如果看不到伙伴，请在设置里切换「网页兼容显示」，再重新进入小屋。",
   "companionHiveLineDecide": "「{room}」那边等你拿个主意：{question}",
   "@companionHiveLineDecide": {
     "placeholders": {
@@ -8159,6 +8164,10 @@
   "engineExitUnconfirmed": "引擎已退出，原因未确认",
   "engineExitUnconfirmedHint": "退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
   "engineThreadStartFailed": "Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。",
+  "engineAccountAppearance": "本机头像与昵称",
+  "engineAccountAppearanceHint": "仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。",
+  "engineAccountNickname": "昵称",
+  "engineSkippedSessionFiles": "本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。",
   "engineProviderSwitchOpenAi": "填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。",
   "engineProviderSwitchAnthropic": "填写 Anthropic 兼容服务的基础地址，去掉末尾的 /v1/messages 或 /v1。",
   "engineProviderTrimEndpoint": "去掉后缀",
@@ -8169,6 +8178,8 @@
   "engineModelsNotListed": "本次未返回",
   "engineModelsNotListedHint": "渠道可能只返回部分模型。勾选要移除的模型，保存渠道后生效。",
   "engineBundledOverlayInvalid": "内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。",
+  "engineProviderVertexHint": "Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。",
+  "engineProotTraceFailed": "PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。",
   "featuresCordisSubtitle": "动态插件 · 引擎重启后清空",
   "featuresCordisUnavailable": "这个连接看不到 Cordis",
   "featuresCordisRemoteUnavailable": "经 DSH Remote 中转时不可用",
@@ -10783,6 +10794,7 @@
   "themeApplyFontToUiAndTavern": "界面和酒馆也用此字体",
   "hubSessionJumpByTurn": "按轮次跳转",
   "hubSessionTurnNotFound": "没有找到这一轮的提问",
+  "themeFontBudget": "字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。",
   "iosSaveToFiles": "存到「文件」",
   "iosFilesFolderHint": "文件 App 的 DSH Go 文件夹",
   "iosSavingToFiles": "正在存到「文件」…",
@@ -12135,6 +12147,8 @@
   "performanceFrameCache": "帧缓存",
   "performanceFrameCacheHint": "更顺滑，触摸响应略慢一点",
   "searchKwRefreshRate": "刷新率 高刷 120Hz 90Hz 流畅",
+  "performanceKeepScreenOn": "任务运行时保持屏幕常亮",
+  "performanceKeepScreenOnHint": "只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。",
   "petActionSending": "正在发送…",
   "petActionTargetChanged": "主机已变化，重新打开「问一句」；文字已保留",
   "petActionSendFailed": "没能发出，文字已保留，请重试",
@@ -12958,7 +12972,7 @@
       }
     }
   },
-  "phoneSelfCheckReason": "{reason, select, busy{手机或通道正忙。} unsupported{设备或特权端不支持此自检。} cancelled{本次请求已取消或失效。} disabled{手机操控未开启。} locked{设备已锁屏。} identity{原运行或通道身份已变化。} invalid{请求或结果无法核验。} display{临时展示屏未能确认。} input{输入送达未确认，不会重放已派发输入。} cleanup{资源清理未确认，请重连通道后再查。} denied{系统拒绝了该操作。} timeout{操作超时，已派发任务仍可能完成。} unavailable{本机状态或所选通道不可用。} target_unavailable{无法核实固定目标，请先完成清理再重测。} target_changed{原目标已变化，请仅继续清理。} target_cleanup{目标清理未确认，请重连通道后再查。} target_main{目标曾出现在主屏，已停止后续步骤，请完成清理。} target_readback{固定目标计数或文本回读不符；请勿重复操作，直接完成清理。} tree_cleanup{控件树清理未确认，请重连通道后再查。} target_launch{目标启动被拒或未确认，请检查设备并完成清理。} frame_unavailable{未取得可用本地图样帧，请清理后再开新自检。} frame_mismatch{画面与当前目标或阶段不符，请完成清理。} continuity{有限受控刷新序列未确认（非帧率结果）。} main_changed{主屏采样点有变化（可能含用户操作），请完成清理；不能据此定因。} main_unchanged{有限采样点未见变化，采样间隔内是否受扰未知。} main_incomplete{主屏样本不完整，无法证明未受扰。} not_installed{本自检未接入 OCR，未测识别。} other{收到无法识别的结果。}}",
+  "phoneSelfCheckReason": "{reason, select, busy{手机或通道正忙。} unsupported{设备或特权端不支持此自检。} cancelled{本次请求已取消或失效。} disabled{手机操控未开启。} locked{设备已锁屏。} identity{原运行或通道身份已变化。} invalid{请求或结果无法核验。} display{临时展示屏未能确认。} input_window{自检的触摸接收窗口未就绪或已关闭，无法核实触摸是否送达。} input{输入送达未确认，不会重放已派发输入。} cleanup{资源清理未确认，请重连通道后再查。} denied{系统拒绝了该操作。} timeout{操作超时，已派发任务仍可能完成。} channel{自检无法使用所选通道。请在「不打扰模式」中检查连接。} unavailable{本机状态或所选通道不可用。} target_unavailable{无法核实固定目标，请先完成清理再重测。} target_changed{原目标已变化，请仅继续清理。} target_cleanup{目标清理未确认，请重连通道后再查。} target_main{目标曾出现在主屏，已停止后续步骤，请完成清理。} target_readback{固定目标计数或文本回读不符；请勿重复操作，直接完成清理。} tree_cleanup{控件树清理未确认，请重连通道后再查。} target_launch{目标启动被拒或未确认，请检查设备并完成清理。} frame_unavailable{未取得可用本地图样帧，请清理后再开新自检。} frame_mismatch{画面与当前目标或阶段不符，请完成清理。} continuity{有限受控刷新序列未确认（非帧率结果）。} main_changed{主屏采样点有变化（可能含用户操作），请完成清理；不能据此定因。} main_unchanged{有限采样点未见变化，采样间隔内是否受扰未知。} main_incomplete{主屏样本不完整，无法证明未受扰。} not_installed{本自检未接入 OCR，未测识别。} other{收到无法识别的结果。}}",
   "@phoneSelfCheckReason": {
     "placeholders": {
       "reason": {
@@ -13115,6 +13129,7 @@
   "phoneEngineBundledVersion": "应用内置版本",
   "phoneScreenshotLabelsTitle": "截图显示元素编号",
   "phoneScreenshotLabelsSummary": "关闭后，主屏截图不画蓝框和编号，文字列表仍保留编号。隐私遮挡不变。",
+  "phoneSelfCheckNoReport": "尚无自检结果。请点「开始检查」，再保存报告。",
   "phoneTaskResultReady": "任务完成 · 查看结果",
   "phoneTaskEndedResult": "任务已结束 · 查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",
@@ -14954,6 +14969,7 @@
       }
     }
   },
+  "plugslotsDraftPreserved": "草稿未替换，已保留当前文字。",
   "plugViewInvalid": "插件界面有误",
   "plugViewEmpty": "暂无数据",
   "plugViewImageUnavailable": "图片无法显示",
@@ -17171,7 +17187,7 @@
     }
   },
   "shellDeleteRunning": "请先停掉正在跑的任务（含活动任务和定时任务）。",
-  "shellDeleteRelated": "这个对话还挂着定时任务，主机已拦下删除。",
+  "shellDeleteRelated": "请检查关联的定时任务，并刷新列表。子代理对话只能随主对话一起删除。",
   "shellDeleteWriterHeld": "别的进程正占着这个对话，先关掉再试。",
   "shellDeleteNotFound": "主机上找不到这个对话了，刷新一下列表吧。",
   "shellDeleteConnectionLost": "连接断了，不确定删没删掉。请刷新列表后再看。",
@@ -19537,6 +19553,8 @@
   "stateForumTlsFailed": "无法与论坛建立安全连接",
   "stateCredentialWriteRejected": "引擎未能写入凭据，请检查凭据文件和写入权限",
   "stateMissingProviderCredential": "缺少 API Key（MISSING_CREDENTIAL）",
+  "stateProviderWriteRejected": "主机拒绝保存渠道。请检查模型和协议是否兼容，以及主机配置目录的写入权限",
+  "stateProviderKeyServiceAccount": "请填写 API Key，服务账号 JSON 需在主机上配置",
   "systemActionsTitle": "系统操作",
   "systemActionsSubtitle": "让 AI 帮你打开应用和系统页面，随时可以关",
   "systemActionsReady": "已开启",
@@ -22203,7 +22221,7 @@
   "updatePackageCorrupt": "系统无法识别此安装包",
   "updatePackageCorruptMessage": "请核对安装包的来源和设备兼容性，再重新下载。",
   "updateInstallBlocked": "安装被拦截了",
-  "updateInstallBlockedMessage": "请在系统弹窗中允许安装。若被系统直接拦截（小米等机型），可在下方「安装路线」改用 Shizuku 或本机 ADB，无需重签。",
+  "updateInstallBlockedMessage": "系统已拦截安装。请查看系统给出的原因，并在发布页核对版本和来源。若有风险警告，请停止安装。受管理的设备请联系管理员。",
   "updateInstallIncomplete": "安装没有完成",
   "updateInstallIncompleteMessage": "可以重试，或去发布页手动下载。",
   "updateBrowserOpenFailed": "没能打开浏览器，请手动访问 {host}{path}",
@@ -22263,7 +22281,7 @@
   "updateSystemInstallerFailed": "没能打开系统安装器",
   "updateExportApk": "导出安装包",
   "updateExportApkTitle": "导出安装包？",
-  "updateExportApkMessage": "将已校验的安装包复制到「下载/DSH-Go」，供 MT 管理器等工具重签安装。\n\n注意：自签名与官方签名不同，之后 App 内更新都会提示「签名不一致」，每次需手动重签。\n\n若只是系统拦截（小米等机型），建议先试「安装路线」里的 Shizuku 或本机 ADB，无需重签。",
+  "updateExportApkMessage": "将已校验的安装包复制到「下载/DSH-Go」。导出不会安装应用，也不会更改签名。\n\n如果自行更改签名，之后将无法直接用官方签名的更新包覆盖安装。",
   "updateExportApkDone": "已存到「下载/{path}」",
   "@updateExportApkDone": {
     "placeholders": {
@@ -24705,7 +24723,7 @@
     }
   },
   "voiceModelDeleteTitle": "删除语音模型？",
-  "voiceModelDeleteBody": "删除后语音输入改用系统识别，需要时可以重新下载。",
+  "voiceModelDeleteBody": "删除模型也会停用本机的语音输入插件包，依赖它的其他识别插件将暂停工作。重新下载模型会再次启用该插件包。",
   "voiceModelDeleteFailed": "没能删除语音模型，请重试",
   "voiceModelDeleteStopping": "下载还在停止，请稍后再删",
   "voiceModelStartedToast": "语音模型开始下载 · 约 {size}",
@@ -24874,6 +24892,7 @@
   "webTargetTabMissing": "没找到这个标签页，可能它的插件没开",
   "webSshUnauthorized": "SSH 已连接，但网页版未能登录。请核对同一实例的 DSH Web 登录令牌。桌面端的 SSH 令牌可能只适用于原生界面。",
   "webPageBlank": "网页仍未显示内容。可以重试，或切回原生界面。",
+  "webMicrophoneUnsupported": "当前页面暂不支持直接使用麦克风。请在原生聊天界面使用语音输入。",
   "workshopTitle": "创意工坊",
   "workshopSubtitle": "大家做的主题、宠物和伙伴，挑喜欢的装上",
   "workshopEntrySubtitle": "找别人做的宠物和伙伴",
