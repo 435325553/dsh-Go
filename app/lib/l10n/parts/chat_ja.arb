@@ -48,7 +48,7 @@
   "chatKeyContextSemantics": "コンテキスト使用率 {percent}",
   "chatWithdrawnEditable": "取り消しました。編集して再送できます",
   "chatWithdrawn": "取り消しました",
-  "chatAttachmentLimit": "1メッセージあたり最大{count}件まで添付できます",
+  "chatAttachmentLimit": "1メッセージあたり最大{count}件まで添付できます。複数のメッセージに分けてください。",
   "chatAttachmentPermission": "権限が不足しています。システム設定で許可してください",
   "chatOpenAttachmentFailed": "添付ファイルを開けませんでした",
   "chatReadFailed": "読み込めませんでした",

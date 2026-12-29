@@ -93,6 +93,17 @@ void main() {
     final view = ToolView.of(tool('c', 'bash', {'command': 'ls'}, status: ToolStatus.failed, result: sandboxRefusal));
     expect(view.sandboxBlocked, isTrue);
 
+    final structured = ToolView.of(
+      const ToolChatItem(
+        callId: 'blocked',
+        name: 'bash',
+        arguments: '{}',
+        status: ToolStatus.failed,
+        failure: ToolFailure('SandboxUnavailableError', 'SANDBOX_UNAVAILABLE', null),
+      ),
+    );
+    expect(structured.sandboxBlocked, isTrue);
+
     final other = ToolView.of(tool('d', 'bash', {'command': 'ls'}, status: ToolStatus.failed, result: 'boom'));
     expect(other.sandboxBlocked, isFalse);
     expect(other.failureText, 'boom');

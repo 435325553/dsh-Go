@@ -126,6 +126,7 @@ app/lib/main.dart (帧探针 -> preloadFirstFrame 并行加载语言/LaunchContr
 - **平台通道按域分组**（完整覆盖与未实现降级见 `tooling/ios/CHANNEL_COVERAGE.md` 和 `app/ohos/README.md`）：
   - **核心跨端**：`dsh/runtime`（+ `/events`）、`dsh/app`、`dsh/files`、`dsh/media`、`dsh/native-files`、`dsh/native-media`（+ `/events`）、`dsh/notify`（+ `/actions`、`/taps`）、`dsh/links`、`dsh/share`、`dsh/shortcuts`、`dsh/launch`、`dsh/launch_clip`、`dsh/launcher_icon`、`dsh/islands`、`dsh/performance`（+ `/events`）、`dsh/diagnostics`、`dsh/usage`、`dsh/voice`（+ `/events`）、`dsh/speech`、`dsh/companion_voice`、`dsh/companion_widget`。
   - **Android 专有/特权**：`dsh/phone`（+ `/events`、`/preview`、`/operator`、`/trace`）、`dsh/update`、`dsh/root`（+ `/events`，插件门控 Root：门控状态、审批策略与 UID 0 PTY）、`dsh/pet_overlay`（iOS 仅支持 PiP 子集）、`dsh/dynamic_color`、`dsh/companion`、`dsh/companion/always_on`、`dsh/companion_embeddings`、`dsh/companion_maps`、`dsh/companion_reminders`、`dsh/companion_screen/state`、`dsh/feel`（iOS 亦有）、`dsh/media_video`（OHOS 亦有）、`dsh/picture_shortcut`（OHOS 亦有）、`dsh/web-files`（OHOS 亦有），以及 `io.github.ccch1mneyyy.dsh_app/remote_background`。
+  - **Android 选中文字**经 `ShareActivity` 接收 `ACTION_PROCESS_TEXT`，只取 `EXTRA_PROCESS_TEXT`，沿用 `dsh/share` 的待发送文字草稿，不改来源应用的选区。网页模式由 `DshWebLink` 等待打开页面的脚本就绪，再按顺序传入目标和草稿。`dsh_web_open.js` 返回的 `DshAppCompose` 回执按 `requestId` 分别确认每次粘贴。
   - Android 的 `dsh/runtime.backupHome` 仅在 Ubuntu 维护模式下可用。经用户确认后由系统选择 ZIP 目的地。Android `HomeBackup` 和 `SafHomeArchive` 复用共享目录的维护代次、停机状态和文件访问规则，按文件流式导出，返回保存及跳过数量。取消返回空值。iOS 和鸿蒙不提供这个入口。
   - **Android 文件拖放**沿用 `dsh/share`。收到 `ACTION_DROP` 时，`SharePlugin` 先向 Dart 查询 `dropTarget`，把当前可见原生对话的草稿键跟随复制结果送回 `share`。普通系统分享不带草稿键。Android 的 `ACTION_SEND` 可将字符串参数 `io.github.ccch1mneyyy.dsh_app.extra.SESSION_ID` 作为 `sessionHint` 传给 Dart。启用分享目标选择时，它只在当前主机的会话列表中按 ID 预筛选，用户点选后才写入草稿。
   - **桌面原生通道** `dsh/desktop` 在 Windows 上由 `app/windows/runner/flutter_window.cpp` 接收 `openDshWeb` 与 `closeDshWeb`。仅本机引擎向 InPrivate WebView2 传入当前环回端口、内存会话 Cookie 和页面目标。切换主机或断开连接时关闭窗口。`app/windows/runner/webview2.cmake` 固定 SDK 版本及摘要，运行时使用系统 WebView2。
@@ -189,7 +190,7 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - **备份与网页**：`RemoteSessionTransfer` 通过 `session.transfer.*` 导入，`app/lib/remote/session_backup/backup_store.dart` 加密保存成功或待核对的部分结果。`RemoteDshWeb` 使用当前 Noise 的 `dsh.web.open` 分配的 HTTPS 根地址，`app/lib/ui/remote/remote_web/` 按协议、主机与端口同源换票和导航；票据禁入 URL、日志或持久化。
    - **已登录设备**：`packages/dsh_client/lib/src/device_hub_api.dart` 通过 `deviceHub/list`、`deviceHub/requestLogout` 与 `deviceHub/presence` 读取设备、请求各凭据签发者注销和订阅在线状态；同一 API 经 HTTP 或 `RemoteTunnelCarrier` 传输。端点缺失或远程隧道明确返回 `METHOD_NOT_ALLOWED` 时隐藏设备能力，本机/直连的同码错误以及权限、临时错误保持可见；注销不乐观删除行，未知结果及响应过大均不自动重放。取消订阅直接关闭本次逻辑流，重连由调用方决定。
 6. **语音 / 媒体 & 本地引擎生命周期**：
-   - 语音：`app/lib/ui/speech/` + `app/lib/ui/chat/voice/` → `app/lib/speech/` + `app/lib/voice/` + `app/lib/state/streaming_asr_state.dart` ↔ 原生 `dsh/voice`、`dsh/speech`（OHOS 另有 `dsh/streaming_asr`）与 Bridge `/dsh-go/v1/speech/{tts,asr}`。
+   - 语音：`app/lib/ui/speech/` + `app/lib/ui/chat/voice/` → `app/lib/speech/` + `app/lib/voice/` + `app/lib/state/streaming_asr_state.dart` ↔ 原生 `dsh/voice`、`dsh/speech`（OHOS 另有 `dsh/streaming_asr`）与 Bridge `/dsh-go/v1/speech/{tts,asr}`。Android 在诊断页经同一通道的 `checkMicrophone` 和 `cancelMicrophoneCheck` 短时检测采样率及信号状态，不传递音频。
    - 媒体生成：`runtime/media/dsh-media/` ↔ `app/lib/state/media_generation.dart`。
    - Android 可选构建 `tooling/build-apk.sh --remote-only` 令 Gradle 同时移除两种 ABI 的本机运行时和启动辅助库。`RuntimeController` 通过 `dsh/runtime` 的 `remoteOnly: true` 表明构建方式，原版缺清单仍报告错误。`RootGate` 遇到没有活动远程主机的精简包显示主机列表，保留原引导进度和本机数据。更新渠道仍提供完整版，未设置偏好时默认不自动检查。
    - **本地引擎唯一事实源在原生层**（Android `RuntimeController.kt` / iOS `EngineChannel.swift` / OHOS `RuntimeController.ets`）；Dart `app/lib/runtime/runtime_state.dart` 仅镜像 `dsh/runtime/events`。Android 诊断页用 `dsh/runtime.setStartupTimeoutMinutes` 传入 `minutes`，`getStatus` 和诊断信息返回 `startupTimeoutMinutes`。启动时选用 3、5 或 10 分钟等待连接信息，后续端口等待独立计时。Android 分层升级由 `RuntimeInstaller.kt` + `EngineUpgrade.kt`（`ENGINE_PATHS` 须与 `runtime/lib/rtbuild.py` 一致）事务替换引擎层并保留用户 `/root`。
@@ -248,6 +249,7 @@ Gemini 工具调用签名通过 `lib/agents/gateway.js` 和 `gateway-translate.j
 
 问卷由 `packages/dsh_client/lib/src/session_api.dart` 与 `app/lib/state/chat_state.dart` 联合处理。回答属于发出请求的连接和问题。`TOOL_OUTCOME_UNKNOWN` 或限时工具仅返回同一调用的 `pending: true` 时，在当前对话内保留可编辑的待发副本，不会重新提交旧问卷。
 
+Android `dsh/notify.openSettings` 接受 `phoneConfirmation`，应用通知已开时直达手机操控确认渠道，总开关关闭时打开应用通知设置。
 Android `dsh/pet_overlay` 的 `setTapAsk` 和 `setAppShortcuts` 只写入本机浮窗偏好。应用快捷方式复用 `dsh/phone/skydive.launchableApps`，仅打开选择页时枚举桌面应用。菜单按包名解析启动入口，不携带对话参数。
 
 鸿蒙的 `dsh/notify` 通道在 `live` 方法上接收可选 `petPng`。普通工作和等待通知在系统支持时展示图片，系统实况窗能力单独报告。Android 宠物页和通知设置共用 `notifyPrefsProvider` 的实时活动开关。

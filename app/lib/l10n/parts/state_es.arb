@@ -353,7 +353,7 @@
   "stateCommandPlanHint": "[off | solicitud]",
   "stateCommandGoalHint": "[objetivo | clear | pause | resume]",
   "stateShareReadFailed": "No se pudo leer \"{name}\"",
-  "stateShareAttachmentLimit": "{count, plural, one{Hasta 1 adjunto por mensaje} other{Hasta {count} adjuntos por mensaje}}",
+  "stateShareAttachmentLimit": "{count, plural, one{Hasta 1 adjunto por mensaje} other{Hasta {count} adjuntos por mensaje}}. Divide la selección en varios mensajes.",
   "stateShareNamedFileTooLarge": "\"{name}\" es demasiado grande y no se añadió",
   "stateShareTextTruncated": "{count, plural, one{Texto demasiado largo. Se conservó el primer carácter.} other{Texto demasiado largo. Se conservaron los primeros {count} caracteres.}}",
   "stateSettingsMinimum": "No puede ser menor que {bound}",

@@ -172,7 +172,7 @@ class _ToolRowState extends State<ToolRow> {
       name: v.name,
       peer: v.peer,
       verb: v.verb,
-      summary: blocked ? l10n.chatToolNeedsApproval : title ?? (expanded ? v.summary : v.foldedSummary),
+      summary: blocked ? l10n.chatSandboxUnavailable : title ?? (expanded ? v.summary : v.foldedSummary),
       code: (expanded ? v.summaryIsCode : v.foldedSummaryIsCode) && !blocked && title == null,
       blocked: blocked,
       expanded: expanded,
@@ -595,7 +595,7 @@ class ToolDetail extends StatelessWidget {
     final resultTitle = view.isTerminal ? l10n.chatOutput : l10n.chatResult;
     if (view.sandboxBlocked) {
       section(
-        l10n.chatSandboxUnavailable,
+        l10n.chatResult,
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: Text(l10n.chatSandboxUnavailableHint, style: theme.textTheme.bodySmall),

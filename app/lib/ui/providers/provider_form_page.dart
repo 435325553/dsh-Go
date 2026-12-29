@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/hosts_state.dart';
+import '../../state/draft_store.dart' show chatDraftOwnerProvider;
 import '../../state/providers_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
@@ -68,7 +68,7 @@ class ProviderFormPage extends ConsumerStatefulWidget {
 }
 
 /// The fields that can carry an error, in page order.
-enum _F { baseUrl, key, headers, models }
+enum _F { baseUrl, key, headers, context, maxOutput, models }
 
 class _HeaderDraft {
   _HeaderDraft(this.name, this.value, {this.locked = false});
@@ -91,10 +91,41 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   ];
   late bool _useSystemRole = widget.existing?.useSystemRole ?? false;
   bool _headersOpen = false;
+  bool _limitsOpen = false;
+  late final _defaultContext = TextEditingController(
+    text: _original.contextWindow == piAiDefaultContextWindow ? '' : editableTokenCount(_original.contextWindow),
+  );
+  late final _defaultOutput = TextEditingController(
+    text: _original.maxTokens == piAiDefaultMaxTokens ? '' : _original.maxTokens.toString(),
+  );
+
+  ModelDefaults get _original => _editing?.defaults ?? const ModelDefaults();
+  ModelDefaults get _defaults => ModelDefaults(
+    contextWindow: parseTokenCount(_defaultContext.text) ?? piAiDefaultContextWindow,
+    maxTokens: parseTokenCount(_defaultOutput.text) ?? piAiDefaultMaxTokens,
+    input: _original.input,
+  );
+
+  ProviderLimitEdit? _limitEdit(TextEditingController field, int current, int fallback) {
+    final value = parseTokenCount(field.text);
+    if ((value ?? fallback) == current) return null;
+    return (value: value);
+  }
+
+  void _changeLimit(_F field, TextEditingController controller, [int? preset]) {
+    setState(() {
+      if (preset != null) {
+        final text = field == _F.context ? editableTokenCount(preset) : preset.toString();
+        controller.text = parseTokenCount(controller.text) == preset ? '' : text;
+      }
+      _errors = {..._errors}..remove(field);
+      _formError = null;
+    });
+  }
 
   /// The provider being edited; set after a create whose key failed, so the
   /// next 「保存」 only retries what is missing.
-  late final _host = ref.read(activeHostProvider);
+  late final _owner = ref.read(chatDraftOwnerProvider);
   late CustomProvider? _editing = widget.existing;
 
   bool _obscure = true;
@@ -184,7 +215,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _modelsError = null;
   });
 
-  late final Listenable _edits = Listenable.merge([_name, _baseUrl, _key]);
+  late final Listenable _edits = Listenable.merge([_name, _baseUrl, _key, _defaultContext, _defaultOutput]);
   late String _clean;
 
   String _signature() => jsonEncode([
@@ -194,6 +225,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _api.name,
     _useSystemRole,
     _headersSignature(),
+    _defaultContext.text,
+    _defaultOutput.text,
     [for (final model in _models) model.toJson()],
   ]);
 
@@ -208,6 +241,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _name.dispose();
     _baseUrl.dispose();
     _key.dispose();
+    _defaultContext.dispose();
+    _defaultOutput.dispose();
     super.dispose();
   }
 
@@ -225,6 +260,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     setState(() {
       _errors = errors;
       if (errors.containsKey(_F.headers)) _headersOpen = true;
+      if (errors.containsKey(_F.context) || errors.containsKey(_F.maxOutput)) _limitsOpen = true;
     });
     if (errors.isEmpty) return;
     final first = _F.values.firstWhere(errors.containsKey);
@@ -252,8 +288,9 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   }
 
   Future<void> _paste() async {
+    final before = _key.text;
     final text = normalizeProviderKey(await readClipboard() ?? '');
-    if (text.isEmpty || !mounted) return;
+    if (text.isEmpty || !mounted || _key.text != before || ref.read(chatDraftOwnerProvider) != _owner) return;
     _key.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -314,7 +351,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       final picked = await showModelPicker(
         context,
         candidates: byId.values.toList(),
-        defaults: _editing?.defaults ?? const ModelDefaults(),
+        defaults: _defaults,
         added: {for (final m in _models) m.id: m},
       );
       if (picked == null || !isCurrent()) return;
@@ -353,7 +390,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     FocusManager.instance.primaryFocus?.unfocus();
     final edited = await Navigator.of(context).push(
       MaterialPageRoute<ProviderModelSpec>(
-        builder: (_) => ProviderModelPage(model: model, defaults: _editing?.defaults ?? const ModelDefaults()),
+        builder: (_) => ProviderModelPage(model: model, defaults: _defaults),
       ),
     );
     if (edited == null || !mounted) return;
@@ -367,6 +404,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       _F.baseUrl: ?baseUrlError(_api == ProviderApi.googleVertex ? vertexBaseUrl(_baseUrl.text) : _baseUrl.text),
       _F.key: ?providerKeyError(key, required: !_isEdit),
       _F.headers: ?_headersError(),
+      _F.context: ?tokenCountError(_defaultContext.text),
+      _F.maxOutput: ?tokenCountError(_defaultOutput.text),
       if (_models.isEmpty) _F.models: context.l10n.engineProviderNeedModel,
     };
     setState(() => _formError = null);
@@ -383,13 +422,15 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
               _useSystemRole == (_editing?.useSystemRole ?? false)
           ? null
           : _useSystemRole,
+      defaultContextWindow: _limitEdit(_defaultContext, _original.contextWindow, piAiDefaultContextWindow),
+      defaultMaxTokens: _limitEdit(_defaultOutput, _original.maxTokens, piAiDefaultMaxTokens),
       models: _models,
       headers: _headersForRequest(),
     );
     setState(() => _saving = true);
     try {
       final id = await ref.read(providerActionsProvider).save(draft, existing: _editing);
-      if (mounted) Navigator.of(context).pop(id);
+      if (mounted) closeProviderPage(context, id);
     } on ProviderFailure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -401,7 +442,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
             api: draft.api,
             baseUrl: draft.baseUrl,
             models: draft.models,
-            defaults: _editing?.defaults ?? const ModelDefaults(),
+            defaults: _defaults,
             headers: draft.headers ?? _editing?.headers ?? const {},
             apiKeyEnv: _editing?.keyRef ?? deriveProviderKeyRef(id),
             useSystemRole: draft.useSystemRole ?? _editing?.useSystemRole ?? false,
@@ -421,7 +462,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = DshColors.of(context);
-    final sameHost = ref.watch(activeHostProvider) == _host;
+    final sameHost = ref.watch(chatDraftOwnerProvider) == _owner;
     final backend = ref.watch(providerBackendProvider);
     // Keeps the read-back alive: its revision guards the edit, its ids the create.
     final snapshot = sameHost ? ref.watch(customProvidersProvider).value : null;
@@ -641,6 +682,55 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                     ],
                   ),
                 ),
+                SettingsTile(
+                  title: l10n.engineProviderLimits,
+                  trailing: AnimatedRotation(
+                    turns: _limitsOpen ? 0.5 : 0,
+                    duration: AppMotion.of(context, AppMotion.collapse),
+                    curve: AppMotion.collapseCurve,
+                    child: const Icon(AppIcons.expand, size: 18),
+                  ),
+                  onTap: () => setState(() => _limitsOpen = !_limitsOpen),
+                ),
+                ExpandReveal(
+                  open: _limitsOpen,
+                  child: FormFieldGroup(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          l10n.engineProviderLimitsHint,
+                          style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
+                        ),
+                      ),
+                      CapacityField(
+                        key: _fieldKeys[_F.context],
+                        label: l10n.engineModelContextLength,
+                        enabled: !busy,
+                        controller: _defaultContext,
+                        fallback: piAiDefaultContextWindow,
+                        presets: contextPresets,
+                        value: parseTokenCount(_defaultContext.text),
+                        error: _errors[_F.context],
+                        onChanged: (_) => _changeLimit(_F.context, _defaultContext),
+                        onPick: (preset) => _changeLimit(_F.context, _defaultContext, preset),
+                      ),
+                      CapacityField(
+                        key: _fieldKeys[_F.maxOutput],
+                        label: l10n.engineModelMaxOutput,
+                        enabled: !busy,
+                        controller: _defaultOutput,
+                        fallback: piAiDefaultMaxTokens,
+                        presets: maxOutputPresets,
+                        exactPresets: true,
+                        value: parseTokenCount(_defaultOutput.text),
+                        error: _errors[_F.maxOutput],
+                        onChanged: (_) => _changeLimit(_F.maxOutput, _defaultOutput),
+                        onPick: (preset) => _changeLimit(_F.maxOutput, _defaultOutput, preset),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
             Padding(
@@ -648,7 +738,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
               padding: kSettingsGroupMargin,
               child: _ModelsCard(
                 models: _models,
-                defaults: _editing?.defaults ?? const ModelDefaults(),
+                defaults: _defaults,
                 manualOnly: vertex,
                 discovering: _discovering,
                 onDiscover: backend == null || busy ? null : _discover,
@@ -970,7 +1060,8 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
     final query = _query.trim().toLowerCase();
     final omitted = [
       for (final id in _omitted)
-        if (id.toLowerCase().contains(query) || widget.added[id]!.label.toLowerCase().contains(query)) widget.added[id]!,
+        if (id.toLowerCase().contains(query) || widget.added[id]!.label.toLowerCase().contains(query))
+          widget.added[id]!,
     ];
     final selectable = [
       for (final m in visible)

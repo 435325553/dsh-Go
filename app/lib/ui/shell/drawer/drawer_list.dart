@@ -261,6 +261,7 @@ class _FilterEmpty extends StatelessWidget {
       DrawerFilter.running => (AppIcons.running, l10n.shellNoRunningChats),
       DrawerFilter.pending => (AppIcons.toConfirm, l10n.shellNoPendingChats),
       DrawerFilter.unread => (AppIcons.allRead, l10n.shellNoUnreadChats),
+      DrawerFilter.untitled => (AppIcons.chat, l10n.shellNoMatchingChats),
       DrawerFilter.all => (AppIcons.chat, l10n.shellNoChatsYet),
     };
     return Padding(

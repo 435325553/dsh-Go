@@ -30,7 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart';
-import '../shell/adaptive/support.dart' show freezeClocks, thawClocks;
+import '../shell/adaptive/support.dart' show freezeClocks, sampleSessions, thawClocks;
 import 'support.dart';
 
 class _RecordingWindow implements WindowControls {
@@ -201,12 +201,23 @@ void main() {
     ) async {
       useDesktop(tester, const Size(1180, 760));
       mockClipboard(tester);
+      final sessions = sampleSessions();
+      sessions.add(
+        SessionSummary(
+          sessionId: 'untitled',
+          updatedAt: sessions.first.updatedAt,
+          running: false,
+          blank: false,
+          agentAvailable: false,
+        ),
+      );
       await tester.pumpWidget(
         desktopApp(
           locale: locale,
-          overrides: desktopOverrides(
-            layout: const DesktopLayout(loaded: true, sidebarWidth: 256),
-          ),
+          overrides: [
+            ...desktopOverrides(layout: const DesktopLayout(loaded: true, sidebarWidth: 256)),
+            drawerScopeProvider.overrideWithValue(DrawerScope(sessions: sessions, bots: const [], scoped: false)),
+          ],
         ),
       );
       await _settle(tester);
@@ -235,6 +246,8 @@ void main() {
         previous = chipRect;
       }
 
+      expect(find.byTooltip(DrawerFilter.untitled.label), findsOneWidget);
+      expect(find.byTooltip(DrawerFilter.running.label), findsOneWidget);
       // Clicking the unread chip selects it cleanly.
       final container = ProviderScope.containerOf(tester.element(find.byType(DesktopSidebar)));
       await tester.tap(find.byKey(const ValueKey('drawer-filter-unread')));
@@ -243,6 +256,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('drawer-filter-completed')));
       await _settle(tester, 8);
       expect(container.read(drawerFilterProvider), DrawerFilter.completed);
+      await tester.tap(find.byKey(const ValueKey('drawer-filter-untitled')));
+      await _settle(tester, 8);
+      expect(container.read(drawerFilterProvider), DrawerFilter.untitled);
       expect(tester.takeException(), isNull);
     });
   }

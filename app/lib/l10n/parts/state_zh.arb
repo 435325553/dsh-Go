@@ -543,7 +543,7 @@
       }
     }
   },
-  "stateShareAttachmentLimit": "每条消息最多 {count} 个附件",
+  "stateShareAttachmentLimit": "每条消息最多 {count} 个附件，请分几条发送",
   "@stateShareAttachmentLimit": {
     "placeholders": {
       "count": {

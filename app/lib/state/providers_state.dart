@@ -14,6 +14,7 @@ import 'read_list_identity.dart';
 import 'read_list_epoch.dart';
 import 'engine_error_text.dart';
 import 'models_state.dart';
+import 'format_units.dart' show formatTokens;
 import 'provider_backend.dart';
 import 'settings_state.dart';
 
@@ -22,6 +23,7 @@ export 'package:dsh_client/dsh_client.dart'
         CredentialStatus,
         DiscoveredModel,
         ProviderApi,
+        ProviderLimitEdit,
         ProviderModelSpec,
         ProviderProfile,
         deriveProviderKeyRef,
@@ -214,6 +216,8 @@ class ProviderDraft {
     required this.baseUrl,
     this.apiKey = '',
     this.useSystemRole,
+    this.defaultContextWindow,
+    this.defaultMaxTokens,
     this.models = const [],
     this.headers,
   });
@@ -228,6 +232,8 @@ class ProviderDraft {
   /// Empty when editing: keep the stored key.
   final String apiKey;
   final bool? useSystemRole;
+  final ProviderLimitEdit? defaultContextWindow;
+  final ProviderLimitEdit? defaultMaxTokens;
   final List<ProviderModelSpec> models;
 
   /// Null keeps the stored map; an empty map explicitly clears it.
@@ -376,6 +382,13 @@ String newProviderId({required String name, required String baseUrl, required Se
     id = '$base-$n';
   }
   return id;
+}
+
+/// An editable count must round-trip. For example, the compact label for
+/// 65536 is 64K, but the token parser reads that as exactly 64000.
+String editableTokenCount(int value) {
+  final label = formatTokens(value);
+  return parseTokenCount(label) == value ? label : value.toString();
 }
 
 /// A token count as typed: `131072`, `128K`, `1.5M`, `200k` (K is 1000, M a
@@ -635,7 +648,14 @@ class ProviderActions {
 
   CustomProvider _editTarget(CustomProvider original, ProvidersSnapshot? snapshot) {
     if (snapshot == null || !snapshot.supported) return original;
-    return snapshot.byId(original.id) ?? (throw ProviderFailure(appL10n.stateProviderConflict));
+    final current = snapshot.byId(original.id);
+    if (current == null ||
+        current.keyRef != original.keyRef ||
+        current.baseUrl != original.baseUrl ||
+        current.api != original.api) {
+      throw ProviderFailure(appL10n.stateProviderConflict);
+    }
+    return current;
   }
 
   /// Asks the endpoint for its models. An OpenAI-style Base URL without a
@@ -675,9 +695,8 @@ class ProviderActions {
   Future<String> save(ProviderDraft draft, {CustomProvider? existing}) async {
     final backend = _backend;
     final before = _snapshot;
-    final models = existing == null
-        ? draft.models
-        : _mergeModelEdits(existing.models, draft.models, _editTarget(existing, before).models);
+    final target = existing == null ? null : _editTarget(existing, before);
+    final models = existing == null ? draft.models : _mergeModelEdits(existing.models, draft.models, target!.models);
     _ref.read(readListCredentialEpochProvider.notifier).advance();
     final name = draft.effectiveName;
     final String id;
@@ -701,6 +720,8 @@ class ProviderActions {
           baseUrl: draft.baseUrl,
           apiKeyEnv: draft.apiKey.isEmpty ? null : keyRef,
           useSystemRole: draft.useSystemRole ?? false,
+          defaultContextWindow: draft.defaultContextWindow?.value,
+          defaultMaxTokens: draft.defaultMaxTokens?.value,
           models: models,
           headers: draft.headers ?? const {},
         ),
@@ -710,15 +731,47 @@ class ProviderActions {
       );
     } else {
       id = existing.id;
-      keyRef = existing.keyRef;
+      final current = target!;
+      keyRef = current.keyRef;
+      // A push can refresh a channel while its editor stays open. Keep fields
+      // the user left alone and flag conflicting edits before writing any key.
+      T merge<T>(T was, T edited, T now) {
+        if (was == edited) return now;
+        if (was != now && edited != now) throw ProviderFailure(appL10n.stateProviderConflict);
+        return edited;
+      }
+
+      ProviderLimitEdit? limit(ProviderLimitEdit? edit, int was, int now, int fallback) {
+        if (edit == null || was == now) return edit;
+        merge(was, edit.value ?? fallback, now);
+        return null;
+      }
+
+      if (draft.headers != null &&
+          !mapEquals(existing.headers, current.headers) &&
+          !mapEquals(draft.headers, current.headers)) {
+        throw ProviderFailure(appL10n.stateProviderConflict);
+      }
       await backend.update(
         id,
-        displayName: name,
+        displayName: merge(existing.displayName, name, current.displayName),
         api: draft.api,
         baseUrl: draft.baseUrl,
         // A keyless route gets its reference once a key is typed.
-        apiKeyEnv: existing.apiKeyEnv == null && draft.apiKey.isNotEmpty ? keyRef : null,
+        apiKeyEnv: current.apiKeyEnv == null && draft.apiKey.isNotEmpty ? keyRef : null,
         useSystemRole: draft.useSystemRole,
+        defaultContextWindow: limit(
+          draft.defaultContextWindow,
+          existing.defaults.contextWindow,
+          current.defaults.contextWindow,
+          piAiDefaultContextWindow,
+        ),
+        defaultMaxTokens: limit(
+          draft.defaultMaxTokens,
+          existing.defaults.maxTokens,
+          current.defaults.maxTokens,
+          piAiDefaultMaxTokens,
+        ),
         models: models,
         headers: draft.headers,
         expectedRevision: before?.revision,
@@ -792,9 +845,10 @@ class ProviderActions {
   Future<void> delete(CustomProvider provider) async {
     final backend = _backend;
     final snapshot = _snapshot;
+    final current = _editTarget(provider, snapshot);
     _ref.read(readListCredentialEpochProvider.notifier).advance();
     await backend.remove(provider.id, expectedRevision: snapshot?.revision);
-    final ref = provider.apiKeyEnv;
+    final ref = current.apiKeyEnv;
     final shared = snapshot?.providers.any((p) => p.id != provider.id && p.apiKeyEnv == ref) ?? false;
     if (ref != null && !shared && snapshot?.credentials[ref]?.writable != false) {
       try {

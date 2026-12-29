@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/draft_store.dart' show chatDraftOwnerProvider;
 import '../../state/providers_state.dart';
 import '../common/app_dialog.dart';
 import '../common/expand_reveal.dart';
@@ -67,13 +68,21 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   /// 模型设置, saved on the spot (only the `models` list is written).
-  void _editModel(CustomProvider provider, ProviderModelSpec model) => _push(
-    ProviderModelPage(
-      model: model,
-      defaults: provider.defaults,
-      onSave: (edited) => ref.read(providerActionsProvider).saveModel(provider, edited),
-    ),
-  );
+  void _editModel(CustomProvider provider, ProviderModelSpec model) {
+    final owner = ref.read(chatDraftOwnerProvider);
+    _push(
+      ProviderModelPage(
+        model: model,
+        defaults: provider.defaults,
+        onSave: (edited) {
+          if (!mounted || ref.read(chatDraftOwnerProvider) != owner) {
+            throw ProviderFailure(appL10n.engineSettingsHostChanged);
+          }
+          return ref.read(providerActionsProvider).saveModel(provider, edited);
+        },
+      ),
+    );
+  }
 
   Future<void> _test(CustomProvider provider) async {
     setState(() => _probe = const _Testing());
@@ -86,6 +95,7 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
   }
 
   Future<void> _delete(CustomProvider provider) async {
+    final owner = ref.read(chatDraftOwnerProvider);
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -105,11 +115,15 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
       ),
     );
     if (ok != true || !mounted) return;
+    if (ref.read(chatDraftOwnerProvider) != owner) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.engineSettingsHostChanged)));
+      return;
+    }
     Feel.thud();
     setState(() => _deleting = true);
     try {
       await ref.read(providerActionsProvider).delete(provider);
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) closeProviderPage(context);
     } catch (error) {
       if (!mounted) return;
       setState(() => _deleting = false);
@@ -123,7 +137,9 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final async = ref.watch(customProvidersProvider);
-    final snapshot = async.value;
+    // A host switch can leave the previous snapshot in AsyncLoading.
+    final authoritative = ref.watch(providerListViewProvider.select((view) => view.authoritative));
+    final snapshot = authoritative ? async.value : null;
     final provider = snapshot?.byId(widget.providerId);
     if (snapshot == null || provider == null) {
       return AppPage.list(

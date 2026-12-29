@@ -369,7 +369,13 @@ class _ShareLinkPageState extends State<ShareLinkPage> {
     final link = model.link;
     final built = model.built;
     if (link == null || built == null) return;
-    SheetNavigator.of(context).push((_) => ShareQrPage(link: '${link.url}', title: built.share.title));
+    final l10n = context.l10n;
+    final end = link.expiresAt?.toLocal();
+    // A saved picture may be opened much later. Avoid relative dates like "tomorrow".
+    final expiry = end == null
+        ? l10n.remoteHostedNeverExpires
+        : l10n.remoteHostedExpiresOn(l10n.remoteHostedYearDate(end.year, end.month.toString(), end.day));
+    SheetNavigator.of(context).push((_) => ShareQrPage(link: '${link.url}', title: built.share.title, expiry: expiry));
   }
 
   Future<void> _stop(SharePanelModel model) async {

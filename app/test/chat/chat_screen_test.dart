@@ -488,21 +488,23 @@ void main() {
     });
   });
 
-  testWidgets('keyboard images enter the tray, stop at nine, and never send automatically', (tester) async {
+  testWidgets('keyboard images enter the tray, stop at twenty, and never send automatically', (tester) async {
     final harness = ChatHarness(session: 's1');
     await pumpScreen(tester, harness);
     final editable = tester.state<EditableTextState>(find.byType(EditableText));
     final content = KeyboardInsertedContent(mimeType: 'image/png', uri: 'content://test/image', data: tinyPng);
+    expect(maxAttachments, 20);
     for (var i = 0; i < maxAttachments; i++) {
       editable.insertContent(content);
       await tester.pump();
     }
-    expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items, hasLength(9));
+    expect(find.text('20/20'), findsOneWidget);
+    expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items, hasLength(maxAttachments));
     expect(harness.controllers['s1']!.sent, isEmpty);
     editable.insertContent(content);
     await tester.pump();
-    expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items, hasLength(9));
-    expect(find.text('每条消息最多 9 个附件'), findsOneWidget);
+    expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items, hasLength(maxAttachments));
+    expect(find.text(appL10n.chatAttachmentLimit(maxAttachments)), findsOneWidget);
   });
 
   testWidgets('new conversation header action clears the selection', (tester) async {
@@ -721,12 +723,13 @@ void main() {
       expect(find.text('生成中'), findsOneWidget);
     });
 
-    testWidgets('sandbox refusal reads as a neutral authorisation step', (tester) async {
+    testWidgets('sandbox refusal never suggests that approval alone can start a command', (tester) async {
       final harness = ChatHarness(session: 's1', states: {'s1': conversationState()});
       await pumpScreen(tester, harness);
-      expect(find.text('需要授权后才能执行'), findsOneWidget);
+      expect(find.text('需要授权后才能执行'), findsNothing);
+      expect(find.text('沙箱不可用，命令未执行'), findsOneWidget);
       expect(find.byIcon(AppIcons.lock), findsOneWidget);
-      await tester.tap(find.text('需要授权后才能执行'));
+      await tester.tap(find.text('沙箱不可用，命令未执行'));
       await pumpFrames(tester, 6);
       expect(find.text('沙箱不可用，命令未执行'), findsOneWidget);
       expect(find.textContaining('审批也无法替代隔离'), findsOneWidget);

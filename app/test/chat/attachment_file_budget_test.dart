@@ -377,7 +377,7 @@ void main() {
   });
 
   testWidgets('composer passes its remaining capacity before the next file is read', (tester) async {
-    picker.selected = [for (var i = 0; i < 8; i++) _small('first-$i.txt')];
+    picker.selected = [for (var i = 0; i < maxAttachments - 1; i++) _small('first-$i.txt')];
     await _screen(tester, ChatHarness(session: 's1'));
     await _choose(tester);
     final extra = _small('not-read.txt');

@@ -353,7 +353,7 @@
   "stateCommandPlanHint": "[off | запрос]",
   "stateCommandGoalHint": "[цель | clear | pause | resume]",
   "stateShareReadFailed": "Не удалось прочитать «{name}»",
-  "stateShareAttachmentLimit": "{count, plural, one{До {count} вложения на сообщение} few{До {count} вложений на сообщение} many{До {count} вложений на сообщение} other{До {count} вложения на сообщение}}",
+  "stateShareAttachmentLimit": "{count, plural, one{До {count} вложения на сообщение} few{До {count} вложений на сообщение} many{До {count} вложений на сообщение} other{До {count} вложения на сообщение}}. Разделите вложения на несколько сообщений.",
   "stateShareNamedFileTooLarge": "Файл «{name}» слишком велик и не был добавлен",
   "stateShareTextTruncated": "{count, plural, one{Текст слишком длинный. Оставлен только {count} символ.} few{Текст слишком длинный. Оставлены первые {count} символа.} many{Текст слишком длинный. Оставлены первые {count} символов.} other{Текст слишком длинный. Оставлены первые {count} символа.}}",
   "stateSettingsMinimum": "Не меньше {bound}",

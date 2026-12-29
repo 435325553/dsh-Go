@@ -73,7 +73,8 @@ class FeatureItem {
     this.needsSession = false,
     this.webInSession = false,
     this.requiresDsh = false,
-  }) : _localizedTitle = null,
+  }) : searchAlias = null,
+       _localizedTitle = null,
        _localizedSummary = null,
        assert(native != null || action != null || web != null);
 
@@ -81,6 +82,7 @@ class FeatureItem {
     required this.id,
     required String Function(L10n) title,
     required String Function(L10n) summary,
+    this.searchAlias,
     required this.icon,
     this.tile,
     this.native,
@@ -100,6 +102,7 @@ class FeatureItem {
   final String _summary;
   final String Function(L10n)? _localizedTitle;
   final String Function(L10n)? _localizedSummary;
+  final String? Function(L10n)? searchAlias;
 
   // Resolve on read: the catalog and its provider keep the same objects
   // across language changes.
@@ -214,6 +217,7 @@ final featureSections = <FeatureSection>[
     FeatureItem.localized(
       id: 'artifacts',
       title: (l10n) => l10n.catalogArtifacts,
+      searchAlias: (l10n) => l10n.catalogArtifactsAlias,
       summary: (l10n) => l10n.catalogArtifactsSummary,
       icon: AppIcons.artifacts,
       needsSession: true,
@@ -597,6 +601,7 @@ FeatureItem pluginPanelFeature(SeatItem item, {List<PluginBundle>? bundles, Seat
     id: 'plugin-panel:${o.package}#${o.cell}',
     title: (_) => title,
     summary: (l10n) => named ? by : l10n.catalogPluginPanel,
+    searchAlias: (l10n) => owner ?? bundle?.title(l10n.localeName),
     icon: nativeIcon(native?.icon) ?? AppIcons.plugin,
     requiresDsh: true,
     native: item.mode == SeatMode.webLink ? null : (_) => PluginSeatPage(title: title, request: page),
@@ -612,6 +617,7 @@ FeatureItem pluginCanvasFeature(NativeCanvas canvas, {String? owner}) {
     id: 'plugin-canvas:${canvas.package}#${canvas.id}',
     title: (_) => canvas.title,
     summary: (l10n) => named ? by : l10n.plugslotsSurfaceCanvases,
+    searchAlias: (_) => owner,
     icon: nativeIcon(canvas.icon) ?? AppIcons.browser,
     requiresDsh: true,
     action: (context, ref, sessionId) {

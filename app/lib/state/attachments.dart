@@ -82,7 +82,7 @@ const maxImageBytes = 20 * 1024 * 1024;
 const maxFileBytes = 200 * 1024 * 1024;
 
 /// At most this many attachments per message (DSH allows 20 images).
-const maxAttachments = 9;
+const maxAttachments = 20;
 
 /// Bytes one message's attachments may hold. The picker and the tray keep
 /// every file in memory until the message is sent, so the ceiling is the
@@ -574,21 +574,21 @@ AttachmentPicker createAttachmentPicker({String? operatingSystem}) =>
 
 final attachmentPickerProvider = Provider<AttachmentPicker>((ref) => createAttachmentPicker());
 
-// Widths each sent image's thumbnail was decoded at. A refetch returns a new
-// array and [MemoryImage] matches bytes by identity, so once these bytes are
-// dropped their cache entries can never be hit again: evict them.
-final _thumbnailWidths = Expando<Set<int>>();
+// A refetch returns new bytes and MemoryImage keys them by identity. Keep
+// the exact resize providers for a session's bytes until they can be evicted.
+final _sessionThumbnails = Expando<Set<ResizeImage>>();
 
-MemoryImage sessionThumbnail(Uint8List bytes, int width) {
-  (_thumbnailWidths[bytes] ??= {}).add(width);
-  return MemoryImage(bytes);
+ResizeImage attachmentThumbnail(MemoryImage image, {required int width, required int height}) {
+  final resized = ResizeImage(image, width: width, height: height, policy: ResizeImagePolicy.fit);
+  _sessionThumbnails[image.bytes]?.add(resized);
+  return resized;
 }
 
 void _evictSessionThumbnails(Uint8List bytes) {
-  for (final width in _thumbnailWidths[bytes] ?? const <int>{}) {
-    final image = ResizeImage(MemoryImage(bytes), width: width, policy: ResizeImagePolicy.fit);
+  for (final image in _sessionThumbnails[bytes] ?? const <ResizeImage>{}) {
     unawaited(image.obtainKey(ImageConfiguration.empty).then((key) => imageCache.evict(key, includeLive: false)));
   }
+  _sessionThumbnails[bytes] = null;
 }
 
 /// Bytes of an image a session's log refers to (`session/attachment`), for
@@ -604,6 +604,9 @@ final sessionImageProvider = FutureProvider.autoDispose.family<Uint8List, (Strin
   ref.onResume(() => release?.cancel());
   ref.onDispose(() => release?.cancel());
   final bytes = (await client.attachment(sessionId, attachment)).bytes;
-  if (ref.mounted) ref.onDispose(() => _evictSessionThumbnails(bytes));
+  if (ref.mounted) {
+    _sessionThumbnails[bytes] = {};
+    ref.onDispose(() => _evictSessionThumbnails(bytes));
+  }
   return bytes;
 });

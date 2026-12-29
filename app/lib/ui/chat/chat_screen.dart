@@ -184,14 +184,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   ReadAloudController? _reader;
   ({String requestId, DshClient client, MuxGeneration? generation})? _readAfter;
 
+  bool get _readingVisible => _routeCurrent && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
   void _stopAutomatic({bool disable = false}) {
     _readAfter = null;
     final owner = _autoRead;
-    if (disable) _autoRead = null;
-    if (owner != null) {
-      final reader = _reader;
-      scheduleMicrotask(() => reader?.stopAutomatic(owner));
-    }
+    if (owner == null) return;
+    // A send waiting for sync may reach beforeDeliver after we return.
+    // Keep the preference, but retire that foreground visit's prompts.
+    _autoRead = disable ? null : Object();
+    final reader = _reader;
+    scheduleMicrotask(() => reader?.stopAutomatic(owner));
   }
 
   void _readCompleted(String sessionId, ChatState state) {
@@ -200,8 +203,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final owner = _autoRead;
     if (expected == null ||
         owner == null ||
-        !_routeCurrent ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        !_readingVisible ||
         ref.read(currentSessionProvider) != sessionId ||
         !_sameConnection(expected.client, expected.generation) ||
         !state.controlReady ||
@@ -1099,7 +1101,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final index = ref.read(replyVersionsProvider).value;
     final bindVersion = index != null && index.host == host && index.needsPrompt(sessionId);
     final owner = _autoRead;
-    final read = owner != null && mode == SendMode.now && !ref.read(chatProvider(sessionId)).running;
+    final read =
+        owner != null && _readingVisible && mode == SendMode.now && !ref.read(chatProvider(sessionId)).running;
     if (!bindVersion && !read) return chat.send(text, attachments: attachments, mode: mode);
     final container = ProviderScope.containerOf(context, listen: false);
     final versions = ref.read(replyVersionsProvider.notifier);
@@ -3006,6 +3009,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                     onRemove: _removeDraft,
                                     onCrop: _cropDraft,
                                     labels: frameLabels(generate, generateModel, _drafts.length),
+                                    limit: generate == null ? maxAttachments : null,
                                   ),
                           ),
                         ),

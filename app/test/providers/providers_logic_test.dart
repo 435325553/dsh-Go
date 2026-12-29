@@ -492,6 +492,31 @@ void main() {
       expect(vault.data, isEmpty);
     });
 
+    test('a newer channel name survives a limit-only edit while conflicting limit edits are rejected', () async {
+      container = start(FakeProviderBackend(profiles: const [gateway]));
+      final original = (await container.read(customProvidersProvider.future))!.providers.single;
+      await backend.update(gateway.route, displayName: 'Rename on server', defaultContextWindow: (value: 512000));
+      backend.notifyChanged();
+      await container.pump();
+      await container.read(customProvidersProvider.future);
+      final actions = container.read(providerActionsProvider);
+      ProviderDraft limits({int? context, int? output}) => ProviderDraft(
+        name: original.displayName,
+        api: original.api!,
+        baseUrl: original.baseUrl,
+        models: original.models,
+        defaultContextWindow: context == null ? null : (value: context),
+        defaultMaxTokens: output == null ? null : (value: output),
+      );
+      await expectLater(actions.save(limits(context: 256000), existing: original), throwsA(isA<ProviderFailure>()));
+      expect(backend.callNames.where((op) => op == 'update'), hasLength(1));
+      await actions.save(limits(output: 8192), existing: original);
+      final saved = backend.profiles.single;
+      expect(saved.displayName, 'Rename on server');
+      expect(saved.defaultContextWindow, 512000);
+      expect(saved.defaultMaxTokens, 8192);
+    });
+
     test('edit writes fields with the revision; an empty key keeps the stored one', () async {
       container = start(sampleBackend());
       final snapshot = (await container.read(customProvidersProvider.future))!;

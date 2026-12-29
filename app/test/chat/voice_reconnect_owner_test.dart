@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/remote/relay/relay_backend.dart';
+import 'package:dsh_app/state/attachments.dart' show maxAttachments;
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/composer_quote.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -160,9 +161,8 @@ class _Scene {
 void main() {
   setUpAll(loadTestFonts);
 
-  for (final draft in ['empty', 'quoted', 'image']) {
+  for (final (draft, images) in [('empty', 0), ('quoted', 0), ('image', 1), ('full tray', maxAttachments)]) {
     testWidgets('only a blank draft sends when the voice result arrives: $draft', (tester) async {
-      final attach = draft == 'image';
       final empty = draft == 'empty';
       final scene = await _Scene.mount(tester, sendVoiceOnRelease: true);
       final chat = scene.container.read(chatProvider('first-chat').notifier) as FakeChatController;
@@ -177,7 +177,7 @@ void main() {
       await tester.pump();
       expect(scene.voice(tester).phase, VoicePhase.transcribing);
       // The keyboard insertion and the recognizer result precede the next frame.
-      if (attach) {
+      for (var i = 0; i < images; i++) {
         tester
             .state<EditableTextState>(find.byType(EditableText))
             .insertContent(KeyboardInsertedContent(mimeType: 'image/png', uri: 'content://test/image', data: tinyPng));
@@ -187,7 +187,9 @@ void main() {
       expect(chat.sent, empty ? ['spoken words'] : isEmpty);
       expect(chat.sentAttachments.expand((drafts) => drafts), isEmpty);
       expect(scene.composer(tester).controller.text, empty ? '' : 'spoken words');
-      expect(scene.composer(tester).hasAttachments, attach);
+      expect(scene.composer(tester).hasAttachments, images > 0);
+      final saved = scene.container.read(draftStoreProvider).drafts[chatDraftKey(_host, 'first-chat')];
+      if (images > 0) expect(saved?.attachments, hasLength(images));
     });
   }
 

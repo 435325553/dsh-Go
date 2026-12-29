@@ -603,5 +603,8 @@
   "phoneScreenNoControlsHint": "ユーザー補助機能で操作できる項目が見つかりません。一部のページでは項目が公開されません。通常の画面でも同じ状態が続く場合は、スタイラスなど他のユーザー補助サービスの影響を確認してください。",
   "phoneChatAccessibilityNeeded": "画面を読み取るには、ユーザー補助の設定で「DSH スマホ操作」をオンにしてください。",
   "phoneParkedDisplay": "タスク終了後に保持されたバックグラウンド画面",
-  "phoneParkedDisplayCloseHint": "このバックグラウンド画面を閉じて解放します。未保存の内容は失われることがあります。アプリは強制停止しません。"
+  "phoneParkedDisplayCloseHint": "このバックグラウンド画面を閉じて解放します。未保存の内容は失われることがあります。アプリは強制停止しません。",
+  "phoneRestrictedXiaomiTry": "「ユーザー補助 → ダウンロードしたアプリ」で「DSH スマホ操作」をタップし、制限の通知を確認してからアプリ情報を開きます。",
+  "phoneRestrictedXiaomiPermissions": "「権限の管理」を開き、右上の ⋮ から「アプリによる権限の取得を許可」を選びます。",
+  "phoneAppRulesMessaging": "メッセージアプリを選択"
 }

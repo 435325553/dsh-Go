@@ -390,6 +390,8 @@
   "engineAccountAppearance": "この端末のアイコンとニックネーム",
   "engineAccountAppearanceHint": "この端末でのみ表示され、DeepSeek アカウントには同期されません。空欄にすると元の名前に戻ります。",
   "engineAccountNickname": "ニックネーム",
+  "engineProviderLimits": "既定のトークン上限",
+  "engineProviderLimitsHint": "個別の上限がないモデルに適用します。空欄でエンジンの既定値に戻ります。64000 のような正確な値も指定できます。",
   "engineSkippedSessionFiles": "本機のエンジンが読み取れないチャットファイルをスキップしました。チャットが見つからない場合は元のファイルとバックアップを残し、本機のエンジンのページでログを確認してください。",
   "engineProviderSwitchOpenAi": "提供元のベース URL を入力してください。通常は /v1 までで、/chat/completions や /responses は不要です。",
   "engineProviderSwitchAnthropic": "Anthropic 互換サービスのベース URL を入力してください。末尾の /v1/messages や /v1 は不要です。",

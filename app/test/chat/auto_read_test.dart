@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/read_aloud.dart';
@@ -22,6 +24,7 @@ import 'support/harness.dart';
 class _Prompts extends FakeChatController {
   _Prompts(String session) : super(session, const ChatState(loading: false));
   bool armed = false;
+  Completer<void>? syncing;
 
   @override
   Future<bool> send(
@@ -34,6 +37,7 @@ class _Prompts extends FakeChatController {
     bool Function()? deliveryAllowed,
   }) async {
     armed = beforeDeliver != null;
+    if (syncing != null) await syncing!.future;
     if (beforeDeliver != null) await beforeDeliver('my-prompt');
     emit(const ChatState(loading: false, running: true));
     return true;
@@ -91,7 +95,7 @@ void main() {
     expect(completedReplyFor([complete.items.last], complete.turns.last, 'my-prompt'), isNull);
   });
 
-  for (final scenario in ['fresh', 'sync', 'background', 'switch', 'disabled']) {
+  for (final scenario in ['fresh', 'sync', 'background', 'background during sync', 'switch', 'disabled']) {
     testWidgets('automatic system reading is opt-in for this chat and live turn only: $scenario', (tester) async {
       final old = debugDesktop;
       debugDesktop = false;
@@ -129,6 +133,7 @@ void main() {
       chat.emit(_completed());
       await pumpFrames(tester);
       expect(spoken, isEmpty, reason: 'no replay of previous turns');
+      if (scenario == 'background during sync') chat.syncing = Completer<void>();
       await _send(tester);
       expect(chat.armed, isTrue);
       switch (scenario) {
@@ -137,9 +142,11 @@ void main() {
         case 'sync':
           chat.emit(const ChatState(loading: false, running: true, syncing: true));
           await pumpFrames(tester);
+        case 'background during sync':
         case 'background':
           tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
           tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          chat.syncing?.complete();
           await pumpFrames(tester);
         case 'disabled':
           await _toggle(tester);
@@ -158,6 +165,12 @@ void main() {
       chats['s1']!.emit(_completed());
       await pumpFrames(tester);
       expect(spoken, scenario == 'fresh' ? ['新回复。'] : isEmpty);
+      if (scenario == 'background during sync') {
+        await _send(tester);
+        chat.emit(_completed());
+        await pumpFrames(tester);
+        expect(spoken, ['新回复。'], reason: 'only the next foreground prompt can arm reading');
+      }
       if (scenario == 'fresh') {
         container.read(readAloudProvider.notifier).stop();
         chat.emit(const ChatState(loading: false, running: true));

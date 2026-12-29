@@ -27,7 +27,7 @@ On a phone, tap into the composer, then tap the model under it. On a tablet or w
 
 In a phone shortcut or voice assistant, URL-encode the transcription and open `dshgo://ask?q=text`. For example, `dshgo://ask?q=Plan%20my%20day` appends “Plan my day” to the current native chat draft, keeping existing text and attachments. Review the message and tap Send. Keep secrets out of links.
 
-Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. You can attach up to 9 items per message. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off; while phone control is on, **Confirmation** is there too.
+Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. Attach up to 20 items per message. Split larger selections across messages. Some hosts accept fewer images or a smaller total size. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off; while phone control is on, **Confirmation** is there too.
 
 After taking a photo, tap **Use original** to add it to the draft or **Retake** to try again. Drag the edges or corners to crop, or choose a fixed ratio. Drag inside the frame to move it. The rotate button turns the photo 90° clockwise. Tap **Done** to add the result to your draft. Send it when ready.
 
@@ -108,6 +108,10 @@ Turn on **Equal-width shortcuts** on the Interface page in Settings to share the
 In a new chat, type `/` or open Skills from All features to preview skills recently read on this connection for the same account, working directory and preset. Choosing one fills in the composer. With no preview, you can type `/skill-name task` directly. The host reads the full list once a chat exists.
 
 To insert a skill while writing, type `/` after a space, line break or Chinese character and pick a skill. The composer keeps the text around the cursor and adds any needed spaces. Only skills appear here, and the text goes out as a regular message.
+
+On the local engine, tap **Import skills** (+) at the top of **Skills**. Choose a `SKILL.md` with a `name` field in the front matter or a `.dshgo` profile that includes skills. This imports only skills. Review the files and any replacements before confirming. A single `SKILL.md` leaves out companion scripts and references. Use a profile that includes them if needed.
+
+In an existing chat, open **Skills** from **All features** and tap **Refresh skills** to read the current host’s list again. Open a skill to copy its path. If the host supplies a path and allows access, tap **View SKILL.md** to preview the full instructions. Cached previews in a new chat do not open files.
 
 Type `/` in the composer for commands, or `@` to reference a file or another chat. Common commands:
 

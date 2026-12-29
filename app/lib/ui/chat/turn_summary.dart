@@ -82,6 +82,14 @@ class ToolSummary {
   }
 }
 
+/// Match the tool-group count in the folded turn. A sandbox retry and
+/// ordinary phone-control outcomes are not faults.
+bool isToolFailure(ToolChatItem tool) {
+  if (tool.status != ToolStatus.failed) return false;
+  final view = _cachedView(tool);
+  return !view.sandboxBlocked && (view.phoneResult?.isFault ?? true);
+}
+
 /// 把一组工具调用数成 [ToolSummary]。
 ///
 /// - 文件类按路径去重(同一文件读三次算"读了 1 个文件");路径还没流完的按调用算;
@@ -97,7 +105,7 @@ ToolSummary summarizeTools(Iterable<ToolChatItem> tools) {
     total++;
     final view = _cachedView(tool);
     if (view.sandboxBlocked) continue;
-    if (tool.status == ToolStatus.failed && (view.phoneResult?.isFault ?? true)) failed++;
+    if (isToolFailure(tool)) failed++;
     final fileKey = _normalisePath(view.path) ?? '#${tool.callId}';
     // "改了 / 读了" claim it happened: a failed, refused or abandoned file
     // call shows up in the failure count (or nowhere), not as a file.

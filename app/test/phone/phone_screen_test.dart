@@ -340,14 +340,18 @@ void main() {
       expect(find.text(appL10n.phoneControlReady), findsOneWidget);
     });
 
-    testWidgets('notifications open App info; background opens the keep-alive guide', (tester) async {
+    testWidgets('notification settings fall back to App info and background opens its guide', (tester) async {
+      const notify = MethodChannel('dsh/notify');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(notify, (call) async => false);
+      addTearDown(() => messenger.setMockMethodCallHandler(notify, null));
       final h = await pumpPhone(
         tester,
         const PhoneControlScreen(),
         native: FakePhoneNative(status: phoneStatus(a11y: true, notifications: false)),
       );
       await tester.tap(inTile('通知', find.text('去开启')));
-      await tester.pump();
+      await settlePhone(tester);
       expect(h.native!.callsOf('openAppDetails'), hasLength(1));
 
       h.native!.status = phoneStatus(a11y: true, notifications: true);

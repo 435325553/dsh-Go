@@ -19,6 +19,7 @@ import '../common/feature_tile.dart';
 import '../common/list_page_row.dart';
 import '../common/overview_card.dart';
 import '../common/pressable.dart';
+import '../common/search_capsule.dart';
 import '../common/tile_grid.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -26,6 +27,7 @@ import '../theme/theme.dart';
 import '../web/dsh_web_launcher.dart';
 import '../web/web_target.dart';
 import '../plugins/seats/seat_probe.dart';
+import '../settings/search/settings_search.dart' show normalizeQuery;
 import '../settings/search/settings_search_page.dart';
 import '../settings/settings_screen.dart';
 import 'feature_catalog.dart';
@@ -41,16 +43,16 @@ final dshWebOpenerProvider = Provider<DshWebOpener>(
 
 /// 全部设置: the settings hub, with search open over it (back lands on the
 /// hub, then here).
-void openAllSettings(BuildContext context) {
+void openAllSettings(BuildContext context, {String query = ''}) {
   final navigator = Navigator.of(context);
   unawaited(navigator.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())));
-  unawaited(navigator.push(SettingsSearchPage.route()));
+  unawaited(navigator.push(SettingsSearchPage.route(initialQuery: query)));
 }
 
 final _pinned = NotifierProvider<HostDisplayOrder, List<String>>(() => HostDisplayOrder('features.pinned'));
 final _collapsed = NotifierProvider<HostDisplayOrder, List<String>>(() => HostDisplayOrder('features.collapsed'));
 
-class AllFeaturesPage extends ConsumerWidget {
+class AllFeaturesPage extends ConsumerStatefulWidget {
   const AllFeaturesPage({super.key, this.sections});
 
   /// Defaults to [featureSectionsProvider]: [featureSections] and the
@@ -58,7 +60,21 @@ class AllFeaturesPage extends ConsumerWidget {
   final List<FeatureSection>? sections;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AllFeaturesPage> createState() => _AllFeaturesPageState();
+}
+
+class _AllFeaturesPageState extends ConsumerState<AllFeaturesPage> {
+  final _search = TextEditingController();
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final dshAvailable = ref.watch(dshFeaturesAvailableProvider);
     // An external agent's chat on screen is no DSH conversation to act on.
@@ -80,7 +96,7 @@ class AllFeaturesPage extends ConsumerWidget {
       }
     }
 
-    final List<FeatureSection> all = sections ?? ref.watch(featureSectionsProvider);
+    final List<FeatureSection> all = widget.sections ?? ref.watch(featureSectionsProvider);
     final pins = ref.watch(_pinned);
     final collapsed = ref.watch(_collapsed);
     final byId = {for (final group in all) ?group.id: group};
@@ -89,56 +105,113 @@ class AllFeaturesPage extends ConsumerWidget {
       for (final group in all)
         if (!pins.contains(group.id)) group,
     ];
+    Widget tiles(List<FeatureItem> items) {
+      // Keep the section and disabled explanation, but lead with actions
+      // available right now, e.g. skills when no conversation is open.
+      final shown = sessionId != null
+          ? items
+          : [...items.where((i) => !i.needsSession), ...items.where((i) => i.needsSession)];
+      return TileGrid(
+        children: [
+          for (final item in shown)
+            FeatureTileFor(
+              item: item,
+              enabled: !item.needsSession || sessionId != null,
+              onOpen: () => open(item),
+              onOpenWeb: dshAvailable && item.hasNative && item.web != null ? () => openWeb(item) : null,
+            ),
+        ],
+      );
+    }
+
+    final query = normalizeQuery(_search.text);
+    late final catalogs = [l10n, lookupL10n(AppLocale.zhCN), lookupL10n(AppLocale.en)];
+    // Include collapsed groups without changing the host's stored preferences.
+    final matches = query.isEmpty
+        ? null
+        : [
+            for (final section in ordered)
+              for (final item in section.items)
+                if (normalizeQuery(item.id).contains(query) ||
+                    catalogs.any(
+                      (lang) =>
+                          normalizeQuery(item.titleIn(lang)).contains(query) ||
+                          normalizeQuery(item.searchAlias?.call(lang) ?? '').contains(query),
+                    ))
+                  item,
+          ];
     final page = AppPage.list(
+      key: ValueKey(_searching),
       title: l10n.catalogAllFeatures,
       subtitle: Text(l10n.catalogAllFeaturesSubtitle),
+      actions: [
+        GlassIconButton(
+          key: const ValueKey('all-features-search'),
+          icon: _searching ? AppIcons.close : AppIcons.search,
+          tooltip: _searching ? l10n.commonClose : l10n.catalogSearchFeatures,
+          onPressed: () => setState(() {
+            _search.clear();
+            _searching = !_searching;
+          }),
+        ),
+      ],
       children: [
-        if (dshAvailable)
-          _ConversationCard(sessionId: sessionId, title: (title?.trim().isNotEmpty ?? false) ? title!.trim() : null),
-        for (final section in ordered) ...[
-          FeatureGroupLabel(
-            section.titleIn(l10n),
-            id: section.id,
-            pinned: pins.contains(section.id),
-            collapsed: collapsed.contains(section.id),
-          ),
-          if (!collapsed.contains(section.id)) ...[
-            TileGrid(
-              children: [
-                for (final item in section.items)
-                  FeatureTileFor(
-                    item: item,
-                    enabled: !item.needsSession || sessionId != null,
-                    onOpen: () => open(item),
-                    onOpenWeb: dshAvailable && item.hasNative && item.web != null ? () => openWeb(item) : null,
-                  ),
-              ],
+        if (_searching)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: SearchCapsule(
+              controller: _search,
+              autofocus: true,
+              hint: l10n.catalogSearchFeatures,
+              onChanged: (_) => setState(() {}),
+              onClear: () => setState(_search.clear),
             ),
-            if (section.id == settingsFeatureSection)
-              Padding(
-                // The grid's 16 gutters and 12 between cards.
-                padding: const EdgeInsets.only(top: 12),
-                child: ListPageCard(
-                  children: [
-                    ListPageRow(
-                      key: const ValueKey('all-settings'),
-                      icon: AppIcons.search,
-                      title: l10n.catalogAllSettings,
-                      onTap: () => openAllSettings(context),
-                    ),
-                  ],
+          ),
+        if (matches != null)
+          matches.isEmpty
+              ? FeatureMessage(
+                  icon: AppIcons.noResults,
+                  title: l10n.catalogNoFeaturesFound,
+                  action: (l10n.searchSettingsHint, () => openAllSettings(context, query: _search.text.trim())),
+                )
+              : tiles(matches),
+        if (matches == null && dshAvailable)
+          _ConversationCard(sessionId: sessionId, title: (title?.trim().isNotEmpty ?? false) ? title!.trim() : null),
+        if (matches == null)
+          for (final section in ordered) ...[
+            FeatureGroupLabel(
+              section.titleIn(l10n),
+              id: section.id,
+              pinned: pins.contains(section.id),
+              collapsed: collapsed.contains(section.id),
+            ),
+            if (!collapsed.contains(section.id)) ...[
+              tiles(section.items),
+              if (section.id == settingsFeatureSection)
+                Padding(
+                  // The grid's 16 gutters and 12 between cards.
+                  padding: const EdgeInsets.only(top: 12),
+                  child: ListPageCard(
+                    children: [
+                      ListPageRow(
+                        key: const ValueKey('all-settings'),
+                        icon: AppIcons.search,
+                        title: l10n.catalogAllSettings,
+                        onTap: () => openAllSettings(context),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            if (section.note case final note?)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-                child: Text(
-                  note,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
+              if (section.note case final note?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+                  child: Text(
+                    note,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: DshColors.of(context).textTertiary),
+                  ),
                 ),
-              ),
+            ],
           ],
-        ],
       ],
     );
     // Reads which plugins sit where when the engine hasn't said yet; outside

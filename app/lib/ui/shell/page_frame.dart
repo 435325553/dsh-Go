@@ -52,6 +52,7 @@ class AppPage extends StatefulWidget {
     this.actions = const [],
     this.showLargeTitle = true,
     this.padBottom = true,
+    this.fullWidth = false,
     this.solidBar = true,
     this.leading,
   });
@@ -74,6 +75,10 @@ class AppPage extends StatefulWidget {
 
   final bool showLargeTitle;
   final bool padBottom;
+
+  /// Let a page with its own responsive layout use the entire safe width.
+  /// The title and bar keep their usual alignment.
+  final bool fullWidth;
 
   /// Once content scrolls under the bar, the page's own backdrop is opaque
   /// behind it ([BackdropVeil.top], feathered below) so nothing reads through
@@ -179,6 +184,7 @@ class _AppPageState extends State<AppPage> {
     // bar, on both sides alike.
     final inset = sideInsetFor(padding);
     final side = EdgeInsets.symmetric(horizontal: AppPage.sideFor(MediaQuery.sizeOf(context).width, inset: inset));
+    final contentSide = widget.fullWidth ? MirroredSideInsets.safeSidesOf(context) : side;
     Widget? header;
     if (widget.hero case final hero?) {
       header = hero;
@@ -235,7 +241,7 @@ class _AppPageState extends State<AppPage> {
                     ),
                   ),
                 ),
-              for (final sliver in widget.slivers) SliverPadding(padding: side, sliver: sliver),
+              for (final sliver in widget.slivers) SliverPadding(padding: contentSide, sliver: sliver),
               if (widget.padBottom) SliverToBoxAdapter(child: SizedBox(height: padding.bottom + 32)),
             ],
           ),

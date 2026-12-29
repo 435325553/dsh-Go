@@ -7,7 +7,7 @@ import '../../state/artifacts.dart';
 import '../../state/chat_state.dart';
 import '../../state/settings_state.dart' show AppSettings;
 import 'chat_rows.dart';
-import 'tool_view.dart' show ToolCardPlacement;
+import 'tool_view.dart' show ToolCardPlacement, isPeerTool;
 
 /// Keeps historical row objects and their key index while a draft streams
 /// (reply text, thinking, a tool call's arguments). Structural changes still
@@ -130,6 +130,8 @@ class ChatRowsCache {
       if (!_isDraft(before) || !_isDraft(after) || before.key != after.key) return null;
       // Made anew but the same: the row keeps the item it has.
       if (_sameDraft(before, after)) continue;
+      // The name can arrive after the id. A peer call changes the grouping.
+      if (before is ToolChatItem && after is ToolChatItem && before.name != after.name) return null;
       final next = _replaceDraft(rows, before, after);
       if (next == null) return null;
       rows = next;
@@ -184,7 +186,11 @@ class ChatRowsCache {
     for (var i = rows.length - 1; i >= 0; i--) {
       if (rows[i] case PeerTalkRow(:final tools, :final earlier, :final live)) {
         final j = tools.indexWhere((tool) => tool.key == before.key);
-        if (j < 0) continue;
+        if (j < 0) {
+          // A later wait also renders the earlier send. Rebuild both together.
+          if (isPeerTool(after) && earlier.any((tool) => tool.key == before.key)) return null;
+          continue;
+        }
         if (!_sameDraft(tools[j], before)) return null;
         if (i < _unchangedPrefix!) _unchangedPrefix = i;
         return _patchRow(rows, i, PeerTalkRow([...tools]..[j] = after, earlier: earlier, live: live));

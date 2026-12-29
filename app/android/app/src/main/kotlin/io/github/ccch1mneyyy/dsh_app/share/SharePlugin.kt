@@ -25,7 +25,7 @@ import java.util.concurrent.Executors
 /**
  * Text, images and files shared to the app from other apps: MethodChannel `dsh/share`.
  *
- * [ShareActivity] (the share sheet's target) forwards every ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_VIEW
+ * [ShareActivity] (the share sheet's target) forwards every ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_VIEW / ACTION_PROCESS_TEXT
  * to MainActivity as [ACTION_SHARE]; this plugin takes it from the launch intent (cold start) or
  * onNewIntent, copies the shared files into `cache/share/<slot>/` off the main thread (photos
  * scaled to [ShareImages.MAX_SIDE], see there) and pushes one `share` call to Dart:
@@ -122,10 +122,11 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         if (share.text == null && share.streams.isEmpty()) return true
         // A sender may suggest a search in the destination picker. It cannot
         // name a draft directly as a local drag-and-drop event can.
-        val sessionHint = if (intent.getStringExtra(EXTRA_SENT_AS) == Intent.ACTION_SEND) {
+        val action = intent.getStringExtra(EXTRA_SENT_AS)
+        val sessionHint = if (action == Intent.ACTION_SEND) {
             intent.getStringExtra(EXTRA_SESSION_ID)?.trim()?.ifEmpty { null }
         } else null
-        enqueue(share, sessionHint = sessionHint)
+        enqueue(share, sessionHint = sessionHint, selection = action == Intent.ACTION_PROCESS_TEXT)
         return true
     }
 
@@ -150,6 +151,7 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         target: String? = null,
         grant: DragAndDropPermissions? = null,
         sessionHint: String? = null,
+        selection: Boolean = false,
     ) {
         worker.execute {
             val event = try {
@@ -161,6 +163,7 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             main.post {
                 grant?.release()
                 deliver(when {
+                    selection -> event + ("selection" to true)
                     target != null -> event + ("dropTarget" to target)
                     sessionHint != null -> event + ("sessionHint" to sessionHint)
                     else -> event
@@ -290,13 +293,13 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         const val CHANNEL = "dsh/share"
         const val ACTION_SHARE = "io.github.ccch1mneyyy.dsh_app.action.SHARE"
 
-        /** The action the sender used (ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_VIEW). */
+        /** The action the sender used (ACTION_SEND / ACTION_SEND_MULTIPLE / ACTION_VIEW / ACTION_PROCESS_TEXT). */
         const val EXTRA_SENT_AS = "io.github.ccch1mneyyy.dsh_app.share.SENT_AS"
         private const val EXTRA_SESSION_ID = "io.github.ccch1mneyyy.dsh_app.extra.SESSION_ID"
         private const val EXTRA_TAKEN = "io.github.ccch1mneyyy.dsh_app.share.TAKEN"
 
         /** The composer's limit (lib/state/attachments.dart `maxAttachments`). */
-        const val MAX_ITEMS = 9
+        const val MAX_ITEMS = 20
 
         /** `maxFileBytes` there. */
         const val MAX_FILE_BYTES = 200L * 1024 * 1024
@@ -343,9 +346,18 @@ class SharePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 }
             }
             val text = parts.map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n\n")
-            return text.ifEmpty { null }?.take(MAX_TEXT_CHARS)
+            return plainShareText(text)
         }
     }
+}
+
+/** Bound the Binder handoff without cutting a supplementary character in half. */
+internal fun plainShareText(input: CharSequence?): String? {
+    val text = input?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val limit = SharePlugin.MAX_TEXT_CHARS
+    if (text.length <= limit) return text
+    val split = text[limit - 1].isHighSurrogate() && text[limit].isLowSurrogate()
+    return text.take(if (split) limit - 1 else limit)
 }
 
 /** Only another app's content: URI. A provider can have an Android user prefix (0@authority). */

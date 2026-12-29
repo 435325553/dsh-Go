@@ -25,6 +25,8 @@ With **Tool calls** on, the recap counts tool calls, shell calls, successful wri
 
 End-to-end encrypted; the server can't see your content. Choose **7 days**, **30 days** (default) or **Forever** and tap **Create link**. Then **Copy link**, show the **QR code**, **Share** it, or **Stop sharing**: after you confirm, you have 4 seconds to tap **Undo**. If you don't, deletion starts after that window; the link stops working once deletion succeeds.
 
+Open **QR code** to save the card to your photos or share it. The card includes the title, expiry and app name. Short links may show an icon in the middle. Longer links keep the full code for easier scanning. Anyone with the picture can open a valid link, so share it only with your intended recipients.
+
 ### Image
 
 Pick a template and whether to show the **Question** and **Model and steps**, then **Save image** or **Share**.

@@ -9,9 +9,13 @@ Pinned workspaces appear first, followed by groups and then the rest, each showi
 
 To switch workspaces, tap **All chats** or the current workspace name in the chat drawer. With five or more workspaces, you can search by name, folder path or group. The selection only changes when you tap a result.
 
-If you have a workspace, choose **Project** from the workspace menu in the drawer to group chats by workspace. Tap a group name to collapse or expand it. Choose **All chats** to return to the full list.
+Add **Workspace** to the swipe shortcuts in interface settings. Once the host's workspace list has loaded, swipe left in a chat and tap **Workspace** to switch directly.
+
+To see multiple workspaces at once, choose **Project** in the switcher. Tap a project name to collapse or expand the group. Pinned chats come first within each project. Choose **All chats** to return to date groups.
 
 On the DSH sidebar, **Ungrouped** lists chats that the host has not assigned to a workspace, even before their first message. It appears when there are matching chats. With five or more, search by title, directory or session ID. Opening a result keeps your current workspace selected.
+
+During a connection gap the drawer can show the last confirmed chat list and its refresh time for the same host, account and workspace. This read-only copy stays in memory for up to an hour. It does not survive an app restart or save message bodies or images.
 
 ## Managing workspaces
 

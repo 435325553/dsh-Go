@@ -412,6 +412,45 @@ void main() {
     check(cache, state, foldTurns: true);
   });
 
+  test('a late tool name switches from an ordinary draft to a peer row before patching arguments', () {
+    final transcript = ChatTranscript();
+    final cache = ChatRowsCache();
+    transcript.apply(AssistantStreamStarted('att', 1, turn: 1, step: 1, startedAfterSeq: 0));
+    List<ChatRow> emit(int index, ToolCallDeltaChunk chunk) {
+      transcript.apply(AssistantChunkEvent('att', index + 2, index: index, time: DateTime(2026), chunk: chunk));
+      return check(cache, ChatState(items: transcript.items, running: true), foldTurns: true);
+    }
+
+    final first = emit(0, const ToolCallDeltaChunk(0, id: 'p', argumentsDelta: '{'));
+    expect(first.single, isA<ToolCallRow>());
+    final second = emit(1, const ToolCallDeltaChunk(0, id: 'p', name: 'peers_send', argumentsDelta: '"to":'));
+    expect(second.single, isA<PeerTalkRow>());
+    final third = emit(2, const ToolCallDeltaChunk(0, id: 'p', argumentsDelta: '"worker"}'));
+    expect(cache.onlyDraftChanged, isTrue);
+    expect((third.single as PeerTalkRow).tools.single.arguments, '{"to":"worker"}');
+    expect((first.single as ToolCallRow).item.arguments, '{');
+  });
+
+  test('a tool draft also updates the earlier messages of a later peer wait', () {
+    final cache = ChatRowsCache();
+    final prompt = user(1, 'question');
+    final read = tool('read', 'read', {}, status: ToolStatus.running);
+    final wait = tool('wait', 'peers_wait', {}, status: ToolStatus.streaming);
+    ChatState state(String message) => ChatState(
+      running: true,
+      items: [
+        prompt,
+        tool('ask', 'peers_send', {'to': 'worker', 'message': message}, status: ToolStatus.streaming),
+        read,
+        wait,
+      ],
+    );
+    final first = check(cache, state('a'), foldTurns: true);
+    final next = check(cache, state('ab'), foldTurns: true);
+    expect((first.last as PeerTalkRow).earlier.single.arguments, contains('"a"'));
+    expect((next.last as PeerTalkRow).earlier.single.arguments, contains('"ab"'));
+  });
+
   test('LiveChatItems fast path and multi-draft overlays preserve snapshot immutability', () {
     final transcript = ChatTranscript();
     var seq = 1;

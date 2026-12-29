@@ -353,7 +353,7 @@ List<ChatRow> deriveRows({
     final start = pieceStart!;
     // Prefer explicit final answers: a late subagent result can produce another
     // answer in the same turn. Older hosts/models keep the positional fallback.
-    bool keep(AssistantRow row) => (keepFoldedReplies || row.item.isFinalAnswer) && row.item.text.trim().isNotEmpty;
+    bool marked(AssistantRow row) => (keepFoldedReplies || row.item.isFinalAnswer) && row.item.text.trim().isNotEmpty;
     // Count calls, not groups. Drafts and decisions must stay in the main
     // list both for interaction and for the streaming cache's in-place patch.
     final live = trace.running;
@@ -382,7 +382,7 @@ List<ChatRow> deriveRows({
           case final AssistantRow row:
             if (row.item.streaming || (i == pieceEnd - 1 && row.item.text.trim().isNotEmpty)) {
               active = true;
-            } else if (!keep(row) && row.key != revealReply) {
+            } else if (!marked(row) && row.key != revealReply) {
               eligible.add(row.key);
             }
           default:
@@ -394,18 +394,24 @@ List<ChatRow> deriveRows({
       hide = eligible.take(n).toSet();
       tail = eligible.skip(n).toSet();
     }
-    final hasKeptAnswer = live || rows.getRange(start, pieceEnd).whereType<AssistantRow>().any(keep);
-    var answer = hasKeptAnswer ? null : reply;
-    if (answer != null) {
-      for (var i = answer + 1; i < pieceEnd; i++) {
+    AssistantRow? fallback;
+    var end = pieceEnd;
+    if (!live && reply != null && !rows.getRange(start, pieceEnd).whereType<AssistantRow>().any(marked)) {
+      // A trailing thought carries no replacement answer. A tool invocation,
+      // however, means the preceding text was a progress update.
+      fallback = rows[reply] as AssistantRow;
+      end = reply + 1;
+      for (var i = end; i < pieceEnd; i++) {
         final row = rows[i];
-        if (row is ToolCallRow || row is ToolGroupRow || row is AssistantRow) {
-          answer = null;
+        if (row is ToolCallRow || row is ToolGroupRow) {
+          fallback = null;
+          end = pieceEnd;
           break;
         }
+        if (row is AssistantRow) end = i + 1;
       }
     }
-    final end = answer ?? pieceEnd;
+    bool keep(AssistantRow row) => identical(row, fallback) || marked(row);
     final process = <ChatRow>[];
     final kept = <ChatRow>[];
     int? keptAnswer;
@@ -458,22 +464,21 @@ List<ChatRow> deriveRows({
             process.add(AssistantRow(thinking));
             item = reply;
           }
-          if (keep(row)) keptAnswer = kept.length;
+          if (keep(row)) {
+            // A search hit can follow the answer. Keep its original index
+            // when there is too little process to replace any rows.
+            reply = i;
+            keptAnswer = kept.length;
+          }
           kept.add(AssistantRow(item));
         case final AssistantRow row:
           if (row.item.text.trim().isNotEmpty) messages++;
           process.add(AssistantRow(row.item));
-        case final NoticeRowData row:
+        case final NoticeRowData row when row.item.kind != 'warning' && row.item.kind != 'error':
           process.add(row);
         case final row:
           kept.add(row);
       }
-    }
-    var answerRow = answer == null ? null : rows[answer] as AssistantRow;
-    if (answerRow != null && answerRow.item.reasoning.trim().isNotEmpty) {
-      final (thinking, reply) = _splitReasoning(answerRow.item);
-      process.add(AssistantRow(thinking));
-      answerRow = AssistantRow(reply);
     }
     // 只有一段思考(普通问答):思考胶囊本来就是一行,不必再收一层。
     if (!live && toolCalls == 0 && messages == 0 && process.length <= 1) return reply;
@@ -491,12 +496,10 @@ List<ChatRow> deriveRows({
         ],
       ),
       ...kept,
-      ?answerRow,
     ];
-    final removed = (answer == null ? end : answer + 1) - start;
+    final removed = end - start;
     rows.replaceRange(start, start + removed, replacement);
     pieceEnd += replacement.length - removed;
-    if (answerRow != null) return start + replacement.length - 1;
     return keptAnswer == null ? null : start + 1 + keptAnswer;
   }
 

@@ -286,6 +286,9 @@ class L10nZh extends L10n {
   String get accessPageSubtitle => '各项功能用到的系统权限';
 
   @override
+  String get accessRestrictedXiaomi => 'HyperOS 4 在应用信息的 ⋮ 里允许受限制的设置，HyperOS 3 在「权限管理 → ⋮」里允许应用获取权限。旧版 MIUI 请点「看图示」。';
+
+  @override
   String get activityThinkingUntangle => '嗯…让我捋捋';
 
   @override
@@ -6339,6 +6342,15 @@ class L10nZh extends L10n {
   String get diagnosticsForAiFailed => '写不进去：本机运行时还没装好';
 
   @override
+  String get catalogSearchFeatures => '搜索功能';
+
+  @override
+  String get catalogNoFeaturesFound => '没有找到相关功能';
+
+  @override
+  String get catalogArtifactsAlias => '产物';
+
+  @override
   String get chatBackgroundTaskNotice => '后台任务通知';
 
   @override
@@ -6501,7 +6513,7 @@ class L10nZh extends L10n {
 
   @override
   String chatAttachmentLimit(int count) {
-    return '每条消息最多 $count 个附件';
+    return '每条消息最多 $count 个附件，请分几条发送';
   }
 
   @override
@@ -12448,6 +12460,15 @@ class L10nZh extends L10n {
   String get diagnosticsStorageHint => '系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。';
 
   @override
+  String get diagnosticsIssueDraft => '起草 GitHub 反馈';
+
+  @override
+  String get diagnosticsIssueDraftHint => '在本机编辑和复制，不会自动提交。分享前请检查个人信息。';
+
+  @override
+  String get diagnosticsIssueDraftTemplate => '# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境';
+
+  @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
 
   @override
@@ -13718,6 +13739,12 @@ class L10nZh extends L10n {
 
   @override
   String get engineAccountNickname => '昵称';
+
+  @override
+  String get engineProviderLimits => '渠道默认容量';
+
+  @override
+  String get engineProviderLimitsHint => '仅用于未单独设置上限的模型。留空恢复引擎默认值。可填写精确数值，例如 64000。';
 
   @override
   String get engineSkippedSessionFiles => '本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。';
@@ -15019,6 +15046,18 @@ class L10nZh extends L10n {
 
   @override
   String get featuresPermissionResetDefault => '恢复默认';
+
+  @override
+  String get featuresSkillImport => '导入技能';
+
+  @override
+  String get featuresSkillImportHint => '请选择含有 name 字段的 SKILL.md 或含技能的 .dshgo 方案文件。';
+
+  @override
+  String get featuresSkillRead => '查看 SKILL.md';
+
+  @override
+  String get featuresSkillsRefresh => '刷新技能列表';
 
   @override
   String get feelSection => '声音与触感';
@@ -22338,6 +22377,15 @@ class L10nZh extends L10n {
   String get phoneParkedDisplayCloseHint => '关闭会释放这个后台屏，未保存的内容可能丢失。应用进程不会被强制停止。';
 
   @override
+  String get phoneRestrictedXiaomiTry => '先到「辅助功能 → 已下载的应用」点「DSH 手机操控」，确认受限提示后再去应用信息。';
+
+  @override
+  String get phoneRestrictedXiaomiPermissions => '打开「权限管理」，点右上角 ⋮，选「允许应用获取权限」。';
+
+  @override
+  String get phoneAppRulesMessaging => '选择常用通讯应用';
+
+  @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
 
   @override
@@ -22365,7 +22413,7 @@ class L10nZh extends L10n {
   String get phoneBackgroundOpenSettings => '打开系统设置';
 
   @override
-  String get phoneBackgroundNotificationBlocked => '请允许手机操控通知的弹出提醒';
+  String get phoneBackgroundNotificationBlocked => '应用通知已开，请开启「手机操控确认」的弹出提醒';
 
   @override
   String get phonePrivilegedUpgrade => '当前版本暂不支持该特权通道，请更新 DSH Go。';
@@ -32322,7 +32370,7 @@ class L10nZh extends L10n {
 
   @override
   String stateShareAttachmentLimit(int count) {
-    return '每条消息最多 $count 个附件';
+    return '每条消息最多 $count 个附件，请分几条发送';
   }
 
   @override
@@ -38563,6 +38611,9 @@ class L10nZh extends L10n {
   String get viewChartArea => '面积图';
 
   @override
+  String get viewShareScanToOpen => '扫码打开';
+
+  @override
   String get viewUiSelectFirst => '请先选择';
 
   @override
@@ -39522,6 +39573,27 @@ class L10nZh extends L10n {
   String get voiceErrorRecognizerUnresponsive => '系统语音识别没有响应，请重试或更换识别方式';
 
   @override
+  String get voiceMicCheck => '麦克风自检';
+
+  @override
+  String get voiceMicCheckHint => '请说话 2 秒。只在本机检测信号，不识别、保存或上传录音。';
+
+  @override
+  String get voiceMicCheckSpeak => '正在检测，请说话';
+
+  @override
+  String get voiceMicCheckBusy => '麦克风正在使用，请空闲后再试';
+
+  @override
+  String get voiceMicCheckEmpty => '录音已开启，但没有收到音频数据';
+
+  @override
+  String get voiceMicCheckSilent => '采样值全为零，请检查系统麦克风开关后重试';
+
+  @override
+  String get voiceMicCheckSignal => '检测到音频信号';
+
+  @override
   String get voiceOfflineDictation => '输入框离线听写';
 
   @override
@@ -39853,6 +39925,9 @@ class L10nZh extends L10n {
 
   @override
   String get webMicrophoneUnsupported => '当前页面暂不支持直接使用麦克风。请在原生聊天界面使用语音输入。';
+
+  @override
+  String get webLocalAuthRejected => '本机引擎拒绝了网页登录。请重启本机引擎后重试。若仍无法登录，请检查是否有插件修改了登录流程。';
 
   @override
   String get workshopTitle => '创意工坊';

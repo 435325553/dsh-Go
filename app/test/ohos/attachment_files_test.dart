@@ -158,7 +158,7 @@ void main() {
     expect(args['maxFileBytes'], 200 * 1024 * 1024);
     expect(args['maxTotalBytes'], 400 * 1024 * 1024);
     expect(args['maxImageBytes'], 20 * 1024 * 1024);
-    expect(args['limit'], 9);
+    expect(args['limit'], maxAttachments);
     await released();
   });
 

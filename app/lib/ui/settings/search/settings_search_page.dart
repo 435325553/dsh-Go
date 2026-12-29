@@ -107,9 +107,12 @@ String? unavailableReason(WidgetRef ref, SpotCondition? condition, L10n l10n) {
 }
 
 class SettingsSearchPage extends ConsumerStatefulWidget {
-  const SettingsSearchPage({super.key});
+  const SettingsSearchPage({super.key, this.initialQuery = ''});
 
-  static Route<void> route() => MaterialPageRoute<void>(builder: (_) => const SettingsSearchPage());
+  final String initialQuery;
+
+  static Route<void> route({String initialQuery = ''}) =>
+      MaterialPageRoute<void>(builder: (_) => SettingsSearchPage(initialQuery: initialQuery));
 
   /// The few words offered before anything is typed.
   static List<String> suggestions(L10n l10n) => [
@@ -124,7 +127,7 @@ class SettingsSearchPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsSearchPageState extends ConsumerState<SettingsSearchPage> {
-  final _field = TextEditingController();
+  late final _field = TextEditingController(text: widget.initialQuery);
   final _focus = FocusNode();
 
   @override

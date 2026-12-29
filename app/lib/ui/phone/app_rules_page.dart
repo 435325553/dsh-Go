@@ -114,11 +114,8 @@ class PhoneAppRulesPage extends ConsumerWidget {
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final added = await showAppDialog<(String, AppRule)>(context: context, builder: (_) => const _AddAppDialog());
-    if (added == null) return;
-    final ok = await ref.read(phoneProvider.notifier).setRule(added.$1, added.$2);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneAppRulesSaveFailed)));
-    }
+    if (added == null || !context.mounted) return;
+    await _applyRule(context, ref, added.$1, added.$2);
   }
 }
 
@@ -176,15 +173,25 @@ class _AppRow extends ConsumerWidget {
         ),
       ),
     );
-    if (next == null || next == current || !context.mounted) return;
-    if (next.looseness > current.looseness) {
-      final ok = await confirmLoosening(context, label: label, from: current);
-      if (!ok || !context.mounted) return;
-    }
-    final saved = await ref.read(phoneProvider.notifier).setRule(package, next);
-    if (!saved && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneAppRulesSaveFailed)));
-    }
+    if (next == null || !context.mounted) return;
+    await _applyRule(context, ref, package, next);
+  }
+}
+
+// A package entered under Add may already be blocked. Both entry points
+// compare against the current rule before relaxing it.
+Future<void> _applyRule(BuildContext context, WidgetRef ref, String package, AppRule next) async {
+  final policies = ref.read(phoneProvider).policies;
+  if (policies == null) return;
+  final current = policies.ruleFor(package);
+  if (next == current) return;
+  if (next.looseness > current.looseness) {
+    final ok = await confirmLoosening(context, label: policies.labelFor(package), from: current);
+    if (!ok || !context.mounted) return;
+  }
+  final saved = await ref.read(phoneProvider.notifier).setRule(package, next);
+  if (!saved && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.phoneAppRulesSaveFailed)));
   }
 }
 
@@ -218,6 +225,7 @@ class _AddAppDialogState extends State<_AddAppDialog> {
     final l10n = context.l10n;
     return AlertDialog(
       title: Text(l10n.phoneAppRulesAdd),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,7 +241,26 @@ class _AddAppDialogState extends State<_AddAppDialog> {
             ),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 16),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: PopupMenuButton<String>(
+              tooltip: l10n.phoneAppRulesMessaging,
+              itemBuilder: (_) => [
+                for (final app in messagingAppLabels.entries) PopupMenuItem(value: app.key, child: Text(app.value)),
+              ],
+              onSelected: (package) => setState(() {
+                _package.text = package;
+                _rule = AppRule.confirmEachStep;
+              }),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  l10n.phoneAppRulesMessaging,
+                  style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                ),
+              ),
+            ),
+          ),
           // Natural width: the dialog sizes itself by intrinsics, which a
           // full-width (LayoutBuilder) pill can't report.
           Center(

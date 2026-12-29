@@ -21,7 +21,7 @@ On a phone, tap into the composer, then tap the model under it. On a tablet or w
 
 ## Images, files and voice
 
-Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. You can attach up to 9 items per message. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off; while system actions are on, a **System actions** card is there too, and **Confirmation** in it opens their page.
+Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. Attach up to 20 items per message. Split larger selections across messages. Some hosts accept fewer images or a smaller total size. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off; while system actions are on, a **System actions** card is there too, and **Confirmation** in it opens their page.
 
 After taking a photo, tap **Use original** to add it to the draft or **Retake** to try again. Drag the edges or corners to crop, or choose a fixed ratio. Drag inside the frame to move it. The rotate button turns the photo 90° clockwise. Tap **Done** to add the result to your draft. Send it when ready.
 

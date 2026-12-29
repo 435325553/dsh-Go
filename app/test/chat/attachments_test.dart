@@ -173,6 +173,38 @@ void main() {
       expect(harness.controllers['s1']!.sent, isEmpty);
     });
 
+    testWidgets('twenty images retain their order and the last removal updates the count', (tester) async {
+      final picked = [for (var i = 1; i <= 20; i++) DraftAttachment.sniff('photo-$i.png', tinyPng)];
+      final harness = ChatHarness(session: 's1')..picker.images = picked;
+      await pumpScreen(tester, harness);
+      await attachFrom(tester, '相册');
+      expect(find.text('20/20'), findsOneWidget);
+      final tray = tester.widget<ComposerTray>(find.byType(ComposerTray));
+      expect(tray.items, orderedEquals(picked));
+      tray.onRemove(picked.last);
+      await tester.pump();
+      expect(find.text('19/20'), findsOneWidget);
+      harness.picker.images = [picked.last];
+      await attachFrom(tester, '相册');
+      expect(harness.picker.calls, ['images:20', 'images:1']);
+      await tester.tap(find.byIcon(AppIcons.send));
+      await pumpFrames(tester);
+      expect(harness.controllers['s1']!.sentAttachments.single, orderedEquals(picked));
+    });
+
+    testWidgets('a long screenshot has a bounded thumbnail and keeps the original bytes', (tester) async {
+      final bytes = img.encodePng(img.Image(width: 128, height: 4096));
+      final draft = DraftAttachment.sniff('long.png', bytes);
+      await tester.pumpWidget(testApp(Scaffold(body: SentAttachments.pending([draft]))));
+      final finder = find.descendant(of: find.byType(SentAttachments), matching: find.byType(Image));
+      final provider = tester.widget<Image>(finder).image as ResizeImage;
+      final dpr = MediaQuery.devicePixelRatioOf(tester.element(finder));
+      expect(provider.height, (208 * dpr).round());
+      expect(provider.width, provider.height);
+      expect(provider.policy, ResizeImagePolicy.fit);
+      expect((provider.imageProvider as MemoryImage).bytes, same(bytes));
+    });
+
     testWidgets('an attachment alone can be sent, and the tray empties', (tester) async {
       final harness = ChatHarness(session: 's1')..picker.images = [DraftAttachment.sniff('cat.png', tinyPng)];
       await pumpScreen(tester, harness);

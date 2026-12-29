@@ -184,6 +184,18 @@ void main() {
       expect(empty.items, isEmpty);
     });
 
+    test('untitled filter scopes bulk actions without treating every unnamed chat as headless', () {
+      final sessions = [
+        ..._sample(),
+        _s('missing', _now).copyWith(projections: SessionProjections.empty),
+        _s('spaces', _now).copyWith(projections: const SessionProjections(1, {'title': '  '})),
+        _s('blank', _now).copyWith(blank: true, projections: SessionProjections.empty),
+      ];
+      final filtered = _blocks(sessions: sessions, filter: DrawerFilter.untitled);
+      expect(drawerSelectableIds(filtered), ['missing', 'spaces']);
+      expect(drawerSelectableIds(_blocks(sessions: sessions)), containsAll(['a', 'missing', 'spaces']));
+    });
+
     test('completed excludes running, blank and unanswered chats regardless of unread status', () {
       final result = _blocks(
         sessions: [..._sample(), _s('blank', _now).copyWith(blank: true)],

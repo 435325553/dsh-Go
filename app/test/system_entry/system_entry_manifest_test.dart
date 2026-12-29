@@ -38,6 +38,17 @@ void main() {
     expect(share, contains('@android:style/Theme.NoDisplay'));
   });
 
+  test('selecting text offers the unsent share target for plain text only', () {
+    final share = _component('activity', '.share.ShareActivity');
+    final selection = RegExp(r'<intent-filter>[\s\S]*?</intent-filter>')
+        .allMatches(share)
+        .map((m) => m.group(0)!)
+        .singleWhere((filter) => filter.contains('android.intent.action.PROCESS_TEXT'));
+    expect(selection, contains('android.intent.category.DEFAULT'));
+    expect(selection, contains('android:mimeType="text/plain"'));
+    expect(selection, isNot(contains('*/*')));
+  });
+
   test('Open with sends content-provider PDFs and Office documents to the same unsent draft as ordinary shares', () {
     final share = _component('activity', '.share.ShareActivity');
     final view = RegExp(r'<intent-filter>[\s\S]*?</intent-filter>')

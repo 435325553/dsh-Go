@@ -122,8 +122,7 @@ enum ToolCardPlacement {
   rowOnly,
 }
 
-/// 本机没有沙箱后端时,DSH 默认 `workspace-write` 预设下第一次 bash 会被拒,
-/// 只有模型另行请求带审批的执行才会弹窗。工具详情说明这一次没有执行。
+/// Older hosts only report a sandbox refusal in the error text.
 const _sandboxUnavailableMarker = 'no sandbox backend is usable';
 
 // DSH 0.3 keeps what grep / glob found when ripgrep could not read part of the
@@ -222,10 +221,11 @@ class ToolView {
     _ => false,
   };
 
-  /// 第一次 bash 撞上"没有可用沙箱"的拒绝(见 [_sandboxUnavailableMarker])。
+  /// The host refused to start a command because it could not isolate it.
   late final bool sandboxBlocked =
       item.status == ToolStatus.failed &&
-      ((item.resultText.contains(_sandboxUnavailableMarker)) ||
+      (item.failure?.code == 'SANDBOX_UNAVAILABLE' ||
+          item.resultText.contains(_sandboxUnavailableMarker) ||
           (item.failure?.reason?.contains(_sandboxUnavailableMarker) ?? false));
 
   /// grep / glob 成功了,但有些地方读不了,结果不全(见 [_partialSearchMarker])。

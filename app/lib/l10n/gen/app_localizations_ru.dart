@@ -300,6 +300,10 @@ class L10nRu extends L10n {
   String get accessPageSubtitle => 'Разрешения Android, нужные каждой функции';
 
   @override
+  String get accessRestrictedXiaomi =>
+      'В HyperOS 4 разрешите ограниченные настройки через ⋮ в сведениях о приложении. В HyperOS 3 откройте «Управление разрешениями → ⋮» и разрешите получение прав. Для старых версий MIUI см. схему.';
+
+  @override
   String get activityThinkingUntangle => 'Хм… дай распутаю';
 
   @override
@@ -6894,6 +6898,15 @@ class L10nRu extends L10n {
   String get diagnosticsForAiFailed => 'Не удалось записать: локальная среда не установлена';
 
   @override
+  String get catalogSearchFeatures => 'Поиск функций';
+
+  @override
+  String get catalogNoFeaturesFound => 'Подходящих функций нет';
+
+  @override
+  String get catalogArtifactsAlias => 'Артефакты';
+
+  @override
   String get chatBackgroundTaskNotice => 'Уведомление фоновой задачи';
 
   @override
@@ -7099,7 +7112,7 @@ class L10nRu extends L10n {
       few: 'Не более $count вложений на сообщение',
       one: 'Не более $count вложения на сообщение',
     );
-    return '$_temp0';
+    return '$_temp0. Разделите вложения на несколько сообщений.';
   }
 
   @override
@@ -13565,6 +13578,17 @@ class L10nRu extends L10n {
       'Android включает кэш в данные приложения. Кэшем можно управлять в сведениях о приложении. Перед очисткой данных сохраните резервную копию, так как локальное содержимое будет удалено.';
 
   @override
+  String get diagnosticsIssueDraft => 'Черновик обращения на GitHub';
+
+  @override
+  String get diagnosticsIssueDraftHint =>
+      'Редактируйте и копируйте на устройстве. Автоматической отправки нет. Перед публикацией проверьте личные данные.';
+
+  @override
+  String get diagnosticsIssueDraftTemplate =>
+      '# Заголовок\n\n## Проблема или пожелание\n\n## Шаги для воспроизведения или сценарий использования\n\n## Ожидаемый результат\n\n## Окружение';
+
+  @override
   String get engineNewChatDefaultsLast => 'По умолчанию для новых чатов (последний выбор)';
 
   @override
@@ -14968,6 +14992,13 @@ class L10nRu extends L10n {
 
   @override
   String get engineAccountNickname => 'Псевдоним';
+
+  @override
+  String get engineProviderLimits => 'Лимиты токенов по умолчанию';
+
+  @override
+  String get engineProviderLimitsHint =>
+      'Для моделей без собственного лимита. Оставьте поле пустым для значений движка или введите точное число, например 64000.';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -16432,6 +16463,18 @@ class L10nRu extends L10n {
 
   @override
   String get featuresPermissionResetDefault => 'Сбросить по умолчанию';
+
+  @override
+  String get featuresSkillImport => 'Импорт навыков';
+
+  @override
+  String get featuresSkillImportHint => 'Выберите SKILL.md с полем name или профиль .dshgo с навыками.';
+
+  @override
+  String get featuresSkillRead => 'Открыть SKILL.md';
+
+  @override
+  String get featuresSkillsRefresh => 'Обновить список навыков';
 
   @override
   String get feelSection => 'Звуки и тактильный отклик';
@@ -24272,6 +24315,17 @@ class L10nRu extends L10n {
       'Фоновый экран будет закрыт и освобождён. Несохранённые изменения могут быть потеряны. Приложение не будет остановлено принудительно.';
 
   @override
+  String get phoneRestrictedXiaomiTry =>
+      'В разделе «Спец. возможности → Скачанные приложения» нажмите «Управление телефоном DSH» и подтвердите уведомление об ограничении. Затем откройте сведения о приложении.';
+
+  @override
+  String get phoneRestrictedXiaomiPermissions =>
+      'Откройте «Управление разрешениями», нажмите ⋮ вверху справа и выберите «Разрешить приложению получать разрешения».';
+
+  @override
+  String get phoneAppRulesMessaging => 'Выбрать мессенджер';
+
+  @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
 
   @override
@@ -24303,7 +24357,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneBackgroundNotificationBlocked =>
-      'Разрешите всплывающие оповещения для уведомлений управления телефоном';
+      'Уведомления приложения включены. Разрешите всплывающие уведомления для канала «Подтверждение управления телефоном».';
 
   @override
   String get phonePrivilegedUpgrade => 'Эта версия не поддерживает выбранный привилегированный канал. Обновите DSH Go.';
@@ -35292,7 +35346,7 @@ class L10nRu extends L10n {
       few: 'До $count вложений на сообщение',
       one: 'До $count вложения на сообщение',
     );
-    return '$_temp0';
+    return '$_temp0. Разделите вложения на несколько сообщений.';
   }
 
   @override
@@ -42277,6 +42331,9 @@ class L10nRu extends L10n {
   String get viewChartArea => 'Диаграмма с областями';
 
   @override
+  String get viewShareScanToOpen => 'Сканируйте, чтобы открыть';
+
+  @override
   String get viewUiSelectFirst => 'Выберите вариант';
 
   @override
@@ -43517,6 +43574,28 @@ class L10nRu extends L10n {
       'Системное распознавание речи не отвечает. Повторите попытку или выберите другой способ распознавания.';
 
   @override
+  String get voiceMicCheck => 'Проверка микрофона';
+
+  @override
+  String get voiceMicCheckHint =>
+      'Говорите 2 секунды. Проверка сигнала идёт на устройстве без распознавания, сохранения и отправки аудио.';
+
+  @override
+  String get voiceMicCheckSpeak => 'Идёт проверка, говорите';
+
+  @override
+  String get voiceMicCheckBusy => 'Микрофон занят. Повторите после освобождения.';
+
+  @override
+  String get voiceMicCheckEmpty => 'Запись началась, но аудиоданные не поступили.';
+
+  @override
+  String get voiceMicCheckSilent => 'Все отсчёты нулевые. Проверьте системный переключатель микрофона и повторите.';
+
+  @override
+  String get voiceMicCheckSignal => 'Обнаружен аудиосигнал';
+
+  @override
   String get voiceOfflineDictation => 'Офлайн-диктовка в поле ввода';
 
   @override
@@ -43870,6 +43949,10 @@ class L10nRu extends L10n {
   @override
   String get webMicrophoneUnsupported =>
       'Эта страница не может напрямую использовать микрофон. Воспользуйтесь голосовым вводом в чате приложения.';
+
+  @override
+  String get webLocalAuthRejected =>
+      'Локальный движок отклонил вход в веб-версию. Перезапустите движок и повторите попытку. Если войти всё ещё не удаётся, проверьте, не меняют ли плагины процесс входа.';
 
   @override
   String get workshopTitle => 'Мастерская';

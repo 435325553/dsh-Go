@@ -242,7 +242,7 @@ class SettingsSearchIndex {
           item: item,
           section: section,
           langs: [
-            for (final l in catalogs) _Words(item.titleIn(l), const [], section.titleIn(l)),
+            for (final l in catalogs) _Words(item.titleIn(l), [?item.searchAlias?.call(l)], section.titleIn(l)),
           ],
         ));
       }

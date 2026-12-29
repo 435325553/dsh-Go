@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/chat/agent_chat_list.dart';
 import 'package:dsh_app/ui/chat/chat_list.dart';
 import 'package:dsh_app/ui/chat/chat_rows.dart';
 import 'package:dsh_app/ui/chat/chat_rows_cache.dart';
@@ -10,7 +12,9 @@ import 'package:dsh_app/ui/chat/widgets/assistant_message.dart';
 import 'package:dsh_app/ui/chat/widgets/turn_process.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/harness.dart';
 import 'support/sample_chat.dart';
@@ -58,6 +62,40 @@ void main() {
     expect(cache.onlyDraftChanged, isTrue);
     expect(_visibleText(next), ['hello world']);
     expect(_visibleText(cache.update(first, foldTurns: true)), ['update', 'hello']);
+  });
+
+  testWidgets('a running external conversation follows the live step preference without a new event', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final trace = TurnTrace(turn: 1, startSeq: 0, start: _time, spans: const []);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: AgentChatList(
+            items: [
+              user(1, 'q'),
+              assistant(2, 'step'),
+              tool('read', 'read', {}),
+              assistant(4, 'live', streaming: true),
+            ],
+            turns: [trace],
+            running: true,
+          ),
+        ),
+        overrides: ChatHarness().overrides,
+      ),
+    );
+    await pumpFrames(tester);
+    List<ChatRow> rows() => tester.widget<ChatRowList>(find.byType(ChatRowList)).rows;
+    final scope = ProviderScope.containerOf(tester.element(find.byType(AgentChatList)), listen: false);
+    expect(rows().whereType<TurnProcessRow>(), isEmpty);
+    await scope.read(settingsProvider.notifier).setLiveProcessCount(0);
+    await pumpFrames(tester);
+    expect(rows().whereType<TurnProcessRow>().single.toolCalls, 1);
+    expect(_visibleText(rows()), ['live']);
+    await scope.read(settingsProvider.notifier).setLiveProcessCount(2);
+    await pumpFrames(tester);
+    expect(_visibleText(rows()), ['step', 'live']);
+    expect(tester.takeException(), isNull);
   });
 
   test('switching to all replies unfolds only text and refreshes cached rows without new events', () {
@@ -186,6 +224,70 @@ void main() {
     final process = rows.whereType<TurnProcessRow>().single;
     expect(process.messages, 1);
     expect((process.rows.single as AssistantRow).item.text, 'Working');
+  });
+
+  test('trailing reasoning does not bury the last answer on hosts without final metadata', () {
+    final turn = _trace(0, 8);
+    final rows = deriveRows(
+      items: [
+        user(1, 'question'),
+        assistant(2, 'Working'),
+        tool('a', 'read', {'file_path': 'a.txt'}),
+        assistant(4, 'Answer', reasoning: 'checking'),
+        assistant(5, '', reasoning: 'late thought'),
+      ],
+      turns: [turn],
+      foldTurns: true,
+    );
+    _expectUniqueKeys(rows);
+    expect(_visibleText(rows), ['Answer']);
+    final answer = rows.whereType<AssistantRow>().single;
+    expect(answer.item.reasoning, isEmpty);
+    expect(answer.footnote, same(turn));
+    expect(answer.showActions, isTrue);
+    final process = rows.whereType<TurnProcessRow>().single;
+    expect(process.messages, 1);
+    expect(process.rows.whereType<AssistantRow>().last.item.reasoning, 'late thought');
+  });
+
+  for (final marked in [false, true]) {
+    test('fold keeps a warning between the answer and trailing reasoning (marked: $marked)', () {
+      final turn = _trace(0, 8);
+      const warning = NoticeChatItem(seq: 5, kind: 'warning', text: 'Output incomplete');
+      final rows = deriveRows(
+        items: [
+          user(1, 'question'),
+          tool('check', 'read', {}),
+          assistant(4, 'Answer', isFinalAnswer: marked),
+          warning,
+          assistant(6, '', reasoning: 'late thought'),
+        ],
+        turns: [turn],
+        foldTurns: true,
+      );
+      expect(_visibleText(rows), ['Answer']);
+      expect(rows.whereType<AssistantRow>().single.footnote, same(turn));
+      expect(rows.last, isA<NoticeRowData>());
+      expect((rows.last as NoticeRowData).item, same(warning));
+      expect(rows.whereType<TurnProcessRow>().single.rows.whereType<NoticeRowData>(), isEmpty);
+      _expectUniqueKeys(rows);
+    });
+  }
+
+  test('revealing a late progress line leaves actions on the explicit answer without an empty process', () {
+    final turn = _trace(0, 5);
+    final progress = assistant(3, 'Reading a late result');
+    final rows = deriveRows(
+      items: [user(1, 'question'), assistant(2, 'Answer', isFinalAnswer: true), progress],
+      turns: [turn],
+      foldTurns: true,
+      revealReply: progress.key,
+    );
+    expect(_visibleText(rows), ['Answer', 'Reading a late result']);
+    expect(rows.whereType<TurnProcessRow>(), isEmpty);
+    final action = rows.whereType<AssistantRow>().singleWhere((row) => row.showActions);
+    expect(action.item.text, 'Answer');
+    expect(action.footnote, same(turn));
   });
 
   test('a search hit reveals only that progress message and retains the final answer actions', () {

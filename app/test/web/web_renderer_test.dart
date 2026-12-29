@@ -5,6 +5,8 @@
 
 // ignore_for_file: depend_on_referenced_packages
 
+import 'dart:convert';
+
 import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
@@ -198,6 +200,53 @@ void main() {
     expect(find.text('页面没有打开'), findsNothing);
   });
 
+  testWidgets('only a rejected local engine launch offers local login help', (tester) async {
+    usePhoneView(tester);
+    await tester.pumpWidget(
+      testApp(const LocalWebScreen(), overrides: ChatHarness(runtime: _LocalEngine.new).overrides),
+    );
+    await _settle(tester);
+    final page = _web.controller;
+    void fail(Uri? uri, int status) => page.delegate!.onHttpError!(
+      HttpResponseError(
+        request: uri == null ? null : WebResourceRequest(uri: uri),
+        response: WebResourceResponse(uri: null, statusCode: status),
+      ),
+    );
+    final hint = find.textContaining('本机引擎拒绝了网页登录');
+    page.start();
+    fail(_url.resolve('/api/plugins'), 401);
+    fail(_url.replace(port: 3081), 403);
+    fail(_url.resolve('/?plugin=example'), 401);
+    await tester.pump();
+    expect(find.text('页面没有打开'), findsNothing);
+    for (final (uri, status, showHelp) in [
+      (_url, 401, true),
+      (_url.resolve('/'), 403, true),
+      (null, 401, false),
+      (_url, 503, false),
+    ]) {
+      page.start();
+      await tester.pump();
+      fail(uri, status);
+      page.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('页面没有打开'), findsOneWidget);
+      expect(hint, showHelp ? findsOneWidget : findsNothing);
+      expect(appErrorLog.snapshot().last.message, 'DSH Web HTTP $status');
+      await tester.tap(find.text('详情'));
+      await tester.pumpAndSettle();
+      expect(find.text('HTTP $status'), findsOneWidget);
+      expect(find.textContaining('token='), findsNothing);
+      await tester.tap(find.text('重试'));
+      await _settle(tester);
+    }
+    page.start();
+    page.finish();
+    await tester.pump();
+    expect(find.text('页面没有打开'), findsNothing);
+  });
+
   testWidgets('a rejected SSH web login shows the host-specific recovery hint and never logs the query', (
     tester,
   ) async {
@@ -218,19 +267,21 @@ void main() {
     expect(find.text('页面没有打开'), findsOneWidget);
     expect(find.text('核对实例令牌'), findsOneWidget);
     expect(appErrorLog.snapshot().last.message, 'DSH Web HTTP 401');
-    await tester.tap(find.text('重试'));
-    await _settle(tester);
-    first.start();
-    first.delegate!.onHttpError!(
-      HttpResponseError(
-        request: WebResourceRequest(uri: _url),
-        response: const WebResourceResponse(uri: null, statusCode: 503),
-      ),
-    );
-    first.finish();
-    await tester.pumpAndSettle();
-    expect(find.text('核对实例令牌'), findsNothing);
-    expect(find.text('检查网络或引擎状态后再试'), findsOneWidget);
+    for (final status in [403, 503]) {
+      await tester.tap(find.text('重试'));
+      await _settle(tester);
+      first.start();
+      first.delegate!.onHttpError!(
+        HttpResponseError(
+          request: WebResourceRequest(uri: _url),
+          response: WebResourceResponse(uri: null, statusCode: status),
+        ),
+      );
+      first.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('核对实例令牌'), findsNothing);
+      expect(find.text('检查网络或引擎状态后再试'), findsOneWidget);
+    }
   });
 
   for (final hasUrl in [true, false]) {
@@ -369,6 +420,29 @@ void main() {
     await tester.pump();
     expect(find.text('页面没有打开'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('input arriving at page finish waits for the bridge and its queued new chat', (tester) async {
+    final link = DshWebLink();
+    await _pumpPage(tester, link: link);
+    final page = _web.controller;
+    await link.open(const DshWebTarget(newSession: true));
+    page.finish();
+    final result = link.compose('selected text');
+    const prefix = 'window.__dshAppCompose && window.__dshAppCompose(';
+    int startOf(String marker) => page.scripts.indexWhere((s) => s.startsWith(marker));
+    for (var i = 0; i < 40 && (startOf(prefix) < 0 || startOf('window.__dshAppOpen &&') < 0); i++) {
+      await _settle(tester);
+    }
+    final script = page.scripts.singleWhere((s) => s.startsWith(prefix));
+    final draft = jsonDecode(script.substring(prefix.length, script.length - 2)) as Map;
+    page.post('DshAppCompose', jsonEncode({'text': true, 'files': 0, 'requestId': ?draft['requestId']}));
+    expect((await result).text, isTrue);
+    final installed = page.scripts.indexWhere((s) => s.contains('window.__dshAppCompose ='));
+    expect(installed, isNonNegative);
+    final target = startOf('window.__dshAppOpen &&');
+    expect(target, greaterThan(installed));
+    expect(startOf(prefix), greaterThan(target));
   });
 
   testWidgets('an old finish cannot spend a queued target on the loading replacement', (tester) async {

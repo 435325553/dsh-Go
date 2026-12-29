@@ -229,11 +229,24 @@ void main() {
       expect((typing.keyboard, typing.layerBottom, typing.frameBottom), (380, 380, 0));
     });
 
-    test('other sites: no layout attribute, body padding only', () {
-      final i = _resolve(_phoneLandscape, dshWeb: false, adapt: false);
-      expect((i.left, i.right), (0, 0));
-      expect(i.script, contains("removeAttribute('data-dsh-app-layout')"));
-      expect(i.script, contains('padding-bottom:24.0px'));
+    testWidgets('remote console keeps fixed controls inside the viewport without modifying page CSS', (tester) async {
+      const window = (size: Size(393, 851), padding: EdgeInsets.fromLTRB(0, 28, 0, 26));
+      await _pump(tester, window, dshWeb: false);
+      Rect viewport() => tester.getRect(find.byKey(fakeWebViewKey));
+      final rest = viewport();
+      expect(rest.top, greaterThanOrEqualTo(tester.getRect(_button('返回')).bottom));
+      expect(rest.bottom, window.size.height - window.padding.bottom);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+      await tester.pump();
+      await tester.pump(WebKeyboard.rest);
+      await tester.pump();
+      expect(viewport().bottom, window.size.height - 300);
+      tester.view.resetViewInsets();
+      await tester.pump();
+      await tester.pump(WebKeyboard.rest);
+      await tester.pump();
+      expect(viewport(), rest);
+      expect(_platform.controller.insetsScript, isEmpty);
     });
   });
 
@@ -609,7 +622,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
         heights.add(tester.getRect(find.byKey(fakeWebViewKey)).height);
       }
-      expect(heights, {_phonePortrait.size.height});
+      final rest = _resolve(_phonePortrait, dshWeb: false, adapt: false);
+      expect(heights.single, closeTo(_phonePortrait.size.height - rest.rootTop - rest.bottom, 0.001));
       await tester.pump(WebKeyboard.rest);
       await tester.pump();
       expect(tester.getRect(find.byKey(fakeWebViewKey)).bottom, _phonePortrait.size.height - 320);

@@ -348,8 +348,7 @@ class ProviderProfile {
   final Map<String, ModelOverride> modelOverrides;
 
   /// What the route assumes for a model that does not say (read back with
-  /// the schema's defaults filled in; null on a profile built here). Not
-  /// edited by this client.
+  /// the schema's defaults filled in when supplied by the engine).
   final int? defaultContextWindow;
   final int? defaultMaxTokens;
   final List<String>? defaultInput;
@@ -529,6 +528,10 @@ class ConfigurableProvider {
   final String? error;
 }
 
+/// An omitted edit leaves the route untouched. A null value in an edit
+/// removes the override so the engine can supply its default.
+typedef ProviderLimitEdit = ({int? value});
+
 extension ProvidersApi on DshClient {
   /// The legacy pi-ai section, or one current directory [target]'s profile.
   /// The returned revision and writability belong to that target's namespace.
@@ -568,6 +571,8 @@ extension ProvidersApi on DshClient {
     String? baseUrl,
     String? apiKeyEnv,
     bool? useSystemRole,
+    ProviderLimitEdit? defaultContextWindow,
+    ProviderLimitEdit? defaultMaxTokens,
     List<ProviderModelSpec>? models,
     Map<String, String>? headers,
     int? expectedRevision,
@@ -576,6 +581,8 @@ extension ProvidersApi on DshClient {
     _checkRoute(route);
     final path = target?._profilePath ?? ['providers', route];
     List<String> at(String field) => [...path, field];
+    SettingsOp limit(String field, ProviderLimitEdit edit) =>
+        edit.value == null ? SettingsOp.unset(at(field)) : SettingsOp.set(at(field), edit.value);
     final ops = [
       if (displayName != null) SettingsOp.set(at('displayName'), displayName),
       if (api != null) SettingsOp.set(at('api'), api.wire),
@@ -585,6 +592,8 @@ extension ProvidersApi on DshClient {
         useSystemRole
             ? SettingsOp.set([...path, 'compat', 'supportsDeveloperRole'], false)
             : SettingsOp.unset([...path, 'compat', 'supportsDeveloperRole']),
+      if (defaultContextWindow != null) limit('defaultContextWindow', defaultContextWindow),
+      if (defaultMaxTokens != null) limit('defaultMaxTokens', defaultMaxTokens),
       if (models != null) SettingsOp.set(at('models'), [for (final m in models) m.toJson()]),
       if (headers != null) SettingsOp.set(at('headers'), headers),
     ];

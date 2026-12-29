@@ -986,6 +986,17 @@ enum AppRule {
   normal,
 }
 
+/// Shortcuts for entering common package names, independent of installed apps and default rules.
+const messagingAppLabels = <String, String>{
+  'com.tencent.mobileqq': 'QQ',
+  'org.telegram.messenger': 'Telegram',
+  'com.discord': 'Discord',
+  'com.whatsapp': 'WhatsApp',
+  'org.thoughtcrime.securesms': 'Signal',
+  'jp.naver.line.android': 'LINE',
+  'com.facebook.orca': 'Messenger',
+};
+
 /// Labels for well-known packages, used when the native side sends none:
 /// the apps' own names in the app language.
 Map<String, String> get knownAppLabels => AppLocale.isChinese ? _knownAppLabelsZh : _knownAppLabelsEn;
@@ -995,7 +1006,7 @@ const _knownAppLabelsZh = <String, String>{
   'com.eg.android.AlipayGphone': '支付宝',
   'com.unionpay': '云闪付',
   'com.tencent.mm': '微信',
-  'com.tencent.mobileqq': 'QQ',
+  ...messagingAppLabels,
   'com.icbc': '中国工商银行',
   'com.chinamworld.main': '中国建设银行',
   'com.android.bankabc': '中国农业银行',
@@ -1018,7 +1029,7 @@ const _knownAppLabelsEn = <String, String>{
   'com.eg.android.AlipayGphone': 'Alipay',
   'com.unionpay': 'UnionPay',
   'com.tencent.mm': 'WeChat',
-  'com.tencent.mobileqq': 'QQ',
+  ...messagingAppLabels,
   'com.icbc': 'ICBC',
   'com.chinamworld.main': 'China Construction Bank',
   'com.android.bankabc': 'Agricultural Bank of China',

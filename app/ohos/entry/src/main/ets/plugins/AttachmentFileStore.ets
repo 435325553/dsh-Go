@@ -32,7 +32,7 @@ export class AttachmentFileRequest {
     // A whole Tavern backup is restored by path. Keep the same chunked copy
     // and owner cleanup, without applying the chat upload budget to the ZIP.
     if (archive) return new AttachmentFileRequest(owner, 1, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 0, false);
-    if (!integer(args.get('limit'), 1, 9) || !integer(args.get('maxFileBytes'), 0, FILE_BYTES) ||
+    if (!integer(args.get('limit'), 1, 20) || !integer(args.get('maxFileBytes'), 0, FILE_BYTES) ||
         !integer(args.get('maxTotalBytes'), 0, TOTAL_BYTES) ||
         !integer(args.get('maxImageBytes'), 0, IMAGE_BYTES) || typeof args.get('allowEmpty') !== 'boolean') return null;
     return new AttachmentFileRequest(owner, args.get('limit') as number, args.get('maxFileBytes') as number,

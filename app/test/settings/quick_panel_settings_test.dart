@@ -124,6 +124,7 @@ void main() {
       DrawerDestination.skills,
       DrawerDestination.connectors,
       DrawerDestination.schedules,
+      DrawerDestination.workspaces,
     ]);
   });
 
@@ -268,6 +269,7 @@ void main() {
       'skills',
       'connectors',
       'schedules',
+      'workspaces',
     ]);
   });
 }

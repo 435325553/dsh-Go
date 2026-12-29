@@ -11,6 +11,7 @@ import 'dart:ui' show GestureSettings, SemanticsAction;
 import 'package:dsh_app/state/adaptive_layout_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/quick_panel_state.dart';
+import 'package:dsh_app/state/workspaces_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/render/code_block.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
@@ -28,6 +29,8 @@ import 'package:dsh_app/ui/shell/home_shell.dart';
 import 'package:dsh_app/ui/shell/quick_panel.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
 import 'package:dsh_app/ui/web/local_web_screen.dart';
+import 'package:dsh_app/ui/workspace/workspace_switcher.dart';
+import 'package:dsh_app/ui/workspace/workspaces_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,12 +65,15 @@ Future<void> _pump(
   WidgetTester tester, {
   Size size = _phone,
   LayoutPrefs prefs = const LayoutPrefs(loaded: true),
+  WorkspacesState workspaces = const WorkspacesState(),
   String? reply,
 }) async {
   useWindow(tester, size);
   _androidSlop(tester);
   mockClipboard(tester);
-  await tester.pumpWidget(homeApp(prefs: prefs, chat: reply == null ? null : (_) => _reply(reply)));
+  await tester.pumpWidget(
+    homeApp(prefs: prefs, workspaces: workspaces, chat: reply == null ? null : (_) => _reply(reply)),
+  );
   await pumpFrames(tester, 8);
 }
 
@@ -232,20 +238,24 @@ void main() {
     });
 
     for (final right in [false, true]) {
-      testWidgets('#2105 only the visible scrim can be focused to close the ${right ? 'panel' : 'drawer'}', (tester) async {
+      testWidgets('#2105 only the visible scrim can be focused to close the ${right ? 'panel' : 'drawer'}', (
+        tester,
+      ) async {
         await _pump(tester);
         await _swipe(tester, _chatMiddle, Offset(right ? -6 : 6, 0));
         final menu = right ? _panel : _drawer;
         expect(menu, findsOneWidget);
         expect(
-          find.semantics.byPredicate((node) =>
-              node.rect.size == _phone && node.getSemanticsData().hasAction(SemanticsAction.tap)),
+          find.semantics.byPredicate(
+            (node) => node.rect.size == _phone && node.getSemanticsData().hasAction(SemanticsAction.tap),
+          ),
           findsNothing,
           reason: 'a full-screen tap target intercepts touch exploration between menu items',
         );
         final label = MaterialLocalizations.of(tester.element(menu)).modalBarrierDismissLabel;
-        final close = find.semantics.byPredicate((node) =>
-            node.label == label && node.getSemanticsData().hasAction(SemanticsAction.dismiss));
+        final close = find.semantics.byPredicate(
+          (node) => node.label == label && node.getSemanticsData().hasAction(SemanticsAction.dismiss),
+        );
         expect(close, findsOne);
         expect(close.evaluate().single.rect.width, closeTo(_phone.width - tester.getSize(menu).width, 0.01));
         tester.semantics.tap(close);
@@ -609,9 +619,26 @@ void main() {
         DrawerDestination.settingsSearch,
         DrawerDestination.features,
         DrawerDestination.schedules,
+        DrawerDestination.workspaces,
       ]) {
         expect(_row(other), findsNothing);
       }
+    });
+
+    testWidgets('a ready host opens the workspace switcher straight from the quick panel', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        QuickPanelController.itemsKey: [DrawerDestination.workspaces.name],
+      });
+      await _pump(tester, workspaces: const WorkspacesState(status: WorkspacesStatus.ready));
+      await _swipeOpen(tester);
+      await tester.tap(_row(DrawerDestination.workspaces));
+      await pumpFrames(tester, 8);
+      expect(find.byType(WorkspaceSheet), findsOneWidget);
+      expect(_panel, findsNothing);
+      await tester.tap(find.descendant(of: find.byType(WorkspaceSheet), matching: find.text('全部对话')));
+      await pumpFrames(tester, 8);
+      expect(find.byType(WorkspaceSheet), findsNothing);
+      expect(find.byType(HomeShell), findsOneWidget);
     });
 
     final pages = <DrawerDestination, Type>{
@@ -626,6 +653,7 @@ void main() {
       DrawerDestination.skills: SkillsPage,
       DrawerDestination.connectors: ConnectorsPage,
       DrawerDestination.schedules: SchedulesPage,
+      DrawerDestination.workspaces: WorkspacesPage,
     };
     for (final MapEntry(key: destination, value: page) in pages.entries) {
       testWidgets('${destination.name} opens its page; back lands on the chat', (tester) async {

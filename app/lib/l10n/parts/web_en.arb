@@ -48,5 +48,6 @@
   "webTargetTabMissing": "Couldn’t find this tab. Its plugin may be off.",
   "webSshUnauthorized": "SSH is connected, but web sign-in failed. Check the DSH Web token for this instance. A desktop SSH token may work only in the native app.",
   "webPageBlank": "The page is still blank. Retry or switch back to the native interface.",
-  "webMicrophoneUnsupported": "This page can’t use the microphone directly. Use voice input in the native chat."
+  "webMicrophoneUnsupported": "This page can’t use the microphone directly. Use voice input in the native chat.",
+  "webLocalAuthRejected": "The local engine rejected the web sign-in. Restart the local engine and try again. If sign-in still fails, check for plugins that change how you sign in."
 }

@@ -46,6 +46,8 @@ This option isn’t available on iOS. When connected to a remote host, the app d
 ## Turn on or off, settings, update and uninstall
 
 - **Enable**: use the switch in the Installed list, or in the plugin's details. Some plugins need an engine restart.
+- If a plugin has no effect, open its installed details. **Load status** shows affected components when the host reports an incomplete load, failure or metadata problem. Refresh there or open **Engine logs** on the local engine.
+- After editing the code of an enabled plugin installed from a local directory, tap **Restart engine to reload** in its details. Confirming restarts the entire local engine and interrupts running tasks.
 - **Settings**: if a plugin has settings, open them from its details once it's enabled; see Edit plugin settings in the app below. Some plugins also add rows under Plugins on the Settings page.
 - **Update**: in the plugin's market details, tap the update button. Updating uninstalls the old version first; if the new one fails to install, the plugin is left uninstalled and you can retry. The running engine keeps the old version until it restarts: on the local engine, a finished update shows **Engine restart needed**, where you can tap **Restart engine** right away or **Later**; on a remote host, you're told to restart DSH on that computer.
 - **Uninstall**: in the details, tap **Uninstall** and confirm; you can tap **Undo** on the notice within 4 seconds, and leaving the app uninstalls it at once. The plugin is removed from the host; its data and settings are kept. Sometimes an engine restart is needed to remove it fully.
@@ -81,9 +83,9 @@ To hide a web plugin in chats, open its details and turn off **Show web plugin i
 Plugins with a native UI can appear in these places:
 
 - **Composer buttons** appear above the composer. Tapping one fills in the composer or runs an action without sending a message. Press and hold a plugin button and drag it left or right to reorder it. Each host keeps its own order. Shortcuts from `ui.json` stay ahead of plugin buttons.
-- **Status line**: a live line above the capsules; several plugins take turns. Tap it to open the plugin's panel or run its action.
+- **Status line** shows live information such as a balance above the composer capsules. Tap the counter to switch lines, press and hold to read the full text, or tap a line to open its panel or run its action. The status line stays inside the app.
 - **Message menu**: touch and hold an AI reply; plugin actions are below, grouped by plugin.
-- **Panels** are available on the **Plugins** tab of the right sidebar and in All features. To reorder panels in the sidebar, hold a panel name at the top and drag it. Each host remembers its own order. You can also open a panel from its status line during a reply. If a plugin links a row to a chat turn, tap the row to jump to that turn’s prompt.
+- **Panels** are available on the **Plugins** tab of the right sidebar and in All features. To reorder panels in the sidebar, hold a panel name at the top and drag it. Each host remembers its own order. You can also open a panel from its status line during a reply. If a plugin links a row to a chat turn, tap the row to jump to that turn’s prompt. Web plugins with a sidebar entry and matching global panel are also available from **Plugins** above the composer.
 - **Plus panel tools**: a plugin's tools in the composer's plus panel.
 - **Chat actions**: actions on this chat in the side panel's **Info**, with the plugin's name on the right.
 - **Turn notes**: a few words at the end of a reply's footnote.

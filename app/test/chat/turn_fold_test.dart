@@ -136,6 +136,47 @@ void main() {
     // Steered turns and several turns between two user messages fold piece
     // by piece: see rows_fold_test.dart.
 
+    test('a completed turn folds all steps and surfaces a failed tool without hiding the answer', () {
+      final items = [
+        user(1, 'q'),
+        for (var i = 0; i < 9; i++) ...[
+          assistant(2 + 2 * i, '', reasoning: 'step $i'),
+          tool(
+            'id$i',
+            i == 0 ? 'exec_command' : 'run_code',
+            {},
+            status: i == 0 ? ToolStatus.failed : ToolStatus.succeeded,
+          ),
+        ],
+        assistant(20, 'Result'),
+      ];
+      final turns = [trace(startSeq: 1, endSeq: 21)];
+      final rows = deriveRows(items: items, turns: turns, foldTurns: true);
+      expect(types(rows), [UserRow, TurnProcessRow, AssistantRow]);
+      final process = rows.whereType<TurnProcessRow>().single;
+      expect(process.rows, hasLength(18));
+      expect(process.rows.whereType<ToolCallRow>().first.item.status, ToolStatus.failed);
+      expect(turnProcessLabel(process), '这一轮已完成 · 9 次工具调用，1 个失败');
+      expect(rows.whereType<AssistantRow>().single.item.text, 'Result');
+      final open = deriveRows(items: items, turns: turns);
+      expect(open.whereType<TurnProcessRow>(), isEmpty);
+      expect(open.whereType<ToolCallRow>(), hasLength(9));
+    });
+
+    test('the process failure count skips a sandbox refusal recovered with permission', () {
+      final rows = deriveRows(
+        items: [
+          user(1, 'q'),
+          tool('a', 'bash', {'command': 'ls'}, status: ToolStatus.failed, result: sandboxRefusal),
+          tool('b', 'bash', {'command': 'ls'}),
+          assistant(4, 'Result'),
+        ],
+        turns: [trace(startSeq: 1, endSeq: 5)],
+        foldTurns: true,
+      );
+      expect(turnProcessLabel(rows.whereType<TurnProcessRow>().single), '这一轮已完成 · 2 次工具调用');
+    });
+
     test('a failed turn stays open', () {
       final rows = deriveRows(
         items: [

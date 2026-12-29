@@ -70,6 +70,7 @@ class FakeProviderBackend implements ProviderBackend {
   Object? discoverError;
   Object? Function(String? baseUrl)? discoverFor;
   Object? storeKeyError;
+  Future<void>? pendingWrite;
 
   final calls = <(String, Map<String, Object?>)>[];
   final _changes = StreamController<void>.broadcast();
@@ -126,10 +127,13 @@ class FakeProviderBackend implements ProviderBackend {
     String? baseUrl,
     String? apiKeyEnv,
     bool? useSystemRole,
+    ProviderLimitEdit? defaultContextWindow,
+    ProviderLimitEdit? defaultMaxTokens,
     List<ProviderModelSpec>? models,
     Map<String, String>? headers,
     int? expectedRevision,
   }) async {
+    if (pendingWrite case final writing?) await writing;
     calls.add((
       'update',
       {
@@ -139,6 +143,8 @@ class FakeProviderBackend implements ProviderBackend {
         'baseURL': ?baseUrl,
         'apiKeyEnv': ?apiKeyEnv,
         'useSystemRole': ?useSystemRole,
+        if (defaultContextWindow != null) 'defaultContextWindow': defaultContextWindow.value,
+        if (defaultMaxTokens != null) 'defaultMaxTokens': defaultMaxTokens.value,
         'headers': ?headers,
         if (models != null) 'models': [for (final m in models) m.toJson()],
         'expectedRevision': ?expectedRevision,
@@ -156,8 +162,8 @@ class FakeProviderBackend implements ProviderBackend {
       models: models ?? old.models,
       headers: headers ?? old.headers,
       modelOverrides: old.modelOverrides,
-      defaultContextWindow: old.defaultContextWindow,
-      defaultMaxTokens: old.defaultMaxTokens,
+      defaultContextWindow: defaultContextWindow == null ? old.defaultContextWindow : defaultContextWindow.value,
+      defaultMaxTokens: defaultMaxTokens == null ? old.defaultMaxTokens : defaultMaxTokens.value,
       defaultInput: old.defaultInput,
     );
     revision++;
@@ -171,6 +177,7 @@ class FakeProviderBackend implements ProviderBackend {
     ModelOverride override, {
     int? expectedRevision,
   }) async {
+    if (pendingWrite case final writing?) await writing;
     calls.add((
       'setModelOverride',
       {
@@ -227,6 +234,7 @@ class FakeProviderBackend implements ProviderBackend {
 
   @override
   Future<ProviderSettings> remove(String id, {int? expectedRevision}) async {
+    if (pendingWrite case final writing?) await writing;
     calls.add(('remove', {'id': id, 'expectedRevision': ?expectedRevision}));
     profiles.removeWhere((p) => p.route == id);
     revision++;
@@ -343,6 +351,7 @@ class FakeSubscriptionBackend implements SubscriptionBackend {
   /// False: `appAuth/list` fails as on an engine without the bridge.
   bool available;
   List<SubscriptionStatus> statuses;
+  Future<void>? pendingWrite;
   List<LoginStep> steps;
   Object? beginError;
   int _attempts = 0;
@@ -382,6 +391,7 @@ class FakeSubscriptionBackend implements SubscriptionBackend {
 
   @override
   Future<void> signOut(Subscription subscription) async {
+    if (pendingWrite case final writing?) await writing;
     calls.add('signOut:${subscription.wire}');
     statuses = [
       for (final s in statuses)

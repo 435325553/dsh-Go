@@ -48,7 +48,7 @@
   "chatKeyContextSemantics": "Контекст занят на {percent}",
   "chatWithdrawnEditable": "Отозвано. Можно отредактировать и отправить снова.",
   "chatWithdrawn": "Отозвано",
-  "chatAttachmentLimit": "{count, plural, one{Не более {count} вложения на сообщение} few{Не более {count} вложений на сообщение} many{Не более {count} вложений на сообщение} other{Не более {count} вложения на сообщение}}",
+  "chatAttachmentLimit": "{count, plural, one{Не более {count} вложения на сообщение} few{Не более {count} вложений на сообщение} many{Не более {count} вложений на сообщение} other{Не более {count} вложения на сообщение}}. Разделите вложения на несколько сообщений.",
   "chatAttachmentPermission": "Нужно разрешение — включите его в системных настройках.",
   "chatOpenAttachmentFailed": "Не удалось открыть вложение",
   "chatReadFailed": "Не удалось прочитать",

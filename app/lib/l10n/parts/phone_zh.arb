@@ -977,5 +977,8 @@
   "phoneScreenNoControlsHint": "没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。",
   "phoneChatAccessibilityNeeded": "读屏需要无障碍服务。请在系统设置中打开「DSH 手机操控」。",
   "phoneParkedDisplay": "任务结束后保留的后台屏",
-  "phoneParkedDisplayCloseHint": "关闭会释放这个后台屏，未保存的内容可能丢失。应用进程不会被强制停止。"
+  "phoneParkedDisplayCloseHint": "关闭会释放这个后台屏，未保存的内容可能丢失。应用进程不会被强制停止。",
+  "phoneRestrictedXiaomiTry": "先到「辅助功能 → 已下载的应用」点「DSH 手机操控」，确认受限提示后再去应用信息。",
+  "phoneRestrictedXiaomiPermissions": "打开「权限管理」，点右上角 ⋮，选「允许应用获取权限」。",
+  "phoneAppRulesMessaging": "选择常用通讯应用"
 }

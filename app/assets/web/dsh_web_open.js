@@ -17,9 +17,9 @@
 //   {sidebar: true}           the sessions / workspaces sidebar
 //   {newSession: true}        a new conversation (the sidebar's 新会话)
 //
-// and window.__dshAppCompose({text, files}) puts a share in the composer on
+// and window.__dshAppCompose({requestId, text, files}) puts a share in the composer on
 // screen the way a paste does (files: {name, type, data: base64}); what
-// landed goes to the `DshAppCompose` channel as {text: bool, files: n}.
+// landed goes to the `DshAppCompose` channel as {requestId, text: bool, files: n}.
 //
 // Only clicks the official controls and writes the official stored selection
 // (`dsh.sessions.current`); never restyles, adds or removes official nodes.
@@ -506,7 +506,7 @@
 
   window.__dshAppCompose = async function (draft) {
     var result = { text: false, files: 0 };
-    // iOS correlates overlapping replies; legacy callers keep the same shape.
+    // Echo the caller's id so overlapping pastes cannot consume each other's receipts.
     if (draft && typeof draft.requestId === 'string') result.requestId = draft.requestId;
     // After whatever the app opened just before (a new conversation).
     var opening = window.__dshAppOpening;
@@ -539,8 +539,13 @@
       editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     } catch (e) {}
     await sleep(400);
-    var probe = text.trim().slice(0, 24);
-    var landed = function () { return !probe || (editor.textContent || '').indexOf(probe) >= 0; };
+    // Adjacent paragraphs and <br> can lose their separators in textContent.
+    var probe = text.trim().slice(0, 24).replace(/[\r\n]/g, '');
+    // A repeated selection may already be present before this paste.
+    var landed = function () {
+      var now = editor.textContent || '';
+      return now !== before && now.replace(/[\r\n]/g, '').indexOf(probe) >= 0;
+    };
     var canFallback = !draft || draft.guardTextFallback !== true ||
       (editor.isConnected && document.activeElement === editor);
     if (text && !landed() && (editor.textContent || '') === before && canFallback) {

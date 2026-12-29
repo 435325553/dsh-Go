@@ -48,7 +48,7 @@
   "chatKeyContextSemantics": "컨텍스트 {percent} 사용됨",
   "chatWithdrawnEditable": "되돌렸어요. 수정한 뒤 다시 보낼 수 있어요",
   "chatWithdrawn": "되돌림",
-  "chatAttachmentLimit": "메시지당 최대 {count}개까지 첨부할 수 있어요",
+  "chatAttachmentLimit": "메시지당 최대 {count}개까지 첨부할 수 있어요. 여러 메시지로 나누어 보내세요.",
   "chatAttachmentPermission": "권한이 필요해요. 시스템 설정에서 허용해 주세요",
   "chatOpenAttachmentFailed": "첨부 파일을 열지 못했어요",
   "chatReadFailed": "읽지 못했어요",

@@ -1,7 +1,7 @@
 // The chat page's 「插件」 sheet (docs/design/plugin-seams.md): the
 // entry is the last capsule above the composer (outside the eight), there
 // only while the conversation has native chat.panel panels or web plugins'
-// chat-page parts. Native panels come first, by plugin name; the web parts
+// chat-page parts or global sidebar panels. Native panels come first; the web parts
 // are one panel island under a line naming whose they are. Every way the
 // island can't come up — the route guard off, no room, a part ui.json sends
 // to the web, no ready within 8 s, the page giving up — is one 「在网页版打开」
@@ -11,6 +11,8 @@
 
 import 'dart:io';
 
+import 'package:dsh_app/plugins/seams/seat_preferences.dart'
+    show chatPluginPreferencesProvider, hiddenChatWebPluginsProvider;
 import 'package:dsh_app/plugins/seams/seams.dart';
 import 'package:dsh_app/state/agent_backend_state.dart' show activeAgentBackendProvider;
 import 'package:dsh_app/state/hosts_state.dart';
@@ -21,6 +23,7 @@ import 'package:dsh_app/ui/plugins/islands/islands.dart';
 import 'package:dsh_app/ui/plugins/native/chat_plugins_sheet.dart';
 import 'package:dsh_app/ui/plugins/native/composer_capsules.dart';
 import 'package:dsh_app/ui/plugins/native/native_composer_bar.dart';
+import 'package:dsh_app/ui/plugins/seats/plugin_seat_page.dart';
 import 'package:dsh_app/ui/plugins/seats/seat_links.dart' show seatWebOpenerProvider;
 import 'package:dsh_app/ui/plugins/view/plugin_view.dart';
 import 'package:dsh_app/ui/theme/glass.dart';
@@ -426,6 +429,47 @@ void main() {
   });
 
   group('sheet', () {
+    final sidebar = {
+      Slots.panelList: [seats.occupant(Slots.panelList, seats.probe, 'k4-panel', label: '控制面板')],
+      Slots.main: [seats.occupant(Slots.main, seats.probe, 'k4-panel')],
+    };
+
+    testWidgets('a sidebar-only panel opens at root scope without a chat contribution', (tester) async {
+      await _openSheet(tester, _overrides(_bridge(panels: false), web: sidebar));
+      expect(find.text('控制面板'), findsOneWidget);
+      await tester.tap(find.text('控制面板'));
+      await pumpFrames(tester, 12);
+      final page = tester.widget<PluginSeatPage>(find.byType(PluginSeatPage));
+      expect(page.request.slot, Slots.main);
+      expect(page.request.cell, 'k4-panel');
+      expect(page.request.sessionId, isNull);
+      expect(seats.openedWeb, isEmpty);
+    });
+
+    testWidgets('hiding the last entry dismisses the sheet without popping its panel', (tester) async {
+      await _openSheet(tester, _overrides(_bridge(panels: false), web: sidebar));
+      await tester.tap(find.text('控制面板'));
+      await pumpFrames(tester, 12);
+      final page = tester.element(find.byType(PluginSeatPage));
+      final prefs = ProviderScope.containerOf(page, listen: false).read(chatPluginPreferencesProvider.notifier);
+      await prefs.setVisible(HostRef.local, seats.probe, false);
+      await pumpFrames(tester, 12);
+      expect(find.byType(PluginSeatPage), findsOneWidget);
+      Navigator.of(page).pop();
+      await pumpFrames(tester, 24);
+      expect(find.byType(ChatPluginsSheet), findsNothing);
+    });
+
+    test('unlisted and hidden web panels do not create a chat entry', () {
+      final hidden = _container([
+        ..._overrides(_bridge(panels: false), web: sidebar),
+        hiddenChatWebPluginsProvider.overrideWithValue({seats.probe}),
+      ]);
+      final unlisted = _container(_overrides(_bridge(panels: false), web: {Slots.main: sidebar[Slots.main]!}));
+      expect(hidden.read(chatPluginsHaveContentProvider('s1')), isFalse);
+      expect(unlisted.read(chatPluginsHaveContentProvider('s1')), isFalse);
+    });
+
     testWidgets('the chat island keeps the last WebView slot it just acquired', (tester) async {
       var live = <LiveIsland>[];
       await _openSheet(tester, [

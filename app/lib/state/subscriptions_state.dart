@@ -142,7 +142,7 @@ final officialChatGptStatusProvider = Provider.autoDispose<SubscriptionStatus?>(
   return snapshot.of(Subscription.chatgptOfficial);
 });
 
-/// Quota belongs to the active host and is fetched only while the sheet is open.
+/// Quota belongs to the active host and is fetched while a usage sheet or subscription page is open.
 final subscriptionUsageProvider = FutureProvider.autoDispose.family<SubscriptionUsage?, Subscription>((
   ref,
   subscription,
@@ -156,11 +156,15 @@ final subscriptionUsageProvider = FutureProvider.autoDispose.family<Subscription
 });
 
 /// After a sign-in or sign-out: the model list and both rows, now.
-void refreshAfterSubscriptionChange(WidgetRef ref) {
-  ref.read(readListCredentialEpochProvider.notifier).advance();
-  ref.invalidate(subscriptionsProvider);
-  ref.invalidate(customProvidersProvider);
-  ref.invalidate(modelCatalogProvider);
+void refreshAfterSubscriptionChange(WidgetRef ref) =>
+    refreshAfterSubscriptionChangeIn(ProviderScope.containerOf(ref.context, listen: false));
+
+/// A sign-out can finish after its details page has already closed.
+void refreshAfterSubscriptionChangeIn(ProviderContainer scope) {
+  scope.read(readListCredentialEpochProvider.notifier).advance();
+  scope.invalidate(subscriptionsProvider);
+  scope.invalidate(customProvidersProvider);
+  scope.invalidate(modelCatalogProvider);
 }
 
 /// 订阅在 pi-ai 里的 route profile（`providers.openai-codex` 之类），

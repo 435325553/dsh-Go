@@ -39,6 +39,17 @@ void main() {
       await tester.tap(find.text('小米 / Redmi'));
       await tester.pumpAndSettle();
       expect(selected('小米 / Redmi'), isTrue);
+      expect(find.textContaining('辅助功能 → 已下载的应用'), findsOneWidget);
+      expect(find.textContaining('点右上角三个点，选「允许受限制的设置」'), findsOneWidget);
+      expect(tester.widget<GuideDiagram>(find.byType(GuideDiagram)).advanced, isFalse);
+
+      await tester.tap(find.text('HyperOS 3'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('允许应用获取权限'), findsOneWidget);
+      expect(find.byType(GuideDiagram), findsNothing);
+
+      await tester.tap(find.text('MIUI'));
+      await tester.pumpAndSettle();
       expect(find.text('在「高级设置」里找到「允许受限制的设置」，打开它。'), findsOneWidget);
       expect(tester.widget<GuideDiagram>(find.byType(GuideDiagram)).advanced, isTrue);
 
@@ -368,6 +379,42 @@ void main() {
       await tester.pumpAndSettle();
       expect((h.native!.callsOf('setPolicies').single.arguments as Map)['denyPackages'], contains('com.taobao.taobao'));
       expect(find.descendant(of: groupTitled('不碰'), matching: find.text('淘宝')), findsOneWidget);
+    });
+
+    testWidgets('adding an existing blocked package also asks before loosening its rule', (tester) async {
+      final h = await pumpPhone(tester, const PhoneAppRulesPage());
+      await tester.tap(find.text('添加 App'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'com.eg.android.AlipayGphone');
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('每一步都确认')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('添加'));
+      await tester.pumpAndSettle();
+      expect(find.text('让 DSH 操作「支付宝」？'), findsOneWidget);
+      expect(h.native!.callsOf('setPolicies'), isEmpty);
+      await tester.tap(find.text('我知道风险，仍然修改'));
+      await tester.pumpAndSettle();
+      final policies = h.native!.callsOf('setPolicies').single.arguments as Map;
+      expect(policies['confirmEveryWritePackages'], contains('com.eg.android.AlipayGphone'));
+      expect(policies['denyPackages'], isNot(contains('com.eg.android.AlipayGphone')));
+    });
+
+    testWidgets('messaging shortcuts prefill an editable package and require an explicit add', (tester) async {
+      final h = await pumpPhone(tester, const PhoneAppRulesPage());
+      await tester.tap(find.text('添加 App'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('选择常用通讯应用'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Telegram'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'org.telegram.messenger');
+      expect(h.native!.callsOf('setPolicies'), isEmpty);
+      await tester.tap(find.text('添加'));
+      await tester.pumpAndSettle();
+      final policies = h.native!.callsOf('setPolicies').single.arguments as Map;
+      expect(policies['confirmEveryWritePackages'], containsAll(['org.telegram.messenger', 'com.tencent.mm']));
+      expect(policies['denyPackages'], contains('com.eg.android.AlipayGphone'));
+      expect(find.descendant(of: groupTitled('每一步都确认'), matching: find.text('Telegram')), findsOneWidget);
     });
 
     testWidgets('unreadable list says so', (tester) async {

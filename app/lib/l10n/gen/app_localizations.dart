@@ -619,6 +619,12 @@ abstract class L10n {
   /// **'各项功能用到的系统权限'**
   String get accessPageSubtitle;
 
+  /// No description provided for @accessRestrictedXiaomi.
+  ///
+  /// In zh, this message translates to:
+  /// **'HyperOS 4 在应用信息的 ⋮ 里允许受限制的设置，HyperOS 3 在「权限管理 → ⋮」里允许应用获取权限。旧版 MIUI 请点「看图示」。'**
+  String get accessRestrictedXiaomi;
+
   /// No description provided for @activityThinkingUntangle.
   ///
   /// In zh, this message translates to:
@@ -11677,6 +11683,24 @@ abstract class L10n {
   /// **'写不进去：本机运行时还没装好'**
   String get diagnosticsForAiFailed;
 
+  /// No description provided for @catalogSearchFeatures.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索功能'**
+  String get catalogSearchFeatures;
+
+  /// No description provided for @catalogNoFeaturesFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到相关功能'**
+  String get catalogNoFeaturesFound;
+
+  /// No description provided for @catalogArtifactsAlias.
+  ///
+  /// In zh, this message translates to:
+  /// **'产物'**
+  String get catalogArtifactsAlias;
+
   /// No description provided for @chatBackgroundTaskNotice.
   ///
   /// In zh, this message translates to:
@@ -11974,7 +11998,7 @@ abstract class L10n {
   /// No description provided for @chatAttachmentLimit.
   ///
   /// In zh, this message translates to:
-  /// **'每条消息最多 {count} 个附件'**
+  /// **'每条消息最多 {count} 个附件，请分几条发送'**
   String chatAttachmentLimit(int count);
 
   /// No description provided for @chatAttachmentPermission.
@@ -23027,6 +23051,24 @@ abstract class L10n {
   /// **'系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。'**
   String get diagnosticsStorageHint;
 
+  /// No description provided for @diagnosticsIssueDraft.
+  ///
+  /// In zh, this message translates to:
+  /// **'起草 GitHub 反馈'**
+  String get diagnosticsIssueDraft;
+
+  /// No description provided for @diagnosticsIssueDraftHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在本机编辑和复制，不会自动提交。分享前请检查个人信息。'**
+  String get diagnosticsIssueDraftHint;
+
+  /// No description provided for @diagnosticsIssueDraftTemplate.
+  ///
+  /// In zh, this message translates to:
+  /// **'# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境'**
+  String get diagnosticsIssueDraftTemplate;
+
   /// No description provided for @engineNewChatDefaultsLast.
   ///
   /// In zh, this message translates to:
@@ -25373,6 +25415,18 @@ abstract class L10n {
   /// **'昵称'**
   String get engineAccountNickname;
 
+  /// No description provided for @engineProviderLimits.
+  ///
+  /// In zh, this message translates to:
+  /// **'渠道默认容量'**
+  String get engineProviderLimits;
+
+  /// No description provided for @engineProviderLimitsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅用于未单独设置上限的模型。留空恢复引擎默认值。可填写精确数值，例如 64000。'**
+  String get engineProviderLimitsHint;
+
   /// No description provided for @engineSkippedSessionFiles.
   ///
   /// In zh, this message translates to:
@@ -27718,6 +27772,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'恢复默认'**
   String get featuresPermissionResetDefault;
+
+  /// No description provided for @featuresSkillImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入技能'**
+  String get featuresSkillImport;
+
+  /// No description provided for @featuresSkillImportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择含有 name 字段的 SKILL.md 或含技能的 .dshgo 方案文件。'**
+  String get featuresSkillImportHint;
+
+  /// No description provided for @featuresSkillRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看 SKILL.md'**
+  String get featuresSkillRead;
+
+  /// No description provided for @featuresSkillsRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新技能列表'**
+  String get featuresSkillsRefresh;
 
   /// No description provided for @feelSection.
   ///
@@ -41141,6 +41219,24 @@ abstract class L10n {
   /// **'关闭会释放这个后台屏，未保存的内容可能丢失。应用进程不会被强制停止。'**
   String get phoneParkedDisplayCloseHint;
 
+  /// No description provided for @phoneRestrictedXiaomiTry.
+  ///
+  /// In zh, this message translates to:
+  /// **'先到「辅助功能 → 已下载的应用」点「DSH 手机操控」，确认受限提示后再去应用信息。'**
+  String get phoneRestrictedXiaomiTry;
+
+  /// No description provided for @phoneRestrictedXiaomiPermissions.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「权限管理」，点右上角 ⋮，选「允许应用获取权限」。'**
+  String get phoneRestrictedXiaomiPermissions;
+
+  /// No description provided for @phoneAppRulesMessaging.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择常用通讯应用'**
+  String get phoneAppRulesMessaging;
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:
@@ -41198,7 +41294,7 @@ abstract class L10n {
   /// No description provided for @phoneBackgroundNotificationBlocked.
   ///
   /// In zh, this message translates to:
-  /// **'请允许手机操控通知的弹出提醒'**
+  /// **'应用通知已开，请开启「手机操控确认」的弹出提醒'**
   String get phoneBackgroundNotificationBlocked;
 
   /// No description provided for @phonePrivilegedUpgrade.
@@ -59402,7 +59498,7 @@ abstract class L10n {
   /// No description provided for @stateShareAttachmentLimit.
   ///
   /// In zh, this message translates to:
-  /// **'每条消息最多 {count} 个附件'**
+  /// **'每条消息最多 {count} 个附件，请分几条发送'**
   String stateShareAttachmentLimit(int count);
 
   /// No description provided for @stateShareNamedFileTooLarge.
@@ -70421,6 +70517,12 @@ abstract class L10n {
   /// **'面积图'**
   String get viewChartArea;
 
+  /// No description provided for @viewShareScanToOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫码打开'**
+  String get viewShareScanToOpen;
+
   /// No description provided for @viewUiSelectFirst.
   ///
   /// In zh, this message translates to:
@@ -72007,6 +72109,48 @@ abstract class L10n {
   /// **'系统语音识别没有响应，请重试或更换识别方式'**
   String get voiceErrorRecognizerUnresponsive;
 
+  /// No description provided for @voiceMicCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'麦克风自检'**
+  String get voiceMicCheck;
+
+  /// No description provided for @voiceMicCheckHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请说话 2 秒。只在本机检测信号，不识别、保存或上传录音。'**
+  String get voiceMicCheckHint;
+
+  /// No description provided for @voiceMicCheckSpeak.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检测，请说话'**
+  String get voiceMicCheckSpeak;
+
+  /// No description provided for @voiceMicCheckBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'麦克风正在使用，请空闲后再试'**
+  String get voiceMicCheckBusy;
+
+  /// No description provided for @voiceMicCheckEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'录音已开启，但没有收到音频数据'**
+  String get voiceMicCheckEmpty;
+
+  /// No description provided for @voiceMicCheckSilent.
+  ///
+  /// In zh, this message translates to:
+  /// **'采样值全为零，请检查系统麦克风开关后重试'**
+  String get voiceMicCheckSilent;
+
+  /// No description provided for @voiceMicCheckSignal.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测到音频信号'**
+  String get voiceMicCheckSignal;
+
   /// No description provided for @voiceOfflineDictation.
   ///
   /// In zh, this message translates to:
@@ -72660,6 +72804,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'当前页面暂不支持直接使用麦克风。请在原生聊天界面使用语音输入。'**
   String get webMicrophoneUnsupported;
+
+  /// No description provided for @webLocalAuthRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机引擎拒绝了网页登录。请重启本机引擎后重试。若仍无法登录，请检查是否有插件修改了登录流程。'**
+  String get webLocalAuthRejected;
 
   /// No description provided for @workshopTitle.
   ///

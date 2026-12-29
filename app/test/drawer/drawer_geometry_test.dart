@@ -166,7 +166,17 @@ void main() {
 
   group('filters', () {
     testWidgets('capsules start on the 10 line, equal height, 8 apart, one centre line', (tester) async {
-      await _pump(tester);
+      final sessions = sampleSessions();
+      sessions.add(
+        SessionSummary(
+          sessionId: 'untitled',
+          updatedAt: sampleNow,
+          running: false,
+          blank: false,
+          agentAvailable: false,
+        ),
+      );
+      await _pump(tester, sessions: sessions);
       final drawer = _rect(tester, find.byType(SessionsDrawer));
       final chips = [
         for (final f in DrawerFilter.values) _rect(tester, find.widgetWithText(CapsuleChoiceChip, f.label)),
@@ -177,6 +187,11 @@ void main() {
         expect(chips[i].center.dy, _near(chips.first.center.dy));
         expect(chips[i].left - chips[i - 1].right, _near(DrawerFilterBar.gap));
       }
+    });
+
+    testWidgets('hide the untitled filter if all chats have names', (tester) async {
+      await _pump(tester);
+      expect(find.widgetWithText(CapsuleChoiceChip, DrawerFilter.untitled.label), findsNothing);
     });
 
     testWidgets('the options key ends on the 10 line and is a 36 circle', (tester) async {

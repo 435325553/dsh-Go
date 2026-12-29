@@ -139,6 +139,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
     bool running,
     bool fold,
     bool keepFoldedReplies,
+    int liveProcessCount,
     List<CommandNotice> commands,
     List<TurnTrace> turns,
   })?
@@ -236,6 +237,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       running: widget.running,
       fold: fold,
       keepFoldedReplies: fold && ref.watch(settingsProvider.select((s) => s.keepFoldedReplies)),
+      liveProcessCount: fold ? ref.watch(settingsProvider.select((s) => s.liveProcessCount)) : 0,
       commands: _commands(),
       turns: widget.turns,
     );
@@ -248,6 +250,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
         last.running == made.running &&
         last.fold == made.fold &&
         last.keepFoldedReplies == made.keepFoldedReplies &&
+        last.liveProcessCount == made.liveProcessCount &&
         _same(last.commands, made.commands, _sameCommand) &&
         _same(last.turns, made.turns, _sameTurn)) {
       return _rows;
@@ -263,6 +266,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       turns: made.turns,
       foldTurns: fold,
       keepFoldedReplies: made.keepFoldedReplies,
+      liveProcessCount: made.liveProcessCount,
     );
   }
 

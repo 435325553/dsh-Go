@@ -292,6 +292,10 @@ class L10nEn extends L10n {
   String get accessPageSubtitle => 'What each feature needs from Android';
 
   @override
+  String get accessRestrictedXiaomi =>
+      'On HyperOS 4 use App info → ⋮ → Allow restricted settings. On HyperOS 3 use Permissions → ⋮ → Allow app to get permissions. For older MIUI, see the diagrams.';
+
+  @override
   String get activityThinkingUntangle => 'Hmm… let me untangle this';
 
   @override
@@ -6601,6 +6605,15 @@ class L10nEn extends L10n {
   String get diagnosticsForAiFailed => 'Not written: the local runtime is not installed';
 
   @override
+  String get catalogSearchFeatures => 'Search features';
+
+  @override
+  String get catalogNoFeaturesFound => 'No matching features';
+
+  @override
+  String get catalogArtifactsAlias => 'Artifacts';
+
+  @override
   String get chatBackgroundTaskNotice => 'Background task notice';
 
   @override
@@ -6796,7 +6809,7 @@ class L10nEn extends L10n {
       other: 'Up to $count attachments per message',
       one: 'Up to 1 attachment per message',
     );
-    return '$_temp0';
+    return '$_temp0. Split your selection across messages.';
   }
 
   @override
@@ -13067,6 +13080,17 @@ class L10nEn extends L10n {
       'Android includes cache in app data. Manage the cache in App info. Back up first if you plan to clear app data, as this deletes local content.';
 
   @override
+  String get diagnosticsIssueDraft => 'Draft a GitHub issue';
+
+  @override
+  String get diagnosticsIssueDraftHint =>
+      'Edit and copy locally. Nothing is submitted automatically. Check for personal details before sharing.';
+
+  @override
+  String get diagnosticsIssueDraftTemplate =>
+      '# Title\n\n## Problem or feature request\n\n## Steps to reproduce or use case\n\n## Expected result\n\n## Environment';
+
+  @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
 
   @override
@@ -14386,6 +14410,13 @@ class L10nEn extends L10n {
 
   @override
   String get engineAccountNickname => 'Nickname';
+
+  @override
+  String get engineProviderLimits => 'Default token limits';
+
+  @override
+  String get engineProviderLimitsHint =>
+      'Applies when a model has no limit of its own. Leave blank for engine defaults or enter an exact count such as 64000.';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -15756,6 +15787,18 @@ class L10nEn extends L10n {
 
   @override
   String get featuresPermissionResetDefault => 'Restore default';
+
+  @override
+  String get featuresSkillImport => 'Import skills';
+
+  @override
+  String get featuresSkillImportHint => 'Choose a SKILL.md with a name field or a .dshgo profile that includes skills.';
+
+  @override
+  String get featuresSkillRead => 'View SKILL.md';
+
+  @override
+  String get featuresSkillsRefresh => 'Refresh skills';
 
   @override
   String get feelSection => 'Sounds & haptics';
@@ -23422,6 +23465,17 @@ class L10nEn extends L10n {
       'Closing releases this background screen. Unsaved changes may be lost. The app won’t be force-stopped.';
 
   @override
+  String get phoneRestrictedXiaomiTry =>
+      'Open Accessibility → Downloaded apps, tap DSH phone control and acknowledge the restriction before opening App info.';
+
+  @override
+  String get phoneRestrictedXiaomiPermissions =>
+      'Open Permissions, tap ⋮ in the top right and choose Allow app to get permissions.';
+
+  @override
+  String get phoneAppRulesMessaging => 'Choose a messaging app';
+
+  @override
   String get phoneTaskResultReady => 'Task complete · View result';
 
   @override
@@ -23452,7 +23506,8 @@ class L10nEn extends L10n {
   String get phoneBackgroundOpenSettings => 'Open system settings';
 
   @override
-  String get phoneBackgroundNotificationBlocked => 'Allow pop-up alerts for phone-control notifications';
+  String get phoneBackgroundNotificationBlocked =>
+      'App notifications are on. Allow pop-ups for “Phone control approval”.';
 
   @override
   String get phonePrivilegedUpgrade => 'This version doesn\'t support that privileged channel. Update DSH Go.';
@@ -33959,7 +34014,7 @@ class L10nEn extends L10n {
       other: 'Up to $count attachments per message',
       one: 'Up to 1 attachment per message',
     );
-    return '$_temp0';
+    return '$_temp0. Split your selection across messages.';
   }
 
   @override
@@ -40500,6 +40555,9 @@ class L10nEn extends L10n {
   String get viewChartArea => 'Area chart';
 
   @override
+  String get viewShareScanToOpen => 'Scan to open';
+
+  @override
   String get viewUiSelectFirst => 'Select an option';
 
   @override
@@ -41521,6 +41579,28 @@ class L10nEn extends L10n {
       'System speech recognition didn’t respond. Try again or switch recognition methods.';
 
   @override
+  String get voiceMicCheck => 'Microphone check';
+
+  @override
+  String get voiceMicCheckHint =>
+      'Speak for 2 seconds. This checks the signal on this device without transcribing, saving or uploading audio.';
+
+  @override
+  String get voiceMicCheckSpeak => 'Checking, please speak';
+
+  @override
+  String get voiceMicCheckBusy => 'Microphone in use. Try again when it’s free.';
+
+  @override
+  String get voiceMicCheckEmpty => 'Recording started, but no audio samples arrived.';
+
+  @override
+  String get voiceMicCheckSilent => 'All samples were zero. Check the system microphone switch and try again.';
+
+  @override
+  String get voiceMicCheckSignal => 'Audio signal detected';
+
+  @override
   String get voiceOfflineDictation => 'Offline dictation in the message box';
 
   @override
@@ -41866,6 +41946,10 @@ class L10nEn extends L10n {
   @override
   String get webMicrophoneUnsupported =>
       'This page can’t use the microphone directly. Use voice input in the native chat.';
+
+  @override
+  String get webLocalAuthRejected =>
+      'The local engine rejected the web sign-in. Restart the local engine and try again. If sign-in still fails, check for plugins that change how you sign in.';
 
   @override
   String get workshopTitle => 'Workshop';

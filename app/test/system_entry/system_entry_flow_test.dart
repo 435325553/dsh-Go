@@ -404,6 +404,28 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('an Android selection waits behind a cancelled session hint and keeps its own destination', (
+      tester,
+    ) async {
+      natives(tester);
+      await _shares.push({'text': '不采用', 'sessionHint': 's2'});
+      final harness = choosing();
+      final container = await _pump(tester, harness);
+      await _settle(tester, () => find.byType(SearchCapsule).evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      const selected = '试试 dshgo://share/plugin?p=abc.def12345';
+      await _shares.push({'text': selected, 'selection': true});
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SearchCapsule), findsNothing);
+      await choose(tester, '当前对话');
+      expect(container.read(currentSessionProvider), 's1');
+      expect(_composerText(tester), selected);
+      expect(container.read(draftStoreProvider).drafts['s2'], isNull);
+      expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
+      await _unmount(tester);
+    });
+
     testWidgets('keeps the current draft and serializes a second share', (tester) async {
       natives(tester);
       final harness = choosing();
@@ -717,6 +739,28 @@ void main() {
     await _pump(tester, ChatHarness(session: 's1'));
     await _settle(tester, () => _composerText(tester).isNotEmpty);
     expect(_composerText(tester), '冷启动时分享的');
+    await _unmount(tester);
+  });
+
+  testWidgets('identical Android selections on cold start and resume each land once without an engine', (tester) async {
+    natives(tester);
+    const selection = {'text': '同一选区 🐋', 'selection': true};
+    await _shares.push(selection);
+    final harness = ChatHarness(connected: false);
+    await _pump(tester, harness);
+    expect(_composerText(tester), selection['text']);
+    final binding = tester.binding;
+    binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    for (final phase in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      binding.handleAppLifecycleStateChanged(phase);
+    }
+    await _shares.push(selection);
+    for (final phase in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      binding.handleAppLifecycleStateChanged(phase);
+    }
+    await pumpFrames(tester, 8);
+    expect(_composerText(tester), '同一选区 🐋\n\n同一选区 🐋');
+    expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
     await _unmount(tester);
   });
 

@@ -22,6 +22,7 @@ import '../../state/android_features.dart';
 import '../../state/drawer_view_state.dart' show drawerSelectionProvider;
 import '../../state/hive_state.dart' show hiveAcrossBridgeProvider;
 import '../../state/quick_panel_state.dart';
+import '../../state/workspaces_state.dart' show workspacesProvider;
 import '../../state/agent_backend_state.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../bots/bot_alerts.dart';
@@ -61,6 +62,8 @@ import '../theme/theme.dart';
 import '../update/update_launch_check.dart';
 import '../wallpaper/wallpaper_backdrop.dart';
 import '../web/dsh_web_launcher.dart';
+import '../workspace/workspace_switcher.dart' show showWorkspaceSheet;
+import '../workspace/workspaces_page.dart';
 import 'adaptive/adaptive_layout.dart';
 import 'adaptive/adaptive_rail.dart';
 import 'adaptive/adaptive_scaffold.dart';
@@ -272,11 +275,21 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.skills => SkillsPage(sessionId: session),
       DrawerDestination.connectors => const ConnectorsPage(),
       DrawerDestination.schedules => const SchedulesPage(),
+      DrawerDestination.workspaces when ref.read(workspacesProvider).ready => null,
+      DrawerDestination.workspaces => const WorkspacesPage(),
     };
-    if (page == null) {
-      openDshWeb(context, ref);
-    } else {
+    if (page != null) {
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+    } else if (destination == DrawerDestination.workspaces) {
+      unawaited(
+        showWorkspaceSheet(
+          context,
+          onChatShown: _closeQuickPanel,
+          onManage: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WorkspacesPage())),
+        ),
+      );
+    } else {
+      openDshWeb(context, ref);
     }
     // Close once the new page covers us, so "back" lands on the chat.
     Future<void>.delayed(AppMotion.slow, () {

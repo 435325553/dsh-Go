@@ -23,6 +23,7 @@ import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/common/segmented_pill.dart';
 import 'package:dsh_app/ui/replay/conversation_out.dart';
 import 'package:dsh_app/ui/replay/replay_page.dart';
+import 'package:dsh_app/ui/share/qr_code.dart';
 import 'package:dsh_app/ui/share/share_card.dart';
 import 'package:dsh_app/ui/share/share_content.dart';
 import 'package:dsh_app/ui/share/share_export.dart';
@@ -535,6 +536,10 @@ void main() {
 
     await _key(tester, 'share-link-qr');
     expect(find.byType(ShareQrPage), findsOneWidget);
+    final poster = find.byKey(const ValueKey('share-qr-card'));
+    expect(find.descendant(of: poster, matching: find.text('永久有效')), findsOneWidget);
+    expect(find.descendant(of: poster, matching: find.byKey(QrCodeView.logoKey)), findsNothing);
+    expect(tester.widget<QrCodeView>(find.descendant(of: poster, matching: find.byType(QrCodeView))).data, clipboard);
     expect(find.byTooltip('关闭'), findsNothing);
     await _back(tester);
 
@@ -556,6 +561,73 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已停止分享'), findsNothing);
     expect(find.byKey(const ValueKey('share-link-make')), findsOneWidget);
+  });
+
+  testWidgets('a hosted QR saves and shares only the dated white card, never the raw link as text', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const media = MethodChannel('dsh/media');
+    const path = MethodChannel('plugins.flutter.io/path_provider');
+    const share = MethodChannel('dev.fluttercommunity.plus/share');
+    final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('share-qr')))!;
+    addTearDown(() {
+      for (final channel in [media, path, share]) {
+        messenger.setMockMethodCallHandler(channel, null);
+      }
+      dir.deleteSync(recursive: true);
+    });
+    final saves = <Map>[];
+    final shares = <Map>[];
+    messenger.setMockMethodCallHandler(path, (_) async => dir.path);
+    messenger.setMockMethodCallHandler(media, (call) async {
+      if (call.method == 'saveImage') saves.add(call.arguments as Map);
+      return 'Pictures/qr.png';
+    });
+    messenger.setMockMethodCallHandler(share, (call) async {
+      shares.add(call.arguments as Map);
+      return 'dev.fluttercommunity.plus/share/unavailable';
+    });
+    await _open(tester, state: _fixture(), reply: 'a6', brightness: Brightness.dark);
+    await _key(tester, 'share-to-link');
+    await _key(tester, 'share-link-make');
+    await _key(tester, 'share-link-qr');
+    final poster = find.byKey(const ValueKey('share-qr-card'));
+    final date = DateTime.utc(2026, 11, 24, 12).toLocal();
+    expect(find.descendant(of: poster, matching: find.text('修复登录重复提交')), findsOneWidget);
+    expect(
+      find.descendant(of: poster, matching: find.text('${date.year} 年 ${date.month} 月 ${date.day} 日到期')),
+      findsOneWidget,
+    );
+    expect(find.descendant(of: poster, matching: find.text('DSH Go · 扫码打开')), findsOneWidget);
+    expect(find.descendant(of: poster, matching: find.byType(ShareActionBar)), findsNothing);
+    await _key(tester, 'share-qr-save');
+    expect(saves.single['mime'], 'image/png');
+    expect(saves.single['name'], isNot(contains('#k=')));
+    final bytes = saves.single['bytes'] as Uint8List;
+    final size = tester.getSize(poster);
+    final png = ByteData.sublistView(bytes);
+    expect(png.getUint32(16), (size.width * 3).ceil());
+    expect(png.getUint32(20), (size.height * 3).ceil());
+    await _key(tester, 'share-qr-share');
+    expect(shares.single['text'], isNull);
+    final file = File((shares.single['paths'] as List).single as String);
+    expect(file.readAsBytesSync(), bytes);
+  });
+
+  testWidgets('a short hosted QR keeps its logo and its preview in a narrow split window', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 420);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      testApp(
+        const Scaffold(
+          body: ShareQrPage(link: 'https://go.test/open', title: 'Notes', expiry: 'No expiry'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(QrCodeView.logoKey), findsOneWidget);
+    expect(tester.getRect(find.byType(QrCodeView)).width, ShareQrPage.size);
+    expect(find.byKey(const ValueKey('share-qr-save')).hitTestable(), findsOneWidget);
   });
 
   testWidgets('failed revoke remains an active link and reports an error without an unhandled future', (tester) async {

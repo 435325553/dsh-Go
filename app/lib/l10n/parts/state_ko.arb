@@ -353,7 +353,7 @@
   "stateCommandPlanHint": "[off | 요청]",
   "stateCommandGoalHint": "[목표 | clear | pause | resume]",
   "stateShareReadFailed": "'{name}' 파일을 읽지 못했어요",
-  "stateShareAttachmentLimit": "메시지당 최대 {count}개까지 첨부할 수 있어요",
+  "stateShareAttachmentLimit": "메시지당 최대 {count}개까지 첨부할 수 있어요. 여러 메시지로 나누어 보내세요.",
   "stateShareNamedFileTooLarge": "'{name}' 파일이 너무 커서 추가하지 않았어요",
   "stateShareTextTruncated": "텍스트가 너무 길어 앞 {count}자만 남겼어요",
   "stateSettingsMinimum": "{bound} 이상이어야 해요",

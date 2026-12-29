@@ -53,6 +53,8 @@ class LocalWebScreen extends ConsumerWidget {
         title: context.l10n.webTitle,
         subtitle: context.l10n.commonThisPhone,
         externalDisabledReason: context.l10n.webLocalAppOnly,
+        localEngine: true,
+        unauthorizedHint: context.l10n.webLocalAuthRejected,
         dshWeb: true,
         phoneLayout: phoneLayout,
         hybridComposition: hybrid,

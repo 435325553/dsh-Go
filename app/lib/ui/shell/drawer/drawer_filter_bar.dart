@@ -1,5 +1,5 @@
 // The drawer's status filters (全部 / 运行中 / 待确认 /
-// 未读 / 已完成) as quiet capsules, and the list's options key.
+// 未读 / 已完成 / 未命名对话) as quiet capsules, and the list's options key.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,7 +42,10 @@ class DrawerFilterBar extends ConsumerWidget {
         ? 0
         : ref.watch(pendingInteractionsProvider).keys.where((id) => listed.contains(id)).length;
     final unread = scope.readOnly ? 0 : ref.watch(unreadSessionIdsProvider).where((id) => listed.contains(id)).length;
+    final snapshot = scope.snapshotAt;
     String label(DrawerFilter f) => switch (f) {
+      _ when f == filter && scope.readOnly && snapshot != null =>
+        '${readListHeading(f.label, scope.status)} · ${TimeOfDay.fromDateTime(snapshot.toLocal()).format(context)}',
       _ when f == filter && scope.readOnly => readListHeading(f.label, scope.status),
       DrawerFilter.pending when pending > 0 => '${f.label} $pending',
       DrawerFilter.unread when unread > 0 => '${f.label} $unread',
@@ -50,6 +53,17 @@ class DrawerFilterBar extends ConsumerWidget {
     };
     final theme = Theme.of(context);
     final spacing = desktop ? desktopGap : gap;
+    final showUntitled = filter == DrawerFilter.untitled || scope.sessions.any(isUntitledChat);
+    final filters = DrawerFilter.values.where((f) => f != DrawerFilter.untitled || showUntitled);
+    // Keep counts visible and leave the read-only status in the selected label.
+    IconData? desktopIcon(DrawerFilter f) => switch (f) {
+      _ when scope.readOnly => null,
+      DrawerFilter.running when showUntitled => AppIcons.running,
+      DrawerFilter.completed => AppIcons.done,
+      DrawerFilter.untitled => AppIcons.chat,
+      _ => null,
+    };
+
     // On the drawer's glass the chips' opaque canvas would hide their faint
     // fill (the capsule clears it only in dark mode).
     return Theme(
@@ -63,7 +77,7 @@ class DrawerFilterBar extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(10, 2, 10, 4),
           child: Row(
             children: [
-              for (final (i, f) in DrawerFilter.values.indexed) ...[
+              for (final (i, f) in filters.indexed) ...[
                 if (i > 0) SizedBox(width: spacing),
                 Semantics(
                   label: l10n.shellFilterLabel(label(f)),
@@ -74,7 +88,7 @@ class DrawerFilterBar extends ConsumerWidget {
                   child: desktop
                       ? _DesktopFilterChip(
                           key: ValueKey('drawer-filter-${f.name}'),
-                          icon: f == DrawerFilter.completed && !scope.readOnly ? AppIcons.done : null,
+                          icon: desktopIcon(f),
                           label: label(f),
                           selected: f == filter,
                           onSelected: () => ref.read(drawerFilterProvider.notifier).set(f),
@@ -124,9 +138,7 @@ class _DesktopFilterChip extends StatelessWidget {
         : surfaces != null
         ? surfaces.pill.fill.withValues(alpha: dark ? 0.055 : 0.48)
         : (dark ? Colors.white.withValues(alpha: 0.055) : scheme.onSurface.withValues(alpha: 0.045));
-    final border = selected
-        ? BorderSide(color: scheme.onSurface, width: 0.5)
-        : BorderSide(color: hairline, width: 0.5);
+    final border = selected ? BorderSide(color: scheme.onSurface, width: 0.5) : BorderSide(color: hairline, width: 0.5);
     final hoverBorder = BorderSide(color: scheme.onSurface.withValues(alpha: dark ? 0.16 : 0.13), width: 0.5);
     final foreground = selected ? scheme.surface : scheme.onSurfaceVariant;
     return DesktopHover(

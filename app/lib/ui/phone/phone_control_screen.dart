@@ -12,6 +12,7 @@ import '../../runtime/runtime_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/android_features.dart';
 import '../../state/hosts_state.dart';
+import '../../state/notify_state.dart' show notifyChannelProvider;
 import '../../state/ios_phone_link_state.dart';
 import '../../state/phone_overlay_prefs.dart';
 import '../../state/phone_skills_state.dart';
@@ -308,6 +309,13 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   Future<void> _openAppDetails() async {
     final ok = await _phone.openAppDetails();
     if (!ok && mounted) _toast(context.l10n.phoneOpenAppInfoFailed);
+  }
+
+  Future<void> _openNotifications(PhoneStatus status) async {
+    final opened = await ref
+        .read(notifyChannelProvider)
+        .openSettings(channel: status.notifications ? 'phoneConfirmation' : null);
+    if (!opened && mounted) await _openAppDetails();
   }
 
   Future<void> _test() async {
@@ -866,14 +874,13 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 step: 2,
                 done: confirmationReady,
                 title: context.l10n.phoneControlNotifications,
-                subtitle: status.notifications && status.confirmationNotifications == false
+                subtitle: status.notifications
                     ? context.l10n.phoneBackgroundNotificationBlocked
-                    : status.notifications
-                    ? context.l10n.phoneControlNotificationsPairingHint
                     : context.l10n.phoneControlNotificationsHint,
-                trailing: confirmationReady
-                    ? DoneMark(label: context.l10n.phoneControlAllowed)
-                    : FixButton(label: context.l10n.phoneControlGoEnable, onPressed: _openAppDetails),
+                trailing: FixButton(
+                  label: context.l10n.phoneControlGoEnable,
+                  onPressed: () => _openNotifications(status),
+                ),
               ),
           ],
         ),

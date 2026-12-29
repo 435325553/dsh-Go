@@ -294,6 +294,10 @@ class L10nEs extends L10n {
   String get accessPageSubtitle => 'Permisos del sistema que necesita cada función';
 
   @override
+  String get accessRestrictedXiaomi =>
+      'En HyperOS 4, permite los ajustes restringidos en Información de la aplicación → ⋮. En HyperOS 3, permite obtener permisos en Permisos → ⋮. Para MIUI antiguo, consulta el diagrama.';
+
+  @override
   String get activityThinkingUntangle => 'Mmm… déjame desenredar esto';
 
   @override
@@ -6683,6 +6687,15 @@ class L10nEs extends L10n {
   String get diagnosticsForAiFailed => 'No se pudo escribir: el entorno local aún no está instalado';
 
   @override
+  String get catalogSearchFeatures => 'Buscar funciones';
+
+  @override
+  String get catalogNoFeaturesFound => 'No hay funciones que coincidan';
+
+  @override
+  String get catalogArtifactsAlias => 'Artefactos';
+
+  @override
   String get chatBackgroundTaskNotice => 'Aviso de tarea en segundo plano';
 
   @override
@@ -6878,7 +6891,7 @@ class L10nEs extends L10n {
       other: 'Hasta $count adjuntos por mensaje',
       one: 'Hasta 1 adjunto por mensaje',
     );
-    return '$_temp0';
+    return '$_temp0. Divide la selección en varios mensajes.';
   }
 
   @override
@@ -13227,6 +13240,17 @@ class L10nEs extends L10n {
       'Android incluye la caché en los datos de la app. Gestiona la caché en Información de la app. Al borrar los datos se elimina el contenido local. Haz una copia de seguridad antes.';
 
   @override
+  String get diagnosticsIssueDraft => 'Redactar una incidencia en GitHub';
+
+  @override
+  String get diagnosticsIssueDraftHint =>
+      'Edita y copia en el dispositivo. No se envía nada automáticamente. Revisa tus datos personales antes de compartir.';
+
+  @override
+  String get diagnosticsIssueDraftTemplate =>
+      '# Título\n\n## Problema o función solicitada\n\n## Pasos para reproducirlo o caso de uso\n\n## Resultado esperado\n\n## Entorno';
+
+  @override
   String get engineNewChatDefaultsLast => 'Valores por defecto para nuevos chats (última elección)';
 
   @override
@@ -14554,6 +14578,13 @@ class L10nEs extends L10n {
 
   @override
   String get engineAccountNickname => 'Apodo';
+
+  @override
+  String get engineProviderLimits => 'Límites de tokens predeterminados';
+
+  @override
+  String get engineProviderLimitsHint =>
+      'Se aplica si el modelo no tiene un límite propio. Deja el campo vacío para usar el valor del motor o indica una cantidad exacta como 64000.';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -15928,6 +15959,19 @@ class L10nEs extends L10n {
 
   @override
   String get featuresPermissionResetDefault => 'Restablecer valor por defecto';
+
+  @override
+  String get featuresSkillImport => 'Importar habilidades';
+
+  @override
+  String get featuresSkillImportHint =>
+      'Elige un archivo SKILL.md con el campo name o un perfil .dshgo que contenga habilidades.';
+
+  @override
+  String get featuresSkillRead => 'Ver SKILL.md';
+
+  @override
+  String get featuresSkillsRefresh => 'Actualizar habilidades';
 
   @override
   String get feelSection => 'Sonido y respuesta háptica';
@@ -23725,6 +23769,17 @@ class L10nEs extends L10n {
       'Se cerrará y liberará esta pantalla en segundo plano. Podrías perder los cambios sin guardar. No se forzará la detención de la aplicación.';
 
   @override
+  String get phoneRestrictedXiaomiTry =>
+      'En Accesibilidad → Aplicaciones descargadas, toca Control del teléfono de DSH y acepta el aviso de restricción antes de abrir la información de la aplicación.';
+
+  @override
+  String get phoneRestrictedXiaomiPermissions =>
+      'En Permisos, toca ⋮ arriba a la derecha y selecciona Permitir que la aplicación obtenga permisos.';
+
+  @override
+  String get phoneAppRulesMessaging => 'Elegir una aplicación de mensajería';
+
+  @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
 
   @override
@@ -23756,7 +23811,7 @@ class L10nEs extends L10n {
 
   @override
   String get phoneBackgroundNotificationBlocked =>
-      'Permite los avisos emergentes para las notificaciones de Control del teléfono';
+      'Las notificaciones de la app están activadas. Permite los avisos emergentes de «Aprobación de control del teléfono».';
 
   @override
   String get phonePrivilegedUpgrade => 'Esta versión no admite ese canal privilegiado. Actualiza DSH Go.';
@@ -34389,7 +34444,7 @@ class L10nEs extends L10n {
       other: 'Hasta $count adjuntos por mensaje',
       one: 'Hasta 1 adjunto por mensaje',
     );
-    return '$_temp0';
+    return '$_temp0. Divide la selección en varios mensajes.';
   }
 
   @override
@@ -41165,6 +41220,9 @@ class L10nEs extends L10n {
   String get viewChartArea => 'Gráfico de áreas';
 
   @override
+  String get viewShareScanToOpen => 'Escanea para abrir';
+
+  @override
   String get viewUiSelectFirst => 'Elige una opción';
 
   @override
@@ -42233,6 +42291,29 @@ class L10nEs extends L10n {
       'El reconocimiento de voz del sistema no respondió. Vuelve a intentarlo o cambia de método.';
 
   @override
+  String get voiceMicCheck => 'Comprobar micrófono';
+
+  @override
+  String get voiceMicCheckHint =>
+      'Habla durante 2 segundos. Solo se comprueba la señal en el dispositivo, sin transcribir, guardar ni subir el audio.';
+
+  @override
+  String get voiceMicCheckSpeak => 'Comprobando, habla ahora';
+
+  @override
+  String get voiceMicCheckBusy => 'El micrófono está en uso. Vuelve a intentarlo cuando esté libre.';
+
+  @override
+  String get voiceMicCheckEmpty => 'La grabación comenzó, pero no se recibieron datos de audio.';
+
+  @override
+  String get voiceMicCheckSilent =>
+      'Todas las muestras son cero. Comprueba el interruptor del micrófono del sistema y vuelve a intentarlo.';
+
+  @override
+  String get voiceMicCheckSignal => 'Se detectó una señal de audio';
+
+  @override
   String get voiceOfflineDictation => 'Dictado sin conexión en el cuadro de texto';
 
   @override
@@ -42580,6 +42661,10 @@ class L10nEs extends L10n {
   @override
   String get webMicrophoneUnsupported =>
       'Esta página no puede usar el micrófono directamente. Usa la entrada de voz en el chat nativo de la aplicación.';
+
+  @override
+  String get webLocalAuthRejected =>
+      'El motor local rechazó el inicio de sesión en la versión web. Reinicia el motor local y vuelve a intentarlo. Si el problema persiste, comprueba si algún complemento modifica el proceso de inicio de sesión.';
 
   @override
   String get workshopTitle => 'Taller';

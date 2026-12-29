@@ -390,6 +390,8 @@
   "engineAccountAppearance": "Foto y apodo locales",
   "engineAccountAppearanceHint": "Solo se muestra en este dispositivo. Tu cuenta de DeepSeek no cambia. Borra el apodo para recuperar el nombre original.",
   "engineAccountNickname": "Apodo",
+  "engineProviderLimits": "Límites de tokens predeterminados",
+  "engineProviderLimitsHint": "Se aplica si el modelo no tiene un límite propio. Deja el campo vacío para usar el valor del motor o indica una cantidad exacta como 64000.",
   "engineSkippedSessionFiles": "El motor local omitió archivos de chat ilegibles. Si faltan chats, conserva los originales y las copias de seguridad y consulta los registros en la página del motor local.",
   "engineProviderSwitchOpenAi": "Usa la URL base del proveedor, normalmente con /v1. Omite /chat/completions y /responses.",
   "engineProviderSwitchAnthropic": "Usa la URL base compatible con Anthropic sin /v1/messages ni /v1 al final.",

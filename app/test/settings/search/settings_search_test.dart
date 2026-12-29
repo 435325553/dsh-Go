@@ -279,6 +279,8 @@ void main() {
     test('全部功能 cards are searched too, but not the ones that open a settings page', () {
       expect(_ids('自动化'), contains('feature:schedules'));
       expect(_ids('Automations'), contains('feature:schedules'));
+      expect(_ids('产物'), contains('feature:artifacts'));
+      expect(_ids('Artifacts'), contains('feature:artifacts'));
       expect(_ids('权限').where((id) => id.startsWith('feature:')), isEmpty);
     });
 

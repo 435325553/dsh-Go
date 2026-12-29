@@ -353,7 +353,7 @@
   "stateCommandPlanHint": "[off | 要望]",
   "stateCommandGoalHint": "[ゴール | clear | pause | resume]",
   "stateShareReadFailed": "「{name}」を読み込めませんでした",
-  "stateShareAttachmentLimit": "1メッセージあたり最大{count}件まで添付できます",
+  "stateShareAttachmentLimit": "1メッセージあたり最大{count}件まで添付できます。複数のメッセージに分けてください。",
   "stateShareNamedFileTooLarge": "「{name}」は大きすぎるため追加されませんでした",
   "stateShareTextTruncated": "文字が長すぎるため先頭{count}文字のみ保持しました",
   "stateSettingsMinimum": "{bound} 以上にしてください",

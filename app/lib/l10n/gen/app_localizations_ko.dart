@@ -286,6 +286,10 @@ class L10nKo extends L10n {
   String get accessPageSubtitle => '각 기능에 필요한 시스템 권한';
 
   @override
+  String get accessRestrictedXiaomi =>
+      'HyperOS 4에서는 앱 정보 → ⋮에서 제한된 설정을 허용하세요. HyperOS 3에서는 권한 관리 → ⋮에서 앱의 권한 획득을 허용하세요. 구형 MIUI는 그림을 참고하세요.';
+
+  @override
   String get activityThinkingUntangle => '음… 차근차근 풀어 볼게요';
 
   @override
@@ -6368,6 +6372,15 @@ class L10nKo extends L10n {
   String get diagnosticsForAiFailed => '저장하지 못했어요: 로컬 런타임이 아직 설치되지 않았어요';
 
   @override
+  String get catalogSearchFeatures => '기능 검색';
+
+  @override
+  String get catalogNoFeaturesFound => '일치하는 기능이 없어요';
+
+  @override
+  String get catalogArtifactsAlias => '결과물';
+
+  @override
   String get chatBackgroundTaskNotice => '백그라운드 작업 알림';
 
   @override
@@ -6530,7 +6543,7 @@ class L10nKo extends L10n {
 
   @override
   String chatAttachmentLimit(int count) {
-    return '메시지당 최대 $count개까지 첨부할 수 있어요';
+    return '메시지당 최대 $count개까지 첨부할 수 있어요. 여러 메시지로 나누어 보내세요.';
   }
 
   @override
@@ -12509,6 +12522,15 @@ class L10nKo extends L10n {
       '시스템에서 집계한 앱 데이터에는 캐시가 포함됩니다. 앱 정보에서 캐시를 관리하세요. 앱 데이터를 삭제하면 기기에 저장된 내용도 지워지므로 먼저 백업하세요.';
 
   @override
+  String get diagnosticsIssueDraft => 'GitHub 이슈 초안 작성';
+
+  @override
+  String get diagnosticsIssueDraftHint => '기기에서 편집하고 복사합니다. 자동으로 제출되지 않아요. 공유 전에 개인 정보를 확인하세요.';
+
+  @override
+  String get diagnosticsIssueDraftTemplate => '# 제목\n\n## 문제 또는 기능 요청\n\n## 재현 단계 또는 사용 사례\n\n## 예상 결과\n\n## 환경';
+
+  @override
   String get engineNewChatDefaultsLast => '새 채팅 기본값 (마지막 선택)';
 
   @override
@@ -13784,6 +13806,12 @@ class L10nKo extends L10n {
 
   @override
   String get engineAccountNickname => '별명';
+
+  @override
+  String get engineProviderLimits => '기본 토큰 한도';
+
+  @override
+  String get engineProviderLimitsHint => '별도 한도가 없는 모델에 적용됩니다. 비워 두면 엔진 기본값을 사용합니다. 64000처럼 정확한 숫자를 입력할 수 있습니다.';
 
   @override
   String get engineSkippedSessionFiles =>
@@ -15089,6 +15117,18 @@ class L10nKo extends L10n {
 
   @override
   String get featuresPermissionResetDefault => '기본값 복원';
+
+  @override
+  String get featuresSkillImport => '스킬 가져오기';
+
+  @override
+  String get featuresSkillImportHint => 'name 필드가 있는 SKILL.md 파일이나 스킬이 포함된 .dshgo 프로필을 선택하세요.';
+
+  @override
+  String get featuresSkillRead => 'SKILL.md 보기';
+
+  @override
+  String get featuresSkillsRefresh => '스킬 목록 새로고침';
 
   @override
   String get feelSection => '소리 및 햅틱';
@@ -22462,6 +22502,15 @@ class L10nKo extends L10n {
   String get phoneParkedDisplayCloseHint => '이 백그라운드 화면을 닫고 리소스를 해제합니다. 저장하지 않은 내용은 사라질 수 있습니다. 앱은 강제로 종료되지 않습니다.';
 
   @override
+  String get phoneRestrictedXiaomiTry => '접근성 → 다운로드한 앱에서 DSH 휴대폰 제어를 누르고 제한 안내를 확인한 뒤 앱 정보를 여세요.';
+
+  @override
+  String get phoneRestrictedXiaomiPermissions => '권한 관리를 열고 오른쪽 위 ⋮에서 앱의 권한 획득 허용을 선택하세요.';
+
+  @override
+  String get phoneAppRulesMessaging => '메신저 앱 선택';
+
+  @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
 
   @override
@@ -22492,7 +22541,7 @@ class L10nKo extends L10n {
   String get phoneBackgroundOpenSettings => '시스템 설정 열기';
 
   @override
-  String get phoneBackgroundNotificationBlocked => '휴대폰 제어 알림의 팝업 알림을 허용해 주세요';
+  String get phoneBackgroundNotificationBlocked => '앱 알림이 켜져 있어요. ‘휴대폰 제어 승인’의 팝업 알림을 허용하세요.';
 
   @override
   String get phonePrivilegedUpgrade => '현재 버전에서는 해당 권한 채널을 지원하지 않아요. DSH Go를 업데이트해 주세요.';
@@ -32506,7 +32555,7 @@ class L10nKo extends L10n {
 
   @override
   String stateShareAttachmentLimit(int count) {
-    return '메시지당 최대 $count개까지 첨부할 수 있어요';
+    return '메시지당 최대 $count개까지 첨부할 수 있어요. 여러 메시지로 나누어 보내세요.';
   }
 
   @override
@@ -38769,6 +38818,9 @@ class L10nKo extends L10n {
   String get viewChartArea => '영역 차트';
 
   @override
+  String get viewShareScanToOpen => '스캔하여 열기';
+
+  @override
   String get viewUiSelectFirst => '항목 선택';
 
   @override
@@ -39729,6 +39781,27 @@ class L10nKo extends L10n {
   String get voiceErrorRecognizerUnresponsive => '시스템 음성 인식이 응답하지 않습니다. 다시 시도하거나 인식 방식을 변경하세요.';
 
   @override
+  String get voiceMicCheck => '마이크 확인';
+
+  @override
+  String get voiceMicCheckHint => '2초 동안 말씀하세요. 기기에서 신호만 확인하며 음성을 텍스트로 변환하거나 저장 또는 업로드하지 않습니다.';
+
+  @override
+  String get voiceMicCheckSpeak => '확인 중입니다. 말씀하세요';
+
+  @override
+  String get voiceMicCheckBusy => '마이크를 사용 중입니다. 사용이 끝난 후 다시 시도하세요.';
+
+  @override
+  String get voiceMicCheckEmpty => '녹음이 시작됐지만 오디오 데이터를 받지 못했습니다.';
+
+  @override
+  String get voiceMicCheckSilent => '모든 샘플이 0입니다. 시스템 마이크 설정을 확인한 후 다시 시도하세요.';
+
+  @override
+  String get voiceMicCheckSignal => '오디오 신호가 감지되었습니다';
+
+  @override
   String get voiceOfflineDictation => '입력창에서 오프라인 받아쓰기';
 
   @override
@@ -40064,6 +40137,10 @@ class L10nKo extends L10n {
 
   @override
   String get webMicrophoneUnsupported => '이 페이지에서는 마이크를 직접 사용할 수 없습니다. 앱의 기본 채팅 화면에서 음성 입력을 사용하세요.';
+
+  @override
+  String get webLocalAuthRejected =>
+      '로컬 엔진이 웹 로그인을 거부했습니다. 로컬 엔진을 다시 시작한 후 재시도하세요. 그래도 로그인할 수 없다면 로그인 방식을 변경하는 플러그인이 있는지 확인하세요.';
 
   @override
   String get workshopTitle => '워크숍';

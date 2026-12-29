@@ -48,7 +48,7 @@
   "chatKeyContextSemantics": "Contexto usado: {percent}",
   "chatWithdrawnEditable": "Retirado. Edita y vuelve a enviar.",
   "chatWithdrawn": "Retirado",
-  "chatAttachmentLimit": "{count, plural, one{Hasta 1 adjunto por mensaje} other{Hasta {count} adjuntos por mensaje}}",
+  "chatAttachmentLimit": "{count, plural, one{Hasta 1 adjunto por mensaje} other{Hasta {count} adjuntos por mensaje}}. Divide la selección en varios mensajes.",
   "chatAttachmentPermission": "Se requiere permiso; actívalo en los ajustes del sistema.",
   "chatOpenAttachmentFailed": "No se pudo abrir el adjunto",
   "chatReadFailed": "No se pudo leer",

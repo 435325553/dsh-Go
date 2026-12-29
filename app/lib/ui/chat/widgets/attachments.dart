@@ -142,7 +142,14 @@ class _AttachButtonState extends State<AttachButton> {
 
 /// Picked-but-unsent attachments, in a strip above the composer's text.
 class ComposerTray extends StatelessWidget {
-  const ComposerTray({super.key, required this.items, required this.onRemove, this.onCrop, this.labels = const []});
+  const ComposerTray({
+    super.key,
+    required this.items,
+    required this.onRemove,
+    this.onCrop,
+    this.labels = const [],
+    this.limit,
+  });
 
   final List<DraftAttachment> items;
   final ValueChanged<DraftAttachment> onRemove;
@@ -152,6 +159,9 @@ class ComposerTray extends StatelessWidget {
   /// 首帧 / 尾帧), 6 in from its bottom-left corner.
   final List<Widget?> labels;
 
+  /// Omitted when allowed counts vary by file type or generation mode.
+  final int? limit;
+
   static const height = 56 + _overhang;
 
   @override
@@ -159,7 +169,7 @@ class ComposerTray extends StatelessWidget {
     final l10n = context.l10n;
     final images = items.where((a) => a.isImage).toList();
     final gallery = _draftGallery(images);
-    return SizedBox(
+    final tray = SizedBox(
       height: height,
       child: HorizontalEdgeFade(
         child: ListView.separated(
@@ -198,6 +208,18 @@ class ComposerTray extends StatelessWidget {
           },
         ),
       ),
+    );
+    if (items.length < 2 || limit == null) return tray;
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(child: tray),
+        const SizedBox(width: 8),
+        Text(
+          '${items.length}/$limit',
+          style: AppType.tabular(theme.textTheme.labelSmall!.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ),
+      ],
     );
   }
 }
@@ -340,7 +362,7 @@ const _singleMax = 208.0;
 class _Thumb extends StatelessWidget {
   const _Thumb({required this.image, required this.heroTag, this.size, this.aspect, this.onTap, this.onLongPress});
 
-  final ImageProvider image;
+  final MemoryImage image;
   final Object heroTag;
 
   /// Fixed box (cover); null = natural aspect within [_singleMax].
@@ -360,7 +382,9 @@ class _Thumb extends StatelessWidget {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final decodeWidth = ((size?.width ?? _singleMax) * dpr).round();
     Widget picture = Image(
-      image: ResizeImage(image, width: decodeWidth, policy: ResizeImagePolicy.fit),
+      // A width alone can decode an entire long screenshot. Keep normal
+      // portrait crops sharp but cap the height at the large preview size.
+      image: attachmentThumbnail(image, width: decodeWidth, height: (_singleMax * dpr).round()),
       fit: size == null ? BoxFit.contain : BoxFit.cover,
       gaplessPlayback: true,
       frameBuilder: (context, child, frame, sync) =>
@@ -434,7 +458,7 @@ class _HeldImage extends ConsumerWidget {
         size: box,
         aspect: aspect,
         heroTag: tag,
-        image: sessionThumbnail(value, ((box?.width ?? _singleMax) * MediaQuery.devicePixelRatioOf(context)).round()),
+        image: MemoryImage(value),
         onTap: open,
         onLongPress: () =>
             showImageActions(context, image: MemoryImage(value), load: () async => value, name: attachment.name),

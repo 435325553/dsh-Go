@@ -515,6 +515,65 @@ void main() {
     });
   }
 
+  group('route token limits', () {
+    const profile = ProviderProfile(
+      route: 'custom-gateway',
+      displayName: 'Gateway',
+      api: 'openai-completions',
+      baseUrl: 'https://gw.example.com/v1',
+      defaultContextWindow: 131072,
+      models: [
+        ProviderModelSpec(id: 'a'),
+        ProviderModelSpec(id: 'b', maxTokens: 8192),
+      ],
+    );
+
+    testWidgets('a new gateway validates limits and accepts exact token counts', (tester) async {
+      final backend = FakeProviderBackend();
+      await _open(tester, backend);
+      await _type(tester, 'Base URL', 'https://gw.example.com/v1');
+      await _type(tester, 'API Key', 'sk-fixture');
+      await _manualModel(tester);
+      await _tapVisible(tester, find.text('渠道默认容量'));
+      await _type(tester, '上下文长度', '200K');
+      await _type(tester, '最大输出', '0');
+      await _tapVisible(tester, find.text('保存'));
+      expect(find.text('填写数字，如 128K'), findsOneWidget);
+      expect(backend.profiles, isEmpty);
+      await _type(tester, '最大输出', '64000');
+      await _tapVisible(tester, find.text('保存'));
+      final saved = backend.profiles.single;
+      expect(saved.defaultContextWindow, 200000);
+      expect(saved.defaultMaxTokens, 64000);
+      expect(saved.models.single.maxTokens, isNull);
+    });
+
+    testWidgets('clear context and set a route output limit without replacing per-model limits', (tester) async {
+      final backend = FakeProviderBackend(profiles: [profile]);
+      await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
+      await _tapVisible(tester, find.text('渠道默认容量'));
+      expect(tester.widget<TextField>(_field('上下文长度')).controller!.text, '131072');
+      await _type(tester, '上下文长度', '');
+      await _tapVisible(tester, find.text('64000'));
+      await _tapVisible(tester, find.text('保存'));
+      final saved = backend.profiles.single;
+      expect(saved.defaultContextWindow, isNull);
+      expect(saved.defaultMaxTokens, 64000);
+      expect(saved.models.first.maxTokens, isNull);
+      expect(saved.models.last.maxTokens, 8192);
+    });
+
+    testWidgets('unrelated edits do not overwrite newer route defaults', (tester) async {
+      final backend = FakeProviderBackend(profiles: [profile]);
+      await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
+      await _tapVisible(tester, find.text('使用 system 角色'));
+      await _tapVisible(tester, find.text('保存'));
+      final write = backend.calls.lastWhere((call) => call.$1 == 'update').$2;
+      expect(write, isNot(contains('defaultContextWindow')));
+      expect(write, isNot(contains('defaultMaxTokens')));
+    });
+  });
+
   group('request headers', () {
     testWidgets('stored reserved headers stay read-only while an adjacent header changes', (tester) async {
       const profile = ProviderProfile(

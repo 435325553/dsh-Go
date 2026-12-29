@@ -603,5 +603,8 @@
   "phoneScreenNoControlsHint": "No se detectaron controles de accesibilidad. Algunas páginas no los exponen. Si ocurre en varias pantallas normales, comprueba si interfiere otro servicio de accesibilidad, como el del lápiz óptico.",
   "phoneChatAccessibilityNeeded": "Para que DSH lea la pantalla, activa «Control del teléfono DSH» en los ajustes de accesibilidad.",
   "phoneParkedDisplay": "Pantalla en segundo plano conservada al finalizar la tarea",
-  "phoneParkedDisplayCloseHint": "Se cerrará y liberará esta pantalla en segundo plano. Podrías perder los cambios sin guardar. No se forzará la detención de la aplicación."
+  "phoneParkedDisplayCloseHint": "Se cerrará y liberará esta pantalla en segundo plano. Podrías perder los cambios sin guardar. No se forzará la detención de la aplicación.",
+  "phoneRestrictedXiaomiTry": "En Accesibilidad → Aplicaciones descargadas, toca Control del teléfono de DSH y acepta el aviso de restricción antes de abrir la información de la aplicación.",
+  "phoneRestrictedXiaomiPermissions": "En Permisos, toca ⋮ arriba a la derecha y selecciona Permitir que la aplicación obtenga permisos.",
+  "phoneAppRulesMessaging": "Elegir una aplicación de mensajería"
 }

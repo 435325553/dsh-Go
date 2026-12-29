@@ -26,6 +26,8 @@ import '../performance/performance_state.dart';
 import '../runtime/runtime_state.dart';
 import '../state/android_features.dart';
 import '../state/app_info.dart';
+import '../state/chat_state.dart' show ChatState, chatProvider;
+import '../state/sessions_state.dart' show currentSessionProvider;
 import '../state/connection_state.dart';
 import '../state/ios_phone_link_state.dart';
 import '../state/settings_state.dart';
@@ -53,6 +55,7 @@ class DiagnosticsSnapshot {
     this.iosLink,
     this.connection = const {},
     this.performance = const {},
+    this.latestTurn,
     this.voiceMode = VoiceMode.auto,
     this.engineLog = const [],
     this.failureLog = const [],
@@ -76,6 +79,10 @@ class DiagnosticsSnapshot {
   /// `not_observed` means no active observation is currently retained.
   final Map<String, Object?> connection;
   final Map<String, Object?> performance;
+
+  /// Only a manual ZIP export includes the selected conversation's observed
+  /// turn state. Never include the session ID, transcript or raw host errors.
+  final Map<String, Object?>? latestTurn;
   final VoiceMode voiceMode;
   final List<String> engineLog;
   final List<String> failureLog;
@@ -146,6 +153,7 @@ abstract final class DiagnosticsBundle {
       },
       'connection': s.connection,
       'performance': s.performance,
+      'latestTurn': ?s.latestTurn,
       'voice': {...voiceDiagnosticsFacts(s.native.voice), 'mode': s.voiceMode.name},
       'evidence': diagnosticEvidenceFacts(s.native.evidence),
     };
@@ -254,6 +262,36 @@ Map<String, Object?>? _observedIosLink(Ref ref) {
   };
 }
 
+/// Host error messages and extension-defined reason strings can contain
+/// user content. Keep only protocol categories and timing.
+Map<String, Object?>? turnDiagnostics(ChatState chat) {
+  final turn = chat.turns.lastOrNull;
+  if (turn == null) return null;
+  final kind = turn.endReason?.kind;
+  final cause = turn.endReason?.cancelCause;
+  const endings = {'completed', 'aborted', 'blocked', 'error', 'max-tokens', 'interrupted', 'forked'};
+  const causes = {'user', 'parent', 'hook', 'disposed', 'legacy'};
+  return {
+    'status': turn.running
+        ? 'running'
+        : endings.contains(kind)
+        ? kind
+        : 'unknown',
+    if (!turn.running && kind == 'aborted' && causes.contains(cause)) 'cancelCause': cause,
+    'durationMs': ?turn.duration?.inMilliseconds,
+    'modelSteps': turn.steps,
+    'syncing': chat.syncing,
+    'streamLost': chat.streamLost,
+  };
+}
+
+Map<String, Object?>? _observedTurn(Ref ref) {
+  if (!ref.exists(currentSessionProvider)) return null;
+  final session = ref.read(currentSessionProvider);
+  if (session == null || !ref.exists(chatProvider(session))) return null;
+  return turnDiagnostics(ref.read(chatProvider(session)));
+}
+
 /// Reads a [DiagnosticsSnapshot] from the app's state and Android. Every
 /// source is optional: a part that can't be read is left out.
 Future<DiagnosticsSnapshot> collectDiagnostics(
@@ -261,6 +299,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
   DateTime at, {
   bool includeSystemIme = false,
   bool includeAppProcessMemory = false,
+  bool includeLatestTurn = false,
 }) async {
   final runtime = ref.read(localRuntimeProvider);
   final logs = ref.read(localRuntimeLogsProvider);
@@ -268,6 +307,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
   final bridge = ref.read(runtimeBridgeProvider);
   final channel = ref.read(diagnosticsChannelProvider);
   final systemIme = includeSystemIme ? ref.read(systemImeDiagnosticsProvider) : null;
+  final latestTurn = includeLatestTurn ? _observedTurn(ref) : null;
   const wait = Duration(seconds: 5);
 
   Future<T> attempt<T>(Future<T> Function() read, T fallback) async {
@@ -307,6 +347,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     appProcessMemory: memory,
     phone: phone,
     connection: ref.read(connectionDiagnosticsProvider).snapshot,
+    latestTurn: latestTurn,
     performance: {
       ...performanceDiagnostics(ref),
       if (protection != null && protection.supported)

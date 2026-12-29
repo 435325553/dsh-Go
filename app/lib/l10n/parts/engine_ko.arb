@@ -390,6 +390,8 @@
   "engineAccountAppearance": "이 기기의 프로필 사진과 별명",
   "engineAccountAppearanceHint": "이 기기에만 표시되며 DeepSeek 계정에 동기화되지 않습니다. 별명을 지우면 원래 이름으로 돌아갑니다.",
   "engineAccountNickname": "별명",
+  "engineProviderLimits": "기본 토큰 한도",
+  "engineProviderLimitsHint": "별도 한도가 없는 모델에 적용됩니다. 비워 두면 엔진 기본값을 사용합니다. 64000처럼 정확한 숫자를 입력할 수 있습니다.",
   "engineSkippedSessionFiles": "로컬 엔진이 읽을 수 없는 대화 파일을 건너뛰었습니다. 대화가 보이지 않으면 원본과 백업을 보관하고 로컬 엔진 페이지에서 로그를 확인하세요.",
   "engineProviderSwitchOpenAi": "제공업체의 기본 URL을 입력하세요. 보통 /v1을 포함하며 /chat/completions와 /responses는 제외합니다.",
   "engineProviderSwitchAnthropic": "Anthropic 호환 기본 URL 끝에 /v1/messages 또는 /v1을 붙이지 마세요.",

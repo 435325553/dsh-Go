@@ -187,7 +187,13 @@ class _WebHomeState extends ConsumerState<WebHome> {
     // does the empty page while it is away: it stays where it is, and a share
     // falls back at once, not in 30 seconds or on some later host's page.
     final scripted = link != null && _scripted;
-    if (link != null) await _openTarget(link, request.target);
+    if (scripted) {
+      // The bridge pairs a paste with the preceding open. Queue both in
+      // this turn so a second share in the same frame can't get between.
+      unawaited(link.open(request.target));
+    } else if (link != null) {
+      await _openTarget(link, request.target);
+    }
     final compose = request.compose;
     if (compose == null) return;
     final problems = [...compose.problems];

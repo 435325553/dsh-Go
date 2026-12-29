@@ -37,6 +37,8 @@ The accessibility, floating bar, non-disruptive mode, phone skills and lifted-li
 3. Tap **Turn on** next to **Notifications** and allow notifications in App info. Approvals and the stop button need them.
 4. Tap **Read current screen** to see what DSH can read. This reading stays on your device. If accessibility is on and confirmation notifications are available but the service still appears disconnected, tap here to recheck the connection.
 
+On Xiaomi devices, tap the disabled service switch once and acknowledge the restriction. Choose your version in the guide. On HyperOS 4, look under Accessibility → Downloaded apps, then allow restricted settings in App info → ⋮. On HyperOS 3, try App info → Permissions → ⋮ → Allow app to get permissions. Older MIUI versions may use Advanced settings.
+
 If the current local chat needs to read the screen and Accessibility is disconnected, a notice appears above the composer. Tap **Open accessibility** and turn on the service in system settings. When you return, DSH checks again and hides the notice once connected. You can also dismiss the notice and set it up later.
 
 If Accessibility is on but the service hasn’t connected, tap **Open settings** and switch “DSH Phone Control” off and back on. If Phone control isn’t connected to the local engine, check the engine’s startup logs.
@@ -180,6 +182,8 @@ If the app doesn't return after a task finishes, tap **Task complete · View res
 `Settings › Phone control › App rules`
 
 Set each app to **Hands off**, **Every step** or **As usual**. Payment, banking and brokerage apps are **Hands off** by default, and WeChat is **Every step**. Unlisted apps work as usual, and sensitive actions still need approval. Loosening a rule explains the risk first; tap **Change anyway** to apply it. Tap **Add app** to add one by package name.
+
+You can also tap **Choose a messaging app** and select QQ, Telegram or another shortcut. Review the package name and the preset **Every step** rule, then tap **Add**. These shortcuts do not scan installed apps or change existing rules automatically.
 
 ## Lift limits
 

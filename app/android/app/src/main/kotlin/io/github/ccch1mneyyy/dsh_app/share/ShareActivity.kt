@@ -21,7 +21,12 @@ import io.github.ccch1mneyyy.dsh_app.MainActivity
 class ShareActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val received = if (intent.action == Intent.ACTION_VIEW) {
+        val received = if (intent.action == Intent.ACTION_PROCESS_TEXT) {
+            // A draft does not replace the caller's selection or inherit ClipData grants.
+            setResult(RESULT_CANCELED)
+            val selected = plainShareText(intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)) ?: return finish()
+            Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain").putExtra(Intent.EXTRA_TEXT, selected)
+        } else if (intent.action == Intent.ACTION_VIEW) {
             // Open only the chosen document. Ignore unrelated share extras and
             // ClipData; Android can infer the type from the URI.
             val uri = intent.data ?: return finish()

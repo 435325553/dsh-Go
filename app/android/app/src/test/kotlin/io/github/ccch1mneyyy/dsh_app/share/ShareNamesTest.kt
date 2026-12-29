@@ -6,6 +6,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ShareNamesTest {
+    @Test fun plainSelectionOnlyTakesVisibleTextAndNeverSplitsAnEmojiAtTheShareLimit() {
+        assertNull(plainShareText(null))
+        assertNull(plainShareText(" \t\n"))
+        assertEquals("hello\n你好", plainShareText(StringBuilder(" hello\n你好 ")))
+        val prefix = "x".repeat(SharePlugin.MAX_TEXT_CHARS - 1)
+        assertEquals(prefix, plainShareText(prefix + "😀tail"))
+        assertEquals(prefix + "z", plainShareText(prefix + "z😀"))
+        assertEquals(prefix.dropLast(1) + "😀", plainShareText(prefix.dropLast(1) + "😀"))
+    }
+
     @Test fun openedDocumentRequiresAnExternalContentUriAndNoConflictingType() {
         assertTrue(openedDocumentSource("application/pdf", "content", "provider", "app"))
         assertTrue(openedDocumentSource("application/vnd.openxmlformats-officedocument.wordprocessingml.document",

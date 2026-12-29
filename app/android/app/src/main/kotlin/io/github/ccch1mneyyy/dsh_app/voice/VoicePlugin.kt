@@ -57,6 +57,7 @@ class VoicePlugin :
     private var recognizer: SpeechRecognizer? = null
     private var listener: Listener? = null
     private var recorder: WavRecorder? = null
+    private var cancelCheck: (() -> Unit)? = null
     private var recognizerMic = 0
     private var recorderMic = 0
     private var releasingRecorders = 0
@@ -128,6 +129,11 @@ class VoicePlugin :
                         ))
                     } }
                 } else return result.error("pcm-source", "invalid PCM source", null)
+                result.success(null)
+            }
+            "checkMicrophone" -> checkMicrophone(result)
+            "cancelMicrophoneCheck" -> {
+                cancelCheck?.invoke()
                 result.success(null)
             }
             "stop" -> stop(result)
@@ -296,6 +302,31 @@ class VoicePlugin :
         runCatching { r.destroy() }
     }
 
+    /** A wall clock deadline also covers microphones which produce no samples at all. */
+    private fun checkMicrophone(result: MethodChannel.Result) {
+        if (!hasPermission()) return result.error("permission", "microphone permission required", null)
+        if (MicArbiter.inUse) return result.error("busy", "microphone is in use", null)
+        val check = WavRecorder(2, {}, {}, {}, signal = MicrophoneSignal())
+        val token = MicArbiter.beginDictation()
+        if (!runCatching { check.start() }.getOrDefault(false)) {
+            releaseRecorder(token, check::discard) {}
+            return result.error("audio", "could not open microphone", null)
+        }
+        val finish = Runnable {
+            cancelCheck = null
+            releaseRecorder(token, check::finishCheck) { report ->
+                if (report.isFailure) result.error("audio", "could not read microphone", null)
+                else result.success(report.getOrNull())
+            }
+        }
+        cancelCheck = {
+            cancelCheck = null
+            main.removeCallbacks(finish)
+            releaseRecorder(token, check::discard) { result.success(null) }
+        }
+        main.postDelayed(finish, 2000)
+    }
+
     // Recorder (engine recognizer)
 
     private fun startRecorder(maxSeconds: Int, sessionId: Long, result: MethodChannel.Result) {
@@ -363,6 +394,7 @@ class VoicePlugin :
     }
 
     private fun releaseAll() {
+        cancelCheck?.invoke()
         generation++
         releaseRecognizer()
         recorder?.let { r ->

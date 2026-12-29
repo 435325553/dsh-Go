@@ -13,7 +13,13 @@ Reset and uninstall both erase on-device data; you rarely need them for troubles
 <!-- nav: commonSettings,phoneEngineDiagnostics -->
 `Settings › Diagnostics` · [Open](dshgo://open/diagnostics)
 
+On Android, tap **Microphone check** and speak for 2 seconds. The check shows the recording sample rate and distinguishes missing data, all-zero samples and a detected signal. It never transcribes, saves or uploads audio. A signal confirms input only. Check the recognition service separately. Leaving Diagnostics or sending the app to the background stops the check.
+
 Export a diagnostics bundle when reporting bugs (version, device, bounded engine logs and captured errors; not full system logs or complete crash stacks. The app strips keys and tokens, but inspect the file before sharing). Or tap **Let the AI read diagnostics** so the bundled `dsh-go-support` skill inspects a bounded snapshot and drafts an issue.
+
+To prepare a text report, tap **Draft a GitHub issue**. The template includes the app version and platform. Edit the title, symptoms and reproduction steps, then tap **Copy**. No diagnostic logs are attached and nothing is submitted automatically. Review personal details before sharing.
+
+When the current chat is still loaded, a manual ZIP export adds its latest turn status, duration, model request count and sync state to `latestTurn` in `summary.json`. For example, `max-tokens` means the output limit was reached, `aborted` means the turn stopped and `interrupted` indicates an engine interruption. This section omits the chat ID, messages and raw host errors.
 
 On Android, tap **Refresh** under **App process memory** to take another sample. PSS counts a proportional share of shared memory, while RSS counts it in full. Don’t add the two. Both exclude the separate engine and child processes. Manual ZIP exports take a fresh sample and store available measurements in KiB under `appProcessMemory` in `summary.json`.
 
@@ -46,6 +52,7 @@ Check whether it happens while scrolling, while a reply is appearing, or when th
 `Settings › Background running` · [Open](dshgo://open/background)
 
 - Android (local): disable battery optimization, keep the "engine running" notification, and lock the app in Recents. After full process reclamation, a local engine with saved launch options requests restart (except manual stops or temporary env launches), without replaying interrupted commands or phone actions.
+- To shut down the Android engine, tap **Stop** on the [local engine](dshgo://open/engine) page and confirm, or tap **Stop** on its persistent notification. This interrupts local tasks, stops the engine and its PRoot processes, and removes the engine notification. Swiping the app away from Recents can leave the engine running. Turn off **Start when DSH Go opens** to keep it stopped the next time you open the app.
 - Android enhanced keep-alive: supported versions offer separate **Silent audio protection** and **Background location protection** switches (both off by default, active only while a local task runs in the background; higher battery use, still not guaranteed against system kills). Location uses approximate access ("Allow all the time" on Android 10+; adjust via **Current status**), never stores or sends coordinates, and turning the switch off doesn't revoke the system permission.
 - Android (remote): a dedicated service keeps remote connections alive without an app time limit and without starting the local engine; optional silent audio and background location protections are also off by default and never save or send coordinates.
 - iOS: iOS 26 continued tasks remain the default path and can be refused or expired by iOS. Optional audio protection (plays silence, yields to calls/recording) and location protection (needs Always access, never stores coordinates) are off by default and best-effort only. Keep long tasks in the foreground or run them on a remote host.
@@ -71,6 +78,12 @@ Background location protection helps keep tasks running in the background. The a
 - The default DeepSeek API route requires `DEEPSEEK_API_KEY` (checked in order: process env → launch dir `.env` → `$DSH_HOME/.env`; an exported empty variable shadows `.env` and must be unset).
 - A DeepSeek account token cannot be used as `DEEPSEEK_API_KEY`; configure an API key separately for headless, and keep real keys out of chats, issue reports and repos.
 - Custom profiles and remote hosts follow their own host configuration.
+
+## How do new chats and the web interface differ?
+
+New chat starts another conversation on the current host. The web interface opens the host's DSH website, which also offers a new chat action. In web mode, use the two-way arrow to switch between the native app and the website. The app tries to reopen the current chat on the same host. Save any unsent drafts before switching.
+
+The native interface offers voice input and the pet. The website uses the host's own tools and plugin interfaces. Switch back to the native interface if the website stays blank or stops scrolling. On Android you can also try updating System WebView.
 
 ## Another app gets 401 when calling the local engine
 

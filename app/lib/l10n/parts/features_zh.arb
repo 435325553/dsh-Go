@@ -900,5 +900,9 @@
     }
   },
   "featuresPermissionResetHint": "新对话的默认权限已失效",
-  "featuresPermissionResetDefault": "恢复默认"
+  "featuresPermissionResetDefault": "恢复默认",
+  "featuresSkillImport": "导入技能",
+  "featuresSkillImportHint": "请选择含有 name 字段的 SKILL.md 或含技能的 .dshgo 方案文件。",
+  "featuresSkillRead": "查看 SKILL.md",
+  "featuresSkillsRefresh": "刷新技能列表"
 }

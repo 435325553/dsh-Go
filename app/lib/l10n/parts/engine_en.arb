@@ -397,6 +397,8 @@
   "engineAccountAppearance": "Local profile picture and nickname",
   "engineAccountAppearanceHint": "Only shown on this device. Your DeepSeek account stays unchanged. Clear the nickname to restore the original name.",
   "engineAccountNickname": "Nickname",
+  "engineProviderLimits": "Default token limits",
+  "engineProviderLimitsHint": "Applies when a model has no limit of its own. Leave blank for engine defaults or enter an exact count such as 64000.",
   "engineSkippedSessionFiles": "The local engine skipped unreadable chat files. If chats are missing, keep the originals and backups and check the logs on the local engine page.",
   "engineProviderSwitchOpenAi": "Enter the provider's base URL, usually with /v1. Omit /chat/completions and /responses.",
   "engineProviderSwitchAnthropic": "Enter the Anthropic-compatible base URL without a trailing /v1/messages or /v1.",

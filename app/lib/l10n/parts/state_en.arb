@@ -377,7 +377,7 @@
   "stateCommandPlanHint": "[off | request]",
   "stateCommandGoalHint": "[goal | clear | pause | resume]",
   "stateShareReadFailed": "Couldn’t read “{name}”",
-  "stateShareAttachmentLimit": "{count, plural, =1{Up to 1 attachment per message} other{Up to {count} attachments per message}}",
+  "stateShareAttachmentLimit": "{count, plural, =1{Up to 1 attachment per message} other{Up to {count} attachments per message}}. Split your selection across messages.",
   "stateShareNamedFileTooLarge": "“{name}” is too large and wasn’t added",
   "stateShareTextTruncated": "{count, plural, =1{Text is too long. Kept the first character.} other{Text is too long. Kept the first {count} characters.}}",
   "stateSettingsMinimum": "Must be at least {bound}",

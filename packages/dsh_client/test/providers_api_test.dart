@@ -440,6 +440,27 @@ void main() {
       expect(() => client.updateProvider('custom-mygw'), throwsArgumentError);
     });
 
+    test('route token limits set or reset independently in one settings write', () async {
+      final client = await connect();
+      await client.updateProvider(
+        'custom-mygw',
+        defaultContextWindow: (value: null),
+        defaultMaxTokens: (value: 64000),
+        expectedRevision: 4,
+      );
+      expect(mutations.single['ops'], [
+        {
+          'op': 'unset',
+          'path': ['providers', 'custom-mygw', 'defaultContextWindow'],
+        },
+        {
+          'op': 'set',
+          'path': ['providers', 'custom-mygw', 'defaultMaxTokens'],
+          'value': 64000,
+        },
+      ]);
+    });
+
     test('system role round trips, and restoring detection preserves sibling compat fields', () async {
       const profile = ProviderProfile(route: 'custom-role', useSystemRole: true);
       expect(ProviderProfile.fromJson('custom-role', profile.toJson()).useSystemRole, isTrue);

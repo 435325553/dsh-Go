@@ -297,6 +297,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pumpAndSettle();
     expect(find.text('研究工作区'), findsOneWidget);
+    final at = c.read(drawerScopeProvider)!.snapshotAt!;
+    final time = TimeOfDay.fromDateTime(at.toLocal()).format(tester.element(find.byType(SessionsDrawer)));
+    expect(find.textContaining('上次结果 · $time'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(WorkspaceSwitcher)).dy, closeTo(workspaceTop, 0.01));
     expect(tester.getTopLeft(find.byType(DrawerConversationList)).dy, closeTo(listTop, 0.01));
     expect(tester.widget<SessionTile>(find.byType(SessionTile).first).onLongPress, isNull);
@@ -326,6 +329,7 @@ void main() {
     expect(_scroll(tester), same(scroll));
     expect(scroll.position.pixels, closeTo(held, 0.01));
     expect(c.read(drawerScopeProvider)!.readOnly, isFalse);
+    expect(c.read(drawerScopeProvider)!.snapshotAt, isNull);
     await tester.tap(find.byType(SessionTile).hitTestable().first);
     await tester.pump();
     expect(opened, 2);

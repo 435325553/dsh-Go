@@ -270,3 +270,29 @@ test('malformed draft header fails before network and does not echo its value', 
   assert.equal(f.received.length, 0);
 });
 
+
+test('a gateway output limit reaches inference and an explicit model limit wins', async t => {
+  const f = await fixture(t);
+  for (const maxTokens of [undefined, 65536]) {
+    const model = { id: 'fixture-model', ...(maxTokens ? { maxTokens } : {}) };
+    await f.setConfig({ providers: {
+      [route]: { ...f.profiles[route], defaultContextWindow: 200000, defaultMaxTokens: 64000, models: [model] },
+    } });
+    const chunks = await Array.fromAsync(f.service.stream({ provider: route, model: model.id,
+      tools: [], messages: [{ role: 'user', content: [{ type: 'text', text: 'synthetic prompt' }] }] }));
+    assert.equal(chunks.at(-1).reason.kind, 'stop');
+    const request = JSON.parse(f.received.at(-1).body);
+    assert.equal(request.max_tokens ?? request.max_completion_tokens, maxTokens ?? 64000);
+  }
+});
+
+test('Codex exposes the installed subscription catalog without a second model allowlist', async t => {
+  const f = await fixture(t);
+  const { openaiCodexProvider } = await import(pathToFileURL(join(base, '../@earendil-works/pi-ai/dist/providers/openai-codex.js')));
+  const catalog = await openaiCodexProvider().getModels();
+  assert.ok(catalog.length);
+  await f.setConfig({ providers: { ...f.profiles, 'openai-codex': {} } });
+  const models = await f.service.listModels('openai-codex');
+  assert.deepEqual(models.map(m => m.id).sort(), catalog.map(m => m.id).sort());
+  assert.deepEqual(f.received, []);
+});

@@ -7,7 +7,11 @@ Tap the round button at the bottom of the chat list to open **All features**, or
 
 The page is arranged into six groups: current chat, automations, plugins, community and sharing, tools, and settings (ending with all settings).
 
+Tap **Search features** at the top right and enter a name in the current language, Chinese, or English. Try “Terminal”, “Skills”, or “Artifacts”. Results include collapsed groups. If nothing matches, tap **Search settings** to try the same words there.
+
 Tap a group heading to collapse or expand it. Tap its pin to move it to the top and tap again to unpin. Each host remembers your pinned and collapsed groups separately.
+
+If a plugin manages memory on your host, search for its name or panel title. You can open a native panel here. A web-only card takes you to DSH Web. If it is missing, check that the plugin is enabled on this host. Companion and DS Bot each keep their own memories.
 
 ## Current chat
 

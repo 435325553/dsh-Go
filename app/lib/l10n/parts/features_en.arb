@@ -374,5 +374,9 @@
   "featuresPresetUpdateRequest": "Update agent preset “{name}” ({id}): Write these two files verbatim in the workspace. Use plugin_manager to remove bundle `{replacing}`, then use install_bundle to install the `{directory}` directory. Do only this.\n\n",
   "featuresZoneThisPhone": "{city} · This phone",
   "featuresPermissionResetHint": "The new-chat default is no longer valid",
-  "featuresPermissionResetDefault": "Restore default"
+  "featuresPermissionResetDefault": "Restore default",
+  "featuresSkillImport": "Import skills",
+  "featuresSkillImportHint": "Choose a SKILL.md with a name field or a .dshgo profile that includes skills.",
+  "featuresSkillRead": "View SKILL.md",
+  "featuresSkillsRefresh": "Refresh skills"
 }

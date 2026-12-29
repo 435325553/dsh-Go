@@ -551,7 +551,7 @@ class NotifyChannel {
     }
   }
 
-  /// Opens the system notification settings; [channel] (`done` / `attention`)
+  /// Opens the system notification settings; [channel] (`done`, `failed`, `attention`, `phoneConfirmation`)
   /// goes straight to that channel when the app-level switch is on.
   Future<bool> openSettings({String? channel}) async {
     try {

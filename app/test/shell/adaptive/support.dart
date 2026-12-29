@@ -72,8 +72,11 @@ class FixedLayoutPrefs extends LayoutPrefsController {
 
 /// The drawer's workspace switcher would open a socket on the fake host.
 class _Workspaces extends WorkspacesController {
+  _Workspaces(this.value);
+  final WorkspacesState value;
+
   @override
-  WorkspacesState build() => const WorkspacesState();
+  WorkspacesState build() => value;
 }
 
 class _Panels extends SessionPanelsController {
@@ -135,6 +138,7 @@ const sampleUsage = SessionUsage(
 List<Override> homeOverrides({
   String? session = 's1',
   LayoutPrefs prefs = const LayoutPrefs(loaded: true),
+  WorkspacesState workspaces = const WorkspacesState(),
   ChatState Function(String id)? chat,
 }) => [
   activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(fakeConnection)),
@@ -155,7 +159,7 @@ List<Override> homeOverrides({
   sessionPanelsProvider.overrideWith2(_Panels.new),
   layoutPrefsProvider.overrideWith(() => FixedLayoutPrefs(prefs)),
   // The shell's hosts: no sockets, no native side.
-  workspacesProvider.overrideWith(_Workspaces.new),
+  workspacesProvider.overrideWith(() => _Workspaces(workspaces)),
   mcpServersProvider.overrideWith((ref) => Stream.value(null)),
   connectorAccountsProvider.overrideWith((ref) => Stream.value(null)),
   customMcpServersProvider.overrideWith((ref) => Stream.value(null)),
@@ -169,11 +173,12 @@ Widget homeApp({
   Brightness brightness = Brightness.light,
   String? session = 's1',
   LayoutPrefs prefs = const LayoutPrefs(loaded: true),
+  WorkspacesState workspaces = const WorkspacesState(),
   ChatState Function(String id)? chat,
 }) => testApp(
   HomeShell(chatBuilder: (openDrawer) => ChatScreen(onOpenDrawer: openDrawer, backdrop: false)),
   brightness: brightness,
-  overrides: homeOverrides(session: session, prefs: prefs, chat: chat),
+  overrides: homeOverrides(session: session, prefs: prefs, workspaces: workspaces, chat: chat),
 );
 
 /// Fixed clocks, as the session detail goldens use.

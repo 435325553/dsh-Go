@@ -48,5 +48,6 @@
   "webTargetTabMissing": "No se encontró esta pestaña. Puede que su plugin esté desactivado.",
   "webSshUnauthorized": "SSH está conectado, pero no se pudo iniciar sesión en la web. Revisa el token de DSH Web de esta instancia. Es posible que el token SSH de escritorio solo funcione en la app nativa.",
   "webPageBlank": "La página sigue en blanco. Vuelve a intentarlo o usa la interfaz nativa.",
-  "webMicrophoneUnsupported": "Esta página no puede usar el micrófono directamente. Usa la entrada de voz en el chat nativo de la aplicación."
+  "webMicrophoneUnsupported": "Esta página no puede usar el micrófono directamente. Usa la entrada de voz en el chat nativo de la aplicación.",
+  "webLocalAuthRejected": "El motor local rechazó el inicio de sesión en la versión web. Reinicia el motor local y vuelve a intentarlo. Si el problema persiste, comprueba si algún complemento modifica el proceso de inicio de sesión."
 }

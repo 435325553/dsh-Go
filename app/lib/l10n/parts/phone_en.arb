@@ -741,5 +741,8 @@
   "phoneScreenNoControlsHint": "No accessibility controls were found. Some pages expose none. If this happens on several ordinary screens, check whether another accessibility service, such as a stylus service, is interfering.",
   "phoneChatAccessibilityNeeded": "To let DSH read the screen, turn on “DSH Phone Control” in Accessibility settings.",
   "phoneParkedDisplay": "Background screen kept after the task",
-  "phoneParkedDisplayCloseHint": "Closing releases this background screen. Unsaved changes may be lost. The app won’t be force-stopped."
+  "phoneParkedDisplayCloseHint": "Closing releases this background screen. Unsaved changes may be lost. The app won’t be force-stopped.",
+  "phoneRestrictedXiaomiTry": "Open Accessibility → Downloaded apps, tap DSH phone control and acknowledge the restriction before opening App info.",
+  "phoneRestrictedXiaomiPermissions": "Open Permissions, tap ⋮ in the top right and choose Allow app to get permissions.",
+  "phoneAppRulesMessaging": "Choose a messaging app"
 }

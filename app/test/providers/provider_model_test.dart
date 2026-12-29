@@ -168,7 +168,10 @@ void main() {
 
     test('quick picks read as the sizes models are sold in', () {
       expect(contextPresets.map(formatTokens), ['32K', '64K', '128K', '200K', '256K', '1M']);
-      expect(maxOutputPresets.map(formatTokens), ['8K', '16K', '32K', '64K', '128K']);
+      expect(maxOutputPresets, [8192, 16384, 32768, 64000, 65536, 131072]);
+      for (final value in [...contextPresets, ...maxOutputPresets]) {
+        expect(parseTokenCount(editableTokenCount(value)), value);
+      }
     });
   });
 
@@ -178,11 +181,11 @@ void main() {
       expect(find.text('Qwen3 Coder'), findsWidgets);
       expect(find.text('qwen3-coder'), findsWidgets, reason: 'the id under the title, the name field\'s hint');
       expect(_text(tester, _field('名称')), 'Qwen3 Coder');
-      expect(_text(tester, _field('上下文长度')), '256K');
-      expect(_text(tester, _field('最大输出')), '64K');
+      expect(_text(tester, _field('上下文长度')), '262144');
+      expect(_text(tester, _field('最大输出')), '65536');
       expect(_chosen(tester, _pick('上下文长度', '256K')), isTrue);
       expect(_chosen(tester, _pick('上下文长度', '128K')), isFalse);
-      expect(_chosen(tester, _pick('最大输出', '64K')), isTrue);
+      expect(_chosen(tester, _pick('最大输出', '65536')), isTrue);
       expect(_imagesChosen(tester), isFalse);
       expect(_switchOn(tester), isTrue);
       expect(_ticked(tester), ['高'], reason: '不思考 is not a level to tick');
@@ -198,8 +201,8 @@ void main() {
       expect(_text(tester, _field('名称')), '');
       expect(_hint(tester, _field('名称')), 'kimi-k2-0905');
       expect(_text(tester, _field('上下文长度')), '');
-      expect(_hint(tester, _field('上下文长度')), '默认 128K');
-      expect(_hint(tester, _field('最大输出')), '默认 8K');
+      expect(_hint(tester, _field('上下文长度')), '默认 131072');
+      expect(_hint(tester, _field('最大输出')), '默认 8192');
       expect(_chosen(tester, _pick('上下文长度', '128K')), isFalse, reason: 'a default is not a choice');
       expect(_imagesChosen(tester), isTrue, reason: 'the route takes images');
       expect(_switchOn(tester), isFalse);
@@ -227,10 +230,10 @@ void main() {
       final opener = await _open(tester, _qwen);
       await tester.enterText(_field('名称'), '  Qwen Coder  ');
       await _tap(tester, _pick('上下文长度', '128K'));
-      expect(_text(tester, _field('上下文长度')), '128K');
+      expect(_text(tester, _field('上下文长度')), '131072');
       await tester.enterText(_field('最大输出'), '16000');
       await tester.pump();
-      expect(_chosen(tester, _pick('最大输出', '64K')), isFalse);
+      expect(_chosen(tester, _pick('最大输出', '65536')), isFalse);
       await _tap(tester, find.text('文本和图片'));
       await _tap(tester, _level('中'));
       await _tap(tester, find.text('完成'));
@@ -242,6 +245,15 @@ void main() {
         'maxTokens': 16000,
         'input': ['text', 'image'],
       });
+    });
+
+    testWidgets('64000 can replace 65536 without clearing the limit', (tester) async {
+      final opener = await _open(tester, _qwen);
+      await _tap(tester, _pick('最大输出', '64000'));
+      expect(_chosen(tester, _pick('最大输出', '64000')), isTrue);
+      expect(_chosen(tester, _pick('最大输出', '65536')), isFalse);
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.maxTokens, 64000);
     });
 
     testWidgets('picking the chosen quick pick again empties the field', (tester) async {
@@ -363,8 +375,8 @@ void main() {
       final field = tester.getRect(_field('上下文长度'));
       expect(tester.getRect(_pick('上下文长度', '32K')).left, field.left);
       expect(tester.getRect(_pick('上下文长度', '1M')).right, moreOrLessEquals(field.right));
-      expect(tester.getRect(_pick('最大输出', '8K')).left, tester.getRect(_field('最大输出')).left);
-      expect(tester.getRect(_pick('最大输出', '128K')).right, moreOrLessEquals(tester.getRect(_field('最大输出')).right));
+      expect(tester.getRect(_pick('最大输出', '8192')).left, tester.getRect(_field('最大输出')).left);
+      expect(tester.getRect(_pick('最大输出', '131072')).right, moreOrLessEquals(tester.getRect(_field('最大输出')).right));
       final widths = {
         for (final p in ['32K', '200K', '1M']) tester.getSize(_pick('上下文长度', p)).width.toStringAsFixed(2),
       };
@@ -575,6 +587,8 @@ class _RefusingBackend extends FakeProviderBackend {
     String? baseUrl,
     String? apiKeyEnv,
     bool? useSystemRole,
+    ProviderLimitEdit? defaultContextWindow,
+    ProviderLimitEdit? defaultMaxTokens,
     List<ProviderModelSpec>? models,
     Map<String, String>? headers,
     int? expectedRevision,

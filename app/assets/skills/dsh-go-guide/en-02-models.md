@@ -38,6 +38,9 @@ Providers come in three groups:
   - If sign-in shows `3p_delegated_access_policy_denied`, ask your workspace administrator to check external app access. If a model is missing after sign-in, tap **Refresh available models** at the top right of the account page. This reads the current host catalog again without changing account permissions.
 
 - **Subscriptions**: shown when the engine supports them and is connected. Tap **Sign in** and follow the steps in your browser. Open a signed-in subscription to see its models or **Sign out**, which removes its models from the model list.
+  - Open a signed-in ChatGPT (Codex) or Claude subscription to check its usage. Each window shows the percentage used and the reset time when available. You can refresh it on the same page. Some hosts or accounts may not support usage checks.
+  - The connected host supplies the model list. If a new model is missing, update the engine on that host and refresh the models on the subscription page. Thinking depth controls reasoning effort only. It does not select the Fast service tier.
+  - To generate images, install the plugin under [Images and video](dshgo://open/media), add the `OpenAI · Image` service and configure its API key. Signing in to a chat subscription does not authorize the image service.
 - **Custom**: providers you add, plus ones configured in DSH Web or the engine's config file. Connect to the engine to add one.
 
 If your host offers the built-in OpenCode Go provider, use it for OpenCode Go. The engine supplies the session header for each chat. Avoid setting a fixed `x-opencode-session` for every request, as a custom header overrides the generated value.
@@ -66,11 +69,15 @@ Tap the model name in a chat, then tap Search. Use the eye icon to hide or resto
 
 ## Model settings
 
+When adding or editing a provider, expand **Default token limits** to set the context length and max output for that provider. A limit on an individual model takes precedence. Clear a provider limit and save to restore the engine default.
+
+For example, if a service allows up to 64000 output tokens, enter or select `64000`. There is a separate `65536` option. Typing 64K means 64000.
+
 On a custom provider's page, tap a model to adjust:
 
 - **Name**: how it appears in the model list. Leave blank to use the model ID.
-- **Context length**: 256K by default. Pick from 32K to 1M, or type a value such as 128K.
-- **Max output**: 32K by default.
+- **Context length** accepts a preset or an exact token count. Leave it blank to use the provider setting.
+- **Max output** limits the tokens in one response. Leave it blank to use the provider setting.
 - **Input**: **Text**, or **Text + image** for models that can view images.
 - **Thinking**: turn it on and choose **Available levels**. **Thinking effort** in chats then offers **Off** plus those levels. With Thinking off, the model has no effort choice.
 

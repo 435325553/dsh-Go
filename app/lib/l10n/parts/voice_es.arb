@@ -85,6 +85,13 @@
   "voiceSendOnRelease": "Enviar el texto dictado al soltar",
   "voiceSendOnReleaseHint": "Mantén pulsado para hablar en un borrador vacío. Suelta para enviar la transcripción o desliza hacia arriba para cancelar.",
   "voiceErrorRecognizerUnresponsive": "El reconocimiento de voz del sistema no respondió. Vuelve a intentarlo o cambia de método.",
+  "voiceMicCheck": "Comprobar micrófono",
+  "voiceMicCheckHint": "Habla durante 2 segundos. Solo se comprueba la señal en el dispositivo, sin transcribir, guardar ni subir el audio.",
+  "voiceMicCheckSpeak": "Comprobando, habla ahora",
+  "voiceMicCheckBusy": "El micrófono está en uso. Vuelve a intentarlo cuando esté libre.",
+  "voiceMicCheckEmpty": "La grabación comenzó, pero no se recibieron datos de audio.",
+  "voiceMicCheckSilent": "Todas las muestras son cero. Comprueba el interruptor del micrófono del sistema y vuelve a intentarlo.",
+  "voiceMicCheckSignal": "Se detectó una señal de audio",
   "voiceOfflineDictation": "Dictado sin conexión en el cuadro de texto",
   "voiceOfflineDictationHint": "Usa el modelo de reconocimiento en tiempo real de abajo. El audio se queda en el dispositivo y el texto se guarda en el borrador. Las llamadas siguen usando el servicio elegido.",
   "voiceOfflineUnavailable": "El dictado sin conexión no está disponible. Revisa el modelo de reconocimiento en la sección de subtítulos en tiempo real de los ajustes de voz."

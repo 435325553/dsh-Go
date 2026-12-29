@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../chat_rows.dart';
+import '../turn_summary.dart';
 import 'stream_row.dart';
 import 'tool_images.dart';
 
@@ -65,13 +66,15 @@ class TurnProcess extends StatefulWidget {
     _ => (appL10n.activityTraceTitle, AppIcons.trajectory),
   };
   late final thoughts = row.rows.whereType<AssistantRow>().where((r) => r.item.reasoning.trim().isNotEmpty).length;
+  final failed = _toolsInRows(row.rows).where(isToolFailure).length;
+  late final calls = appL10n.chatTurnToolCalls(row.toolCalls);
   final label = [
     status,
-    if (row.toolCalls > 0) appL10n.chatTurnToolCalls(row.toolCalls),
+    if (row.toolCalls > 0) failed > 0 ? appL10n.chatToolFailures(calls, failed) : calls,
     if (row.messages > 0) appL10n.chatTurnMessages(row.messages),
     if (row.toolCalls == 0 && row.messages == 0 && thoughts > 0) appL10n.chatTurnThoughts(thoughts),
   ].join(' · ');
-  return (label, icon);
+  return (label, failed > 0 && row.trace.endReason?.isCompleted == true ? AppIcons.warning : icon);
 }
 
 String turnProcessLabel(TurnProcessRow row) => _turnSummary(row).$1;
@@ -224,7 +227,13 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
                               color: DshColors.of(context).textTertiary,
                             ),
                           )
-                        : Icon(icon, size: 18, color: DshColors.of(context).textTertiary),
+                        : Icon(
+                            icon,
+                            size: 18,
+                            color: icon == AppIcons.warning
+                                ? DshColors.of(context).warning
+                                : DshColors.of(context).textTertiary,
+                          ),
                   ),
                   const SizedBox(width: StreamRow.gap),
                   Expanded(
@@ -249,7 +258,14 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
           Padding(
             key: ValueKey(rows[i].key),
             padding: EdgeInsets.only(
-              top: widget.gapBefore(rows[i], i > 0 ? rows[i - 1] : _settlingTail == null ? null : widget.row),
+              top: widget.gapBefore(
+                rows[i],
+                i > 0
+                    ? rows[i - 1]
+                    : _settlingTail == null
+                    ? null
+                    : widget.row,
+              ),
             ),
             child: widget.buildRow(rows[i]),
           ),
@@ -267,13 +283,13 @@ class _TurnProcessState extends State<TurnProcess> with SingleTickerProviderStat
             IgnorePointer(child: header)
           else
             SizeTransition(
-            sizeFactor: _summaryFactor,
-            alignment: AlignmentDirectional.topCenter,
-            child: FadeTransition(
-              opacity: _summaryFactor,
-              child: IgnorePointer(child: header),
+              sizeFactor: _summaryFactor,
+              alignment: AlignmentDirectional.topCenter,
+              child: FadeTransition(
+                opacity: _summaryFactor,
+                child: IgnorePointer(child: header),
+              ),
             ),
-          ),
           SizeTransition(
             sizeFactor: _factor,
             alignment: AlignmentDirectional.topCenter,

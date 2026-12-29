@@ -455,7 +455,8 @@ enum DrawerFilter {
   running,
   pending,
   unread,
-  completed;
+  completed,
+  untitled;
 
   String get label => switch (this) {
     all => appL10n.stateDrawerAll,
@@ -463,8 +464,13 @@ enum DrawerFilter {
     pending => appL10n.stateCordisPending,
     unread => appL10n.stateDrawerUnread,
     completed => appL10n.commonCompleted,
+    untitled => appL10n.commonUntitledChat,
   };
 }
+
+/// A title can be missing after a one-shot run or in a regular chat. The
+/// host does not distinguish these, so keep both in All until the user acts.
+bool isUntitledChat(SessionSummary s) => !s.blank && (s.title?.trim().isEmpty ?? true);
 
 class DrawerFilterController extends Notifier<DrawerFilter> {
   @override
@@ -585,6 +591,7 @@ class DrawerScope {
     this.readOnly = false,
     this.status = ReadListStatus.current,
     this.workspaceLabel,
+    this.snapshotAt,
   });
 
   /// All conversations in scope before status filtering and version folding,
@@ -598,6 +605,7 @@ class DrawerScope {
   final bool scoped;
   final bool readOnly;
   final ReadListStatus status;
+  final DateTime? snapshotAt;
 
   /// Display text only, never a workspace path or an edit/create target.
   final String? workspaceLabel;
@@ -735,6 +743,7 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
       readOnly: true,
       status: status,
       workspaceLabel: cached.workspaceLabel,
+      snapshotAt: cache.snapshotAt(key),
     );
   }
   // A workspace is selected but its members haven't arrived: wait rather
@@ -770,6 +779,7 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
     scoped: workspace != null,
     readOnly: readOnly,
     status: readOnly ? status : ReadListStatus.current,
+    snapshotAt: readOnly ? cache.origin(all)?.at : null,
     workspaceLabel: workspace == null
         ? null
         : workspace.title.trim().isNotEmpty
@@ -958,6 +968,7 @@ List<DrawerBlock> drawerBlocks({
     DrawerFilter.pending => pending.containsKey(s.sessionId),
     DrawerFilter.unread => unread.contains(s.sessionId),
     DrawerFilter.completed => !s.running && !s.blank && !pending.containsKey(s.sessionId),
+    DrawerFilter.untitled => isUntitledChat(s),
     DrawerFilter.all => true,
   };
   // Workspace and status decide eligibility before the last selected branch

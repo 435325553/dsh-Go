@@ -85,6 +85,13 @@
   "voiceSendOnRelease": "손을 떼면 인식한 텍스트 전송",
   "voiceSendOnReleaseHint": "빈 입력란에서 길게 눌러 말하세요. 손을 떼면 인식된 텍스트를 보내고 위로 밀면 취소합니다.",
   "voiceErrorRecognizerUnresponsive": "시스템 음성 인식이 응답하지 않습니다. 다시 시도하거나 인식 방식을 변경하세요.",
+  "voiceMicCheck": "마이크 확인",
+  "voiceMicCheckHint": "2초 동안 말씀하세요. 기기에서 신호만 확인하며 음성을 텍스트로 변환하거나 저장 또는 업로드하지 않습니다.",
+  "voiceMicCheckSpeak": "확인 중입니다. 말씀하세요",
+  "voiceMicCheckBusy": "마이크를 사용 중입니다. 사용이 끝난 후 다시 시도하세요.",
+  "voiceMicCheckEmpty": "녹음이 시작됐지만 오디오 데이터를 받지 못했습니다.",
+  "voiceMicCheckSilent": "모든 샘플이 0입니다. 시스템 마이크 설정을 확인한 후 다시 시도하세요.",
+  "voiceMicCheckSignal": "오디오 신호가 감지되었습니다",
   "voiceOfflineDictation": "입력창에서 오프라인 받아쓰기",
   "voiceOfflineDictationHint": "아래 스트리밍 인식 모델을 사용합니다. 녹음은 기기에서만 처리하고 텍스트는 초안에 입력합니다. 통화에는 선택한 인식 서비스를 사용합니다.",
   "voiceOfflineUnavailable": "오프라인 받아쓰기를 사용할 수 없습니다. 음성 설정의 실시간 자막에서 스트리밍 인식 모델을 확인하세요."

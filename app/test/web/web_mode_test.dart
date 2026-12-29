@@ -99,8 +99,17 @@ List<Map<String, Object?>> _opened() => [
           as Map<String, Object?>,
 ];
 
-Iterable<String> _composeCalls() =>
-    _page.scripts.where((s) => s.startsWith('window.__dshAppCompose && window.__dshAppCompose('));
+const _composePrefix = 'window.__dshAppCompose && window.__dshAppCompose(';
+
+Iterable<String> _composeCalls() => _page.scripts.where((s) => s.startsWith(_composePrefix));
+
+Map<String, Object?> _draft(String script) =>
+    jsonDecode(script.substring(_composePrefix.length, script.length - 2)) as Map<String, Object?>;
+
+void _replyToPaste({required bool text, int files = 0, String? script}) {
+  final draft = _draft(script ?? _composeCalls().single);
+  _page.post('DshAppCompose', jsonEncode({'requestId': draft['requestId'], 'text': text, 'files': files}));
+}
 
 Future<ProviderContainer> _pumpHome(
   WidgetTester tester,
@@ -379,7 +388,7 @@ void main() {
       try {
         await _pumpHome(tester, _windows.first, operatingSystem: ios ? 'ios' : 'android');
         for (final text in ['first ordinary draft', 'second ordinary draft']) {
-          await _shares.push({'text': text, 'files': <Object>[], 'skipped': <Object>[]});
+          await _shares.push({'text': text, if (!ios) 'selection': true, 'files': <Object>[], 'skipped': <Object>[]});
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
           await pumpFrames(tester, 3);
           if (lateFirst && text == 'first ordinary draft') {
@@ -388,8 +397,7 @@ void main() {
           }
         }
         expect(_composeCalls().length, 2);
-        const prefix = 'window.__dshAppCompose && window.__dshAppCompose(';
-        final drafts = [for (final s in _composeCalls()) jsonDecode(s.substring(prefix.length, s.length - 2))];
+        final drafts = _composeCalls().map(_draft).toList();
         final output = await tester.runAsync(
           () => Process.run('node', [
             'test/web/support/compose_pair_harness.mjs',
@@ -428,8 +436,29 @@ void main() {
       expect(await runPair(tester, lateFirst: true), ['first ordinary draft', 'second ordinary draft']);
     });
 
-    testWidgets('Android keeps its existing uncorrelated reply contract', (tester) async {
-      expect(await runPair(tester, ios: false), ['first ordinary draft']);
+    testWidgets('Android selections in one frame each follow their own new chat', (tester) async {
+      await _pumpHome(tester, _windows.first, operatingSystem: 'android');
+      for (final text in ['one', 'two']) {
+        await _shares.push({'text': text, 'selection': true, 'files': <Object>[], 'skipped': <Object>[]});
+      }
+      await pumpFrames(tester, 3);
+      final calls = <String>[];
+      for (final script in _page.scripts) {
+        if (script.startsWith('window.__dshAppOpen &&')) calls.add('open');
+        if (!script.startsWith(_composePrefix)) continue;
+        calls.add(_draft(script)['text'] as String);
+        _replyToPaste(text: true, script: script);
+      }
+      await tester.pump();
+      expect(calls, ['open', 'one', 'open', 'two']);
+    });
+
+    testWidgets('Android selections both pasted successfully leave the clipboard alone', (tester) async {
+      expect(await runPair(tester, ios: false), isEmpty);
+    });
+
+    testWidgets('Android late reply cannot acknowledge the next unanswered selection', (tester) async {
+      expect(await runPair(tester, ios: false, lateFirst: true), ['first ordinary draft', 'second ordinary draft']);
     });
   });
 
@@ -441,18 +470,15 @@ void main() {
         await _shares.push({'text': 'ordinary receipt control', 'files': <Object>[], 'skipped': <Object>[]});
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
         await pumpFrames(tester, 3);
-        final script = _composeCalls().single;
-        final draft = jsonDecode(script.substring(script.indexOf('({') + 1, script.lastIndexOf(');'))) as Map;
+        final draft = _draft(_composeCalls().single);
         expect(draft['text'], 'ordinary receipt control');
         expect(draft.containsKey('composerAttachmentCount'), platform == TargetPlatform.iOS);
         if (platform == TargetPlatform.iOS) expect(draft['composerAttachmentCount'], isTrue);
-        expect(draft.containsKey('requireOpenedTarget'), platform == TargetPlatform.iOS);
-        if (platform == TargetPlatform.iOS) expect(draft['requireOpenedTarget'], isTrue);
-        _page.post('DshAppCompose', jsonEncode({'text': true, 'files': 0, 'requestId': ?draft['requestId']}));
+        expect(draft['requireOpenedTarget'], isTrue);
+        _replyToPaste(text: true);
         await pumpFrames(tester, 2);
         expect(find.byType(SnackBar), findsNothing);
-        expect(draft.containsKey('guardTextFallback'), platform == TargetPlatform.iOS);
-        if (platform == TargetPlatform.iOS) expect(draft['guardTextFallback'], isTrue);
+        expect(draft['guardTextFallback'], isTrue);
       } finally {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(milliseconds: 500));
@@ -469,7 +495,7 @@ void main() {
       await pumpFrames(tester, 3);
       expect(_opened().last, {'newSession': true});
       expect(_composeCalls().single, contains('"text":"帮我看看这份报价"'));
-      _page.post('DshAppCompose', jsonEncode({'text': true, 'files': 0}));
+      _replyToPaste(text: true);
       await pumpFrames(tester, 2);
       expect(find.byType(SnackBar), findsNothing);
     });
@@ -479,7 +505,7 @@ void main() {
       await _shares.push({'text': '一段分享', 'skipped': <Object>[]});
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await pumpFrames(tester, 3);
-      _page.post('DshAppCompose', jsonEncode({'text': false, 'files': 0}));
+      _replyToPaste(text: false);
       await pumpFrames(tester, 2);
       final copied = _platformCalls.where((c) => c.method == 'Clipboard.setData').single;
       expect((copied.arguments as Map)['text'], '一段分享');
@@ -503,7 +529,7 @@ void main() {
       expect(_composeCalls().single, contains('"name":"screenshot.png"'));
       expect(_composeCalls().single, contains('"type":"image/png"'));
       expect(image.existsSync(), isFalse);
-      _page.post('DshAppCompose', jsonEncode({'text': true, 'files': 1}));
+      _replyToPaste(text: true, files: 1);
       await pumpFrames(tester, 2);
     });
 

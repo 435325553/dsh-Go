@@ -132,6 +132,50 @@ void main() {
     expect(find.byType(ReplayPage), findsNothing);
   });
 
+  testWidgets('a UTF-8 SKILL.md opens a single validated skill for review', (tester) async {
+    final opener = await _pump(tester);
+    const text = '---\r\nname: "weekly"\r\ndescription: 每周\r\n---\r\n内容';
+    final bytes = [0xef, 0xbb, 0xbf, ...utf8.encode(text)];
+    unawaited(pickProfileShare(opener, skillsOnly: true, pick: () async => Stream.value(bytes)));
+    await _until(tester, find.byType(ShareImportSheet));
+    final sheet = tester.widget<ShareImportSheet>(find.byType(ShareImportSheet));
+    final skill = (sheet.payload as ProfileShare).skills.single;
+    expect(skill.name, 'weekly');
+    expect(skill.files, {'SKILL.md': text});
+    expect(sheet.origin, ShareOrigin.file);
+  });
+
+  testWidgets('the skills picker omits unrelated profile settings and plugins', (tester) async {
+    final opener = await _pump(tester);
+    const skill = SharedSkill(name: 'weekly', files: {'SKILL.md': 'summary', 'refs/intro.md': 'notes'});
+    const profile = ProfileShare(
+      skills: [skill],
+      plugins: [SharedPlugin(name: 'test-bundle', source: PluginSourceKind.official)],
+      settings: {
+        'ui-chat': {'value': 1},
+      },
+      agentsMd: 'other content',
+    );
+    final bytes = utf8.encode(encodeShareFile(profile));
+    unawaited(pickProfileShare(opener, skillsOnly: true, pick: () async => Stream.value(bytes)));
+    await _until(tester, find.byType(ShareImportSheet));
+    final sheet = tester.widget<ShareImportSheet>(find.byType(ShareImportSheet));
+    expect(sheet.payload.toJson(), const ProfileShare(skills: [skill]).toJson());
+  });
+
+  for (final text in [
+    '---\nname: ../weekly\n---\nbody',
+    '---\ndescription: no-name\n---\nbody',
+    encodeShareFile(const ProfileShare(agentsMd: 'nothing else')),
+  ]) {
+    testWidgets('the skills picker rejects invalid or missing skills: 0', (tester) async {
+      final opener = await _pump(tester);
+      unawaited(pickProfileShare(opener, skillsOnly: true, pick: () async => Stream.value(utf8.encode(text))));
+      await _until(tester, find.text(appL10n.featuresSkillImportHint));
+      expect(find.byType(ShareImportSheet), findsNothing);
+    });
+  }
+
   testWidgets('profile picker cancellation does nothing and a plugin never opens for installation', (tester) async {
     final opener = await _pump(tester);
     await pickProfileShare(opener, pick: () async => null);

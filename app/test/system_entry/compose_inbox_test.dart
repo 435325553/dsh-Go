@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/links/share_intake.dart';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
@@ -81,7 +82,7 @@ void main() {
     });
 
     test('says what each skip means', () {
-      expect(skippedText(const SkippedShare(ShareSkipReason.tooMany)), '每条消息最多 9 个附件');
+      expect(skippedText(const SkippedShare(ShareSkipReason.tooMany)), appL10n.stateShareAttachmentLimit(maxAttachments));
       expect(skippedText(const SkippedShare(ShareSkipReason.tooLarge)), '有文件太大，未添加');
       expect(skippedText(const SkippedShare(ShareSkipReason.unreadable, 'a.doc')), '没能读取「a.doc」');
       expect(skippedText(const SkippedShare(ShareSkipReason.unreadable)), '有文件没能读取');
@@ -137,13 +138,13 @@ void main() {
     test('stops at the attachment limit and says so', () {
       final merged = mergeIntoDraft(
         text: '',
-        attachments: [for (var i = 0; i < 7; i++) _image('$i.png')],
+        attachments: [for (var i = 0; i < maxAttachments - 2; i++) _image('$i.png')],
         request: ComposeRequest(attachments: [_image('a.png'), _image('b.png'), _image('c.png')]),
         filesAllowed: true,
       );
       expect(merged.attachments, hasLength(maxAttachments));
       expect(merged.attachments.last.name, 'b.png');
-      expect(merged.problem, '每条消息最多 9 个附件');
+      expect(merged.problem, appL10n.stateShareAttachmentLimit(maxAttachments));
     });
 
     test('a host that takes only images keeps the images', () {

@@ -34,6 +34,8 @@ import '../phone/phone_control_screen.dart';
 import '../tavern/tavern_card_storage_page.dart';
 import '../theme/app_icons.dart';
 import 'app_storage_section.dart';
+import 'issue_draft.dart';
+import 'microphone_check.dart';
 import 'settings_widgets.dart';
 import 'direct_engine_settings.dart';
 import '../common/brief_notice.dart';
@@ -151,6 +153,7 @@ class DiagnosticsPage extends ConsumerWidget {
         const AutomaticDiagnosticsSection(),
         // Android reads the system log through a privileged channel; HarmonyOS, this app's own window.
         const SystemImeDiagnosticsSection(),
+        if (ref.watch(operatingSystemProvider) == 'android') const MicrophoneCheckSection(),
         DiagnosticsExportCard(
           title: l10n.pluginsExport,
           extra: [
@@ -166,6 +169,7 @@ class DiagnosticsPage extends ConsumerWidget {
               subtitle: l10n.diagnosticsForAiHint,
               onTap: publishForAi,
             ),
+            IssueDraftRow(platform: ref.watch(operatingSystemProvider)),
           ],
         ),
         // The note belongs to the export card; the next group starts 24 below

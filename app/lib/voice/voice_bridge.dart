@@ -119,6 +119,12 @@ abstract class VoiceBridge {
 class MethodChannelVoiceBridge implements VoiceBridge {
   static const _methods = MethodChannel('dsh/voice');
 
+  /// Android returns only aggregate sample flags and the input rate.
+  static Future<Map<String, Object?>?> checkMicrophone() =>
+      _methods.invokeMapMethod<String, Object?>('checkMicrophone');
+
+  static Future<void> cancelMicrophoneCheck() => _methods.invokeMethod<void>('cancelMicrophoneCheck');
+
   Stream<VoiceEvent>? _stream;
   static int _nextSession = 0;
   int _session = 0;

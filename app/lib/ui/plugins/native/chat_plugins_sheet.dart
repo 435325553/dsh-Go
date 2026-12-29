@@ -27,6 +27,7 @@ import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_model.dart';
 import '../../../plugins/native/native_state.dart';
 import '../../../plugins/seams/seams.dart';
+import '../../../plugins/seams/seat_preferences.dart' show hiddenChatWebPluginsProvider;
 import '../../../state/plugins_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/list_page_row.dart';
@@ -35,7 +36,7 @@ import '../../theme/theme.dart';
 import '../../web/web_target.dart';
 import '../plugin_detail_sheet.dart' show showBundleSheet;
 import '../seats/plugin_seat_page.dart';
-import '../seats/seat_links.dart' show seatBundleOf, seatEntryTitle, seatWebOpenerProvider, seatWebTarget;
+import '../seats/seat_links.dart' show SeatWebLink, seatBundleOf, seatEntryTitle, seatWebOpenerProvider, seatWebTarget;
 import '../seats/session_plugins_tab.dart' show sessionPluginPlanProvider;
 import '../canvas/canvas_view.dart' show NativeCanvasEntryCard;
 import 'native_panel.dart';
@@ -152,12 +153,26 @@ final chatWebPluginsProvider = Provider.autoDispose.family<ChatWebPlugins, Strin
   return ChatWebPlugins(seat: seat, items: items, island: ref.watch(islandBudgetProvider).canOpen(spec) ? spec : null);
 });
 
+/// A web plugin can expose a global panel without contributing to the
+/// conversation itself. Only offer pages with a matching sidebar entry.
+/// The page keeps its root scope, including when opened from a chat.
+final _chatSidebarPanels = Provider.autoDispose<SeatPlan>((ref) {
+  final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.row)));
+  final entries = ref.watch(seatInventoryProvider)?.occupantsFor(Slots.panelList) ?? const <SlotOccupant>[];
+  final named = {for (final entry in entries) (entry.package, entry.cell)};
+  return SeatPlan(plan.seat, [
+    for (final item in plan.visible)
+      if (item.mode != SeatMode.native && named.contains((item.occupant.package, item.occupant.cell))) item,
+  ]).forChat(ref.watch(hiddenChatWebPluginsProvider));
+});
+
 /// Whether the sheet has anything: the entry capsule shows only then.
 final chatPluginsHaveContentProvider = Provider.autoDispose.family<bool, String>(
   (ref, sessionId) =>
       ref.watch(chatNativePanelsProvider).isNotEmpty ||
       ref.watch(chatNativeCanvasesProvider).isNotEmpty ||
-      !ref.watch(chatWebPluginsProvider(sessionId)).isEmpty,
+      !ref.watch(chatWebPluginsProvider(sessionId)).isEmpty ||
+      !ref.watch(_chatSidebarPanels).isEmpty,
 );
 
 /// The conversation's plugin tabs (`sidebar.right.pane.tab`) and views
@@ -195,6 +210,7 @@ class ChatPluginsSheet extends ConsumerWidget {
     final native = ref.watch(chatNativePanelsProvider);
     final canvases = ref.watch(chatNativeCanvasesProvider);
     final web = ref.watch(chatWebPluginsProvider(sessionId));
+    final panels = ref.watch(_chatSidebarPanels);
     final bottom = MediaQuery.paddingOf(context).bottom;
     // Aim for half a screen even with the keyboard up. Half of just the
     // remaining height can leave only the header in landscape.
@@ -202,13 +218,26 @@ class ChatPluginsSheet extends ConsumerWidget {
     final room = height - MediaQuery.viewInsetsOf(context).bottom;
     final target = height * ChatPluginsMetrics.initial;
     final minimum = room <= target ? ChatPluginsMetrics.full : target / room;
-    // Everything went (a plugin switched off) while it was open: nothing to
-    // stay open for.
-    if (native.isEmpty && canvases.isEmpty && web.isEmpty) {
+    // Keep listening while a plugin page covers the sheet. If the last
+    // entry disappears, dismiss only the sheet, never the page above it.
+    final available = chatPluginsHaveContentProvider(sessionId);
+    void dismissEmptySheet() {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (context.mounted) unawaited(Navigator.of(context).maybePop());
+        if (!context.mounted || ref.read(available)) return;
+        final sheet = ModalRoute.of(context);
+        if (sheet == null || !sheet.isActive) return;
+        if (sheet.isCurrent) {
+          unawaited(Navigator.of(context).maybePop());
+        } else {
+          Navigator.of(context).removeRoute(sheet);
+        }
       });
     }
+
+    ref.listen(available, (_, visible) {
+      if (!visible) dismissEmptySheet();
+    });
+    if (!ref.read(available)) dismissEmptySheet();
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: minimum,
@@ -242,6 +271,14 @@ class ChatPluginsSheet extends ConsumerWidget {
                 if (!web.isEmpty) ...[
                   if (native.isNotEmpty || canvases.isNotEmpty) const SizedBox(height: ChatPluginsMetrics.gap + 4),
                   _WebPlugins(web: web, sessionId: sessionId),
+                ],
+                if (!panels.isEmpty) ...[
+                  if (native.isNotEmpty || canvases.isNotEmpty || !web.isEmpty)
+                    const SizedBox(height: ChatPluginsMetrics.gap),
+                  ListPageCard(
+                    margin: EdgeInsets.zero,
+                    children: [for (final item in panels.visible) SeatWebLink(seat: panels.seat, item: item)],
+                  ),
                 ],
               ],
             ),

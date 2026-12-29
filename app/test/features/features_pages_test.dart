@@ -243,6 +243,47 @@ void main() {
   });
 
   group('全部功能', () {
+    testWidgets('feature search finds translated labels and stable ids, and respects an unavailable session', (
+      tester,
+    ) async {
+      await _pump(tester, const AllFeaturesPage(), overrides: _fixed(current: null));
+      final toggle = find.byKey(const ValueKey('all-features-search'));
+      await tester.tap(toggle);
+      await pumpFrames(tester);
+      for (final entry in {
+        'TeRMinAL': '终端',
+        '技能': '技能',
+        'Output files': '产出的文件',
+        'artifacts': '产出的文件',
+        '产物': '产出的文件',
+      }.entries) {
+        await tester.enterText(find.byType(TextField), entry.key);
+        await tester.pump();
+        expect(find.descendant(of: find.byType(FeatureTileFor), matching: find.text(entry.value)), findsOneWidget);
+        if (entry.value == '终端') {
+          expect(find.text('先打开一个对话'), findsOneWidget);
+        }
+      }
+      await tester.enterText(find.byType(TextField), 'no-such-feature');
+      await tester.pump();
+      expect(find.text('没有找到相关功能'), findsOneWidget);
+      await tester.tap(toggle);
+      await pumpFrames(tester);
+      expect(find.text('还没打开对话'), findsOneWidget);
+    });
+
+    testWidgets('an empty result carries the query to settings search', (tester) async {
+      await _pump(tester, const AllFeaturesPage(), overrides: _fixed());
+      await tester.tap(find.byKey(const ValueKey('all-features-search')));
+      await pumpFrames(tester);
+      await tester.enterText(find.byType(TextField), '深色');
+      await tester.pump();
+      await tester.tap(find.text('搜索设置'));
+      await pumpFrames(tester, 6);
+      expect(find.byType(SettingsSearchPage), findsOneWidget);
+      expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, '深色');
+    });
+
     testWidgets('native items push their page; web items deep-link', (tester) async {
       final opened = <DshWebTarget>[];
       await _pump(
