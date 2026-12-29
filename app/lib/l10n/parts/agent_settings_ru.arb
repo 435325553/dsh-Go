@@ -94,5 +94,6 @@
   "agentLimitsIdleMinutes": "{minutes, plural, one{{minutes} минута} few{{minutes} минуты} many{{minutes} минут} other{{minutes} минуты}}",
   "agentLimitsMax": "Максимум одновременно",
   "agentLimitsNote": "Завершаются только простаивающие сессии, не открытые ни на одном устройстве; активные или ждущие подтверждения не затрагиваются.",
-  "agentLimitsFailed": "Не удалось изменить: {detail}"
+  "agentLimitsFailed": "Не удалось изменить: {detail}",
+  "agentCodexServerCrash": "Сервер Codex аварийно завершился (SIGSEGV / 139). Проверьте версию CLI и среду запуска на хосте. В отчёте укажите время сбоя."
 }

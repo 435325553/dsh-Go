@@ -157,6 +157,24 @@ void main() {
     }),
   );
 
+  testWidgets('an unreadable signer never prompts removal of the installed app', (tester) async {
+    await pump(tester, blockedOffer().copyWith(problem: () => UpdateProblem.signatureUnavailable));
+    expect(find.text(appL10n.updateSignatureUnavailable), findsOneWidget);
+    expect(find.text(appL10n.updateSignatureMismatch), findsNothing);
+    expect(find.textContaining('卸载'), findsNothing);
+    expect(find.widgetWithText(FilledButton, appL10n.updateOpenReleasePage), findsOneWidget);
+  });
+
+  testWidgets('a verified download that Android cannot parse keeps the inspection code', (tester) async {
+    final offer = blockedOffer(digest: 'a' * 64).copyWith(
+      problem: () => UpdateProblem.invalid,
+      installErrorCode: AppUpdateState.apkInspectionFailedCode,
+    );
+    await pump(tester, offer);
+    expect(find.textContaining(appL10n.updatePackageUnreadableMessage), findsOneWidget);
+    expect(find.textContaining('APK_INSPECTION_FAILED'), findsOneWidget);
+  });
+
   testWidgets('an installer code supplements the localized package error', (tester) async {
     const code = 'INSTALL_FAILED_INVALID_APK';
     final offer = blockedOffer(digest: 'a' * 64).copyWith(problem: () => UpdateProblem.invalid, installErrorCode: code);

@@ -23,6 +23,7 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/agent/agent_model_sheet.dart';
+import 'package:dsh_app/ui/chat/widgets/notice_row.dart' show ErrorBanner;
 import 'package:dsh_app/ui/chat/agent_chat_list.dart';
 import 'package:dsh_app/ui/chat/agent_chat_screen.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui.dart';
@@ -1291,6 +1292,38 @@ void main() {
       expect(sent, isFalse);
     });
   });
+
+  for (final exit in ['SIGSEGV', 'code 139', 'code 1']) {
+    testWidgets('app-server exit $exit keeps the unsent draft and original reason', (tester) async {
+      await withSleepingChat(tester, 'pc-exit', (host, container) async {
+        final controller = container.read(agentChatProvider.notifier);
+        await controller.newChat();
+        final crash = exit != 'code 1';
+        final failure = 'codex app-server exited ($exit)';
+        final reason = crash ? 'bubblewrap was not found. $failure' : failure;
+        host.onOpen = (req, socket) => socket.send({
+          'id': req['id'],
+          'ok': false,
+          'error': {'code': 'failed', 'message': reason},
+        });
+        expect(await controller.send('first question'), isFalse);
+        await pumpFrames(tester);
+        expect(host.requests.where((r) => r['op'] == 'submit'), isEmpty);
+        final banner = tester.widget<ErrorBanner>(find.byType(ErrorBanner));
+        if (crash) {
+          expect(banner.details, reason);
+          expect(banner.message, contains('SIGSEGV'));
+          expect(banner.message, contains('139'));
+          await tester.tap(find.text(banner.message));
+          await pumpFrames(tester);
+          expect(find.textContaining(failure, findRichText: true), findsWidgets);
+        } else {
+          expect(banner.details, isNull);
+          expect(banner.message, reason);
+        }
+      }, backend: 'codex');
+    });
+  }
 
   for (final code in ['bad-request', 'submission-unknown']) {
     testWidgets('a submit error $code distinguishes rejection from unknown delivery', (tester) async {

@@ -195,5 +195,6 @@
   "desktopSshHiveUnverified": "Отпечаток не подтверждён",
   "desktopPairScopeLanOnly": "QR только для LAN · Включите справа «Свой ретранслятор» или DSH Remote для доступа извне",
   "desktopPairScopeRelay": "Со своим ретранслятором · Доступ из других сетей",
-  "desktopPairScopeLanWithRemote": "QR для LAN · Удалённый доступ работает через DSH Remote"
+  "desktopPairScopeLanWithRemote": "QR для LAN · Удалённый доступ работает через DSH Remote",
+  "desktopNextIntro": "В настройках DSH NEXT включите доступ через браузер и скопируйте локальную ссылку для входа. Кнопка вставки ниже заполнит адрес и токен. Доступ по локальной сети не нужен."
 }

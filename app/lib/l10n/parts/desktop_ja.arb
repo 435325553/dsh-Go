@@ -195,5 +195,6 @@
   "desktopSshHiveUnverified": "フィンガープリント未確認",
   "desktopPairScopeLanOnly": "LAN 専用 QR · 右側で「セルフホストリレー」または「DSH Remote」を有効にすると外出先からも接続可能",
   "desktopPairScopeRelay": "セルフホストリレー付き · 外出先からの接続に対応",
-  "desktopPairScopeLanWithRemote": "QR は LAN 専用 · DSH Remote 経由で外出先からも接続可能"
+  "desktopPairScopeLanWithRemote": "QR は LAN 専用 · DSH Remote 経由で外出先からも接続可能",
+  "desktopNextIntro": "DSH NEXT の設定でブラウザアクセスを有効にし、ローカルのログインリンクをコピーして、下の貼り付けボタンでアドレスとトークンを入力します。LAN アクセスは不要です。"
 }

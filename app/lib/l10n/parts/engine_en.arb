@@ -415,6 +415,7 @@
   "engineWebPluginKeys": "Configure keys for third-party services in their respective plugins.",
   "engineWebNotRegistered": "This service is not registered on the host",
   "engineExitSignalHint": "PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again.",
+  "engineAutoRestartHistory": "The last automatic restart was scheduled at {time}. Exit code {code} · Attempt {attempt} in 10 minutes · Planned delay of {delay} seconds.",
   "engineGuestDns": "Local engine DNS",
   "engineGuestDnsAuto": "Use the current network",
   "engineGuestDnsHelp": "Enter up to 3 trusted DNS server IPs, separated by spaces or commas. They stay in use across networks and may affect private names. Clear the field to restore automatic DNS.",

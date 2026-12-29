@@ -4097,6 +4097,10 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get agentCodexServerCrash =>
+      'The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it.';
+
+  @override
   String get agentSlashGroupApp => 'App';
 
   @override
@@ -12878,6 +12882,10 @@ class L10nEn extends L10n {
   String get desktopPairScopeLanWithRemote => 'LAN QR · Cross-network active via DSH Remote';
 
   @override
+  String get desktopNextIntro =>
+      'Enable browser access in DSH NEXT settings, copy the local login link, then use the paste button below to fill in the address and token. LAN access can stay off.';
+
+  @override
   String get macAutoStartHint => 'Launch at sign-in without opening a window so this host stays ready';
 
   @override
@@ -13153,6 +13161,13 @@ class L10nEn extends L10n {
 
   @override
   String get diagnosticsStorageCache => 'Cache in app data';
+
+  @override
+  String get diagnosticsStorageOpenDeleted => 'Deleted files still open';
+
+  @override
+  String get diagnosticsStorageOpenDeletedHint =>
+      'This estimate covers deleted files that the app still has open. Android can reclaim the space after the last process closes each file.';
 
   @override
   String get diagnosticsStorageHint =>
@@ -14553,6 +14568,11 @@ class L10nEn extends L10n {
   @override
   String get engineExitSignalHint =>
       'PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again.';
+
+  @override
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay) {
+    return 'The last automatic restart was scheduled at $time. Exit code $code · Attempt $attempt in 10 minutes · Planned delay of $delay seconds.';
+  }
 
   @override
   String get engineGuestDns => 'Local engine DNS';
@@ -19154,6 +19174,9 @@ class L10nEn extends L10n {
 
   @override
   String get iconShortcutUseCurrent => 'Use current app icon';
+
+  @override
+  String get launchRefreshStatus => 'Check engine status again';
 
   @override
   String get linuxTitle => 'Linux environment';
@@ -29580,6 +29603,10 @@ class L10nEn extends L10n {
       'Couldn’t verify the runtime update manifest. Update paused and your environment is intact. Check the APK and contact the maintainer—don’t reset.';
 
   @override
+  String get phoneRuntimeArchiveExtract =>
+      'The bundled runtime could not be unpacked. Download a fresh installer from the official releases page and install it over this version. Keep the app and its environment in place.';
+
+  @override
   String get phoneRuntimeUpgradeInterrupted =>
       'Runtime upgrade was interrupted; your data and recovery files are safe. Try installing again—if it still fails, export diagnostics for the maintainer without resetting or deleting recovery folders.';
 
@@ -34458,6 +34485,10 @@ class L10nEn extends L10n {
       'The host is missing a peer dependency or has an incompatible version. Check Details for the packages and versions required.';
 
   @override
+  String get stateChatCorrupt =>
+      'This conversation’s history is damaged. Keep the original, export diagnostics, and use a new chat for now.';
+
+  @override
   String get systemActionsTitle => 'System actions';
 
   @override
@@ -38896,6 +38927,17 @@ class L10nEn extends L10n {
   @override
   String get updateInstallUnconfirmedMessage =>
       'The package is saved. Check any system prompts, then retry or open it with the system installer.';
+
+  @override
+  String get updateSignatureUnavailable => 'Could not verify the app signature';
+
+  @override
+  String get updateSignatureUnavailableMessage =>
+      'Android did not provide complete signing information, so installation stopped. Check the source on the releases page. Keep your current app and its local data.';
+
+  @override
+  String get updatePackageUnreadableMessage =>
+      'The file matches the published SHA-256, but Android could not read the package details. Check the release source. Include your device model, Android version and the error code below when reporting this issue.';
 
   @override
   String get updateSignatureMismatch => 'App signatures don’t match';

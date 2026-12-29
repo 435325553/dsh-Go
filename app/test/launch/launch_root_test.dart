@@ -2,12 +2,15 @@
 // for the engine), and the layer over the app comes and goes without the page under it losing
 // its state.
 
+import 'dart:async';
+
 import 'package:dsh_app/app.dart';
 import 'package:dsh_app/launch/launch_state.dart';
 import 'package:dsh_app/launch/whale_motion.dart';
 import 'package:dsh_app/launch/startup_trace.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -23,6 +26,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../safe_mode/support.dart';
 import '../shell/golden_harness.dart';
 import 'support.dart';
+
+class _DelayedStatus extends FakeBridge {
+  _DelayedStatus() : super(log: const []);
+
+  final first = Completer<RuntimeStatus>();
+  int queries = 0;
+
+  @override
+  Future<RuntimeStatus> status() async {
+    if (++queries == 1) return first.future;
+    return const RuntimeStatus(phase: RuntimePhase.installed, bundledVersion: 'r1', installedVersion: 'r1');
+  }
+}
 
 class _Counter extends StatefulWidget {
   const _Counter();
@@ -82,6 +98,51 @@ void main() {
     // The engine was asked to start, and nobody waited for it.
     expect(runtime.starts, ['start']);
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('an unanswered Android status can be read again from the launch screen', (tester) async {
+    usePhone(tester);
+    final bridge = _DelayedStatus();
+    final launch = LaunchController(
+      snapshot: snapshotFor(sdk: 30, systemSplash: false, coldEngine: true),
+      channel: FakeLaunchChannel(),
+    );
+    LaunchController.active.value = launch;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          operatingSystemProvider.overrideWithValue('android'),
+          localConnectionProvider.overrideWith(FakeConnection.new),
+          onboardingPrefsProvider.overrideWith(FakeOnboardingPrefs.new),
+          runtimeBridgeProvider.overrideWithValue(bridge),
+          settingsProvider.overrideWith(
+            () => FakeSettings(const AppSettings(loaded: true, apiKey: 'key', autoStartLocal: false)),
+          ),
+        ],
+        child: const DshApp(
+          home: RootGate(home: Scaffold(body: Text('home'))),
+        ),
+      ),
+    );
+    final retry = find.byKey(const ValueKey('launch-refresh-status'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(retry, findsNothing);
+    launch.motionDone();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(LaunchController.active.value, isNull);
+    expect(bridge.queries, 1);
+    expect(retry.hitTestable(), findsOneWidget);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(bridge.queries, 2);
+    expect(find.text('home'), findsOneWidget);
+    final container = ProviderScope.containerOf(tester.element(find.byType(RootGate)), listen: false);
+    bridge.first.completeError(MissingPluginException());
+    await tester.pump();
+    final runtime = container.read(localRuntimeProvider);
+    expect(runtime.available, isTrue);
+    expect(runtime.status.phase, RuntimePhase.installed);
   });
 
   // Riverpod stops a consumer under a TickerMode that is off from hearing its providers: the app

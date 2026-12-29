@@ -48,18 +48,24 @@ internal fun checkEngineCompatibility(
             if (parseBaseCompatibility(shipped) != it) throw RuntimeUpgradeBlocked("manifest")
         }
     } else null
+    fun incompatible(field: String): Nothing {
+        // Keep the public error stable. Never include values from user-managed files.
+        onLog("[dsh-app] runtime base check failed: $field")
+        throw RuntimeUpgradeBlocked("base")
+    }
+
     val previous = readRuntimeInfo(rootfs)
-    if (previous.optString("abi") != abi || shipped.optString("abi") != abi ||
-        osIdentity(rootfs) != (base?.osRelease ?: osIdentity(payloadTree))) throw RuntimeUpgradeBlocked("base")
+    if (previous.optString("abi") != abi || shipped.optString("abi") != abi) incompatible("abi")
+    val installedOs = osIdentity(rootfs) ?: incompatible("os-release")
+    if (installedOs != (base?.osRelease ?: osIdentity(payloadTree))) incompatible("os-release")
     if (previous.has("upgrade")) {
-        if (parseUpgrade(previous).baseId != next.baseId) throw RuntimeUpgradeBlocked("base")
+        if (parseUpgrade(previous).baseId != next.baseId) incompatible("baseId")
     } else {
         // One-time adoption of old bundles. Do not infer compatibility just
         // from rNN or Node versions. Keep Python and all user pip packages.
-        if (previous.optString("ubuntuVersion") != next.ubuntuVersion ||
-            !(if (base != null) matchesPython(rootfs, base.python3Sha256) else samePython(rootfs, payloadTree))) {
-            throw RuntimeUpgradeBlocked("base")
-        }
+        if (previous.optString("ubuntuVersion") != next.ubuntuVersion) incompatible("ubuntuVersion")
+        val pythonMatches = if (base != null) matchesPython(rootfs, base.python3Sha256) else samePython(rootfs, payloadTree)
+        if (!pythonMatches) incompatible("python3")
     }
     retired?.deleteRecursivelySafely()
     return next
@@ -114,23 +120,22 @@ private fun parseUpgrade(json: JSONObject): EngineUpgradeSpec = try {
     throw RuntimeUpgradeBlocked("manifest")
 }
 
-private fun osIdentity(tree: File): List<String> = try {
-    val file = File(tree, "etc/os-release").takeIf { it.isFile }
-        ?: io.github.ccch1mneyyy.dsh_app.files.GuestFiles.resolve(
-            tree, "/etc/os-release", PhoneStorage.GUEST_PATH,
-        )
-        ?: throw RuntimeUpgradeBlocked("base")
-    val rows = file.readLines()
-    listOf("ID", "VERSION_ID").map { key ->
-        rows.single { it.startsWith("$key=") }.substringAfter('=').trim().trim('"', '\'')
+private fun osIdentity(tree: File): List<String>? = try {
+    GuestFiles.resolve(tree, "/etc/os-release", PhoneStorage.GUEST_PATH)?.readLines()?.let { rows ->
+        listOf("ID", "VERSION_ID").map { key ->
+            rows.single { it.startsWith("$key=") }.substringAfter('=').trim().trim('"', '\'')
+        }
     }
 } catch (_: Exception) {
-    throw RuntimeUpgradeBlocked("base")
+    null
 }
 
 private fun pythonDigest(tree: File): List<Byte> {
     val hash = MessageDigest.getInstance("SHA-256")
-    File(tree, "opt/python/bin/python3").inputStream().use { input ->
+    // A legacy interpreter can already live in tawc's hard-link store.
+    val python = GuestFiles.resolve(tree, "/opt/python/bin/python3", PhoneStorage.GUEST_PATH)
+        ?: throw RuntimeUpgradeBlocked("base")
+    python.inputStream().use { input ->
         val buffer = ByteArray(65536)
         while (true) {
             val count = input.read(buffer)

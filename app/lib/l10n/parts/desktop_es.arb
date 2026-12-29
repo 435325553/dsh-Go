@@ -195,5 +195,6 @@
   "desktopSshHiveUnverified": "Huella sin verificar",
   "desktopPairScopeLanOnly": "QR solo LAN · Activa el relevo propio o DSH Remote a la derecha para acceso remoto",
   "desktopPairScopeRelay": "Incluye relevo propio · Listo para acceso remoto",
-  "desktopPairScopeLanWithRemote": "QR de LAN · Acceso remoto activo vía DSH Remote"
+  "desktopPairScopeLanWithRemote": "QR de LAN · Acceso remoto activo vía DSH Remote",
+  "desktopNextIntro": "Activa el acceso desde el navegador en los ajustes de DSH NEXT y copia el enlace de inicio de sesión local. Usa el botón de pegar para rellenar la dirección y el token. No hace falta activar el acceso por LAN."
 }

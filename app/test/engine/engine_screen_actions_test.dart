@@ -53,8 +53,9 @@ class _Logs extends LocalRuntimeLogsController {
 }
 
 void main() {
-  Future<_Runtime> pump(WidgetTester tester, RuntimePhase phase, {_Logs? logs}) async {
-    final runtime = _Runtime(LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: phase)));
+  Future<_Runtime> pump(WidgetTester tester, RuntimePhase phase, {_Logs? logs, Map<String, int>? restart}) async {
+    final status = RuntimeStatus(phase: phase, lastAutoRestart: restart);
+    final runtime = _Runtime(LocalRuntimeState(loaded: true, status: status));
     usePhoneSurface(tester);
     await tester.pumpWidget(
       goldenApp(
@@ -205,11 +206,32 @@ void main() {
     });
   }
 
+  testWidgets('the latest automatic restart plan stays visible beside a recovered engine log', (tester) async {
+    final runtime = await pump(
+      tester,
+      RuntimePhase.running,
+      logs: _Logs(),
+      restart: {
+        'at': DateTime(2026, 12, 27, 14, 35, 16).millisecondsSinceEpoch,
+        'exitCode': 137,
+        'attempt': 2,
+        'delaySeconds': 15,
+      },
+    );
+    await tester.scrollUntilVisible(find.textContaining('上次安排自动重启'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('14:35:16'), findsOneWidget);
+    expect(find.textContaining('退出码 137，10 分钟内第 2 次，计划等待 15 秒'), findsOneWidget);
+    expect(runtime.starts, isEmpty);
+    expect(runtime.stops, 0);
+  });
+
   testWidgets('log batches update the terminal without rebuilding the engine page', (tester) async {
     final logs = _Logs();
     await pump(tester, RuntimePhase.installed, logs: logs);
     await tester.scrollUntilVisible(find.byType(TerminalCard), 300, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
+    expect(find.textContaining('上次安排自动重启'), findsNothing);
     final page = tester.widget<AppPage>(find.byType(AppPage));
     for (var i = 0; i < 4; i++) {
       logs.show('line $i');

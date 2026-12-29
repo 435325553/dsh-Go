@@ -94,6 +94,7 @@ String? humanizeRuntimeError(String? raw) {
       'running' => appL10n.phoneRuntimeUpgradeRunning,
       'observation_failed' => appL10n.phoneRuntimeUpgradeObservationFailed,
       'archive_checksum' => appL10n.phoneEngineRuntimeCorrupt,
+      'archive_extract' => appL10n.phoneRuntimeArchiveExtract,
       'symlink' => appL10n.phoneRuntimeUpgradeSymlink,
       'transaction' || 'legacy_interrupted' => appL10n.phoneRuntimeUpgradeInterrupted,
       _ => appL10n.phoneRuntimeUpgradeManifest,
@@ -119,6 +120,7 @@ String? humanizeRuntimeError(String? raw) {
   if (text.startsWith('DSH exited unexpectedly')) {
     return appL10n.phoneEngineExited;
   }
+  if (text == 'Compressed data is corrupt') return appL10n.phoneRuntimeArchiveExtract;
   if (text == 'runtime not installed') return appL10n.phoneEngineRuntimeMissing;
   if (text.startsWith('safe mode:')) return appL10n.phoneEngineSafeUnsupported;
   if (text.startsWith('manifest:')) return appL10n.phoneEngineRuntimeIncomplete;

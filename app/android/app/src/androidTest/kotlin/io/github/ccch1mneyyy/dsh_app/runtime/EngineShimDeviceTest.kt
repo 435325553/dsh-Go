@@ -12,6 +12,22 @@ import java.nio.file.Files
 import java.security.MessageDigest
 
 class EngineShimDeviceTest : InstrumentationTestCase() {
+    fun testMissingGuestShellInsideAppStorage() {
+        val root = Files.createTempDirectory(instrumentation.targetContext.filesDir.toPath(), "shell").toFile()
+        try {
+            val dash = File(root, "usr/bin/dash")
+            assertTrue(dash.parentFile!!.mkdirs())
+            dash.writeText("#!/bin/sh\nexit 0\n")
+            assertTrue(dash.setExecutable(true, true))
+            Os.symlink("usr/bin", File(root, "bin").path)
+            assertTrue(restoreMissingGuestShell(root))
+            assertEquals("dash", Os.readlink(File(root, "bin/sh").path))
+            assertFalse(restoreMissingGuestShell(root))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     fun testOwnerModeRecoveryInsideAppStorage() {
         val root = Files.createTempDirectory(instrumentation.targetContext.filesDir.toPath(), "shim").toFile()
         try {

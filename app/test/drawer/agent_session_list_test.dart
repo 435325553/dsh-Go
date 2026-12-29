@@ -676,6 +676,53 @@ void main() {
       }
     });
 
+    test('unrelated CLI probes do not rebuild history but live transitions do', () async {
+      final client = DshClient.withCarrier(_SessionsCarrier([
+        for (var i = 0; i < 300; i++) {'id': 's$i', 'title': 'Chat $i', 'cwd': '/work'},
+      ]));
+      addTearDown(client.close);
+      const host = HostRef.computer('probes');
+      final conn = HostConnection(client: client, isLocal: false, kind: host.kind, hostId: host.id);
+      var pass = 0;
+      var status = 'idle';
+      final c = ProviderContainer(
+        overrides: [
+          activeHostProvider.overrideWith(() => _FixedHost(host)),
+          agentBackendsConnectionProvider.overrideWithValue(conn),
+          activeAgentBackendProvider.overrideWithValue('codex'),
+          agentBackendsProvider.overrideWith((ref) => AgentBackendsSnapshot(
+            backends: [AgentBackendInfo.fromJson({'id': 'other-$pass', 'label': 'Other'})],
+            live: [
+              AgentLiveSession(key: 'codex/s1', backendId: 'codex', sessionId: 's1', cwd: '/work', status: status),
+              AgentLiveSession(key: 'other/$pass', backendId: 'other', sessionId: '$pass', cwd: '/', status: 'running'),
+            ],
+          )),
+          agentChatProvider.overrideWith(() => _FixedAgentChat(AgentChatView(
+            backendId: 'codex',
+            saved: (sessionId: 's0', cwd: '/work', title: 'Current'),
+          ))),
+        ],
+      );
+      addTearDown(c.dispose);
+      final rows = agentSessionRowsProvider(null);
+      var changes = 0;
+      c.listen(rows, (_, _) => changes++);
+      await c.read(agentSessionsProvider(null).notifier).refresh();
+      await c.pump();
+      expect(c.read(rows), hasLength(300));
+      changes = 0;
+      for (pass = 1; pass <= 16; pass++) {
+        c.invalidate(agentBackendsProvider);
+        await c.pump();
+      }
+      expect(changes, 0);
+      status = 'requires-action';
+      c.invalidate(agentBackendsProvider);
+      await c.pump();
+      expect(c.read(rows).singleWhere((row) => row.session.id == 's1').running, isTrue);
+      expect(changes, 1);
+    });
+
     test('AgentSessionsController and agentSessionRowsProvider sort cleanly without 1970 persistence', () async {
       final tOld = DateTime(2025, 1, 10, 8, 0).millisecondsSinceEpoch;
       final tNew = DateTime(2025, 6, 20, 12, 0).millisecondsSinceEpoch;

@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:dsh_app/desktop/desktop_next.dart';
 import 'package:dsh_app/desktop/dsh_presence.dart';
 import 'package:dsh_app/desktop/this_computer.dart';
 import 'package:dsh_app/desktop/ui/desktop_layout_state.dart';
@@ -299,7 +301,7 @@ void main() {
     expect(find.text('Claude Code'), findsOneWidget);
   });
 
-  Future<void> showDirectScan(WidgetTester tester, FakeDsh Function() presence) async {
+  Future<void> showDirectScan(WidgetTester tester, FakeDsh Function() presence, {bool next = false}) async {
     useDesktop(tester, const Size(1180, 760));
     AppLocale.use(AppLocale.zhCN);
 
@@ -314,6 +316,7 @@ void main() {
             () => FakeComputer(ThisComputer(phase: ThisComputerPhase.ready, gateway: sampleGateway(devices: const []))),
           ),
           dshPresenceProvider.overrideWith(presence),
+          desktopNextFoundProvider.overrideWith((_) => next),
           // Simulate slow `dsh web` that has not finished booting yet.
           activeConnectionProvider.overrideWith((ref) => const AsyncLoading()),
         ],
@@ -330,6 +333,33 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
+
+  test('NEXT detection accepts user, system and custom installs, independently of the classic CLI', () async {
+    final dir = await Directory.systemTemp.createTemp('desktop-next-');
+    addTearDown(() => dir.delete(recursive: true));
+    final next = Directory('${dir.path}/Programs/DSH NEXT');
+    await next.create(recursive: true);
+    final local = {'LOCALAPPDATA': dir.path};
+    await File('${next.path}/DeepSeek Harness.exe').create();
+    expect(await findDesktopNext(local), isFalse);
+    await File('${next.path}/DSH NEXT.exe').create();
+    expect(await findDesktopNext(local), isTrue);
+    expect(await findDesktopNext({'PROGRAMFILES': '${dir.path}/Programs'}), isTrue);
+    expect(await findDesktopNext({'DSH_GO_HARNESS_HOME': next.path}), isTrue);
+  });
+
+  testWidgets('Step 1 offers DSH NEXT as a separate Web login and leaves the CLI install available', (tester) async {
+    await showDirectScan(tester, _MissingNpm.new, next: true);
+    expect(find.text('DSH NEXT'), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-run-install-dsh')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('first-run-connect-next')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('本机登录链接'), findsOneWidget);
+    final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+    expect(fields.map((field) => field.controller!.text), ['DSH NEXT', '', '']);
+    expect(fields.last.obscureText, isTrue);
+  });
 
   testWidgets('Step 1 explains missing npm and keeps the DSH install button available', (tester) async {
     await showDirectScan(tester, _MissingNpm.new);

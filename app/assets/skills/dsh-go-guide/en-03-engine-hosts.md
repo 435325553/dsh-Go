@@ -54,8 +54,10 @@ The Android engine listens on `127.0.0.1` on the phone. It normally uses port 30
 - **Stop the local engine when swiped away** (Android) is off by default. When enabled, removing DSH Go from Recents stops the local engine and interrupts local tasks. Switching apps and locking the screen do not trigger this setting. Some phones close the process on their own. Use Home to leave a task running.
 - **Automatic Safe mode**: on by default. After two failed starts in a row, starts without plugins.
 - **Start in Safe mode**: enter Safe mode by hand. Once fixed, tap **Return to normal mode**. Entering and leaving both restart the engine.
-- **Logs**: the engine's live output. A notice about a missing PRoot temporary directory means that cache folder is gone. Press and hold the notice to see the original line. Copying or sharing the logs retains it too.
+- **Logs**: recent output from the engine. On Android, a line larger than the live queue appears as a masked preview. Tool results in the conversation stay intact. A notice about a missing PRoot temporary directory means that cache folder is gone. Press and hold the notice to see the original line. Copying or sharing the logs retains it too.
 - **Background running** and **Diagnostics**: see [FAQ](11-faq.md).
+
+If Android schedules an automatic restart after the local engine exits unexpectedly, the latest plan appears above the logs with its timestamp, exit code, attempt number within ten minutes and planned delay. Check the engine status at the top to see whether it recovered. The exit code alone cannot identify the cause.
 
 ### Local engine DNS on Android
 

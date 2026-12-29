@@ -22,9 +22,11 @@ import '../../ui/remote/agent_scan_widgets.dart' show truncateCliPath;
 import '../../ui/remote/agent_settings_page.dart'
     show AgentSettingsPage, agentBackendCanInstall, agentBackendStatus, installAgentWithNotice;
 import '../../ui/remote/agent_sign_in_page.dart' show AgentRowSpinner;
+import '../../ui/remote/direct_host_form.dart' show connectDesktopNext;
 import '../../ui/shell/brand_mark.dart';
 import '../../ui/theme/app_icons.dart';
 import '../../ui/theme/theme.dart';
+import '../desktop_next.dart';
 import '../dsh_presence.dart';
 import '../this_computer.dart';
 import 'desktop_bits.dart';
@@ -384,6 +386,19 @@ class _ScanState extends ConsumerState<_Scan> {
           backend,
     ];
     final rows = <Widget>[
+      if (ref.watch(desktopNextFoundProvider).value == true)
+        _FoundRow(
+          lit: true,
+          mark: const AgentMark.dsh(size: 34),
+          label: desktopNextName,
+          about: l10n.desktopDshFound,
+          trailing: OutlinedButton(
+            key: const ValueKey('first-run-connect-next'),
+            style: _AgentRow._small(theme),
+            onPressed: () => unawaited(connectDesktopNext(context, ref)),
+            child: Text(l10n.remotePathDirect),
+          ),
+        ),
       if (dsh != null) _DshRow(dsh: dsh, lit: true),
       for (final backend in backends) _AgentRow(backend: backend, lit: true),
     ];

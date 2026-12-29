@@ -112,6 +112,14 @@ class TawcrootLaunchTest {
             TawcrootLaunch.writeDevView(view)
             assertEquals("/proc/self/fd", Files.readSymbolicLink(File(dir, "dev-view/fd").toPath()).toString())
             assertEquals("/dev/null", Files.readSymbolicLink(File(dir, "dev-view/null").toPath()).toString())
+            // A previous run left a loop on disk. The next setup must replace the
+            // entry itself, even though following its old target fails.
+            val device = File(dir, "dev-view/null").toPath()
+            Files.delete(device)
+            Files.createSymbolicLink(device, device.fileName)
+            assertFalse(Files.exists(device))
+            TawcrootLaunch.writeDevView(view)
+            assertEquals("/dev/null", Files.readSymbolicLink(device).toString())
             // Changing a link's target replaces the stale symlink.
             val updated = TawcrootLaunch.DevView(File(dir, "dev-view").path, mapOf("fd" to "/proc/self/fd", "null" to "/dev/urandom"))
             TawcrootLaunch.writeDevView(updated)

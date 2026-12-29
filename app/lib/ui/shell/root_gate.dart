@@ -469,7 +469,11 @@ class _RootGateState extends ConsumerState<RootGate> {
       StartupTrace.mark(
         'waiting: settings $settingsLoaded, engine $runtimeLoaded, setup $prefsLoaded, uiMode $uiModeLoaded',
       );
-      child = const _Splash();
+      child = _Splash(
+        retryStatus: !runtimeLoaded && ref.watch(operatingSystemProvider) == 'android'
+            ? () => unawaited(ref.read(localRuntimeProvider.notifier).refreshStatus())
+            : null,
+      );
     } else {
       if (!_decided) {
         _decided = true;
@@ -544,7 +548,9 @@ class _RootGateState extends ConsumerState<RootGate> {
 /// Shown for the few hundred ms before settings and runtime status arrive. Same
 /// colour as the Android launch window; the mark fades in only if loading is slow.
 class _Splash extends StatefulWidget {
-  const _Splash();
+  const _Splash({this.retryStatus});
+
+  final VoidCallback? retryStatus;
 
   @override
   State<_Splash> createState() => _SplashState();
@@ -571,6 +577,8 @@ class _ResetFinishing extends ConsumerWidget {
 class _SplashState extends State<_Splash> {
   bool _visible = false;
   Timer? _timer;
+  Timer? _statusWait;
+  bool _canRetry = false;
 
   @override
   void initState() {
@@ -578,11 +586,20 @@ class _SplashState extends State<_Splash> {
     _timer = Timer(const Duration(milliseconds: 400), () {
       if (mounted) setState(() => _visible = true);
     });
+    if (widget.retryStatus != null) {
+      _statusWait = Timer(StartupTrace.deadline, () {
+        if (widget.retryStatus == null) return;
+        setState(() => _canRetry = true);
+        // The retry is now usable. Let the launch animation finish over it.
+        LaunchController.active.value?.ready();
+      });
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _statusWait?.cancel();
     super.dispose();
   }
 
@@ -595,9 +612,23 @@ class _SplashState extends State<_Splash> {
           child: AnimatedOpacity(
             opacity: _visible ? 1 : 0,
             duration: AppMotion.of(context, AppMotion.slow),
-            child: const Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [BrandMark(size: 64, tile: true), _ResetFinishing()],
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BrandMark(size: 64, tile: true),
+                  const _ResetFinishing(),
+                  if (_canRetry && widget.retryStatus != null)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: FilledButton.tonal(
+                        key: const ValueKey('launch-refresh-status'),
+                        onPressed: widget.retryStatus,
+                        child: Text(context.l10n.launchRefreshStatus, textAlign: TextAlign.center),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

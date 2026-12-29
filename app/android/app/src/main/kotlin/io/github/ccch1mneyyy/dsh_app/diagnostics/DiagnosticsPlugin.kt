@@ -33,6 +33,7 @@ import kotlin.concurrent.thread
  *   system exit metadata, with per-source availability. No exception bodies or exit traces.
  * - `appProcessMemory` → current app process only, in KiB. Separate from automatic `info`.
  * - `appStorage` → this app's storage in bytes, on demand only. Data already includes cache.
+ *   Optional `openDeletedBytes` estimates blocks retained by visible open descriptors.
  * - `recordAppError` / `recordVoiceStage` validate fixed fields and acknowledge after
  *   background durable storage; invalid_evidence / evidence_unavailable do not affect app handlers.
  *
@@ -151,7 +152,12 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
             val app = context.applicationInfo
             val service = context.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
             val storage = service.queryStatsForUid(app.storageUuid, app.uid)
-            return mapOf("appBytes" to storage.appBytes, "dataBytes" to storage.dataBytes, "cacheBytes" to storage.cacheBytes)
+            return buildMap {
+                put("appBytes", storage.appBytes)
+                put("dataBytes", storage.dataBytes)
+                put("cacheBytes", storage.cacheBytes)
+                openDeletedBytes(context.filesDir, app.uid)?.let { put("openDeletedBytes", it) }
+            }
         }
 
         const val CHANNEL = "dsh/diagnostics"

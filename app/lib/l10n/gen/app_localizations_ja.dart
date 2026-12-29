@@ -3967,6 +3967,9 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get agentCodexServerCrash => 'Codex サーバーが異常終了しました（SIGSEGV / 139）。ホストの CLI バージョンと起動環境を確認し、報告時に発生時刻を添えてください。';
+
+  @override
   String get agentSlashGroupApp => 'アプリ';
 
   @override
@@ -12299,6 +12302,10 @@ class L10nJa extends L10n {
   String get desktopPairScopeLanWithRemote => 'QR は LAN 専用 · DSH Remote 経由で外出先からも接続可能';
 
   @override
+  String get desktopNextIntro =>
+      'DSH NEXT の設定でブラウザアクセスを有効にし、ローカルのログインリンクをコピーして、下の貼り付けボタンでアドレスとトークンを入力します。LAN アクセスは不要です。';
+
+  @override
   String get macAutoStartHint => 'ログイン時にウインドウを開かずに起動し、このホストをいつでも使える状態に保ちます';
 
   @override
@@ -12569,6 +12576,12 @@ class L10nJa extends L10n {
 
   @override
   String get diagnosticsStorageCache => 'うちキャッシュ';
+
+  @override
+  String get diagnosticsStorageOpenDeleted => '削除後も使用中';
+
+  @override
+  String get diagnosticsStorageOpenDeletedHint => 'アプリが開いたままの削除済みファイルの推定使用量です。最後のプロセスがファイルを閉じると、領域を解放できます。';
 
   @override
   String get diagnosticsStorageHint =>
@@ -13917,6 +13930,11 @@ class L10nJa extends L10n {
 
   @override
   String get engineExitSignalHint => 'PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。';
+
+  @override
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay) {
+    return '前回自動再起動を予約した時刻は $time です。終了コード $code、10 分以内で $attempt 回目、予定の待機時間は $delay 秒です。';
+  }
 
   @override
   String get engineGuestDns => 'ローカルエンジンの DNS';
@@ -18321,6 +18339,9 @@ class L10nJa extends L10n {
 
   @override
   String get iconShortcutUseCurrent => '現在のアプリアイコンを使う';
+
+  @override
+  String get launchRefreshStatus => 'エンジンの状態を再確認';
 
   @override
   String get linuxTitle => 'Linux環境';
@@ -28285,6 +28306,10 @@ class L10nJa extends L10n {
       'ランタイム更新マニフェストの検証に失敗したため、更新を一時停止しました。元の環境は無事です。インストールパッケージを確認のうえメンテナーに連絡し、環境はリセットしないでください。';
 
   @override
+  String get phoneRuntimeArchiveExtract =>
+      '同梱のランタイムを展開できませんでした。公式リリースページから新しいインストーラーをダウンロードし、上書きインストールしてください。アプリの削除や環境のリセットは不要です。';
+
+  @override
   String get phoneRuntimeUpgradeInterrupted =>
       'ランタイムのアップグレードが途中で中断されましたが、データと復元用ファイルは残っています。もう一度インストールをお試しください。それでも解決しない場合は、環境をリセットしたり復元フォルダを削除したりせず、診断情報をエクスポートしてメンテナーに連絡してください。';
 
@@ -32904,6 +32929,9 @@ class L10nJa extends L10n {
   String get statePluginPackagePeers => 'ホストのピア依存関係が不足しているか、バージョンが一致しません。詳細で必要なパッケージとバージョンを確認してください。';
 
   @override
+  String get stateChatCorrupt => 'この会話の履歴が破損しています。元の記録を保持して診断情報をエクスポートし、当面は新しい会話で続けてください。';
+
+  @override
   String get systemActionsTitle => 'システム操作';
 
   @override
@@ -37180,6 +37208,17 @@ class L10nJa extends L10n {
 
   @override
   String get updateInstallUnconfirmedMessage => 'パッケージは保持されています。システムの通知を確認してから再試行するか、システムインストーラーで開いてください。';
+
+  @override
+  String get updateSignatureUnavailable => '署名を確認できませんでした';
+
+  @override
+  String get updateSignatureUnavailableMessage =>
+      'Android から十分な署名情報を取得できなかったため、インストールを停止しました。リリースページで配布元を確認してください。現在のアプリと端末内のデータは残してください。';
+
+  @override
+  String get updatePackageUnreadableMessage =>
+      'ファイルの SHA-256 は公開値と一致しましたが、Android がパッケージ情報を読み取れませんでした。配布元を確認してください。報告時は機種、Android のバージョン、下記のエラーコードを添えてください。';
 
   @override
   String get updateSignatureMismatch => '署名が一致しないため上書きできません';

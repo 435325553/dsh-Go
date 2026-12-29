@@ -288,7 +288,11 @@ class LaunchController extends ChangeNotifier {
   /// main(): [begin] took too long and the app has gone on without it. An answer that still comes
   /// is ignored: the launch screen would lie over a page that has already said it's ready, and
   /// nothing would ever take it away.
-  static void giveUp() => _gaveUp = true;
+  static void giveUp() {
+    _gaveUp = true;
+    // Android keeps the launch window until the Flutter overlay hands it back.
+    if (defaultTargetPlatform == TargetPlatform.android) unawaited(const LaunchChannel().done());
+  }
 
   @visibleForTesting
   static void resetGaveUp() => _gaveUp = false;

@@ -4155,6 +4155,10 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get agentCodexServerCrash =>
+      'El servidor de Codex se cerró inesperadamente (SIGSEGV / 139). Comprueba la versión de la CLI y el entorno de inicio en el equipo. Indica la hora del fallo al informar.';
+
+  @override
   String get agentSlashGroupApp => 'App';
 
   @override
@@ -13035,6 +13039,10 @@ class L10nEs extends L10n {
   String get desktopPairScopeLanWithRemote => 'QR de LAN · Acceso remoto activo vía DSH Remote';
 
   @override
+  String get desktopNextIntro =>
+      'Activa el acceso desde el navegador en los ajustes de DSH NEXT y copia el enlace de inicio de sesión local. Usa el botón de pegar para rellenar la dirección y el token. No hace falta activar el acceso por LAN.';
+
+  @override
   String get macAutoStartHint =>
       'Iniciar al acceder al sistema sin abrir una ventana para que este host esté siempre listo';
 
@@ -13313,6 +13321,13 @@ class L10nEs extends L10n {
 
   @override
   String get diagnosticsStorageCache => 'Caché incluida';
+
+  @override
+  String get diagnosticsStorageOpenDeleted => 'Archivos borrados abiertos';
+
+  @override
+  String get diagnosticsStorageOpenDeletedHint =>
+      'Se estima el espacio que ocupan los archivos borrados que la aplicación aún mantiene abiertos. Android podrá liberarlo cuando el último proceso cierre cada archivo.';
 
   @override
   String get diagnosticsStorageHint =>
@@ -14721,6 +14736,11 @@ class L10nEs extends L10n {
   @override
   String get engineExitSignalHint =>
       'PRoot registró una señal que detuvo el motor. La señal por sí sola no identifica al emisor. Vuelve a intentarlo y, si se repite, exporta los registros desde Diagnóstico.';
+
+  @override
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay) {
+    return 'El último reinicio automático se programó a las $time. Código de salida $code · Intento $attempt en 10 minutos · Espera prevista de $delay segundos.';
+  }
 
   @override
   String get engineGuestDns => 'DNS del motor local';
@@ -19390,6 +19410,9 @@ class L10nEs extends L10n {
 
   @override
   String get iconShortcutUseCurrent => 'Usar el icono actual de la aplicación';
+
+  @override
+  String get launchRefreshStatus => 'Volver a comprobar el estado del motor';
 
   @override
   String get linuxTitle => 'Entorno Linux';
@@ -29967,6 +29990,10 @@ class L10nEs extends L10n {
       'No se pudo verificar el manifiesto de actualización del entorno de ejecución. Actualización en pausa y entorno intacto. Revisa el instalador y contacta al mantenedor; no restablezcas el entorno.';
 
   @override
+  String get phoneRuntimeArchiveExtract =>
+      'No se pudo descomprimir el entorno incluido. Vuelve a descargar el instalador desde la página oficial de versiones e instálalo sobre la versión actual. No hace falta desinstalar la aplicación ni restablecer el entorno.';
+
+  @override
   String get phoneRuntimeUpgradeInterrupted =>
       'La actualización del entorno de ejecución se interrumpió; tus datos y archivos de recuperación están a salvo. Intenta instalar de nuevo; si vuelve a fallar, exporta diagnósticos para el mantenedor sin restablecer ni borrar carpetas de recuperación.';
 
@@ -34897,6 +34924,10 @@ class L10nEs extends L10n {
       'Falta una dependencia par en el servidor o su versión es incompatible. Consulta los paquetes y las versiones necesarios en los detalles.';
 
   @override
+  String get stateChatCorrupt =>
+      'El historial de esta conversación está dañado. Conserva el original, exporta el diagnóstico y continúa en un chat nuevo por ahora.';
+
+  @override
   String get systemActionsTitle => 'Acciones del sistema';
 
   @override
@@ -39506,6 +39537,17 @@ class L10nEs extends L10n {
   @override
   String get updateInstallUnconfirmedMessage =>
       'El paquete se conservó. Revisa los avisos del sistema y reintenta o ábrelo con el instalador del sistema.';
+
+  @override
+  String get updateSignatureUnavailable => 'No se pudo verificar la firma';
+
+  @override
+  String get updateSignatureUnavailableMessage =>
+      'Android no facilitó todos los datos de la firma y la instalación se detuvo. Comprueba el origen en la página de versiones. Conserva la aplicación actual y sus datos locales.';
+
+  @override
+  String get updatePackageUnreadableMessage =>
+      'El archivo coincide con el SHA-256 publicado, pero Android no pudo leer la información del paquete. Comprueba el origen de la versión. Al informar del problema, incluye el modelo del dispositivo, la versión de Android y el código de error de abajo.';
 
   @override
   String get updateSignatureMismatch => 'Las firmas no coinciden';

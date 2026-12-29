@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../desktop/desktop_next.dart';
 import '../../desktop/platform.dart';
 import '../../desktop/ui/desktop_bits.dart';
 import '../../feel/feel.dart';
@@ -55,6 +56,7 @@ import 'agent_host_card.dart';
 import 'agent_live_card.dart';
 import 'agent_scan_widgets.dart';
 import 'agent_settings_page.dart';
+import 'direct_host_form.dart' show connectDesktopNext;
 import 'model_channels_page.dart';
 import 'agent_sign_in_page.dart' show AgentRowSpinner, agentSignInSummary;
 
@@ -106,6 +108,15 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
     final backends = snapshot.value?.backends;
     final host = ref.watch(activeHostProvider);
     final hostView = ref.watch(agentHostProvider(host));
+    final next = host.isThisComputer && ref.watch(desktopNextFoundProvider).value == true
+        ? ListPageRow(
+            key: const ValueKey('agents-connect-next'),
+            leading: const AgentMark.dsh(),
+            title: desktopNextName,
+            subtitle: l10n.remoteDirectAdd,
+            onTap: () => unawaited(connectDesktopNext(context, ref)),
+          )
+        : null;
     // A computer where agents are off, being set up, or could not be: the switch says it.
     if (connection != null &&
         hostView.supported &&
@@ -113,7 +124,10 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
       return AppPage.list(
         title: l10n.agentsTitle,
         subtitle: Text(connection.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        children: [AgentHostCard(host: host)],
+        children: [
+          if (next != null) ListPageCard(children: [next]),
+          AgentHostCard(host: host),
+        ],
       );
     }
     if (connection == null || backends == null) {
@@ -121,6 +135,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
         title: l10n.agentsTitle,
         actions: [if (connection != null) const AgentRescanAction(buttonKey: ValueKey('agents-rescan'))],
         children: [
+          if (next != null) ListPageCard(children: [next]),
           if (connection == null)
             const FeatureOffline()
           else if (snapshot.isLoading)
@@ -340,6 +355,7 @@ class _AgentsPageState extends ConsumerState<AgentsPage> {
               },
               onTap: () => push(ModelChannelsPage.route()),
             ),
+            ?next,
             const StartupAgentRow(),
           ],
         ),

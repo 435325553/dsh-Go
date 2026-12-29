@@ -48,5 +48,6 @@
   "iconShortcutFailed": "Couldn’t add it. Try again later.",
   "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video",
   "searchKwIconShortcut": "shortcut,custom icon,home screen picture",
-  "iconShortcutUseCurrent": "Use current app icon"
+  "iconShortcutUseCurrent": "Use current app icon",
+  "launchRefreshStatus": "Check engine status again"
 }

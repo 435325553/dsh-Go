@@ -251,5 +251,6 @@
   "desktopSshHiveUnverified": "Fingerprint unverified",
   "desktopPairScopeLanOnly": "LAN-only QR · Enable Self-hosted relay or DSH Remote on the right for remote access",
   "desktopPairScopeRelay": "Includes self-hosted relay · Cross-network ready",
-  "desktopPairScopeLanWithRemote": "LAN QR · Cross-network active via DSH Remote"
+  "desktopPairScopeLanWithRemote": "LAN QR · Cross-network active via DSH Remote",
+  "desktopNextIntro": "Enable browser access in DSH NEXT settings, copy the local login link, then use the paste button below to fill in the address and token. LAN access can stay off."
 }

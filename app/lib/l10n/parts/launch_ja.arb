@@ -48,5 +48,6 @@
   "iconShortcutFailed": "追加できませんでした。しばらくしてから再試行してください。",
   "searchKwLaunchScreen": "起動画面,スプラッシュ,起動アニメーション,起動音声,起動動画",
   "searchKwIconShortcut": "ショートカット,カスタムアイコン,ホーム画面画像,アイコン変更",
-  "iconShortcutUseCurrent": "現在のアプリアイコンを使う"
+  "iconShortcutUseCurrent": "現在のアプリアイコンを使う",
+  "launchRefreshStatus": "エンジンの状態を再確認"
 }

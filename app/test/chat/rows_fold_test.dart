@@ -445,25 +445,55 @@ void main() {
       ev('step/end', {'turn': 1, 'step': n});
     }
 
-    ev('turn/start', {'turn': 1});
-    prompt('这个 3D 模型怎么跑起来');
-    step(1, reasoning: '先搜一下', call: 'search');
-    step(2, call: 'fetch');
-    // The steer: picked up between two steps of the same turn.
-    prompt('顺便看看它是什么模型');
-    ev('llm/retry', {'turn': 1, 'step': 3, 'retry': 1, 'maxRetries': 5, 'delayMs': 1000});
-    step(3, reasoning: 'The user now asks: What is this 3D model', call: 'run');
-    step(4, reasoning: '整理一下', text: '是一个 glTF 模型。');
-    ev('turn/end', {
-      'turn': 1,
-      'reason': {'kind': 'completed'},
+    setUp(() {
+      seq = 0;
+      events.clear();
     });
 
-    test('a retried, steered turn that completed folds piece by piece', () {
+    ChatTranscript transcript() {
       final t = ChatTranscript();
       for (final e in events) {
         t.apply(parseFollowFrame('s', e));
       }
+      return t;
+    }
+
+    for (final ending in ['reasoning', 'text', 'tool', 'stopped']) {
+      test('after a tool, explain only a completed final step with no answer ($ending)', () {
+        ev('turn/start', {'turn': 1});
+        prompt('搜索一下');
+        step(1, reasoning: '查资料', call: 'search');
+        if (ending != 'tool') step(2, reasoning: '整理', text: ending == 'text' ? '答案' : '');
+        ev('turn/end', {
+          'turn': 1,
+          'reason': {'kind': ending == 'stopped' ? 'aborted' : 'completed'},
+        });
+        final t = transcript();
+        for (final folded in [true, false]) {
+          final rows = deriveRows(items: t.items, turns: t.turns, foldTurns: folded);
+          final notices = rows.whereType<NoticeRowData>().where((r) => r.item.kind == 'reasoning-only');
+          expect(notices, hasLength(ending == 'reasoning' ? 1 : 0));
+          expect(_calls(rows), ['search']);
+          _expectSane(rows);
+        }
+      });
+    }
+
+    test('a retried, steered turn that completed folds piece by piece', () {
+      ev('turn/start', {'turn': 1});
+      prompt('这个 3D 模型怎么跑起来');
+      step(1, reasoning: '先搜一下', call: 'search');
+      step(2, call: 'fetch');
+      // The steer: picked up between two steps of the same turn.
+      prompt('顺便看看它是什么模型');
+      ev('llm/retry', {'turn': 1, 'step': 3, 'retry': 1, 'maxRetries': 5, 'delayMs': 1000});
+      step(3, reasoning: 'The user now asks: What is this 3D model', call: 'run');
+      step(4, reasoning: '整理一下', text: '是一个 glTF 模型。');
+      ev('turn/end', {
+        'turn': 1,
+        'reason': {'kind': 'completed'},
+      });
+      final t = transcript();
       expect(t.turns.single.endReason?.isCompleted, isTrue);
       final rows = deriveRows(items: t.items, turns: t.turns, foldTurns: true);
       expect(_types(rows), [UserRow, TurnProcessRow, UserRow, TurnProcessRow, AssistantRow]);

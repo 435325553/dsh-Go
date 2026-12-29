@@ -3971,6 +3971,10 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get agentCodexServerCrash =>
+      'Codex 서버가 비정상 종료되었습니다(SIGSEGV / 139). 호스트에서 CLI 버전과 실행 환경을 확인하세요. 문제를 보고할 때 발생 시간을 알려 주세요.';
+
+  @override
   String get agentSlashGroupApp => '앱';
 
   @override
@@ -12321,6 +12325,10 @@ class L10nKo extends L10n {
   String get desktopPairScopeLanWithRemote => 'LAN QR · DSH Remote로 원격 연결 활성화됨';
 
   @override
+  String get desktopNextIntro =>
+      'DSH NEXT 설정에서 브라우저 액세스를 켜고 로컬 로그인 링크를 복사한 후 아래 붙여넣기 버튼으로 주소와 토큰을 입력하세요. LAN 액세스는 필요하지 않습니다.';
+
+  @override
   String get macAutoStartHint => '로그인할 때 윈도우를 열지 않고 시작해 이 호스트를 항상 준비된 상태로 유지해요';
 
   @override
@@ -12591,6 +12599,12 @@ class L10nKo extends L10n {
 
   @override
   String get diagnosticsStorageCache => '데이터 중 캐시';
+
+  @override
+  String get diagnosticsStorageOpenDeleted => '삭제 후 사용 중인 파일';
+
+  @override
+  String get diagnosticsStorageOpenDeletedHint => '앱이 아직 열어 둔 삭제된 파일의 예상 사용량입니다. 마지막 프로세스가 파일을 닫으면 해당 공간을 확보할 수 있어요.';
 
   @override
   String get diagnosticsStorageHint =>
@@ -13941,6 +13955,11 @@ class L10nKo extends L10n {
 
   @override
   String get engineExitSignalHint => 'PRoot에 종료 신호가 기록되었습니다. 신호만으로는 누가 보냈는지 알 수 없습니다. 다시 시도하고 문제가 반복되면 진단에서 로그를 내보내세요.';
+
+  @override
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay) {
+    return '마지막 자동 재시작을 예약한 시각은 $time입니다. 종료 코드 $code · 10분 동안 $attempt번째 시도 · 예정된 대기 시간 $delay초.';
+  }
 
   @override
   String get engineGuestDns => '로컬 엔진 DNS';
@@ -18349,6 +18368,9 @@ class L10nKo extends L10n {
 
   @override
   String get iconShortcutUseCurrent => '현재 앱 아이콘 사용';
+
+  @override
+  String get launchRefreshStatus => '엔진 상태 다시 확인';
 
   @override
   String get linuxTitle => 'Linux 환경';
@@ -28334,6 +28356,10 @@ class L10nKo extends L10n {
       '런타임 업데이트 매니페스트 검증에 실패해 업데이트를 일시 중지했어요. 기존 환경은 그대로 안전해요. 설치 파일을 확인하고 유지 관리자에게 문의해 주세요. 환경을 초기화하지 마세요.';
 
   @override
+  String get phoneRuntimeArchiveExtract =>
+      '내장 실행 환경의 압축을 풀지 못했어요. 공식 릴리스 페이지에서 설치 파일을 다시 받아 기존 앱 위에 설치하세요. 앱을 삭제하거나 환경을 초기화할 필요는 없어요.';
+
+  @override
   String get phoneRuntimeUpgradeInterrupted =>
       '런타임 업그레이드가 도중에 중단되었지만 데이터와 복구 파일은 안전해요. 다시 설치해 보시고, 그래도 실패하면 환경을 초기화하거나 복구 폴더를 삭제하지 말고 진단 정보를 내보내 유지 관리자에게 문의해 주세요.';
 
@@ -32962,6 +32988,9 @@ class L10nKo extends L10n {
   String get statePluginPackagePeers => '호스트에 피어 의존성이 없거나 버전이 맞지 않습니다. 세부 정보에서 필요한 패키지와 버전을 확인하세요.';
 
   @override
+  String get stateChatCorrupt => '이 대화의 기록이 손상되었습니다. 원본을 보관하고 진단 자료를 내보낸 후 당분간 새 대화에서 계속하세요.';
+
+  @override
   String get systemActionsTitle => '시스템 작업';
 
   @override
@@ -37241,6 +37270,17 @@ class L10nKo extends L10n {
 
   @override
   String get updateInstallUnconfirmedMessage => '설치 파일은 보관되어 있어요. 시스템 알림을 확인한 뒤 다시 시도하거나 시스템 설치 프로그램으로 열어 주세요.';
+
+  @override
+  String get updateSignatureUnavailable => '앱 서명을 확인할 수 없어요';
+
+  @override
+  String get updateSignatureUnavailableMessage =>
+      'Android에서 서명 정보를 모두 가져오지 못해 설치를 중단했어요. 릴리스 페이지에서 출처를 확인하세요. 현재 앱과 기기 내 데이터는 그대로 두세요.';
+
+  @override
+  String get updatePackageUnreadableMessage =>
+      '파일의 SHA-256은 공개된 값과 일치하지만 Android에서 설치 패키지 정보를 읽지 못했어요. 배포 출처를 확인하고 문제를 신고할 때 기기 모델, Android 버전, 아래 오류 코드를 함께 보내 주세요.';
 
   @override
   String get updateSignatureMismatch => '서명이 달라 덮어씌울 수 없어요';

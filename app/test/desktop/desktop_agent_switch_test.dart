@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:dsh_app/desktop/desktop_next.dart';
 import 'package:dsh_app/desktop/dsh_presence.dart';
 import 'package:dsh_app/desktop/ui/desktop_layout_state.dart';
 import 'package:dsh_app/desktop/ui/desktop_sidebar.dart';
@@ -286,6 +287,23 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('AgentsPage limits the desktop login shortcut to this computer', (tester) async {
+    final container = await _pumpDesktop(
+      tester,
+      extra: [
+        activeHostProvider.overrideWith(() => _FixedHost(HostRef.thisComputer)),
+        desktopNextFoundProvider.overrideWith((_) => true),
+      ],
+    );
+    container.read(desktopSectionProvider.notifier).show(DesktopSection.agents);
+    await _settle(tester);
+    final login = find.byKey(const ValueKey('agents-connect-next'));
+    expect(login, findsOneWidget);
+    container.read(activeHostProvider.notifier).select(const HostRef.computer('other'));
+    await _settle(tester);
+    expect(login, findsNothing);
+  });
 
   testWidgets('AgentsPage dedupes acp:dsh, switches in 1 click without drilling in, and row tap opens settings', (
     tester,

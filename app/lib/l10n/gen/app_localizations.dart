@@ -7285,6 +7285,12 @@ abstract class L10n {
   /// **'没能改：{detail}'**
   String agentLimitsFailed(String detail);
 
+  /// No description provided for @agentCodexServerCrash.
+  ///
+  /// In zh, this message translates to:
+  /// **'Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。'**
+  String get agentCodexServerCrash;
+
   /// No description provided for @agentSlashGroupApp.
   ///
   /// In zh, this message translates to:
@@ -22649,6 +22655,12 @@ abstract class L10n {
   /// **'二维码仅局域网 · 已通过 DSH Remote 支持跨网'**
   String get desktopPairScopeLanWithRemote;
 
+  /// No description provided for @desktopNextIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 DSH NEXT 设置中开启浏览器访问，复制本机登录链接，点下方粘贴按钮填入地址和令牌。无需开启局域网访问。'**
+  String get desktopNextIntro;
+
   /// No description provided for @macAutoStartHint.
   ///
   /// In zh, this message translates to:
@@ -23182,6 +23194,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'其中缓存'**
   String get diagnosticsStorageCache;
+
+  /// No description provided for @diagnosticsStorageOpenDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删文件仍占用'**
+  String get diagnosticsStorageOpenDeleted;
+
+  /// No description provided for @diagnosticsStorageOpenDeletedHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里估算的是应用仍打开的已删除文件所占空间。最后一个进程关闭文件后，系统才能释放这部分空间。'**
+  String get diagnosticsStorageOpenDeletedHint;
 
   /// No description provided for @diagnosticsStorageHint.
   ///
@@ -25660,6 +25684,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。'**
   String get engineExitSignalHint;
+
+  /// No description provided for @engineAutoRestartHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次安排自动重启的时间为 {time}。退出码 {code}，10 分钟内第 {attempt} 次，计划等待 {delay} 秒。'**
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay);
 
   /// No description provided for @engineGuestDns.
   ///
@@ -33634,6 +33664,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'使用当前桌面图标'**
   String get iconShortcutUseCurrent;
+
+  /// No description provided for @launchRefreshStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取引擎状态'**
+  String get launchRefreshStatus;
 
   /// No description provided for @linuxTitle.
   ///
@@ -51665,6 +51701,12 @@ abstract class L10n {
   /// **'运行时更新清单校验失败，更新已暂停，原环境完好。请核对安装包并联系维护者，不要重置环境。'**
   String get phoneRuntimeUpgradeManifest;
 
+  /// No description provided for @phoneRuntimeArchiveExtract.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置运行环境解压失败。请从官方发布页重新下载安装包并覆盖安装。无需卸载应用或重置环境。'**
+  String get phoneRuntimeArchiveExtract;
+
   /// No description provided for @phoneRuntimeUpgradeInterrupted.
   ///
   /// In zh, this message translates to:
@@ -60155,6 +60197,12 @@ abstract class L10n {
   /// **'主机缺少配套依赖，或版本不匹配。请在详情里查看缺少的软件包和所需版本。'**
   String get statePluginPackagePeers;
 
+  /// No description provided for @stateChatCorrupt.
+  ///
+  /// In zh, this message translates to:
+  /// **'这段对话的历史记录已损坏。请保留原记录并导出诊断包，暂时可在新对话中继续。'**
+  String get stateChatCorrupt;
+
   /// No description provided for @systemActionsTitle.
   ///
   /// In zh, this message translates to:
@@ -67918,6 +67966,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'安装包已保留。可先检查系统提示，再重试或用系统安装器打开。'**
   String get updateInstallUnconfirmedMessage;
+
+  /// No description provided for @updateSignatureUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法确认安装包签名'**
+  String get updateSignatureUnavailable;
+
+  /// No description provided for @updateSignatureUnavailableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统未提供完整的签名信息，本次安装已停止。请在发布页核对安装包来源，保留当前应用和本机数据。'**
+  String get updateSignatureUnavailableMessage;
+
+  /// No description provided for @updatePackageUnreadableMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件的 SHA-256 与发布信息一致，但 Android 无法读取安装包信息。请核对发布来源，反馈时附上设备型号、系统版本和下方错误码。'**
+  String get updatePackageUnreadableMessage;
 
   /// No description provided for @updateSignatureMismatch.
   ///

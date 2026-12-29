@@ -23,6 +23,7 @@ void main() {
     (const DshCarrierRefusedException('AUTH', 'raw'), '没能通过引擎的验证'),
     for (final (code, reason) in const [
       ('session/not-found', '这个对话已经不在了'),
+      ('session/corrupt', '这段对话的历史记录已损坏。请保留原记录并导出诊断包，暂时可在新对话中继续。'),
       ('session/format-unsupported', '当前引擎不兼容此对话格式，请导出诊断包排查'),
       ('session/agent-busy', 'AI 正忙，稍后再试'),
       ('session/writer-held', '另一个 DSH 进程正在使用这个对话。请等任务结束，在另一端关闭对话后重试。'),

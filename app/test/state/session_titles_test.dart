@@ -587,6 +587,32 @@ void main() {
       expect(_titles(c), {'new': 'Plan the garden party', 'old': 'Release notes'});
     });
 
+    for (final changed in [false, true]) {
+      test('a pending ${changed ? 'change' : 'ready'} recovers a failed first list once', () async {
+        final first = await connect();
+        final failed = expectLater(first, throwsA(anything));
+        if (changed) {
+          host.carrier.link!.push({
+            'type': 'emit',
+            'event': 'api-session/status',
+            'args': ['new', true],
+          });
+        }
+        await debounce();
+        host.lists.single.completeError(StateError('unavailable at startup'));
+        await failed;
+        await _settle();
+        expect(host.lists, hasLength(2));
+        host.lists.last.complete({
+          'items': [_row('new', title: 'Recovered')],
+        });
+        await _settle();
+        expect(_titles(c), {'new': 'Recovered'});
+        await debounce();
+        expect(host.lists, hasLength(2));
+      });
+    }
+
     test('ready alone changes no conversation: no second read', () async {
       final first = await connect();
       await debounce();

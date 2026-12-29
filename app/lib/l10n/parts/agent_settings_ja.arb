@@ -94,5 +94,6 @@
   "agentLimitsIdleMinutes": "{minutes, plural, other{{minutes}分}}",
   "agentLimitsMax": "最大同時実行数",
   "agentLimitsNote": "待機中でかつどこでも開かれていないセッションのみ自動終了します。作業中や確認待ちのセッションは終了しません。",
-  "agentLimitsFailed": "変更できませんでした：{detail}"
+  "agentLimitsFailed": "変更できませんでした：{detail}",
+  "agentCodexServerCrash": "Codex サーバーが異常終了しました（SIGSEGV / 139）。ホストの CLI バージョンと起動環境を確認し、報告時に発生時刻を添えてください。"
 }

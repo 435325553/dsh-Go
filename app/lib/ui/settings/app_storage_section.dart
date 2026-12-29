@@ -16,6 +16,7 @@ class AppStorageSection extends ConsumerWidget {
   const AppStorageSection({super.key});
 
   static String _size(int bytes) {
+    if (bytes > 0 && bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KiB';
     final mib = bytes / (1024 * 1024);
     return mib >= 1024 ? '${(mib / 1024).toStringAsFixed(1)} GiB' : '${mib.toStringAsFixed(1)} MiB';
   }
@@ -26,15 +27,19 @@ class AppStorageSection extends ConsumerWidget {
     final l10n = context.l10n;
     final sample = ref.watch(_storage);
     final usage = sample.value;
+    final held = usage?.openDeletedBytes;
     final title = l10n.diagnosticsStorageTitle;
     return SettingsSection(
       title: usage == null ? title : '$title · ${_size(usage.appBytes + usage.dataBytes)}',
-      footer: Text(l10n.diagnosticsStorageHint),
+      footer: Text(
+        [l10n.diagnosticsStorageHint, if (held != null) l10n.diagnosticsStorageOpenDeletedHint].join('\n'),
+      ),
       children: [
         if (usage != null) ...[
           InfoRow(label: l10n.diagnosticsStorageApp, value: _size(usage.appBytes)),
           InfoRow(label: l10n.diagnosticsStorageData, value: _size(usage.dataBytes)),
           InfoRow(label: l10n.diagnosticsStorageCache, value: _size(usage.cacheBytes)),
+          if (held != null) InfoRow(label: l10n.diagnosticsStorageOpenDeleted, value: _size(held)),
         ] else
           Padding(
             padding: const EdgeInsets.all(16),

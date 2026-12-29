@@ -7,6 +7,7 @@ import 'package:dsh_app/main.dart' show preloadFirstFrame;
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/unknown_results.dart';
 import 'package:dsh_app/wallpaper/wallpaper_import.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,7 +33,9 @@ void main() {
     });
     final reply = Completer<Map<String, Object?>>();
     var called = false;
+    var releases = 0;
     messenger.setMockMethodCallHandler(launch, (call) async {
+      if (call.method == 'done') releases++;
       if (call.method != 'begin') return null;
       called = true;
       return reply.future;
@@ -48,10 +51,11 @@ void main() {
     await tester.pump(StartupTrace.limit);
     expect(started, isTrue);
     await preload;
+    if (!hap && defaultTargetPlatform == TargetPlatform.android) expect(releases, 1);
     reply.complete({'active': true, 'sdk': 26, 'iconPx': 4, 'background': 0xFFFFFFFF});
     await tester.pump();
     expect(LaunchController.active.value, isNull);
-  }, variant: TargetPlatformVariant.only(hap ? TargetPlatform.android : TargetPlatform.iOS));
+  }, variant: TargetPlatformVariant({TargetPlatform.android, if (!hap) TargetPlatform.iOS}));
 
   if (hap) {
     test('a HAP reporting a Linux VM still uses HarmonyOS feature paths', () {

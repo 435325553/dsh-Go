@@ -199,5 +199,6 @@
     "placeholders": {
       "detail": { "type": "String" }
     }
-  }
+  },
+  "agentCodexServerCrash": "Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。"
 }

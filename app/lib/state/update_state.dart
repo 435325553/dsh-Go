@@ -84,6 +84,7 @@ enum UpdateProblem {
   installCancelled,
   installUnconfirmed,
   signature,
+  signatureUnavailable,
   notDsh,
   downgrade,
   incompatible,
@@ -93,6 +94,8 @@ enum UpdateProblem {
 }
 
 class AppUpdateState {
+  static const apkInspectionFailedCode = 'APK_INSPECTION_FAILED';
+
   const AppUpdateState({
     required this.current,
     this.loaded = false,
@@ -1181,22 +1184,21 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       if (digest != apk.sha256 || !bound()) return await conflict();
       final inspection = await _installer.inspect(apk.file.path);
       if (!owns()) return;
+      // An updated offer may have replaced the digest during package inspection.
+      if (!bound()) return await conflict();
       if (!inspection.valid) {
         return await fail(
           UpdateProblem.invalid,
           discard: true,
-          code: state.desktopInstaller ? null : 'APK_INSPECTION_FAILED',
+          code: state.desktopInstaller ? null : AppUpdateState.apkInspectionFailedCode,
         );
       }
       if (!inspection.samePackage) return await fail(UpdateProblem.notDsh, discard: true);
-      if (inspection.signatureMatches == false ||
-          effectiveRoute != UpdateInstallRoute.system && inspection.signatureMatches != true) {
-        return await fail(UpdateProblem.signature);
+      if (inspection.signatureMatches == false) return await fail(UpdateProblem.signature);
+      if (effectiveRoute != UpdateInstallRoute.system && inspection.signatureMatches == null) {
+        return await fail(UpdateProblem.signatureUnavailable);
       }
       if (!apk.isVersion(inspection)) return await fail(UpdateProblem.checksum, discard: true);
-      // Last look before the handoff: the digest the bytes were checked
-      // against is still the one the offer on screen names.
-      if (!bound()) return await conflict();
       if (effectiveRoute != UpdateInstallRoute.system) {
         final versionCode = inspection.versionCode;
         if (versionCode == null || versionCode <= 0 || (state.current.build != null && versionCode <= state.current.build!)) {
@@ -1238,6 +1240,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
         }
         final preflightProblem = switch (result.errorCode) {
           'signatureMismatch' => UpdateProblem.signature,
+          'signatureUnavailable' => UpdateProblem.signatureUnavailable,
           'packageMismatch' => UpdateProblem.notDsh,
           'hashMismatch' || 'sizeMismatch' || 'versionMismatch' => UpdateProblem.checksum,
           'notNewer' => UpdateProblem.downgrade,

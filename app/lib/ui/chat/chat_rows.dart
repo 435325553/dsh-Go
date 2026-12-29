@@ -523,14 +523,16 @@ List<ChatRow> deriveRows({
       final row = rows[index] as AssistantRow;
       rows[index] = AssistantRow(row.item, showActions: true, footnote: footnote);
     } else if (footnote != null && rows.isNotEmpty) {
-      // Reasoning can be hidden. Explain the otherwise blank reply without
-      // promoting it to an answer or mistaking a tool step for the last word.
+      // A tool can precede the final model step. Explain a missing answer
+      // only when that step returned reasoning alone and no earlier reply
+      // supplied text, including before an in-turn user message.
+      final finalStep = footnote.spans.lastOrNull;
       if (footnote.endReason?.isCompleted == true &&
-          turnTools.isEmpty &&
-          footnote.spans.isNotEmpty &&
-          footnote.spans.every(
-            (s) => s.kind == TraceKind.model && s.hasReasoning && !s.hasText && !s.interrupted && s.toolCalls == 0,
-          )) {
+          finalStep != null &&
+          finalStep.kind == TraceKind.model &&
+          finalStep.hasReasoning &&
+          finalStep.toolCalls == 0 &&
+          footnote.spans.every((s) => !s.hasText && !s.interrupted)) {
         rows.insert(pieceEnd++, NoticeRowData(NoticeChatItem(seq: footnote.endSeq!, kind: 'reasoning-only', text: '')));
       }
       rows.insert(pieceEnd, TurnFootnoteRow(footnote));

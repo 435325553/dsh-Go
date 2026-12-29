@@ -94,13 +94,7 @@ class ProvidersPage extends ConsumerWidget {
         const NewChatDefaultsCard(),
         _OfficialAccounts(openAi: official, openAiReady: officialReady),
         if (channels.isNotEmpty) _SubscriptionAccounts(statuses: channels),
-        if (view.value?.supported == false)
-          FeatureMessage(
-            icon: AppIcons.unsupported,
-            title: l10n.engineProvidersUnsupported,
-            body: l10n.engineProvidersUnavailableBody,
-          )
-        else if (view.value != null)
+        if (view.value != null)
           _CustomCard(cached: view.value, readOnly: true, onOpen: (_) {}, onAdd: () {})
         else if (conn == null)
           FeatureMessage(

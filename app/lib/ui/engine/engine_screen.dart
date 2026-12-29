@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dsh_client/dsh_client.dart' show hostTerminalOwner;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
@@ -195,6 +196,21 @@ class EngineScreen extends ConsumerWidget {
                   },
               ],
             ),
+            if (status.lastAutoRestart
+                case {'at': final at, 'exitCode': final code, 'attempt': final attempt, 'delaySeconds': final delay}
+                when !missing)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Text(
+                  l10n.engineAutoRestartHistory(
+                    DateFormat.yMd(l10n.localeName).add_Hms().format(DateTime.fromMillisecondsSinceEpoch(at)),
+                    code,
+                    attempt,
+                    delay,
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             if (!missing)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),

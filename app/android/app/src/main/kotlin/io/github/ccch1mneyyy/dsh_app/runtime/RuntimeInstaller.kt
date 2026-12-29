@@ -4,13 +4,18 @@ import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.R
 import android.content.Context
 import android.content.res.AssetManager
+import java.io.EOFException
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
+import java.util.zip.ZipException
 import org.json.JSONObject
+import org.tukaani.xz.CorruptedInputException
+import org.tukaani.xz.XZFormatException
 
 /**
  * Unpacks the bundled rootfs into app-private storage.
@@ -105,15 +110,17 @@ class RuntimeInstaller(
                 }
             }
             timed("extract") {
-                val extractor = TarExtractor(staging, cleanTarget = index == 0, onProgress = progress)
-                if (archive.asset.endsWith(".xz") && assetLengths[index] > 0) {
-                    val decoded = ParallelXZInputStream.open(
-                        { AssetSeekableInputStream(context.assets.openFd(assetPath)) }, progress,
-                    )
-                    extractor.extractDecoded(decoded)
-                } else {
-                    context.assets.open(assetPath, AssetManager.ACCESS_STREAMING).use { raw ->
-                        extractor.extract(raw, archive.asset)
+                archive.extractToStaging(staging) {
+                    val extractor = TarExtractor(staging, cleanTarget = index == 0, onProgress = progress)
+                    if (archive.asset.endsWith(".xz") && assetLengths[index] > 0) {
+                        val decoded = ParallelXZInputStream.open(
+                            { AssetSeekableInputStream(context.assets.openFd(assetPath)) }, progress,
+                        )
+                        extractor.extractDecoded(decoded)
+                    } else {
+                        context.assets.open(assetPath, AssetManager.ACCESS_STREAMING).use { raw ->
+                            extractor.extract(raw, archive.asset)
+                        }
                     }
                 }
             }
@@ -179,6 +186,23 @@ internal fun requiredRuntimeInstallSpace(archives: List<RuntimeArchive>): Long {
     return (bytes.takeIf { it > 0 } ?: 600L * 1024 * 1024) * 115 / 100
 }
 
+private val RuntimeArchive.layer: String
+    get() = asset.substringBefore('-').takeIf { it == "base" || it == "engine" } ?: "rootfs"
+
+/** A partial layer cannot be resumed. Never touch the active rootfs or the upgrade journal. */
+internal inline fun RuntimeArchive.extractToStaging(staging: File, extract: () -> Unit) {
+    try {
+        extract()
+    } catch (failure: IOException) {
+        staging.deleteRecursivelySafely()
+        if (failure is CorruptedInputException || failure is XZFormatException ||
+            failure is ZipException || failure is EOFException) {
+            throw RuntimeUpgradeBlocked("archive_extract,layer=$layer").apply { initCause(failure) }
+        }
+        throw failure
+    }
+}
+
 /** The controller logs this reason once. The UI translates the stable code before the first comma. */
 internal fun RuntimeArchive.checksumFailure(input: InputStream): String? {
     val expected = sha256 ?: return null
@@ -192,7 +216,6 @@ internal fun RuntimeArchive.checksumFailure(input: InputStream): String? {
         read += count
     }
     if (expected.equals(digest.digest().joinToString("") { "%02x".format(it) }, ignoreCase = true)) return null
-    val layer = asset.substringBefore('-').takeIf { it == "base" || it == "engine" } ?: "rootfs"
     val size = if (bytes >= 0) ",expected=$bytes" else ""
     return "archive_checksum,layer=$layer,read=$read$size"
 }

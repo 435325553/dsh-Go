@@ -760,6 +760,23 @@
   "engineWebPluginKeys": "第三方服务的密钥请在对应插件中配置。",
   "engineWebNotRegistered": "主机未注册此服务",
   "engineExitSignalHint": "PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。",
+  "engineAutoRestartHistory": "上次安排自动重启的时间为 {time}。退出码 {code}，10 分钟内第 {attempt} 次，计划等待 {delay} 秒。",
+  "@engineAutoRestartHistory": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "code": {
+        "type": "int"
+      },
+      "attempt": {
+        "type": "int"
+      },
+      "delay": {
+        "type": "int"
+      }
+    }
+  },
   "engineGuestDns": "本机引擎 DNS",
   "engineGuestDnsAuto": "跟随当前网络",
   "engineGuestDnsHelp": "填入最多 3 个可信的 DNS 服务器 IP，用空格或逗号分隔。切换网络后仍会使用，可能影响内网解析。留空可恢复自动设置。",

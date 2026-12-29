@@ -139,7 +139,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
 
     /** The main profile as it was when the current normal run booted; becomes the LKG when healthy. */
     @Volatile private var bootProfile: ProfileSnapshot? = null
-    private val runTail = ArrayDeque<String>()
+    private val runTail = RuntimeLogs.Tail<String>(CrashClassifier.TAIL_LINES) { it.length * 2L }
     private val networkAccess = NetworkAccess()
     private val dnsLog = DnsConfigLog()
 
@@ -871,8 +871,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                                 if (stream != "system") {
                                     synchronized(runTail) {
                                         if (gen == runGen) {
-                                            runTail.addLast(storageLine)
-                                            while (runTail.size > CrashClassifier.TAIL_LINES) runTail.removeFirst()
+                                            runTail.add(
+                                                if (storageLine.length * 2L > RuntimeLogs.QUEUE_BYTES)
+                                                    LogRedactor.redact(storageLine) else storageLine,
+                                            )
                                         }
                                     }
                                 }
@@ -1450,7 +1452,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             token = null
             healthyAt = null
             log("[dsh-app] DSH exited with code $code", "system")
-            val tail = synchronized(runTail) { runTail.toList() }
+            val tail = synchronized(runTail) { runTail.takeLast() }
             var f = CrashClassifier.classify(code, readyAt, SystemClock.elapsedRealtime(), System.currentTimeMillis(), tail, runSafe, source.direct)
             if (readyAt == null && !expected && stopGen < runGen &&
                 SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted)) {

@@ -4260,6 +4260,10 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get agentCodexServerCrash =>
+      'Сервер Codex аварийно завершился (SIGSEGV / 139). Проверьте версию CLI и среду запуска на хосте. В отчёте укажите время сбоя.';
+
+  @override
   String get agentSlashGroupApp => 'Приложение';
 
   @override
@@ -13375,6 +13379,10 @@ class L10nRu extends L10n {
   String get desktopPairScopeLanWithRemote => 'QR для LAN · Удалённый доступ работает через DSH Remote';
 
   @override
+  String get desktopNextIntro =>
+      'В настройках DSH NEXT включите доступ через браузер и скопируйте локальную ссылку для входа. Кнопка вставки ниже заполнит адрес и токен. Доступ по локальной сети не нужен.';
+
+  @override
   String get macAutoStartHint => 'Запускать при входе в систему без открытия окна, чтобы хост всегда был готов';
 
   @override
@@ -13651,6 +13659,13 @@ class L10nRu extends L10n {
 
   @override
   String get diagnosticsStorageCache => 'Из них кэш';
+
+  @override
+  String get diagnosticsStorageOpenDeleted => 'Удалены, но открыты';
+
+  @override
+  String get diagnosticsStorageOpenDeletedHint =>
+      'Оценка места, занятого удалёнными файлами, которые приложение ещё держит открытыми. Android сможет освободить место, когда последний процесс закроет файл.';
 
   @override
   String get diagnosticsStorageHint =>
@@ -15135,6 +15150,11 @@ class L10nRu extends L10n {
   @override
   String get engineExitSignalHint =>
       'PRoot зарегистрировал сигнал завершения. По одному сигналу нельзя определить отправителя. Повторите попытку. Если проблема повторится, экспортируйте журналы на экране диагностики.';
+
+  @override
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay) {
+    return 'Последний автоматический перезапуск запланирован в $time. Код выхода $code · Попытка $attempt за 10 минут · Задержка $delay с.';
+  }
 
   @override
   String get engineGuestDns => 'DNS локального движка';
@@ -19928,6 +19948,9 @@ class L10nRu extends L10n {
 
   @override
   String get iconShortcutUseCurrent => 'Использовать значок приложения';
+
+  @override
+  String get launchRefreshStatus => 'Снова проверить состояние движка';
 
   @override
   String get linuxTitle => 'Среда Linux';
@@ -30752,6 +30775,10 @@ class L10nRu extends L10n {
       'Не удалось проверить манифест обновления среды выполнения. Обновление приостановлено, ваша среда не затронута. Проверьте пакет и свяжитесь с сопровождающим — не выполняйте сброс.';
 
   @override
+  String get phoneRuntimeArchiveExtract =>
+      'Не удалось распаковать встроенную среду. Скачайте установочный пакет заново с официальной страницы выпусков и установите поверх текущей версии. Удалять приложение или сбрасывать среду не нужно.';
+
+  @override
   String get phoneRuntimeUpgradeInterrupted =>
       'Обновление среды выполнения было прервано; ваши данные и файлы восстановления сохранены. Попробуйте установить снова — если ошибка повторится, экспортируйте диагностику для сопровождающего, не сбрасывая среду и не удаляя папки восстановления.';
 
@@ -35799,6 +35826,10 @@ class L10nRu extends L10n {
       'На хосте отсутствует требуемый пакет или установлена несовместимая версия. Список пакетов и версий указан в сведениях.';
 
   @override
+  String get stateChatCorrupt =>
+      'История этого чата повреждена. Сохраните исходную запись, экспортируйте диагностику и пока продолжайте в новом чате.';
+
+  @override
   String get systemActionsTitle => 'Системные действия';
 
   @override
@@ -40348,6 +40379,17 @@ class L10nRu extends L10n {
   @override
   String get updateInstallUnconfirmedMessage =>
       'Пакет сохранён. Проверьте системные запросы, затем повторите или откройте его системным установщиком.';
+
+  @override
+  String get updateSignatureUnavailable => 'Не удалось проверить подпись';
+
+  @override
+  String get updateSignatureUnavailableMessage =>
+      'Android не предоставил все сведения о подписи. Установка остановлена. Проверьте источник на странице выпусков и сохраните текущее приложение с локальными данными.';
+
+  @override
+  String get updatePackageUnreadableMessage =>
+      'SHA-256 файла совпадает с опубликованным значением, но Android не удалось прочитать сведения о пакете. Проверьте источник выпуска. В отчёте об ошибке укажите модель устройства, версию Android и код ошибки ниже.';
 
   @override
   String get updateSignatureMismatch => 'Подписи приложений не совпадают';

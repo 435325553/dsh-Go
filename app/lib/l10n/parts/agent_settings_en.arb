@@ -164,5 +164,6 @@
   "agentLimitsIdleMinutes": "{minutes, plural, one{1 minute} other{{minutes} minutes}}",
   "agentLimitsMax": "Running together, at most",
   "agentLimitsNote": "Only a session that is idle and not open anywhere is ended; one that is working or waiting for you is not.",
-  "agentLimitsFailed": "Couldn't change it: {detail}"
+  "agentLimitsFailed": "Couldn't change it: {detail}",
+  "agentCodexServerCrash": "The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it."
 }

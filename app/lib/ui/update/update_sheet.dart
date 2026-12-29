@@ -57,7 +57,7 @@ Future<void> checkForUpdates(BuildContext context, WidgetRef ref) async {
 String formatUpdateSize(int bytes) => '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
 
 /// What went wrong, for the person: (title, explanation).
-(String, String) describeUpdateProblem(UpdateProblem problem, {int? size}) => switch (problem) {
+(String, String) describeUpdateProblem(UpdateProblem problem, {int? size, String? installErrorCode}) => switch (problem) {
   UpdateProblem.network => (appL10n.updateDownloadInterrupted, appL10n.updateDownloadInterruptedMessage),
   UpdateProblem.unavailable => (appL10n.updateDownloadUnavailable, appL10n.updateDownloadUnavailableMessage),
   UpdateProblem.checksum => (appL10n.updateChecksumFailed, appL10n.updateChecksumFailedMessage),
@@ -71,9 +71,14 @@ String formatUpdateSize(int bytes) => '${(bytes / 1024 / 1024).toStringAsFixed(1
   UpdateProblem.installCancelled => (appL10n.updateInstallCancelled, appL10n.updateInstallCancelledMessage),
   UpdateProblem.installUnconfirmed => (appL10n.updateInstallUnconfirmed, appL10n.updateInstallUnconfirmedMessage),
   UpdateProblem.signature => (appL10n.updateSignatureMismatch, appL10n.updateSignatureMismatchMessage),
+  UpdateProblem.signatureUnavailable => (appL10n.updateSignatureUnavailable, appL10n.updateSignatureUnavailableMessage),
   UpdateProblem.notDsh => (appL10n.updateWrongPackage, appL10n.updateWrongPackageMessage),
   UpdateProblem.downgrade => (appL10n.updateDowngradeBlocked, appL10n.updateDowngradeBlockedMessage),
   UpdateProblem.incompatible => (appL10n.updateIncompatible, appL10n.updateIncompatibleMessage),
+  UpdateProblem.invalid when installErrorCode == AppUpdateState.apkInspectionFailedCode => (
+    appL10n.updatePackageCorrupt,
+    appL10n.updatePackageUnreadableMessage,
+  ),
   UpdateProblem.invalid => (appL10n.updatePackageCorrupt, appL10n.updatePackageCorruptMessage),
   UpdateProblem.blocked => (appL10n.updateInstallBlocked, appL10n.updateInstallBlockedMessage),
   UpdateProblem.installFailed => (appL10n.updateInstallIncomplete, appL10n.updateInstallIncompleteMessage),
@@ -83,6 +88,7 @@ String formatUpdateSize(int bytes) => '${(bytes / 1024 / 1024).toStringAsFixed(1
 const _showReleasePage = {
   UpdateProblem.blocked,
   UpdateProblem.signature,
+  UpdateProblem.signatureUnavailable,
   UpdateProblem.notDsh,
   UpdateProblem.noChecksum,
   UpdateProblem.incompatible,
@@ -379,7 +385,9 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
                       ),
                     ],
                   ),
-                  if (!update.noticeOnly && update.problem != UpdateProblem.signature)
+                  if (!update.noticeOnly &&
+                      update.problem != UpdateProblem.signature &&
+                      update.problem != UpdateProblem.signatureUnavailable)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                       child: Text(
@@ -588,6 +596,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
         final (title, text) = describeUpdateProblem(
           update.problem ?? UpdateProblem.installFailed,
           size: update.asset?.size,
+          installErrorCode: update.installErrorCode,
         );
         return _Notice(
           icon: AppIcons.error,

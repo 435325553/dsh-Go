@@ -23,6 +23,33 @@ import 'hosts_state.dart';
 
 String get _scanLang => appL10n.localeName.startsWith('zh') ? 'zh' : 'en';
 
+// The package's version can be readable even when npm skipped its platform binary.
+final _missingCodexPackage = RegExp(
+  r'Missing optional dependency\s+@openai/codex-(?:linux|darwin|win32)-(?:arm64|x64)(?=[.\s]|$)',
+  caseSensitive: false,
+);
+
+// The Agent channel reports a direct signal or the wrapper's exit code.
+// A warning about another missing program can precede the actual exit.
+final _codexCrash = RegExp(r'\bcodex app-server exited \((?:SIGSEGV|code 139)\)', caseSensitive: false);
+
+enum AgentCliProblem {
+  missingPackage,
+  serverCrash;
+
+  static AgentCliProblem? detect(String backend, String? message) {
+    if (backend != 'codex' || message == null) return null;
+    if (_codexCrash.hasMatch(message)) return serverCrash;
+    if (_missingCodexPackage.hasMatch(message)) return missingPackage;
+    return null;
+  }
+
+  String hint(L10n l10n) => switch (this) {
+    missingPackage => l10n.agentCodexPackageMissing,
+    serverCrash => l10n.agentCodexServerCrash,
+  };
+}
+
 /// Human-readable reason why agent detection failed, preserving actionable
 /// host and transport diagnostics instead of collapsing everything into one line.
 String agentDetectErrorReason(L10n l10n, Object error) {

@@ -972,6 +972,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final view = ref.watch(agentChatProvider);
+    final cliProblem = AgentCliProblem.detect(view.backendId, view.error);
     ref.listen(agentDraftProvider, (_, text) => _takeDraft(text));
     ref.listen(
       agentChatProvider.select((v) => (v.backendId, v.conversationKey, v.conversation, v.opening)),
@@ -1231,7 +1232,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                       : Padding(
                           padding: const EdgeInsets.only(bottom: 8),
                           child: ErrorBanner(
-                            message: view.error!,
+                            message: cliProblem?.hint(l10n) ?? view.error!,
+                            details: cliProblem == null ? null : view.error,
                             onDismiss: controller.dismissError,
                             action: view.retryable
                                 ? (label: l10n.commonRetry, onPressed: () => unawaited(controller.retry()))

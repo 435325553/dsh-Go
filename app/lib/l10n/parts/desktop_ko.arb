@@ -195,5 +195,6 @@
   "desktopSshHiveUnverified": "지문 미확인",
   "desktopPairScopeLanOnly": "LAN 전용 QR · 오른쪽에서 자체 릴레이 또는 DSH Remote를 켜면 원격 연결 가능",
   "desktopPairScopeRelay": "자체 릴레이 포함 · 원격 연결 지원",
-  "desktopPairScopeLanWithRemote": "LAN QR · DSH Remote로 원격 연결 활성화됨"
+  "desktopPairScopeLanWithRemote": "LAN QR · DSH Remote로 원격 연결 활성화됨",
+  "desktopNextIntro": "DSH NEXT 설정에서 브라우저 액세스를 켜고 로컬 로그인 링크를 복사한 후 아래 붙여넣기 버튼으로 주소와 토큰을 입력하세요. LAN 액세스는 필요하지 않습니다."
 }

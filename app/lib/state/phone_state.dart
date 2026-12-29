@@ -613,6 +613,7 @@ final phoneStopWatcherProvider = Provider<void>((ref) {
         status.task.ownerSessionId != null ||
         status.tasks.any((task) => task.sessionId != null);
     var versioned = status.taskProtocol == 1 || launch != null;
+    Object? pendingStop;
     sub = channel.statusChanges.listen((s) {
       if (disposed || !acceptStatus(s)) return;
       final capability = s.callerCapability;
@@ -620,6 +621,7 @@ final phoneStopWatcherProvider = Provider<void>((ref) {
       if (capability != null && previousLaunch != null && capability.launch < previousLaunch) return;
       final modernTasks = s.task.ownerSessionId != null || s.tasks.any((task) => task.sessionId != null);
       if (capability != null && (previousLaunch == null || capability.launch > previousLaunch)) {
+        pendingStop = null;
         launch = capability.launch;
         modernSeen = (previousLaunch == null && modernSeen) || capability.modernSeen || modernTasks;
         versioned = true;
@@ -640,8 +642,11 @@ final phoneStopWatcherProvider = Provider<void>((ref) {
       final interrupted = s.task.interrupted ?? (active || s.task.active);
       // Ambient interruption stops phone work, not every conversation on the host.
       final userStop = s.task.stopped && (s.task.stopSource == null || s.task.stopSource == 'USER');
-      if (userStop && !userStopped && interrupted && !modernSeen && (capability != null || !versioned)) {
-        unawaited(_cancelLocalTurns(ref));
+      final legacy = !modernSeen && (capability != null || !versioned);
+      if (!s.task.stopped || !legacy) pendingStop = null;
+      if (userStop && !userStopped && interrupted && legacy) {
+        final stop = pendingStop = Object();
+        unawaited(_cancelLocalTurns(ref, () => !disposed && pendingStop == stop));
       }
       // A later ambient source in the same hold must not re-arm cancel-all.
       userStopped = s.task.stopped && (userStopped || userStop);
@@ -650,14 +655,15 @@ final phoneStopWatcherProvider = Provider<void>((ref) {
   }());
 });
 
-Future<void> _cancelLocalTurns(Ref ref) async {
-  final client = ref.read(localConnectionProvider).value?.client;
+Future<void> _cancelLocalTurns(Ref ref, bool Function() stillStopped) async {
+  final client = ref.read(localConnectionProvider).asData?.value?.client;
   if (client == null) return;
   try {
     for (final s in await client.listSessions()) {
-      if (s.running) {
-        await client.cancel(s.sessionId).catchError((Object _) {});
-      }
+      if (!s.running) continue;
+      // Both listing and each cancellation can outlive the stopped task or its engine.
+      if (!stillStopped() || !identical(ref.read(localConnectionProvider).asData?.value?.client, client)) return;
+      await client.cancel(s.sessionId).catchError((Object _) {});
     }
   } catch (_) {
     // The engine may be restarting; nothing left to stop then.

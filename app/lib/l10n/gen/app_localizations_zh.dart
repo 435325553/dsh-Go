@@ -3960,6 +3960,9 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get agentCodexServerCrash => 'Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。';
+
+  @override
   String get agentSlashGroupApp => 'App';
 
   @override
@@ -12261,6 +12264,9 @@ class L10nZh extends L10n {
   String get desktopPairScopeLanWithRemote => '二维码仅局域网 · 已通过 DSH Remote 支持跨网';
 
   @override
+  String get desktopNextIntro => '在 DSH NEXT 设置中开启浏览器访问，复制本机登录链接，点下方粘贴按钮填入地址和令牌。无需开启局域网访问。';
+
+  @override
   String get macAutoStartHint => '登录时自动启动，不弹出窗口，保持本机主机随时在线';
 
   @override
@@ -12527,6 +12533,12 @@ class L10nZh extends L10n {
 
   @override
   String get diagnosticsStorageCache => '其中缓存';
+
+  @override
+  String get diagnosticsStorageOpenDeleted => '已删文件仍占用';
+
+  @override
+  String get diagnosticsStorageOpenDeletedHint => '这里估算的是应用仍打开的已删除文件所占空间。最后一个进程关闭文件后，系统才能释放这部分空间。';
 
   @override
   String get diagnosticsStorageHint => '系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。';
@@ -13865,6 +13877,11 @@ class L10nZh extends L10n {
 
   @override
   String get engineExitSignalHint => 'PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。';
+
+  @override
+  String engineAutoRestartHistory(String time, int code, int attempt, int delay) {
+    return '上次安排自动重启的时间为 $time。退出码 $code，10 分钟内第 $attempt 次，计划等待 $delay 秒。';
+  }
 
   @override
   String get engineGuestDns => '本机引擎 DNS';
@@ -18250,6 +18267,9 @@ class L10nZh extends L10n {
 
   @override
   String get iconShortcutUseCurrent => '使用当前桌面图标';
+
+  @override
+  String get launchRefreshStatus => '重新读取引擎状态';
 
   @override
   String get linuxTitle => 'Linux 环境';
@@ -28168,6 +28188,9 @@ class L10nZh extends L10n {
   String get phoneRuntimeUpgradeManifest => '运行时更新清单校验失败，更新已暂停，原环境完好。请核对安装包并联系维护者，不要重置环境。';
 
   @override
+  String get phoneRuntimeArchiveExtract => '内置运行环境解压失败。请从官方发布页重新下载安装包并覆盖安装。无需卸载应用或重置环境。';
+
+  @override
   String get phoneRuntimeUpgradeInterrupted => '运行时升级中途断了，数据和恢复现场都在。请重新安装试试；还不行就导出诊断联系维护者，别重置或删恢复目录。';
 
   @override
@@ -32769,6 +32792,9 @@ class L10nZh extends L10n {
   String get statePluginPackagePeers => '主机缺少配套依赖，或版本不匹配。请在详情里查看缺少的软件包和所需版本。';
 
   @override
+  String get stateChatCorrupt => '这段对话的历史记录已损坏。请保留原记录并导出诊断包，暂时可在新对话中继续。';
+
+  @override
   String get systemActionsTitle => '系统操作';
 
   @override
@@ -37031,6 +37057,15 @@ class L10nZh extends L10n {
 
   @override
   String get updateInstallUnconfirmedMessage => '安装包已保留。可先检查系统提示，再重试或用系统安装器打开。';
+
+  @override
+  String get updateSignatureUnavailable => '无法确认安装包签名';
+
+  @override
+  String get updateSignatureUnavailableMessage => '系统未提供完整的签名信息，本次安装已停止。请在发布页核对安装包来源，保留当前应用和本机数据。';
+
+  @override
+  String get updatePackageUnreadableMessage => '文件的 SHA-256 与发布信息一致，但 Android 无法读取安装包信息。请核对发布来源，反馈时附上设备型号、系统版本和下方错误码。';
 
   @override
   String get updateSignatureMismatch => '签名不一致，不能直接覆盖';

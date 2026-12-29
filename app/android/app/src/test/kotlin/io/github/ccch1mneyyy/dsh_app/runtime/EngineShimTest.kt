@@ -2,6 +2,7 @@ package io.github.ccch1mneyyy.dsh_app.runtime
 
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Paths
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import org.junit.Assert.*
@@ -22,6 +23,51 @@ class EngineShimTest {
         shim.writeText(script)
         Files.setPosixFilePermissions(shim.toPath(), PosixFilePermissions.fromString("rw-r-----"))
         return shim
+    }
+
+    private fun mergedRoot(): File {
+        val root = temp.newFolder()
+        val dash = File(root, "usr/bin/dash")
+        dash.parentFile!!.mkdirs()
+        dash.writeText(script)
+        assertTrue(dash.setExecutable(true))
+        Files.createSymbolicLink(File(root, "bin").toPath(), Paths.get("usr/bin"))
+        return root
+    }
+
+    @Test fun restoresOnlyTheMissingUbuntuShellLinkOnce() {
+        val root = mergedRoot()
+        val sh = File(root, "bin/sh")
+        assertTrue(restoreMissingGuestShell(root))
+        assertEquals(Paths.get("dash"), Files.readSymbolicLink(sh.toPath()))
+        assertTrue(sh.canExecute())
+        assertFalse(restoreMissingGuestShell(root))
+    }
+
+    @Test fun existingShellFilesAndDanglingLinksSurvive() {
+        val root = mergedRoot()
+        val sh = File(root, "bin/sh")
+        sh.writeText("custom")
+        assertFalse(restoreMissingGuestShell(root))
+        assertEquals("custom", sh.readText())
+        assertTrue(sh.delete())
+        Files.createSymbolicLink(sh.toPath(), Paths.get("custom"))
+        assertFalse(restoreMissingGuestShell(root))
+        assertEquals(Paths.get("custom"), Files.readSymbolicLink(sh.toPath()))
+    }
+
+    @Test fun missingExecutableOrRedirectedCommandsDoNotTriggerRepair() {
+        val root = mergedRoot()
+        val dash = File(root, "usr/bin/dash")
+        assertTrue(dash.setExecutable(false, false))
+        assertFalse(restoreMissingGuestShell(root))
+        assertTrue(dash.delete())
+        assertFalse(restoreMissingGuestShell(root))
+        val elsewhere = mergedRoot()
+        assertTrue(dash.parentFile!!.delete())
+        Files.createSymbolicLink(dash.parentFile!!.toPath(), File(elsewhere, "usr/bin").toPath())
+        assertFalse(restoreMissingGuestShell(root))
+        assertFalse(File(elsewhere, "bin/sh").exists())
     }
 
     @Test fun restoresOnlyOwnerExecutionForTheOriginalEngineShim() {

@@ -55,6 +55,8 @@
   "diagnosticsStorageApp": "App size",
   "diagnosticsStorageData": "App data",
   "diagnosticsStorageCache": "Cache in app data",
+  "diagnosticsStorageOpenDeleted": "Deleted files still open",
+  "diagnosticsStorageOpenDeletedHint": "This estimate covers deleted files that the app still has open. Android can reclaim the space after the last process closes each file.",
   "diagnosticsStorageHint": "Android includes cache in app data. Manage the cache in App info. Back up first if you plan to clear app data, as this deletes local content.",
   "diagnosticsIssueDraft": "Draft a GitHub issue",
   "diagnosticsIssueDraftHint": "Edit and copy locally. Nothing is submitted automatically. Check for personal details before sharing.",

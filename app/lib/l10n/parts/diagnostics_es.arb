@@ -55,6 +55,8 @@
   "diagnosticsStorageApp": "Tamaño de la app",
   "diagnosticsStorageData": "Datos de la app",
   "diagnosticsStorageCache": "Caché incluida",
+  "diagnosticsStorageOpenDeleted": "Archivos borrados abiertos",
+  "diagnosticsStorageOpenDeletedHint": "Se estima el espacio que ocupan los archivos borrados que la aplicación aún mantiene abiertos. Android podrá liberarlo cuando el último proceso cierre cada archivo.",
   "diagnosticsStorageHint": "Android incluye la caché en los datos de la app. Gestiona la caché en Información de la app. Al borrar los datos se elimina el contenido local. Haz una copia de seguridad antes.",
   "diagnosticsIssueDraft": "Redactar una incidencia en GitHub",
   "diagnosticsIssueDraftHint": "Edita y copia en el dispositivo. No se envía nada automáticamente. Revisa tus datos personales antes de compartir.",

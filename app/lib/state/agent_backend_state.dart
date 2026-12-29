@@ -27,6 +27,7 @@ export 'agent_backends_scan_state.dart'
     show
         AgentBackendsScanController,
         AgentBackendsScanState,
+        AgentCliProblem,
         agentBackendsConnectionProvider,
         agentBackendsScanProvider,
         agentDetectErrorReason,
@@ -920,7 +921,7 @@ class AgentChatController extends Notifier<AgentChatView> {
   void _openFailed(AgentConversation saved, Object error, {required _Wake wake, required bool quiet}) {
     // What shows of it is no longer moving.
     _rest();
-    switch (_problemOf(error)) {
+    switch (_problemOf(_backend, error)) {
       case _Problem.offline:
         state = _view(session: null, saved: saved, connected: false);
         if (!_reattaching) _retry(const Duration(seconds: 2));
@@ -1513,7 +1514,7 @@ class AgentChatController extends Notifier<AgentChatView> {
       if (state.session == null) _rest();
       final unsure =
           submitted &&
-          switch (_problemOf(error)) {
+          switch (_problemOf(_backend, error)) {
             _Problem.unsure || _Problem.timeout || _Problem.offline => true,
             _ => false,
           };
@@ -1965,7 +1966,7 @@ class AgentChatController extends Notifier<AgentChatView> {
   static bool _notLive(Object error) => error is DshRemoteException && error.code == 'agent-backends/not-live';
 
   /// What went wrong, in the user's words; the Host's own where the App has none.
-  String _describe(Object error) => switch (_problemOf(error)) {
+  String _describe(Object error) => switch (_problemOf(_backend, error)) {
     _Problem.tooMany => appL10n.agentOpenTooMany,
     _Problem.notInstalled => appL10n.agentOpenNotInstalled(_label),
     _Problem.signIn => appL10n.agentOpenSignIn(_label),
@@ -2005,7 +2006,7 @@ final _saysSignIn = RegExp(
 
 /// What an error on the Host's agent channel amounts to. The Host names its
 /// own refusals by code; an agent's own failure only has its words.
-_Problem _problemOf(Object error) {
+_Problem _problemOf(String backend, Object error) {
   if (error is DshRemoteException) {
     switch (error.code.substring(error.code.indexOf('/') + 1)) {
       case 'too-many-sessions':
@@ -2022,6 +2023,7 @@ _Problem _problemOf(Object error) {
         return _Problem.unsure;
       case 'failed' || 'agents-unavailable':
         final message = error.message;
+        if (AgentCliProblem.detect(backend, message) != null) return _Problem.other;
         if (_saysGone.hasMatch(message)) return _Problem.gone;
         if (_saysNotInstalled.hasMatch(message)) return _Problem.notInstalled;
         if (_saysSignIn.hasMatch(message)) return _Problem.signIn;

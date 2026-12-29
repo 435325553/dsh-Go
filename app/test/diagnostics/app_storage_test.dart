@@ -20,6 +20,29 @@ void main() {
     ],
   );
 
+  testWidgets('open deleted files are an estimate and never added to the Android total', (tester) async {
+    var held = 128 << 20;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(native, (call) async {
+      expect(call.method, 'appStorage');
+      return {'appBytes': 512 << 20, 'dataBytes': 1 << 30, 'cacheBytes': 4096, 'openDeletedBytes': held};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(native, null));
+    await tester.pumpWidget(page('android'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1.5 GiB'), findsOneWidget);
+    expect(find.text('4.0 KiB'), findsOneWidget);
+    expect(find.text('128.0 MiB'), findsOneWidget);
+    expect(find.text(appL10n.diagnosticsStorageOpenDeleted), findsOneWidget);
+    expect(find.textContaining(appL10n.diagnosticsStorageOpenDeletedHint), findsOneWidget);
+
+    held = 0;
+    await tester.tap(find.byTooltip(appL10n.pluginsRefresh));
+    await tester.pumpAndSettle();
+    expect(find.text(appL10n.diagnosticsStorageOpenDeleted), findsNothing);
+    expect(find.textContaining(appL10n.diagnosticsStorageOpenDeletedHint), findsNothing);
+  });
+
   testWidgets('Android storage includes cache once and opens app details only on tap', (tester) async {
     tester.view.physicalSize = const Size(320, 670);
     tester.view.devicePixelRatio = 1;
@@ -41,6 +64,7 @@ void main() {
     expect(find.text('512.0 MiB'), findsOneWidget);
     expect(find.text('1.0 GiB'), findsOneWidget);
     expect(find.text('256.0 MiB'), findsOneWidget);
+    expect(find.text(appL10n.diagnosticsStorageOpenDeleted), findsNothing);
     expect(calls, ['appStorage']);
     await tester.tap(find.text(appL10n.phoneRestrictedOpenInfo));
     await tester.pumpAndSettle();

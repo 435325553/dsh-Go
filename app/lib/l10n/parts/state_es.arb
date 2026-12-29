@@ -409,5 +409,6 @@
   "statePluginPackageMismatch": "Dependencias del complemento incompatibles",
   "statePluginPackageEngine": "La versión de Node.js o pnpm del servidor no cumple los requisitos. Consulta las versiones necesarias en los detalles o elige una versión compatible del complemento.",
   "statePluginPackagePlatform": "Este paquete no admite el sistema operativo o la arquitectura del procesador del servidor. Elige una versión compatible u otro servidor.",
-  "statePluginPackagePeers": "Falta una dependencia par en el servidor o su versión es incompatible. Consulta los paquetes y las versiones necesarios en los detalles."
+  "statePluginPackagePeers": "Falta una dependencia par en el servidor o su versión es incompatible. Consulta los paquetes y las versiones necesarios en los detalles.",
+  "stateChatCorrupt": "El historial de esta conversación está dañado. Conserva el original, exporta el diagnóstico y continúa en un chat nuevo por ahora."
 }

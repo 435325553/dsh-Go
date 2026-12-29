@@ -192,6 +192,50 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  for (final offline in [true, false]) {
+    final reason = offline ? 'disconnect' : 'failed refresh';
+    testWidgets('a previous unsupported response cannot hide a provider $reason', (tester) async {
+      usePhoneView(tester);
+      final host = ListHost('A');
+      addTearDown(host.client.close);
+      final backend = _PageProviders()..supported = false;
+      await tester.pumpWidget(
+        testApp(
+          const ProvidersPage(),
+          overrides: [
+            ...listOverrides(host),
+            ..._chrome(),
+            providerBackendProvider.overrideWith((ref) {
+              return ref.watch(switchConnectionProvider).value == null ? null : backend;
+            }),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final c = ProviderScope.containerOf(tester.element(find.byType(ProvidersPage)));
+      expect(find.text(appL10n.engineProvidersUnsupported), findsOneWidget);
+      if (offline) {
+        c.read(switchConnectionProvider.notifier).set(null);
+        await tester.pumpAndSettle();
+        expect(find.text(appL10n.engineProvidersNotConnected), findsOneWidget);
+        c.read(switchConnectionProvider.notifier).set(host.connection);
+      } else {
+        backend.pending = Completer<ProviderSettings?>();
+        c.invalidate(customProvidersProvider);
+        await tester.pump();
+        backend.pending!.completeError(StateError('offline'));
+        await tester.pumpAndSettle();
+        expect(find.text(appL10n.engineProviderReadFailed), findsOneWidget);
+        backend.pending = null;
+        await tester.tap(find.text(appL10n.commonRetry));
+      }
+      backend.supported = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Provider 0'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('providers page retains rows across disconnect/new client without restoring edit authority', (
     tester,
   ) async {

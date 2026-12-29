@@ -227,7 +227,7 @@ class NativeDiagnostics {
 }
 
 /// Bytes attributed to this app by Android. Cache is part of data.
-typedef AppStorage = ({int appBytes, int dataBytes, int cacheBytes});
+typedef AppStorage = ({int appBytes, int dataBytes, int cacheBytes, int? openDeletedBytes});
 
 /// MethodChannel `dsh/diagnostics`. Without the native side (tests, other
 /// platforms) it answers empty.
@@ -243,7 +243,13 @@ class DiagnosticsChannel {
     try {
       final raw = await channel.invokeMethod<Object?>('appStorage');
       if (raw case {'appBytes': int app, 'dataBytes': int data, 'cacheBytes': int cache}) {
-        return (appBytes: app, dataBytes: data, cacheBytes: cache);
+        final held = raw['openDeletedBytes'];
+        return (
+          appBytes: app,
+          dataBytes: data,
+          cacheBytes: cache,
+          openDeletedBytes: held is int && held > 0 ? held : null,
+        );
       }
       return null;
     } on MissingPluginException {

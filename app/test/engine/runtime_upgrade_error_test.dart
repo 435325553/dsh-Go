@@ -34,6 +34,17 @@ void main() {
     }
   });
 
+  test('archive decoding failures have their own explanation after checksum verification', () {
+    for (final locale in AppLocale.supported) {
+      AppLocale.use(locale);
+      final message = humanizeRuntimeError('install failed: runtime_upgrade_blocked:archive_extract,layer=engine');
+      expect(message, appL10n.phoneRuntimeArchiveExtract);
+      expect(message, isNot(contains('SHA-256')));
+      expect(humanizeRuntimeError('install failed: Compressed data is corrupt'), message);
+      expect(humanizeRuntimeError('install failed: ENOSPC'), appL10n.commonStorageFull);
+    }
+  });
+
   test('#1080 checksum errors use the app language without exposing native details', () {
     for (final locale in AppLocale.supported) {
       AppLocale.use(locale);

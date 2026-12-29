@@ -213,8 +213,11 @@ class DshProcess(
                 if (restoreEngineShimMode(rootfs, digest)) {
                     listener.onLog("[dsh-app] restored owner execute permission on the bundled DSH launcher", "system")
                 }
+                if (restoreMissingGuestShell(rootfs)) {
+                    listener.onLog("[dsh-app] restored missing /bin/sh link to dash", "system")
+                }
             } catch (e: IOException) {
-                listener.onLog("[dsh-app] checking DSH launcher mode: ${e.javaClass.simpleName}", "system")
+                listener.onLog("[dsh-app] checking guest launch files: ${e.javaClass.simpleName}", "system")
             }
         }
         if (direct) {

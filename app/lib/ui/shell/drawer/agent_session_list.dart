@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -278,6 +279,25 @@ final agentSessionsProvider = NotifierProvider.autoDispose.family<AgentSessionsC
 /// A row of an agent's session list.
 typedef AgentSessionRow = ({AgentSessionSummary session, bool running, bool current});
 
+// CLI probes can reissue the same live list for each backend. Share one
+// projection between row status and archive actions, notifying only on changes.
+final _drawerLiveProvider = NotifierProvider.autoDispose<_DrawerLive, Map<String, String>>(_DrawerLive.new);
+
+class _DrawerLive extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() {
+    final backend = ref.watch(activeAgentBackendProvider);
+    final live = ref.watch(agentBackendsProvider.select((s) => s.value?.live));
+    return {
+      for (final session in live ?? const <AgentLiveSession>[])
+        if (session.backendId == backend) session.sessionId: session.status,
+    };
+  }
+
+  @override
+  bool updateShouldNotify(Map<String, String> previous, Map<String, String> next) => !mapEquals(previous, next);
+}
+
 DateTime? _validUpdatedAt(DateTime? at) => at != null && at.millisecondsSinceEpoch > 0 ? at : null;
 
 /// [agentSessionsProvider]'s list as it reads now: with the conversation on
@@ -285,7 +305,6 @@ DateTime? _validUpdatedAt(DateTime? at) => at != null && at.millisecondsSinceEpo
 /// new one is there as soon as it has a session), newest first.
 final agentSessionRowsProvider = Provider.autoDispose.family<List<AgentSessionRow>, String?>((ref, cwd) {
   final list = ref.watch(agentSessionsProvider(cwd));
-  final backend = ref.watch(activeAgentBackendProvider);
   final view = ref.watch(
     agentChatProvider.select(
       (v) => (
@@ -297,16 +316,7 @@ final agentSessionRowsProvider = Provider.autoDispose.family<List<AgentSessionRo
       ),
     ),
   );
-  // The other sessions running on the Host, as it said when it was last
-  // asked which agents it has (asking again would detect them all again).
-  final live = ref.watch(
-    agentBackendsProvider.select(
-      (s) => {
-        for (final session in s.value?.live ?? const <AgentLiveSession>[])
-          if (session.backendId == backend) session.sessionId: session.status,
-      },
-    ),
-  );
+  final live = ref.watch(_drawerLiveProvider);
   final sessions = [...list.sessions];
   final current = view.id;
   if (current != null) {
@@ -366,13 +376,13 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     final history = ref.watch(agentHistoryFoldersProvider.select((s) => s.selected));
     final projects = history == null ? ref.watch(drawerProjectsProvider) : const <Workspace>[];
     final cwd = history == null && projects.isEmpty ? ref.watch(selectedWorkspaceProvider)?.path : null;
-    final agents = ref.watch(agentBackendsProvider).value;
-    final info = agents?.backends.where((b) => b.id == backend).firstOrNull;
-    final canArchive = backend == 'codex' && info?.installed == true && info!.canArchiveSessions;
-    final live = {
-      for (final session in agents?.live ?? const <AgentLiveSession>[])
-        if (session.backendId == backend) session.sessionId,
-    };
+    final (label, canArchive) = ref.watch(
+      agentBackendsProvider.select((snapshot) {
+        final info = snapshot.value?.backends.where((b) => b.id == backend).firstOrNull;
+        return (info?.label ?? backend, backend == 'codex' && info?.installed == true && info!.canArchiveSessions);
+      }),
+    );
+    final live = ref.watch(_drawerLiveProvider);
     final list = ref.watch(agentSessionsProvider(cwd));
     final all = ref.watch(agentSessionRowsProvider(cwd));
     final rows = history == null ? all : all.where((row) => sameWorkspacePath(row.session.cwd, history)).toList();
@@ -425,7 +435,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
       row: row,
       folder: folder,
       onRename: row.current ? rename : null,
-      onArchive: client != null && canArchive && !row.current && !live.contains(row.session.id)
+      onArchive: client != null && canArchive && !row.current && !live.containsKey(row.session.id)
           ? () => archive(row.session)
           : null,
       onTap: () {
@@ -441,7 +451,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
         children: [
-          DrawerEyebrow(l10n.agentBackendHistoryTitle(info?.label ?? backend)),
+          DrawerEyebrow(l10n.agentBackendHistoryTitle(label)),
           if (rows.isEmpty && list.failed)
             EmptyView(
               compact: true,

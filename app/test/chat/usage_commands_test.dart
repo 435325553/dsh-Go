@@ -71,6 +71,21 @@ void main() {
       ]);
     });
 
+    test('a host compact input descriptor without a hint still waits for arguments', () {
+      final commands = parseCommandList([
+        {
+          'definitionId': '@deepseek-ai/dsh-command-compact',
+          'name': 'compact',
+          'input': {'attachments': true},
+        },
+      ]);
+      final compact = resolveSlashCommand(commands, '压缩')!;
+      expect(compact.acceptsAttachments, isTrue);
+      expect(compact.takesInput, isTrue);
+      expect(compactCommandName(commands), isNull);
+      expect(PaletteContent.of(commands, '/压缩 '), isNull);
+    });
+
     test('compact fallback only fills a gap during a context warning', () {
       const plugin = SlashCommand(name: 'compact', label: 'Mine', description: '', kind: SlashCommandKind.plugin);
       expect(mergeSlashCommands([]).where((c) => c.name == 'compact'), isEmpty);

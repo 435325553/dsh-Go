@@ -28,6 +28,7 @@ class _Host {
   final pending = <String, Map<String, Object?>>{};
   final links = <_Link>[];
   final answers = <Map<String, Object?>>[];
+  final records = <Map<String, Object?>>[];
   int follows = 0;
   bool hold = false;
   Completer<void>? answerGate;
@@ -159,10 +160,10 @@ class _Link implements MuxTransferLink {
     item(streamId, {
       'type': 'snapshot',
       'header': {'version': 4, 'id': 's', 'createdAt': 1800000000000, 'cwd': '/$clientId'},
-      'cursor': -1,
-      'records': <Object?>[],
+      'cursor': host.records.length - 1,
+      'records': [...host.records],
       'hasMore': false,
-      'projections': {'asOfSeq': -1, 'values': <String, Object?>{}},
+      'projections': {'asOfSeq': host.records.length - 1, 'values': <String, Object?>{}},
     });
   }
 
@@ -238,6 +239,50 @@ class _Harness {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  for (final failed in [false, true]) {
+    testWidgets('a replacement snapshot settles a tool whose result was missed (failed=$failed)', (tester) async {
+      final h = await _Harness.start(tester);
+      final link = h.host.links.single;
+      final call = syncEvent('tool/call', 1, 1);
+      (call['event'] as Map)['data'] = {
+        'turn': 1,
+        'step': 1,
+        'callId': 'job',
+        'name': 'bash',
+        'arguments': '{}',
+      };
+      h.host.records.addAll([syncEvent('turn/start', 0, 1), call]);
+      for (final record in h.host.records) {
+        link.item(link.follow, record);
+      }
+      await h.flush(tester);
+      expect(h.state.items.whereType<ToolChatItem>().single.status, ToolStatus.running);
+
+      // The old connection never saw either terminal event.
+      final result = syncEvent('tool/result', 2, 1);
+      (result['event'] as Map)['data'] = {
+        'turn': 1,
+        'step': 1,
+        'callSeq': 1,
+        'message': {
+          'role': 'tool',
+          'toolCallId': 'job',
+          'isError': failed,
+          'content': [
+            {'type': 'text', 'text': failed ? 'failed' : 'done'},
+          ],
+        },
+      };
+      h.host.records.addAll([result, syncEvent('turn/end', 3, 1)]);
+      await h.replace(tester, alreadyReady: true);
+      final tool = h.state.items.whereType<ToolChatItem>().single;
+      expect(tool.status, failed ? ToolStatus.failed : ToolStatus.succeeded);
+      expect(tool.resultText, failed ? 'failed' : 'done');
+      expect(h.state.running, isFalse);
+      expect(h.state.streamLost, isFalse);
+    });
+  }
 
   for (final chunks in [1, 2]) {
     testWidgets('a stalled snapshot can restart without dropping the connection (received: $chunks)', (tester) async {
@@ -343,9 +388,11 @@ void main() {
     (true, 'RPC_TIMEOUT', true, true),
     (true, 'gateway/internal', null, true),
     (true, 'session/format-unsupported', false, false),
+    (true, 'session/corrupt', null, false),
     (false, 'RPC_TIMEOUT', true, true),
     (false, 'gateway/internal', null, true),
     (false, 'session/format-unsupported', false, false),
+    (false, 'session/corrupt', null, false),
   ]) {
     testWidgets('resume recovers only an exhausted transient follow (remote=$remote, $code)', (tester) async {
       final h = await _Harness.start(tester, remote: remote);

@@ -1,28 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../desktop/desktop_next.dart' show desktopNextName;
 import '../../l10n/l10n.dart';
 import '../../remote/direct/direct_host.dart';
 import '../../remote/direct/direct_link.dart';
 import '../../remote/link_status.dart';
 import '../../state/direct_hosts_state.dart';
+import '../../state/hosts_state.dart' show HostRef, activeHostProvider;
 import '../bots/bot_sheets.dart' show confirmDelete;
 import '../providers/provider_widgets.dart' show FormFieldBlock, FormFieldGroup;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'paste_dsh_link.dart';
 
+Future<void> connectDesktopNext(BuildContext context, WidgetRef ref) async {
+  final saved = await Navigator.of(context).push<DirectHost>(
+    MaterialPageRoute(
+      builder: (context) =>
+          DirectHostFormPage(initialName: desktopNextName, instructions: context.l10n.desktopNextIntro),
+    ),
+  );
+  if (saved != null && context.mounted) ref.read(activeHostProvider.notifier).select(HostRef.direct(saved.id));
+}
+
 class DirectHostFormPage extends ConsumerStatefulWidget {
-  const DirectHostFormPage({super.key, this.existing});
+  const DirectHostFormPage({super.key, this.existing, this.initialName, this.instructions});
 
   final DirectHost? existing;
+  final String? initialName;
+  final String? instructions;
 
   @override
   ConsumerState<DirectHostFormPage> createState() => _DirectHostFormPageState();
 }
 
 class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
-  late final _name = TextEditingController(text: widget.existing?.name);
+  late final _name = TextEditingController(text: widget.existing?.name ?? widget.initialName);
   late final _address = TextEditingController(text: widget.existing?.url.toString());
   final _token = TextEditingController();
   Uri? _pastedAddress;
@@ -94,7 +108,7 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     final editing = widget.existing != null;
     return AppPage.list(
       title: editing ? l10n.remoteEditHost : l10n.remoteDirectAdd,
-      subtitle: Text(l10n.remoteDirectIntro),
+      subtitle: Text(widget.instructions ?? l10n.remoteDirectIntro),
       children: [
         FormFieldGroup(
           children: [

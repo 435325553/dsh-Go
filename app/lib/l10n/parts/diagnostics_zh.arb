@@ -55,6 +55,8 @@
   "diagnosticsStorageApp": "应用大小",
   "diagnosticsStorageData": "应用数据",
   "diagnosticsStorageCache": "其中缓存",
+  "diagnosticsStorageOpenDeleted": "已删文件仍占用",
+  "diagnosticsStorageOpenDeletedHint": "这里估算的是应用仍打开的已删除文件所占空间。最后一个进程关闭文件后，系统才能释放这部分空间。",
   "diagnosticsStorageHint": "系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。",
   "diagnosticsIssueDraft": "起草 GitHub 反馈",
   "diagnosticsIssueDraftHint": "在本机编辑和复制，不会自动提交。分享前请检查个人信息。",

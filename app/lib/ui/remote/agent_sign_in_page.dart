@@ -82,15 +82,6 @@ import 'model_channels_page.dart';
 /// Claude, Codex and agy (a Gemini key) can run on an API key instead of their account.
 bool agentTakesKeys(String backend) => backend == 'claude' || backend == 'codex' || backend == 'acp:agy';
 
-// The package's version can be readable even when npm skipped its platform binary.
-final _missingCodexPackage = RegExp(
-  r'Missing optional dependency\s+@openai/codex-(?:linux|darwin|win32)-(?:arm64|x64)(?=[.\s]|$)',
-  caseSensitive: false,
-);
-
-bool codexPlatformPackageMissing(String backend, String? message) =>
-    backend == 'codex' && message != null && _missingCodexPackage.hasMatch(message);
-
 /// Where [backend]'s API keys come from, under the rows that lead to them.
 String agentApiKeyHint(L10n l10n, String backend) => switch (backend) {
   'claude' => l10n.agentApiKeyClaudeHint,
@@ -546,7 +537,10 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
           FeatureMessage(
             icon: AppIcons.error,
             title: l10n.agentLoginFailed,
-            body: codexPlatformPackageMissing(_id, error) ? '${l10n.agentCodexPackageMissing}\n$error' : error,
+            body: switch (AgentCliProblem.detect(_id, error)) {
+              null => error,
+              final issue => '${issue.hint(l10n)}\n$error',
+            },
             action: (l10n.commonRetry, () => unawaited(_check())),
           )
         else
@@ -876,7 +870,7 @@ class _AgentSignInPageState extends ConsumerState<AgentSignInPage> {
               ),
             ],
           ),
-          if (_tail.any((line) => codexPlatformPackageMissing(_id, line))) FeatureNote(l10n.agentCodexPackageMissing),
+          if (AgentCliProblem.detect(_id, _tail.join('\n')) case final issue?) FeatureNote(issue.hint(l10n)),
           if (_tail.isNotEmpty) _TailBlock(lines: _tail),
           actions([
             TextButton(onPressed: () => setState(() => _flow = _Flow.none), child: Text(l10n.commonClose)),

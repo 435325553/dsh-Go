@@ -5,7 +5,7 @@
 # Report default persistence separately from Session selection; upstream codecs strip the receipt and type modules return before saving (model-defaults.test.mjs).
 # Avoid duplicate cold-log stat when no reusable hint exists; the query owns the initial revision check (session-cold-hint-stat.test.mjs).
 # Preserve declared preset failures after ownership precedence instead of masking them as generic resume errors (session-preset-resume-errors.test.mjs).
-# Distinguish unsupported required history from malformed known data on page and follow reads (session-format-error.test.mjs).
+# A stored corrupt log cannot recover on reconnect. Keep it distinct from a newer required format on page and follow (session-format-error.test.mjs).
 # Check deletion admission before removing a queued prompt for steering; upstream removes it before the fenced send (prompt-admission.test.mjs).
 # Carry default reasoning effort into forks without recorded model state; upstream forwards only provider/model (session-fork-defaults.test.mjs).
 # Fold only registered summary keys for cold fallback and expire hints on registration changes; upstream summary selection must also apply after a cache miss (session-cold-list-projections.test.mjs).
@@ -105,15 +105,16 @@
  				agent.inbox.remove(request.itemId);
  				agent.steer(message);
  				break;
-@@ -2007,6 +2024,7 @@
+@@ -2007,6 +2024,8 @@
  				const code = error?.code;
  				if (code === "SESSION_QUERY_SESSION_NOT_FOUND") throw new RemoteError("session/not-found", `session "${sessionId}" not found`, { sessionId });
  				if (code === "SESSION_QUERY_ABORTED") throw new RemoteError("gateway/cancelled", error instanceof Error ? error.message : "Session read was cancelled", {}, { cause: error });
++				if (code === "SESSION_QUERY_CORRUPT_SESSION") throw new RemoteError("session/corrupt", error.message, { sessionId }, { cause: error });
 +				if (code === "SESSION_QUERY_PERSISTENCE_FAILED" && error instanceof Error && error.cause instanceof Error && error.cause.name === "SessionFormatUnsupportedError") throw new RemoteError("session/format-unsupported", error.message, { sessionId }, { cause: error });
  				throw error;
  			}
  			try {
-@@ -2643,6 +2661,8 @@
+@@ -2643,6 +2662,8 @@
  var ApiSessionList = class {
  	ctx;
  	workSliceMs;
@@ -122,7 +123,7 @@
  	/**
  	* @param ctx - Host context carrying Session, query, persistence, and projection services.
  	* @param workSliceMs - Resolved positive integral list-work budget in milliseconds.
-@@ -2717,9 +2737,14 @@
+@@ -2717,9 +2738,14 @@
  				yieldDeadline = performance.now() + this.workSliceMs;
  			}
  		}
@@ -138,7 +139,7 @@
  			if (performance.now() >= yieldDeadline) {
  				await scheduler.yield();
  				signal?.throwIfAborted();
-@@ -2730,8 +2755,59 @@
+@@ -2730,8 +2756,59 @@
  		items.sort((left, right) => right.updatedAt - left.updatedAt);
  		return items;
  	}
@@ -200,7 +201,7 @@
  		const metadata = projections?.values.sessionListMetadata;
  		return {
  			sessionId: header.id,
-@@ -3780,9 +3856,9 @@
+@@ -3780,9 +3857,9 @@
  			return this.commands.create(request);
  		}
  		/**

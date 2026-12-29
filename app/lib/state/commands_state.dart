@@ -166,7 +166,7 @@ SlashCommand? slashCommandFromJson(Object? json) {
       label: face.label,
       description: face.description,
       // Keep "takes input" exactly as the Host declares it.
-      hint: input is Map ? (face.hint ?? hostHint) : null,
+      hint: input is Map ? (face.hint ?? hostHint ?? '') : null,
       acceptsAttachments: attachments,
     );
   }

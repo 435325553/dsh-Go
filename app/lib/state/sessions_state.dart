@@ -110,6 +110,8 @@ final _sessionCreationScopeProvider = Provider((ref) {
   return ref;
 });
 
+enum _ListRefresh { requested, ready, changed }
+
 /// Session list of the active host, newest first, refreshed on host events.
 ///
 /// Titles: `session/list` serves a conversation the Host process isn't
@@ -283,7 +285,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
           // A pre-ready response, newer pending/failing read or later change
           // still needs the existing recovery path.
           if (!change && readyAt != null && _appliedRefreshSeq == _loadSeq && _appliedRefreshSeq > readyAt) return;
-          unawaited(_refresh(afterBuild: change, view: change ? SessionArchiveFilter.active : null));
+          unawaited(_refresh(change ? _ListRefresh.changed : _ListRefresh.ready));
         });
       }
     });
@@ -648,7 +650,7 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
   /// was asked for before the change that wants this refresh (a conversation
   /// added or started meanwhile), which would otherwise wait for the next
   /// event — a new conversation untitled, or missing, until its turn ends.
-  Future<void> refresh() => _refresh(afterBuild: true);
+  Future<void> refresh() => _refresh(_ListRefresh.requested);
 
   /// A poll never competes with an initial load, a user refresh or a slow poll.
   Future<void> refreshVisible(SessionArchiveFilter? view) async {
@@ -656,27 +658,26 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
     await _refreshNow(view: view, silent: true);
   }
 
-  /// [refresh]; without [afterBuild] only the list being read lands (a host
-  /// event that changed no conversation).
-  Future<void> _refresh({required bool afterBuild, SessionArchiveFilter? view}) async {
+  Future<void> _refresh(_ListRefresh reason) async {
     final r = ref;
     final conn = r.read(readListLiveConnectionProvider);
     if (conn == null || !conn.hasDsh) return;
     if (state.isLoading && _buildRead != null) {
       try {
         await _buildRead;
+        if (reason == _ListRefresh.ready) return;
       } catch (_) {
-        // build owns the AsyncError. Background refreshes (including the
-        // HostReady timer) retain the existing non-throwing refresh contract.
-        return;
+        // The first read may have left before the Host was ready. Do not
+        // lose an event just because its debounce beat that failure.
+        if (reason == _ListRefresh.requested) return;
       }
-      if (!afterBuild || !r.mounted) return;
+      if (!r.mounted) return;
       // Refreshes asked for meanwhile share the one read.
       return _afterBuild ??= _refreshNow().whenComplete(() {
         if (r.mounted) _afterBuild = null;
       });
     }
-    return _refreshNow(view: view);
+    return _refreshNow(view: reason == _ListRefresh.changed ? SessionArchiveFilter.active : null);
   }
 
   Future<void> _refreshNow({SessionArchiveFilter? view, bool silent = false}) async {

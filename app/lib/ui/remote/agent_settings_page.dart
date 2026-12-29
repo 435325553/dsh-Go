@@ -243,10 +243,10 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     final source = agentSourceLabel(l10n, backend.source);
     final isStale = backend.stale;
     final showBrokenCard = backend.isBroken && !isStale;
-    final missingPackage = showBrokenCard && codexPlatformPackageMissing(_id, backend.diagnostic ?? backend.hint);
+    final problem = showBrokenCard ? AgentCliProblem.detect(_id, backend.diagnostic ?? backend.hint) : null;
     // A PATH hit alone cannot tell us which installation npm would replace.
     final offerReinstall =
-        missingPackage &&
+        problem == AgentCliProblem.missingPackage &&
         connection?.isThisDevice == true &&
         backend.source == 'npm' &&
         backend.overridePath == null &&
@@ -324,7 +324,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                     ),
                 ],
               ),
-              if (missingPackage) FeatureNote(l10n.agentCodexPackageMissing),
+              if (problem != null) FeatureNote(problem.hint(l10n)),
               gap,
             ],
             if (!backend.installed) ...[

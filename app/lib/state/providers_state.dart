@@ -578,12 +578,14 @@ final providerListViewProvider = Provider.autoDispose<ReadListView<CachedProvide
       : client == null
       ? ReadListStatus.offline
       : ReadListStatus.updating;
-  // Live rows have no cache admission limits; the page uses the raw snapshot.
-  if (current) {
+  // Keep rows visible during a refresh. An unsupported response has no
+  // rows and only describes the live host that answered, not its replacement.
+  if (ready || (current && raw.supported)) {
     return ReadListView(authoritative: true, readOnly: !ready, status: ready ? ReadListStatus.current : status);
   }
+  final last = cache.get<CachedProviders>(readListKey(identity, ReadListKind.providers));
   return ReadListView(
-    value: cache.get<CachedProviders>(readListKey(identity, ReadListKind.providers)),
+    value: last?.supported == true ? last : null,
     readOnly: true,
     status: status,
   );

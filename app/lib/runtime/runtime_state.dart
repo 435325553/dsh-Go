@@ -151,11 +151,11 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
     ref.read(localRuntimeLogsProvider);
     _sub = _bridge.events.listen(_onEvent, onError: (_) {});
     ref.onDispose(() => _sub?.cancel());
-    unawaited(_refresh());
+    unawaited(refreshStatus());
     return const LocalRuntimeState();
   }
 
-  Future<void> _refresh() async {
+  Future<void> refreshStatus() async {
     final r = ref;
     // A later query or status event retires this in-flight snapshot.
     final revision = ++_statusRevision;
@@ -164,7 +164,7 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
       if (!r.mounted || revision != _statusRevision) return;
       state = state.copyWith(status: status, loaded: true, clearProgress: status.phase != RuntimePhase.installing);
     } on MissingPluginException {
-      if (r.mounted) state = state.copyWith(loaded: true, available: false);
+      if (r.mounted && revision == _statusRevision) state = state.copyWith(loaded: true, available: false);
     } catch (_) {
       if (r.mounted && revision == _statusRevision) state = state.copyWith(loaded: true);
     }
@@ -288,34 +288,47 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
       }
       return RuntimeResetOutcome.pendingReopen;
     }
-    if (r.mounted) await _refresh();
+    if (r.mounted) await refreshStatus();
     return RuntimeResetOutcome.completed;
   }
 }
 
 final localRuntimeProvider = NotifierProvider<LocalRuntimeController, LocalRuntimeState>(LocalRuntimeController.new);
 
-/// The last 1000 engine log lines. The native snapshot and the live batches share
-/// one sequence, so batches that arrive while the snapshot is read are neither lost
-/// nor shown twice.
-class LocalRuntimeLogsController extends Notifier<List<String>> {
-  static const _maxLogs = 1000;
+/// Count UTF-16 units directly instead of encoding every line again on the UI thread.
+/// Keep a single large line intact so its error details remain readable.
+class _RuntimeLogTail {
+  static const _maxUnits = 8 * 1024 * 1024 ~/ 2;
+  final entries = ListQueue<RuntimeLogEntry>();
+  int _units = 0;
 
+  void add(RuntimeLogEntry entry) {
+    entries.addLast(entry);
+    _units += entry.line.length;
+    while (entries.length > 1000 || (_units > _maxUnits && entries.length > 1)) {
+      _units -= entries.removeFirst().line.length;
+    }
+  }
+
+  List<String> get lines => List.unmodifiable(entries.map((entry) => entry.line));
+}
+
+/// At most 1000 recent engine log lines. The snapshot and live batches share
+/// one sequence so updates arriving during the read are displayed once.
+class LocalRuntimeLogsController extends Notifier<List<String>> {
   @override
   List<String> build() {
     final r = ref;
     final bridge = r.read(runtimeBridgeProvider);
-    final lines = ListQueue<String>();
-    final pending = ListQueue<RuntimeLogEntry>();
-    var loading = true;
+    final tail = _RuntimeLogTail();
+    _RuntimeLogTail? pending = _RuntimeLogTail();
     var throughSeq = 0;
 
     bool append(Iterable<RuntimeLogEntry> entries) {
       var changed = false;
       for (final entry in entries) {
         if (entry.seq <= throughSeq) continue;
-        lines.addLast(entry.line);
-        if (lines.length > _maxLogs) lines.removeFirst();
+        tail.add(entry);
         throughSeq = entry.seq;
         changed = true;
       }
@@ -324,13 +337,12 @@ class LocalRuntimeLogsController extends Notifier<List<String>> {
 
     final sub = bridge.events.listen((event) {
       if (event is! RuntimeLogsEvent) return;
-      if (loading) {
-        pending.addAll(event.entries);
-        while (pending.length > _maxLogs) {
-          pending.removeFirst();
+      if (pending case final queue?) {
+        for (final entry in event.entries) {
+          queue.add(entry);
         }
       } else if (append(event.entries)) {
-        state = List.unmodifiable(lines);
+        state = tail.lines;
       }
     }, onError: (_) {});
     r.onDispose(sub.cancel);
@@ -345,10 +357,9 @@ class LocalRuntimeLogsController extends Notifier<List<String>> {
         // Live batches still give a useful tail.
         if (!r.mounted) return;
       }
-      append(pending);
-      pending.clear();
-      loading = false;
-      state = List.unmodifiable(lines);
+      append(pending!.entries);
+      pending = null;
+      state = tail.lines;
     }
 
     unawaited(bootstrap());

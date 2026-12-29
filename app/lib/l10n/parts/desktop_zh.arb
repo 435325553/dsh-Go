@@ -314,5 +314,6 @@
   "desktopSshHiveUnverified": "待验证指纹",
   "desktopPairScopeLanOnly": "当前二维码仅限局域网 · 开启右侧「自建中继」或「DSH Remote」即可跨网",
   "desktopPairScopeRelay": "已附带自建中继 · 支持跨网连接",
-  "desktopPairScopeLanWithRemote": "二维码仅局域网 · 已通过 DSH Remote 支持跨网"
+  "desktopPairScopeLanWithRemote": "二维码仅局域网 · 已通过 DSH Remote 支持跨网",
+  "desktopNextIntro": "在 DSH NEXT 设置中开启浏览器访问，复制本机登录链接，点下方粘贴按钮填入地址和令牌。无需开启局域网访问。"
 }
