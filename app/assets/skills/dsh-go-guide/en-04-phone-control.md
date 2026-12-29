@@ -43,7 +43,7 @@ On Xiaomi devices, tap the disabled service switch once and acknowledge the rest
 
 If the current local chat needs to read the screen and Accessibility is disconnected, a notice appears above the composer. Tap **Open accessibility** and turn on the service in system settings. When you return, DSH checks again and hides the notice once connected. You can also dismiss the notice and set it up later.
 
-After you turn on Accessibility, Android may need a moment to connect the service. Check again, then tap **Open settings** if it still hasn’t connected. If the switch turns itself off, check system security notifications. If Phone control can’t reach the local engine, check its startup logs.
+After you turn on Accessibility, Android may need a moment to connect the service. Tap **Refresh status** at the top to check the connection without reading the screen or changing permissions. Tap **Open settings** if the service remains disconnected. If asked to check confirmation notifications, review the app’s notification settings and pop-up alerts for phone control confirmations. If the switch turns itself off, check system security notifications. If Phone control can’t reach the local engine, check its startup logs.
 
 If the service is connected but reads zero controls, compare several ordinary screens. An app may expose no controls on some pages. Choosing **As usual** cannot change that. If several screens are affected, check whether another accessibility service, such as a stylus service, is interfering. You do not need to grant another app control of your device to troubleshoot this. Recognized text alone does not mean that the page exposes controls.
 
@@ -249,6 +249,8 @@ If the input test window is not ready, choose Input receiver check (B) in **Tech
 **Non-disruptive mode**:
 
 “Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display. If the background display status is unavailable, **Retry** only refreshes the status.
+
+Turn on **Live background preview** in **Non-disruptive mode**. On the Phone control page, tap the matching task number to preview its background display without switching tasks. The preview reports a nearly black frame, an oversized frame, or a capture failure separately. A black frame alone does not indicate a protected screen.
 
 A list or search page may expose few readable controls on the background display, even when you can see it in the local preview. The preview cannot substitute for a tool screenshot. A protected screen clears the preview. Sensitive inputs or an incomplete control tree can also prevent a screenshot from being shared. Check the page on your phone and finish the step manually. If the target app leaves the background display, check which steps completed before submitting anything again.
 

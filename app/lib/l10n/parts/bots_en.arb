@@ -476,5 +476,8 @@
   "botsPetTapAsk": "Tap the floating pet to ask",
   "botsPetTapAskHint": "Tap once to ask a question. Double-tap still opens the chat.",
   "botsPetAppShortcuts": "App shortcuts",
-  "botsPetAppShortcutsHint": "Choose apps for the floating pet’s long-press menu."
+  "botsPetAppShortcutsHint": "Choose apps for the floating pet’s long-press menu.",
+  "botsPetOverlayStorageFailed": "Can’t read the companion’s files right now.",
+  "botsPetOverlayPageFailed": "Couldn’t open the companion’s page.",
+  "botsPetOverlayChannelFailed": "Can’t connect to the floating window service right now."
 }

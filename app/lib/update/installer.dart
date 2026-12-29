@@ -121,8 +121,11 @@ class InstallResult {
 
   final InstallStatus status;
 
-  /// The system's own message (English, for logs).
+  /// Android may include a private file path or another package name after
+  /// the symbolic code. Never share the raw installer message.
   final String? message;
+  static final _code = RegExp(r'^(?:Failure \[)?(INSTALL_(?:PARSE_)?FAILED_[A-Z0-9_]+)(?=[:\]\s]|$)');
+  String? get errorCode => _code.firstMatch(message?.trimLeft() ?? '')?.group(1);
 }
 
 /// The native installer (PackageInstaller session API, `UpdatePlugin.kt`).

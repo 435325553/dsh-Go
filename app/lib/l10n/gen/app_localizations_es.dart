@@ -6338,6 +6338,15 @@ class L10nEs extends L10n {
   String get botsPetAppShortcutsHint => 'Elige apps para el menú que aparece al mantener pulsada la mascota flotante.';
 
   @override
+  String get botsPetOverlayStorageFailed => 'Ahora no se pueden leer los archivos de tu acompañante.';
+
+  @override
+  String get botsPetOverlayPageFailed => 'No se pudo abrir la página de tu acompañante.';
+
+  @override
+  String get botsPetOverlayChannelFailed => 'Ahora no se puede conectar con el servicio de ventanas flotantes.';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -12538,6 +12547,17 @@ class L10nEs extends L10n {
 
   @override
   String get desktopHiveActivity => 'Actividad';
+
+  @override
+  String get desktopDshNotFound =>
+      'No se encontró el comando dsh. Ejecuta dsh --version en una terminal del equipo de destino. Comprueba que dsh esté instalado y en el PATH y vuelve a intentarlo.';
+
+  @override
+  String get desktopDshStartCancelled => 'Se canceló el inicio de DSH. Puedes volver a iniciarlo.';
+
+  @override
+  String get desktopDshNotResponding =>
+      'DSH está en ejecución pero no responde. Inténtalo más tarde o consulta los registros de DSH en el equipo de destino.';
 
   @override
   String get desktopDshNpmMissing =>
@@ -23867,6 +23887,19 @@ class L10nEs extends L10n {
   String get phoneActionLogUnavailable => 'No se pudo leer el historial de acciones';
 
   @override
+  String get phonePreviewBlackFrame => 'La última imagen era casi negra. Esperando otra imagen.';
+
+  @override
+  String get phonePreviewFrameTooLarge => 'Se omitió esta imagen porque era demasiado grande para la vista previa.';
+
+  @override
+  String get phonePreviewCaptureFailed =>
+      'No se pudo capturar la pantalla en segundo plano. Revisa la tarea en el teléfono.';
+
+  @override
+  String get phoneControlCheckNotifications => 'Revisa las notificaciones de confirmación del control del teléfono';
+
+  @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
 
   @override
@@ -34819,6 +34852,10 @@ class L10nEs extends L10n {
       'Introduce una clave de API. Configura el JSON de la cuenta de servicio en el host.';
 
   @override
+  String get statePluginStopProfile =>
+      'Desactiva el complemento en sus detalles, reinicia el motor en este host y vuelve a intentarlo.';
+
+  @override
   String get systemActionsTitle => 'Acciones del sistema';
 
   @override
@@ -43239,6 +43276,10 @@ class L10nEs extends L10n {
 
   @override
   String get workshopAccountSignOutFailed => 'No se pudo cerrar sesión. Inténtalo más tarde.';
+
+  @override
+  String get workshopErrorTls =>
+      'No se pudo establecer una conexión segura con el taller. Inténtalo más tarde o cambia de red.';
 
   @override
   String get workshopInstalledEmptyTitle => 'Aún no has instalado nada del Taller';

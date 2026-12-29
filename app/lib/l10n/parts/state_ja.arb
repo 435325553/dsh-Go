@@ -404,5 +404,6 @@
   "stateMissingProviderCredential": "API Key が未設定です（MISSING_CREDENTIAL）",
   "stateProviderLanUnreachable": "LAN 内のサービスに接続できません。Base URL、サービスの待ち受けアドレス、エンジンを実行する端末の LAN アクセス権限と VPN 設定を確認してください。",
   "stateProviderWriteRejected": "ホストがプロバイダー設定の保存を拒否しました。モデルとプロトコルの互換性、ホストの設定ディレクトリへの書き込み権限を確認してください。",
-  "stateProviderKeyServiceAccount": "API キーを入力してください。サービス アカウントの JSON はホストで設定してください。"
+  "stateProviderKeyServiceAccount": "API キーを入力してください。サービス アカウントの JSON はホストで設定してください。",
+  "statePluginStopProfile": "詳細画面でプラグインを無効にし、このホストのエンジンを再起動してから、もう一度お試しください。"
 }

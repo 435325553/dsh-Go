@@ -65,6 +65,8 @@ void main() {
         PluginFailureKind.alreadyInstalled,
       );
       expect(of(installResult(application: 'failed', error: {'code': 'not-bundle'})).title, '这不是 DSH 插件');
+      expect(of(installResult(application: 'failed', error: {'code': 'stop-profile'})).kind, PluginFailureKind.inUse);
+      expect(of(installResult(application: 'failed', error: {'code': 'not-removable'})).kind, PluginFailureKind.readOnly);
 
       final now = DateTime.utc(2026, 10, 23, 12);
       final fresh = of(

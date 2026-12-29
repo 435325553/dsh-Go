@@ -283,12 +283,17 @@ class ToolImageStrip extends ConsumerWidget {
         final loaded = i < visibleProviders.length ? visibleProviders[i] : null;
         if (item.attachment case final attachment?) {
           final name = attachment.name ?? fallbackName;
+          final provider = sessionImageProvider((sessionId, attachment));
           gallery.add(
             loaded != null
                 ? ViewerImage(name: name, image: loaded)
                 : ViewerImage.lazy(
                     name: name,
-                    load: () async => MemoryImage(await container.read(sessionImageProvider((sessionId, attachment)).future)),
+                    load: () async => MemoryImage(await container.read(provider.future)),
+                    onRetry: () {
+                      final current = container.read(provider);
+                      if (current.hasError && !current.isLoading) container.invalidate(provider);
+                    },
                   ),
           );
         } else if (item.path case final rawPath?) {

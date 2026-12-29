@@ -157,6 +157,14 @@ void main() {
     }),
   );
 
+  testWidgets('an installer code supplements the localized package error', (tester) async {
+    const code = 'INSTALL_FAILED_INVALID_APK';
+    final offer = blockedOffer(digest: 'a' * 64).copyWith(problem: () => UpdateProblem.invalid, installErrorCode: code);
+    await pump(tester, offer);
+    expect(find.text('系统无法识别此安装包'), findsOneWidget);
+    expect(find.textContaining(code), findsOneWidget);
+  });
+
   testWidgets('#812 the user can copy the offered APK details without retrying or reporting', (tester) async {
     final update = await pump(tester, blockedOffer(digest: 'A' * 64));
     final copied = <String>[];

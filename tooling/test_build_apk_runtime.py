@@ -89,7 +89,7 @@ apk.write_bytes(b'fake APK: shell flow only')
 import os, sys
 from pathlib import Path
 assert sys.argv[1] == "verify" and Path(sys.argv[-1]).is_file()
-Path({str(calls)!r}).write_text(Path(sys.argv[-1]).name)
+Path({str(calls)!r}).write_text(" ".join([*sys.argv[1:-1], Path(sys.argv[-1]).name]))
 sys.exit(int(os.environ.get("VERIFY_EXIT", "0")))
 """)
         verifier.chmod(0o755)
@@ -105,7 +105,7 @@ sys.exit(int(os.environ.get("VERIFY_EXIT", "0")))
         result = self.run_script()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("signature", result.stderr)
-        self.assertEqual(calls.read_text(), "app-arm64-release.apk")
+        self.assertEqual(calls.read_text(), "verify --min-sdk-version 21 app-arm64-release.apk")
         self.env["VERIFY_EXIT"] = "0"
         self.assertEqual(self.run_script().returncode, 0)
 

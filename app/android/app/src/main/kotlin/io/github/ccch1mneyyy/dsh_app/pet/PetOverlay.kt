@@ -409,10 +409,13 @@ internal object PetOverlay {
         evaluate()
     }
 
+    private fun windowShowing() = petWindowShowing(
+        attached = petView?.isAttachedToWindow == true, systemShown = systemShown, capturing = capture.inFlight,
+    )
+
     /** A real window acknowledgement, never an enqueue-as-shown receipt. */
     fun companionLine(id: String?, text: String?, emotion: String?, speaking: Boolean): Boolean {
-        if (!companionResident || machine.appForeground || capture.inFlight || petView?.isAttachedToWindow != true ||
-            !systemShown || !interactive()) return false
+        if (!companionResident || machine.appForeground || !windowShowing() || !interactive()) return false
         // One bubble per reply: a streaming reply's later words go into the bubble already out.
         val key = "companion:${id.orEmpty()}"
         // Talking with her: what she says goes in there, in place as it grows, instead of a bubble.
@@ -583,7 +586,7 @@ internal object PetOverlay {
             "canDraw" to canDraw,
             "accessibility" to a11y,
             "snoozed" to machine.snoozed(now()),
-            "showing" to (petView?.isAttachedToWindow == true && !capture.inFlight),
+            "showing" to windowShowing(),
             // Keep screen watching paused while either input bar and its keyboard are leaving.
             "companionLineVisible" to (windows.inputWindowPresent || companionBubble?.let {
                 it.id == bubbleId && bubbleView?.isAttachedToWindow == true
@@ -761,6 +764,7 @@ internal object PetOverlay {
             val renderer = CompanionFloatView(app, endpoint, geometry, object : CompanionFloatView.Listener {
                 override fun bounds(box: FramePx?) {
                     if (!current()) return
+                    if (box != null) companionProblem = null
                     val before = v.companionBounds
                     val next = box ?: FramePx(geometry.width / 2, geometry.height / 2,
                         geometry.width / 2 + 1, geometry.height / 2 + 1)
@@ -820,7 +824,7 @@ internal object PetOverlay {
             renderer.state(machine.last?.state ?: PetPack.IDLE, machine.last?.reduceMotion == true)
             renderer.dim(dimmed)
             renderer.edge(if (tucking.tucked) dock.side else null, false)
-            renderer.start()
+            renderer.start(retry = companionProblem != null)
         } catch (_: RuntimeException) {
             if (current()) companionFailed("companion_hardware_unavailable")
         }

@@ -1,7 +1,10 @@
 package io.github.ccch1mneyyy.dsh_app.pet
 
+import android.os.Build
 import android.os.SystemClock
 import android.test.InstrumentationTestCase
+import android.view.View
+import android.view.inspector.WindowInspector
 import io.flutter.embedding.engine.loader.ApplicationInfoLoader
 import java.util.concurrent.FutureTask
 
@@ -47,6 +50,23 @@ class CompanionBubbleReceiptTest : InstrumentationTestCase() {
     }
 
     private fun say(id: String) = PetOverlay.companionLine("screen:$id", id, "calm", false)
+
+    fun testHiddenWindowDoesNotReportThatItCanShowACompanionLine() {
+        if (Build.VERSION.SDK_INT < 29) return // WindowInspector needs Android 10.
+        onMain {
+            val pet = WindowInspector.getGlobalWindowViews().filterIsInstance<PetView>().single()
+            try {
+                pet.dispatchWindowVisibilityChanged(View.INVISIBLE)
+                assertTrue(pet.isAttachedToWindow)
+                assertFalse(say("hidden"))
+                assertEquals(false, PetOverlay.status()["showing"])
+            } finally {
+                pet.dispatchWindowVisibilityChanged(View.VISIBLE)
+            }
+            assertEquals(true, PetOverlay.status()["showing"])
+            assertTrue(say("visible"))
+        }
+    }
 
     fun testDeclinedLineCannotAppearWhenTheOldWindowFinishesDetaching() {
         onMain {

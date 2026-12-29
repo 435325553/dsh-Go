@@ -733,6 +733,7 @@ class PhoneStatus {
   /// Dedicated phone-confirmation channel is available at high importance.
   /// Null on older native modules; it does not replace the global switch.
   final bool? confirmationNotifications;
+  bool get confirmationReady => notifications && confirmationNotifications != false;
   final PhoneBackgroundStatus background;
   final PhoneTaskStatus task;
   final int taskProtocol;
@@ -1402,6 +1403,7 @@ class PhonePreviewFrame {
     required this.generation,
     required this.sequence,
     required this.state,
+    this.reason,
     this.width = 0,
     this.height = 0,
     this.imageBytes,
@@ -1419,7 +1421,13 @@ class PhonePreviewFrame {
       return null;
     }
     if (state != 'frame') {
-      return PhonePreviewFrame(taskId: taskId, generation: generation, sequence: sequence, state: state as String);
+      return PhonePreviewFrame(
+        taskId: taskId,
+        generation: generation,
+        sequence: sequence,
+        state: state as String,
+        reason: state == 'unavailable' ? _text(raw['reason']) : null,
+      );
     }
     final bytes = raw['imageBytes'];
     final width = raw['width'];
@@ -1436,6 +1444,7 @@ class PhonePreviewFrame {
   final int generation;
   final int sequence;
   final String state;
+  final String? reason;
   final int width;
   final int height;
   final Uint8List? imageBytes;

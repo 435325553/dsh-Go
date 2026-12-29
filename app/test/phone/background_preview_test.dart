@@ -247,6 +247,30 @@ void main() {
 
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('local preview explains missing frames without revealing native detail', (tester) async {
+    final native = _NativePreview()..install();
+    await _mount(tester, PhoneChannel(preview: _events));
+    final outcomes = {
+      'blackFrame': appL10n.phonePreviewBlackFrame,
+      'frameTooLarge': appL10n.phonePreviewFrameTooLarge,
+      'captureFailed': appL10n.phonePreviewCaptureFailed,
+      'private detail': appL10n.phonePreviewUnavailable,
+    };
+    var sequence = 0;
+    for (final outcome in outcomes.entries) {
+      native.emit({..._event('unavailable', ++sequence), 'reason': outcome.key});
+      await _flush(tester);
+      expect(find.text(outcome.value), findsOneWidget);
+      expect(find.text('private detail'), findsNothing);
+      expect(find.byType(RawImage), findsNothing);
+    }
+    native.emit({..._event('protected', ++sequence), 'reason': 'blackFrame'});
+    await _flush(tester);
+    expect(find.text(appL10n.phonePreviewProtected), findsOneWidget);
+    await _unmount(tester);
+    expect(native.calls, ['listen', 'cancel']);
+  });
+
   test('preview parser accepts every non-image state and rejects malformed identity', () {
     for (final state in ['off', 'waiting', 'unavailable', 'protected', 'inUse']) {
       final value = PhonePreviewFrame.parse(_event(state, 0));

@@ -6256,6 +6256,15 @@ class L10nEn extends L10n {
   String get botsPetAppShortcutsHint => 'Choose apps for the floating pet’s long-press menu.';
 
   @override
+  String get botsPetOverlayStorageFailed => 'Can’t read the companion’s files right now.';
+
+  @override
+  String get botsPetOverlayPageFailed => 'Couldn’t open the companion’s page.';
+
+  @override
+  String get botsPetOverlayChannelFailed => 'Can’t connect to the floating window service right now.';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -12385,6 +12394,17 @@ class L10nEn extends L10n {
 
   @override
   String get desktopHiveActivity => 'Activity';
+
+  @override
+  String get desktopDshNotFound =>
+      'The dsh command was not found. Run dsh --version in a terminal on the target computer. Check that dsh is installed and on PATH, then try again.';
+
+  @override
+  String get desktopDshStartCancelled => 'DSH startup was cancelled. You can start it again.';
+
+  @override
+  String get desktopDshNotResponding =>
+      'DSH is running but did not respond. Try again later or check the DSH logs on the target computer.';
 
   @override
   String get desktopDshNpmMissing =>
@@ -23557,6 +23577,18 @@ class L10nEn extends L10n {
   String get phoneActionLogUnavailable => 'Action log unavailable';
 
   @override
+  String get phonePreviewBlackFrame => 'The last frame was almost black. Waiting for a new one.';
+
+  @override
+  String get phonePreviewFrameTooLarge => 'This frame was too large to preview and was skipped.';
+
+  @override
+  String get phonePreviewCaptureFailed => 'Couldn’t capture the background display. Check the task on your phone.';
+
+  @override
+  String get phoneControlCheckNotifications => 'Check phone control confirmation notifications';
+
+  @override
   String get phoneTaskResultReady => 'Task complete · View result';
 
   @override
@@ -34380,6 +34412,10 @@ class L10nEn extends L10n {
   String get stateProviderKeyServiceAccount => 'Enter an API key. Configure service account JSON on the host.';
 
   @override
+  String get statePluginStopProfile =>
+      'Disable the plugin in its details, restart the engine on this host, then try again.';
+
+  @override
   String get systemActionsTitle => 'System actions';
 
   @override
@@ -42517,6 +42553,10 @@ class L10nEn extends L10n {
 
   @override
   String get workshopAccountSignOutFailed => 'Couldn\'t sign out. Try again later.';
+
+  @override
+  String get workshopErrorTls =>
+      'Couldn’t establish a secure connection to the Workshop. Try again later or switch networks.';
 
   @override
   String get workshopInstalledEmptyTitle => 'Nothing from the Workshop yet';

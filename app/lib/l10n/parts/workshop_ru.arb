@@ -132,5 +132,6 @@
   "workshopAccountLine": "Аккаунт GitHub: {login}",
   "workshopAccountSignOut": "Выйти",
   "workshopAccountSignedOut": "Выход выполнен. Чтобы полностью отозвать доступ, удалите приложение в разделе «Applications» настроек GitHub.",
-  "workshopAccountSignOutFailed": "Не удалось выйти. Попробуйте позже."
+  "workshopAccountSignOutFailed": "Не удалось выйти. Попробуйте позже.",
+  "workshopErrorTls": "Не удалось установить защищённое соединение с мастерской. Повторите попытку позже или смените сеть."
 }

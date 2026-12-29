@@ -5999,6 +5999,15 @@ class L10nZh extends L10n {
   String get botsPetAppShortcutsHint => '为悬浮宠物的长按菜单选择常用应用。';
 
   @override
+  String get botsPetOverlayStorageFailed => '暂时无法读取伙伴资料。';
+
+  @override
+  String get botsPetOverlayPageFailed => '伙伴页面启动失败。';
+
+  @override
+  String get botsPetOverlayChannelFailed => '暂时无法连接悬浮窗服务。';
+
+  @override
   String get brandXiaomi => '小米 / Redmi';
 
   @override
@@ -11798,6 +11807,15 @@ class L10nZh extends L10n {
 
   @override
   String get desktopHiveActivity => '动态';
+
+  @override
+  String get desktopDshNotFound => '目标电脑上找不到 dsh 命令。请在那台电脑的终端运行 dsh --version，确认已安装并加入 PATH 后重试。';
+
+  @override
+  String get desktopDshStartCancelled => 'DSH 启动已取消，可以重新启动。';
+
+  @override
+  String get desktopDshNotResponding => 'DSH 正在运行，但没有响应。请稍后重试，或查看目标电脑上的 DSH 日志。';
 
   @override
   String get desktopDshNpmMissing => '这台电脑上找不到 npm。请安装含 npm 的 Node.js，重启这台电脑上的 DSH Go 后重试。';
@@ -22461,6 +22479,18 @@ class L10nZh extends L10n {
   String get phoneActionLogUnavailable => '暂时读不到操作记录';
 
   @override
+  String get phonePreviewBlackFrame => '收到的画面接近全黑，正在等待新画面。';
+
+  @override
+  String get phonePreviewFrameTooLarge => '这帧画面过大，已跳过预览。';
+
+  @override
+  String get phonePreviewCaptureFailed => '未能获取后台屏画面，请在手机上核对任务进度。';
+
+  @override
+  String get phoneControlCheckNotifications => '请检查手机操控确认通知';
+
+  @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
 
   @override
@@ -32703,6 +32733,9 @@ class L10nZh extends L10n {
   String get stateProviderKeyServiceAccount => '请填写 API Key，服务账号 JSON 需在主机上配置';
 
   @override
+  String get statePluginStopProfile => '请在详情中停用插件，重启这台主机的引擎后再试。';
+
+  @override
   String get systemActionsTitle => '系统操作';
 
   @override
@@ -40469,6 +40502,9 @@ class L10nZh extends L10n {
 
   @override
   String get workshopAccountSignOutFailed => '没能退出，稍后再试。';
+
+  @override
+  String get workshopErrorTls => '无法与工坊建立安全连接，请稍后重试或切换网络。';
 
   @override
   String get workshopInstalledEmptyTitle => '还没有从工坊装过东西';

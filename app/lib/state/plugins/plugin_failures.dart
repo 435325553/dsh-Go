@@ -214,10 +214,16 @@ PluginFailure describeOperationFailure(
         appL10n.statePluginHasDependents,
         detail: d,
       );
+    case 'stop-profile':
+      return PluginFailure(
+        PluginFailureKind.inUse,
+        appL10n.statePluginInUse,
+        appL10n.statePluginStopProfile,
+        detail: d,
+      );
     case 'not-removable':
     case 'management-required':
     case 'unaddressable':
-    case 'stop-profile':
       return PluginFailure(
         PluginFailureKind.readOnly,
         appL10n.statePluginManagedElsewhere,

@@ -421,6 +421,8 @@ void main() {
     final label = appL10n.phoneBackgroundParallelBusy;
     expect(find.text(label), findsOneWidget);
     expect(find.text(appL10n.phoneReady), findsNothing);
+    expect(find.text(appL10n.phoneDndUsing('Shizuku')), findsNothing);
+    expect(find.text(appL10n.phoneDndChannelStatus('Shizuku', appL10n.phoneDndStateNotReady)), findsOneWidget);
     expect(dndSummary(phoneOf(tester).status.background), contains(label));
     native.push(status(busy: false));
     await settlePhone(tester);

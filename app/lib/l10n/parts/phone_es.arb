@@ -613,5 +613,9 @@
   "phoneDndStatusUnavailable": "No se puede consultar el estado de la pantalla en segundo plano",
   "phoneTaskStoppedScreenOff": "Al apagarse la pantalla se interrumpió la tarea.",
   "phoneTaskStoppedEnvironment": "Un cambio en el dispositivo interrumpió la tarea.",
-  "phoneActionLogUnavailable": "No se pudo leer el historial de acciones"
+  "phoneActionLogUnavailable": "No se pudo leer el historial de acciones",
+  "phonePreviewBlackFrame": "La última imagen era casi negra. Esperando otra imagen.",
+  "phonePreviewFrameTooLarge": "Se omitió esta imagen porque era demasiado grande para la vista previa.",
+  "phonePreviewCaptureFailed": "No se pudo capturar la pantalla en segundo plano. Revisa la tarea en el teléfono.",
+  "phoneControlCheckNotifications": "Revisa las notificaciones de confirmación del control del teléfono"
 }

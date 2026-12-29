@@ -603,12 +603,13 @@ class BackgroundDisplayDeadlineTest : AndroidTestCase() {
                 assertEquals((1..130).map { "item-$it" }, result.items)
                 assertEquals("pageLimit", result.stopReason)
             } else {
-                assertTrue(result.items.contains("rows"))
+                // A list at the last compact slot can still have rows beyond it.
+                assertEquals((0..130).map { if (it + 1 == listId) "rows" else "item-$it" }, result.items)
                 assertEquals("untilMatched", result.stopReason)
             }
             assertEquals(1, result.pages)
             assertEquals(listOf(Proto.OP_OBSERVE), f.operations())
-            assertEquals(maxPages == 1 || listId > 120, f.requests.single().getBoolean(Proto.DETAIL))
+            assertTrue(f.requests.single().getBoolean(Proto.DETAIL))
         } finally { f.close() }
     }
 

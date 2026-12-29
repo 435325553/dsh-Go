@@ -205,5 +205,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "workshopErrorTls": "Couldn’t establish a secure connection to the Workshop. Try again later or switch networks."
 }

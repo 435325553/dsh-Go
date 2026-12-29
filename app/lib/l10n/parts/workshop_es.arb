@@ -132,5 +132,6 @@
   "workshopAccountLine": "Cuenta de GitHub {login}",
   "workshopAccountSignOut": "Cerrar sesión",
   "workshopAccountSignedOut": "Sesión cerrada. Para revocar el acceso por completo, elimínalo en Applications dentro de los ajustes de GitHub.",
-  "workshopAccountSignOutFailed": "No se pudo cerrar sesión. Inténtalo más tarde."
+  "workshopAccountSignOutFailed": "No se pudo cerrar sesión. Inténtalo más tarde.",
+  "workshopErrorTls": "No se pudo establecer una conexión segura con el taller. Inténtalo más tarde o cambia de red."
 }

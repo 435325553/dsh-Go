@@ -205,5 +205,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "workshopErrorTls": "无法与工坊建立安全连接，请稍后重试或切换网络。"
 }

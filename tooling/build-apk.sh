@@ -270,7 +270,8 @@ for i in "${!flavors[@]}"; do
       die "$f: APK says ${badge:-nothing}; expected versionName '$name' versionCode '$code'"
   fi
   if [[ -n $apksigner ]]; then
-    "$apksigner" verify "$apk" || die "$f: release APK signature verification failed"
+    # At the app's minSdk 26 apksigner skips the v1 signature some OEM installers still read.
+    "$apksigner" verify --min-sdk-version 21 "$apk" || die "$f: release APK signature verification failed"
   fi
   built+=("$apk")
 done

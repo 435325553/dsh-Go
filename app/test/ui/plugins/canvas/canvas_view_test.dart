@@ -345,10 +345,34 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    testWidgets('a cold WebView does not consume the ready window for plugin scripts', (tester) async {
+      final host = CanvasHost(observeLifecycle: false);
+      final ctrl = await pumpMock(tester, host);
+      await tester.pump(const Duration(seconds: 7));
+      expect(host.active?.isReady, isFalse);
+      await ctrl.finish();
+      await tester.pump(const Duration(seconds: 4));
+      ctrl.postCanvas({'nonce': 'mock-nonce', 'seq': 1, 't': 'ready'});
+      await tester.pump(const Duration(seconds: 2));
+      expect(host.active?.isReady, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('a WebView that never loads still releases its slot', (tester) async {
+      final host = CanvasHost(observeLifecycle: false);
+      await pumpMock(tester, host);
+      await tester.pump(const Duration(seconds: 15));
+      expect(host.active, isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('mock canvas counts a timeout and its late load failure only once', (tester) async {
       final host = CanvasHost(observeLifecycle: false);
       final ctrl = await pumpMock(tester, host);
-      await tester.pump(host.readyTimeout);
+      await ctrl.finish();
+      await tester.pump(const Duration(seconds: 3));
+      await ctrl.finish();
+      await tester.pump(const Duration(seconds: 2));
       expect(host.active, isNull);
       ctrl.fail();
       await pumpFrames(tester, 2);

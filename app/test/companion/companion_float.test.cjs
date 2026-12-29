@@ -559,6 +559,25 @@ test('a release exception cannot suppress context loss or the native fallback no
     [{ type: 'floatError', code: 'companion_context_lost' }]);
 });
 
+test('float reports a vanished picture once and announces its return', () => {
+  let opaque = true;
+  const s = stage(true, undefined, {
+    readPixels(w, h, target) {
+      target.fill(0);
+      if (opaque) target[(w + 1) * 4 + 3] = 255;
+    },
+  });
+  s.install();
+  s.render(0);
+  opaque = false;
+  s.next(2000);
+  s.next(4000);
+  opaque = true;
+  s.next(6000);
+  assert.deepEqual(s.posts.filter(p => p.type === 'floatBounds').map(p => p.bounds !== null),
+    [true, false, true]);
+});
+
 test('float reads every frame until first non-null bounds, then reads immediately on state, tap, resize or edge', () => {
   let opaque = false;
   const s = stage(true, undefined, {
@@ -579,7 +598,7 @@ test('float reads every frame until first non-null bounds, then reads immediatel
   assert.equal(s.counts().reads, 3);
   assert.equal(s.posts.length, 2);
   assert.notEqual(s.posts[1].bounds, null);
-  // Next idle frame within 200 ms skips readPixels.
+  // Next idle frame within the idle interval skips readPixels.
   s.next(120);
   assert.equal(s.counts().reads, 3);
   // State change triggers immediate read on next frame.
@@ -607,7 +626,11 @@ test('float DPR cap stays at 4 normally and drops to 2 under gpuBudget=low', () 
   const full = stage(true, undefined, { dpr: 4, search: '?mode=float' });
   full.install(); full.render(0);
   assert.equal(full.canvas.width, 20);
-  const low = stage(true, undefined, { dpr: 4, search: '?mode=float&gpuBudget=low' });
+  const page = '?mode=float&dpr=3&floatZoom=0.9&floatY=0';
+  const first = stage(true, undefined, { dpr: 4, search: page });
+  first.install(); first.render(0);
+  assert.equal(first.canvas.width, 15);
+  const low = stage(true, undefined, { dpr: 4, search: page + '&gpuBudget=low' });
   low.install(); low.render(0);
   assert.equal(low.canvas.width, 10);
 });

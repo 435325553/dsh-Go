@@ -404,5 +404,6 @@
   "stateMissingProviderCredential": "Falta la clave de API (MISSING_CREDENTIAL)",
   "stateProviderLanUnreachable": "No se puede acceder al servicio de la red local. Revisa la URL base, la dirección de escucha del servicio, el acceso a la red local y la configuración de VPN del dispositivo que ejecuta el motor.",
   "stateProviderWriteRejected": "El host rechazó la configuración del proveedor. Comprueba la compatibilidad del modelo con el protocolo y los permisos de escritura del directorio de configuración del host.",
-  "stateProviderKeyServiceAccount": "Introduce una clave de API. Configura el JSON de la cuenta de servicio en el host."
+  "stateProviderKeyServiceAccount": "Introduce una clave de API. Configura el JSON de la cuenta de servicio en el host.",
+  "statePluginStopProfile": "Desactiva el complemento en sus detalles, reinicia el motor en este host y vuelve a intentarlo."
 }

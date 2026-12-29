@@ -313,7 +313,8 @@ class EngineActions extends ConsumerWidget {
         ],
       ),
     );
-    if (ok == true) await ref.read(localRuntimeProvider.notifier).stop();
+    if (ok != true || !context.mounted || ref.read(localRuntimeProvider).status.phase != phase) return;
+    await ref.read(localRuntimeProvider.notifier).stop();
   }
 
   @override
@@ -337,6 +338,8 @@ class EngineActions extends ConsumerWidget {
     }
     final locked = ref.watch(localRuntimeProvider.select((s) => s.status.rootMaintenanceEnabled));
     final running = phase == RuntimePhase.running;
+    // Android can cancel a queued launch as well as a process still waiting for its first ready signal.
+    final canStop = running || phase == RuntimePhase.starting && ref.watch(operatingSystemProvider) == 'android';
     final down = phase == RuntimePhase.installed || phase == RuntimePhase.error;
     return Row(
       children: [
@@ -355,7 +358,7 @@ class EngineActions extends ConsumerWidget {
             icon: AppIcons.stop,
             label: l10n.commonStop,
             busy: phase == RuntimePhase.stopping,
-            onTap: running ? () => _confirmStop(context, ref) : null,
+            onTap: canStop ? () => _confirmStop(context, ref) : null,
           ),
         ),
         const SizedBox(width: gap),

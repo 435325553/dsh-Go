@@ -44,6 +44,23 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('desktop DSH failures distinguish host decisions without guessing from HTTP status', () {
+    final l10n = AppLocale.lookup(AppLocale.zhCN);
+    String describe(int status, String? code, String message) =>
+        computerDshFailure(l10n, DshHttpException(status, message, code: code));
+
+    expect(describe(409, 'not-installed', 'not found'), contains('dsh --version'));
+    expect(describe(409, 'stopped', 'cancelled'), l10n.desktopDshStartCancelled);
+    expect(
+      describe(502, 'start-failed', 'Managed DSH is still running but did not respond'),
+      l10n.desktopDshNotResponding,
+    );
+    expect(describe(502, 'start-failed', 'WebDSH is connected but did not respond'), l10n.desktopDshNotResponding);
+    expect(describe(502, 'start-failed', 'DSH did not start: port busy'), contains('port busy'));
+    expect(describe(409, null, 'other conflict'), contains('other conflict'));
+    expect(describe(502, 'unknown detail', 'startup failed'), isNot(contains('unknown detail')));
+  });
+
   testWidgets('4-step setup wizard previews theme live, allows stepping back, and summarizes choices', (tester) async {
     useDesktop(tester, const Size(1180, 760));
     AppLocale.use(AppLocale.zhCN);

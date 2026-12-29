@@ -40,6 +40,7 @@ import 'android_shell_page.dart';
 import 'a11y_restore_sheet.dart';
 import 'always_allow_page.dart';
 import 'app_rules_page.dart';
+import 'background_preview.dart';
 import 'dnd_mode_page.dart';
 import 'ios_pet_pip_section.dart';
 import 'ios_phone_link_section.dart';
@@ -438,7 +439,15 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     return AppPage.list(
       title: l10n.phoneControlTitle,
       subtitle: Text(l10n.phoneControlSubtitle),
-      actions: const [AskAiButton(AskAiTopic.phoneControl)],
+      actions: [
+        if (ready && status.enabled && !status.a11y.ok)
+          GlassIconButton(
+            icon: AppIcons.refresh,
+            tooltip: l10n.phoneSelfCheckRefresh,
+            onPressed: () => unawaited(_phone.refreshStatus()),
+          ),
+        const AskAiButton(AskAiTopic.phoneControl),
+      ],
       children: [
         if (blocker != null) ...[_BlockerNote(blocker), const SizedBox(height: 10)],
         OverviewCard(
@@ -615,6 +624,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                   subtitle: dndSummary(status.background),
                   onTap: () => _push(const PhoneDndPage()),
                 ),
+                if (status.background.previewEnabled) const PhoneBackgroundPreviewRows(),
                 if (PhoneSkillBanner.supported) const _SkillsRow(),
               ],
             ),
@@ -847,12 +857,13 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     if (!s.a11y.enabled) return context.l10n.phoneControlNeedsAccessibility;
     if (!s.a11y.serviceConnected) return context.l10n.skydiveAccessDisconnected;
     if (!s.bridgeListening) return context.l10n.phoneControlBridgeUnavailable;
+    if (!s.confirmationReady) return context.l10n.phoneControlCheckNotifications;
     return context.l10n.phoneControlReady;
   }
 
   List<Widget> _setup(PhoneStatus status) {
     final a11y = status.a11y;
-    final confirmationReady = status.notifications && status.confirmationNotifications != false;
+    final confirmationReady = status.confirmationReady;
     final showRestricted = !a11y.enabled && status.device.mayNeedRestrictedSettings;
     return [
       if (!a11y.ok || !confirmationReady)

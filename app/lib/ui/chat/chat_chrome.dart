@@ -386,18 +386,22 @@ class _DockAsideState extends State<DockAside> with SingleTickerProviderStateMix
     child: widget.child,
     builder: (context, child) {
       final t = _height.value;
+      final opacity = ((t - 0.4) / 0.6).clamp(0.0, 1.0);
       return IgnorePointer(
-        ignoring: widget.aside,
+        ignoring: widget.aside || opacity == 0,
         child: ExcludeSemantics(
-          excluding: t == 0,
+          excluding: opacity == 0,
           child: TickerMode(
             enabled: t > 0,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              heightFactor: t,
-              // Gone before the space closes, so nothing shows over the
-              // chat while it folds.
-              child: Opacity(opacity: ((t - 0.4) / 0.6).clamp(0.0, 1.0), child: child),
+            // Align shrinks the slot, but still paints the entire deck over
+            // the banner above. Clip only in motion so shadows survive at rest.
+            child: ClipRect(
+              clipBehavior: t == 1 ? Clip.none : Clip.hardEdge,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                heightFactor: t,
+                child: Opacity(opacity: opacity, child: child),
+              ),
             ),
           ),
         ),

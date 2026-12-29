@@ -838,5 +838,6 @@
   "stateMissingProviderCredential": "缺少 API Key（MISSING_CREDENTIAL）",
   "stateProviderLanUnreachable": "连不上局域网服务。请检查 Base URL、服务监听地址，以及引擎所在设备的局域网访问权限和 VPN 设置。",
   "stateProviderWriteRejected": "主机拒绝保存渠道。请检查模型和协议是否兼容，以及主机配置目录的写入权限",
-  "stateProviderKeyServiceAccount": "请填写 API Key，服务账号 JSON 需在主机上配置"
+  "stateProviderKeyServiceAccount": "请填写 API Key，服务账号 JSON 需在主机上配置",
+  "statePluginStopProfile": "请在详情中停用插件，重启这台主机的引擎后再试。"
 }

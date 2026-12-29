@@ -1712,11 +1712,25 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
     }
 
     if (source.image case final image?) return imageWidget(image);
+    final request = _resolve(index);
     return FutureBuilder<ImageProvider>(
-      future: _resolve(index),
+      key: ObjectKey(request),
+      future: request,
       builder: (context, snapshot) {
         if (snapshot.data case final image?) return imageWidget(image);
-        if (snapshot.hasError) return _ImageViewerFrame.message(context.l10n.viewArtifactImageFailed);
+        if (snapshot.hasError) {
+          return _ImageViewerFrame.message(
+            context.l10n.viewArtifactImageFailed,
+            actionLabel: context.l10n.commonRetry,
+            onAction: () {
+              if (index != _index || _pending[index] != request) return;
+              source.onRetry?.call();
+              setState(() {
+                _pending.remove(index);
+              });
+            },
+          );
+        }
         return const _Spinner(color: Colors.white70);
       },
     );

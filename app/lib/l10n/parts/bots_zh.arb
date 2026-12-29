@@ -1088,5 +1088,8 @@
   "botsPetTapAsk": "单击悬浮宠物提问",
   "botsPetTapAskHint": "点一下打开「问一句」，双击仍打开对话。",
   "botsPetAppShortcuts": "应用快捷方式",
-  "botsPetAppShortcutsHint": "为悬浮宠物的长按菜单选择常用应用。"
+  "botsPetAppShortcutsHint": "为悬浮宠物的长按菜单选择常用应用。",
+  "botsPetOverlayStorageFailed": "暂时无法读取伙伴资料。",
+  "botsPetOverlayPageFailed": "伙伴页面启动失败。",
+  "botsPetOverlayChannelFailed": "暂时无法连接悬浮窗服务。"
 }

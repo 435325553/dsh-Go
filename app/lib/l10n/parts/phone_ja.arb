@@ -613,5 +613,9 @@
   "phoneDndStatusUnavailable": "バックグラウンド画面の状態を確認できません",
   "phoneTaskStoppedScreenOff": "画面がオフになり、操作が中断されました。",
   "phoneTaskStoppedEnvironment": "端末の状態が変化し、操作が中断されました。",
-  "phoneActionLogUnavailable": "操作履歴を読み込めません"
+  "phoneActionLogUnavailable": "操作履歴を読み込めません",
+  "phonePreviewBlackFrame": "画面がほぼ真っ暗です。新しい映像を待っています。",
+  "phonePreviewFrameTooLarge": "画像が大きすぎるため、このフレームをスキップしました。",
+  "phonePreviewCaptureFailed": "バックグラウンド画面を取得できません。端末でタスクの進行状況を確認してください。",
+  "phoneControlCheckNotifications": "スマホ操作の確認通知を確認してください"
 }

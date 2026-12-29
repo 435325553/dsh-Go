@@ -104,6 +104,7 @@ App 另有全局上限：输入框上方胶囊合计 8 个、加号面板工具�
 
 - 状态条可在清单或实时数据里写 `segments: [{text:"余额 ¥10"}, {text:"22:30", tone:"warn"}]`。2–3 段共享 60 字，默认两端对齐，中段居中。每段可选 `align`（`left`、`center`、`right`）和 `tone`。实时数据用纯字符串。另写 `text` 兼容旧版。
 - `composer.strip` 默认是胶囊。在清单中写 `{"id":"today","shape":"ring","text":"¥0.66","tone":"good","progress":0.62,"panel":"usage"}` 可显示小圆环。实时数据同时发送 `text` 和 `progress`（0–1），未给进度时沿用初值，未设初值时画整圈。旧版仍显示文字。
+- 状态条指向的面板需要在清单里配置 `view` 文件，或用 `ctx.dshGo.panel(id, …)` 注册视图。面板尚未就绪时，状态文字仍可显示，点按交给已注册的 `on(id)` 处理。
 - `title`、`label`、`text` 写字符串或 `{ "zh": "…", "en": "…" }`；中英文都不能超上限。插件名 `title` ≤ 24 字。
 - `id`：字母数字开头，字母数字和 `_ . -`，≤ 40 字；**整个插件内不能重复**（跨插槽也算）。
 - `wants`：`clipboard`、`draft`（输入框文字）只给胶囊、`composer.tools` 和 `composer.commands`；`message`（被长按的回复正文）只给菜单项。
@@ -268,6 +269,7 @@ presentationMeta: (args, value) => {
 - **声明式主题与离线画布**：
   - `contributes.themes`（≤ 2）：零代码纯 Token 主题包（`extends`、`seed`、`light`/`dark` 48 色键、`surface`、`bubble`），无需 JS 与资源文件。
   - `contributes.canvases`（≤ 2）：需声明 `"canvas"` 能力，指定包内静态子目录 `root` 与 `.html` `entry`（≤ 50 文件、单文件 ≤ 2 MiB、总计 ≤ 4 MiB，禁外链网络与 `eval`，建议配 `fallbackPanel` 供不支持画布的客户端降级），可用 `ctx.dshGo.canvas(id, { data, actions })` 互通数据与动作。
+  - 在入口 HTML 中通过 `<script src="startup.js"></script>` 加载包内脚本。脚本先用 `window.dshCanvas.onInit(render)` 接收初始数据，再调用 `window.dshCanvas.ready()` 报告就绪。页面加载完成后有 5 秒握手时间。把 `invoke(actionId, payload)` 放到用户点按后的回调里。启动时调用会收到 `gesture-required`，这时宿主动作不会执行。
 
 ## 声音与字幕（v1.2，可选）
 

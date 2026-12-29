@@ -179,6 +179,19 @@ void main() {
     await expectLater(restarted.catalog(requireFresh: true), workshopError('workshop_network'));
   });
 
+  test('a TLS failure preserves the offline catalog and does not blame the content', () async {
+    await client.catalog();
+    http.route = (_, _, _, _) => throw const HandshakeException('private endpoint');
+    final cached = await client.catalog();
+    expect(cached.stale, isTrue);
+    expect(cached.catalog.entries.single.metadata.id, 'cat');
+    expect(cached.refreshError?.code, 'workshop_tls');
+    await expectLater(client.catalog(requireFresh: true), workshopError('workshop_tls'));
+    final write = workshopTransportError(const TlsException('hidden'), mutation: true);
+    expect(write.resultUnknown, isTrue);
+    expect(write.toString(), isNot(contains('hidden')));
+  });
+
   test('damaged cache is observable when fresh fetch cannot replace it', () async {
     client.cacheFile.writeAsStringSync('{bad');
     http.route = (_, _, _, _) => throw const SocketException('offline');

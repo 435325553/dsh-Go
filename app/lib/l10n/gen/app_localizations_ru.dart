@@ -6540,6 +6540,15 @@ class L10nRu extends L10n {
   String get botsPetAppShortcutsHint => 'Выберите приложения для меню долгого нажатия на питомца.';
 
   @override
+  String get botsPetOverlayStorageFailed => 'Сейчас не удаётся прочитать файлы компаньона.';
+
+  @override
+  String get botsPetOverlayPageFailed => 'Не удалось открыть страницу компаньона.';
+
+  @override
+  String get botsPetOverlayChannelFailed => 'Сейчас не удаётся подключиться к службе плавающего окна.';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -12875,6 +12884,17 @@ class L10nRu extends L10n {
 
   @override
   String get desktopHiveActivity => 'Активность';
+
+  @override
+  String get desktopDshNotFound =>
+      'Команда dsh не найдена. Выполните dsh --version в терминале на целевом компьютере. Убедитесь, что dsh установлен и доступен через PATH, затем повторите попытку.';
+
+  @override
+  String get desktopDshStartCancelled => 'Запуск DSH отменён. Вы можете запустить его снова.';
+
+  @override
+  String get desktopDshNotResponding =>
+      'DSH запущен, но не отвечает. Повторите попытку позже или проверьте журналы DSH на целевом компьютере.';
 
   @override
   String get desktopDshNpmMissing =>
@@ -24408,6 +24428,19 @@ class L10nRu extends L10n {
   String get phoneActionLogUnavailable => 'Не удалось прочитать журнал действий';
 
   @override
+  String get phonePreviewBlackFrame => 'Последний кадр почти чёрный. Ожидание нового кадра.';
+
+  @override
+  String get phonePreviewFrameTooLarge => 'Кадр пропущен, так как он слишком большой для предпросмотра.';
+
+  @override
+  String get phonePreviewCaptureFailed =>
+      'Не удалось получить изображение фонового экрана. Проверьте ход задачи на телефоне.';
+
+  @override
+  String get phoneControlCheckNotifications => 'Проверьте уведомления о подтверждении действий на телефоне';
+
+  @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
 
   @override
@@ -35720,6 +35753,10 @@ class L10nRu extends L10n {
   String get stateProviderKeyServiceAccount => 'Введите API-ключ. Настройте JSON сервисного аккаунта на хосте.';
 
   @override
+  String get statePluginStopProfile =>
+      'Отключите плагин в его карточке, перезапустите движок на этом хосте и повторите попытку.';
+
+  @override
   String get systemActionsTitle => 'Системные действия';
 
   @override
@@ -44522,6 +44559,10 @@ class L10nRu extends L10n {
 
   @override
   String get workshopAccountSignOutFailed => 'Не удалось выйти. Попробуйте позже.';
+
+  @override
+  String get workshopErrorTls =>
+      'Не удалось установить защищённое соединение с мастерской. Повторите попытку позже или смените сеть.';
 
   @override
   String get workshopInstalledEmptyTitle => 'Из Мастерской пока ничего не установлено';

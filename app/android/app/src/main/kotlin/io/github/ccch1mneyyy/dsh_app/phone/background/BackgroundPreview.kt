@@ -199,7 +199,7 @@ class BackgroundPreview(
             reply.getString(Proto.PREVIEW_STATE) ?: "unavailable",
             reply.getLong(Proto.PREVIEW_SEQUENCE),
             reply.getInt(Proto.PREVIEW_WIDTH), reply.getInt(Proto.PREVIEW_HEIGHT),
-            reply.getByteArray(Proto.PREVIEW_BYTES),
+            reply.getByteArray(Proto.PREVIEW_BYTES), reply.getString(Proto.PREVIEW_REASON),
         )
         if (value != null) consumers.values.filter { it.taskId == selected.taskId }
             .forEach { runCatching { it.callback(value) } }

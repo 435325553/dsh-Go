@@ -9,6 +9,10 @@ import kotlin.math.roundToInt
 internal class CompanionFloatEndpoint private constructor(val page: String, private val uri: URI) {
     private val root = uri.path.substringBefore("/app/") + "/"
 
+    // The local page always has mode=float. Only the recovery load needs the
+    // smaller framebuffer; keep the original page as the selection identity.
+    fun loadPage(retry: Boolean): String = if (retry) "$page&gpuBudget=low" else page
+
     fun owns(raw: String): Boolean = try {
         val next = URI(raw)
         next.scheme == uri.scheme && next.rawAuthority == uri.rawAuthority &&
@@ -25,6 +29,35 @@ internal class CompanionFloatEndpoint private constructor(val page: String, priv
             ) null else CompanionFloatEndpoint(raw, uri)
         } catch (_: Exception) { null }
     }
+}
+
+/** A window with no drawn pixels is transparent and untouchable. Keep a single
+ * deadline until the first picture, and restart it only if that picture disappears. */
+internal class CompanionFloatFrames(
+    private val arm: (Runnable) -> Unit,
+    private val cancel: (Runnable) -> Unit,
+    private val failed: (String) -> Unit,
+) {
+    private var showing = false
+    private var error = "companion_start_timeout"
+    private val timeout = Runnable { failed(error) }
+
+    fun start() = arm(timeout)
+
+    /** Pass all visible positions to the window, but hide it only once per loss. */
+    fun accept(visible: Boolean): Boolean {
+        if (visible == showing) return visible
+        showing = visible
+        if (visible) {
+            cancel(timeout)
+        } else {
+            error = "companion_render_failed"
+            arm(timeout)
+        }
+        return true
+    }
+
+    fun close() = cancel(timeout)
 }
 
 /** The retry belongs to a selection, not a window or a screen-on cycle. */
@@ -101,6 +134,10 @@ internal class CompanionTuck(private val idleMs: Long) {
 /** Residency enables conversation on a single tap. A pixel pet still leads back to work. */
 internal fun openCompanionOnDoubleTap(resident: Boolean, showingCompanion: Boolean) =
     resident && showingCompanion
+
+/** A window can remain attached while the system has hidden it. */
+internal fun petWindowShowing(attached: Boolean, systemShown: Boolean, capturing: Boolean) =
+    attached && systemShown && !capturing
 
 /** No GL survives a known hidden/capture/screen-off/power-save state. */
 internal fun companionCanRender(

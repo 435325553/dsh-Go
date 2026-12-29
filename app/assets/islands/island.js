@@ -492,6 +492,8 @@
         return;
       }
       if (st.frame && !st.frame.getAttribute(MARK)) apply();
+      // A panel can replace its children before images or fonts settle.
+      if (st.cfg.mode === 'panel') watchContent();
       markLayers();
       measure();
     });
@@ -785,10 +787,23 @@
     if (namedElsewhere('settings.section', names)) return miss('section', 'another section by its name');
     var dialog = await waitFor(function () { return document.querySelector('[data-shortcut-modal="settings"]'); }, 2000);
     if (!dialog) return miss('section', 'no settings');
-    var nav = await onlyByName(dialog, 'nav button', names, 1500);
-    if (nav === 'two') return miss('section', 'two by its name');
-    if (!nav) return miss('section', 'none by its name');
-    return pressUntilCurrent('section', nav, function () { return allByExactName(dialog, 'nav button', names); }, 'settings.section');
+    // Only the settings rail owns section names. The active plugin may
+    // have its own navigation, and an icon can contain text too.
+    function matches() {
+      var rail = dialog.querySelector('nav');
+      if (!rail) return [];
+      return Array.prototype.filter.call(rail.querySelectorAll('button'), function (button) {
+        var label = button.getAttribute('aria-label') || text(button.lastElementChild || button);
+        return names.indexOf(label) >= 0;
+      });
+    }
+    var buttons = await waitFor(function () {
+      var hits = matches();
+      return hits.length ? hits : null;
+    }, 1500);
+    if (!buttons) return miss('section', 'none by its name');
+    if (buttons.length > 1) return miss('section', 'two by its name');
+    return pressUntilCurrent('section', buttons[0], matches, 'settings.section');
   }
 
   // Presses [control] (unless it is current already) and waits for the page
@@ -1348,9 +1363,7 @@
       }
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ds-dark-theme', 'class', 'style', 'aria-expanded', 'data-state', 'inert'] });
     if (window.ResizeObserver) {
-      var ro = new ResizeObserver(function () { measure(); reportHits(); });
-      ro.observe(document.documentElement);
-      st.resizeObserver = ro;
+      st.resizeObserver = new ResizeObserver(function () { measure(); reportHits(); });
     }
     window.addEventListener('resize', function () { measure(); reportHits(); });
     document.addEventListener('scroll', function () { reportHits(); }, true);
@@ -1383,6 +1396,8 @@
   function watchContent() {
     if (!st.resizeObserver) return;
     try {
+      st.resizeObserver.disconnect();
+      st.resizeObserver.observe(document.documentElement);
       if (st.frame) st.resizeObserver.observe(st.frame);
       var shown = st.slotEls || (st.slotEl ? [st.slotEl] : []);
       for (var s = 0; s < shown.length; s++) {

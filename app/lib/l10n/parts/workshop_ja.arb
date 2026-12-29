@@ -132,5 +132,6 @@
   "workshopAccountLine": "GitHubアカウント {login}",
   "workshopAccountSignOut": "ログアウト",
   "workshopAccountSignedOut": "ログアウトしました。認可を完全に取り消すには、GitHub設定の「Applications」から削除してください。",
-  "workshopAccountSignOutFailed": "ログアウトできませんでした。しばらくしてからお試しください。"
+  "workshopAccountSignOutFailed": "ログアウトできませんでした。しばらくしてからお試しください。",
+  "workshopErrorTls": "ワークショップに安全に接続できません。しばらくしてから再試行するか、ネットワークを切り替えてください。"
 }

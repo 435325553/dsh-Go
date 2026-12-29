@@ -389,8 +389,10 @@ void main() {
         await controller.check();
         await controller.startDownload();
         await controller.install();
-        expect(c.read(appUpdateProvider).problem, problem);
-        expect(c.read(appUpdateProvider).apkHere, isFalse);
+        final failed = c.read(appUpdateProvider);
+        expect(failed.problem, problem);
+        expect(failed.installErrorCode, inspection.valid ? null : 'APK_INSPECTION_FAILED');
+        expect(failed.apkHere, isFalse);
         expect(await controller.installWithSystem(), isFalse);
         expect(installer.calls, isNot(contains('install')));
         expect(installer.calls, isNot(contains('openWithSystemInstaller')));
@@ -429,6 +431,28 @@ void main() {
       installer.result = const InstallResult(InstallStatus.signature, 'INSTALL_FAILED_UPDATE_INCOMPATIBLE');
       await controller.install();
       expect(c.read(appUpdateProvider).problem, UpdateProblem.signature);
+      expect(c.read(appUpdateProvider).installErrorCode, 'INSTALL_FAILED_UPDATE_INCOMPATIBLE');
+    });
+
+    test('only the Android installer code reaches the public APK reference and a retry clears it', () async {
+      http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release()));
+      http.routes[_apkUrl] = fileRoute(_apk);
+      final c = container();
+      final controller = await ready(c);
+      await controller.check();
+      await controller.startDownload();
+      const code = 'INSTALL_PARSE_FAILED_NO_CERTIFICATES';
+      installer.result = const InstallResult(InstallStatus.failure, 'Failure [$code: /data/user/private.apk]');
+      await controller.install();
+      final failed = c.read(appUpdateProvider);
+      expect(failed.problem, UpdateProblem.installFailed);
+      expect(failed.installErrorCode, code);
+      expect(failed.apkReference, contains(code));
+      expect(failed.apkReference, isNot(contains('private')));
+      installer.result = const InstallResult(InstallStatus.failure, 'OEM log: /private/INSTALL_FAILED_INVALID_APK');
+      await controller.install();
+      expect(c.read(appUpdateProvider).installErrorCode, isNull);
+      expect(c.read(appUpdateProvider).apkReference, isNot(contains(code)));
     });
 
     test('not enough space → stops before downloading', () async {

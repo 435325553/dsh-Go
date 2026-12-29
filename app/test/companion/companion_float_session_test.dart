@@ -166,6 +166,16 @@ void main() {
     expect(h.states.last.configured, isTrue);
   });
 
+  test('retry recovers from storage failure with the same selection', () async {
+    h.failStore = true;
+    await h.session.select(selected);
+    expect(h.states.last.problem, 'companion_storage');
+    h.failStore = false;
+    await h.session.retry();
+    expect(h.log.where((event) => event == 'store'), hasLength(2));
+    expect(h.states.last.configured, isTrue);
+  });
+
   test('retry takes the old page back from native, closes it, and hands over a new one', () async {
     await h.session.select(selected);
     h.log.clear();

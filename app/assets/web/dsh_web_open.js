@@ -226,7 +226,9 @@
         if (entries.some(function (o) { return o.cell !== key && names.indexOf(labelsOf([o.label])[0]) >= 0; })) return [];
       } catch (e) {}
     }
-    return Array.prototype.filter.call(dialog.querySelectorAll('nav button'), function (button) {
+    var rail = dialog.querySelector('nav');
+    if (!rail) return [];
+    return Array.prototype.filter.call(rail.querySelectorAll('button'), function (button) {
       // The settings shell renders its label after the decorative icon.
       var label = button.lastElementChild || button;
       return names.indexOf(button.getAttribute('aria-label') || text(label)) >= 0;

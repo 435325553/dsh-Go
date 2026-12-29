@@ -432,6 +432,7 @@ class _NativeCanvasViewState extends ConsumerState<NativeCanvasView> {
     }
 
     final lease = _host.acquire(
+      loadingPage: true,
       package: widget.canvas.package,
       id: widget.canvas.id,
       onRelease: (reason) => _onHostReleased(gen, reason),
@@ -480,6 +481,7 @@ class _NativeCanvasViewState extends ConsumerState<NativeCanvasView> {
               // The boot script captured visibility before the asset download.
               // Restore timers even if the plugin schedules ready() on a timer.
               if (_phase == _CanvasPhase.loading && _server?.isEntryUrl(url) == true) {
+                _host.markPageLoaded(lease);
                 _deliver(gen, 'quiet', {'hidden': !_effectiveVisible});
               }
             },

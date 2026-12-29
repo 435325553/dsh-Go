@@ -132,5 +132,6 @@
   "workshopAccountLine": "GitHub 계정 {login}",
   "workshopAccountSignOut": "로그아웃",
   "workshopAccountSignedOut": "로그아웃했어요. 권한을 완전히 해제하려면 GitHub 설정의 'Applications'에서 제거해 주세요.",
-  "workshopAccountSignOutFailed": "로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요."
+  "workshopAccountSignOutFailed": "로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  "workshopErrorTls": "워크숍에 안전하게 연결할 수 없어요. 잠시 후 다시 시도하거나 네트워크를 바꿔 주세요."
 }

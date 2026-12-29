@@ -40,6 +40,7 @@ Future<void> _pump(
   double height = 520,
   String? companionProblem = 'companion_runtime_missing',
   _QuietFloatController? float,
+  Stream<String?> Function()? availability,
 }) async {
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = Size(390, height) * 2;
@@ -49,7 +50,9 @@ Future<void> _pump(
       home: _page(),
       brightness: brightness,
       overrides: [
-        companionFloatAvailabilityProvider.overrideWith((ref) => Stream.value(companionProblem)),
+        companionFloatAvailabilityProvider.overrideWith(
+          (ref) => availability?.call() ?? Stream.value(companionProblem),
+        ),
         companionFloatProvider.overrideWith(() => float ?? _QuietFloatController()),
       ],
     ),
@@ -258,7 +261,7 @@ void main() {
     ('companion_runtime_missing', '先去伙伴小屋里请一位角色'),
     ('companion_runtime_mismatch', '角色包不完整，去伙伴小屋里重新导入'),
     ('companion_missing_texture', '角色包不完整，去伙伴小屋里重新导入'),
-    ('companion_storage', '这台手机暂时请不出她'),
+    ('companion_storage', '暂时无法读取伙伴资料。'),
     ('companion_some_new_code', '这台手机暂时请不出她'),
   ]) {
     testWidgets('$reason: the row stays, she cannot be picked, and it says why', (tester) async {
@@ -289,6 +292,43 @@ void main() {
     expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.pixel);
   });
 
+  testWidgets('retry a storage check without switching from pixels or reloading the overlay', (tester) async {
+    FakeOverlayNative(permission: 'granted', enabled: true).install();
+    final float = _QuietFloatController();
+    var checks = 0;
+    await _pump(tester, float: float, availability: () => Stream.value(++checks == 1 ? 'companion_storage' : null));
+    final retry = find.descendant(of: _renderer, matching: find.widgetWithText(TextButton, '重试'));
+    expect(retry, findsOneWidget);
+    await tester.tap(retry);
+    await settlePhone(tester);
+    expect(checks, 2);
+    expect(retry, findsNothing);
+    expect(float.retries, 0);
+    expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.pixel);
+    expect(tester.widget<SettingsSegmentTile<PetOverlayRenderer>>(_renderer).onChanged, isNotNull);
+  });
+
+  for (final (code, hint) in const [
+    ('companion_storage', '暂时无法读取伙伴资料。'),
+    ('companion_server_failed', '伙伴页面启动失败。'),
+    ('companion_channel_failed', '暂时无法连接悬浮窗服务。'),
+  ]) {
+    testWidgets('retry a transient companion startup failure without changing the selection: $code', (tester) async {
+      _companionChosen();
+      FakeOverlayNative(permission: 'granted', enabled: true).install();
+      final float = _QuietFloatController(CompanionFloatState(problem: code));
+      await _pump(tester, companionProblem: null, float: float);
+      final retry = find.descendant(of: _renderer, matching: find.widgetWithText(TextButton, '重试'));
+      expect(retry, findsOneWidget);
+      expect(find.text(hint), findsOneWidget);
+      expect(float.retries, 0);
+      await tester.tap(retry);
+      await settlePhone(tester);
+      expect(float.retries, 1);
+      expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.companion);
+    });
+  }
+
   testWidgets('while her page is being brought up the row says so', (tester) async {
     _companionChosen();
     FakeOverlayNative(permission: 'granted', enabled: true).install();
@@ -301,6 +341,7 @@ void main() {
     ('companion_power_save', '省电模式下暂时显示像素宠物', false),
     ('companion_start_timeout', '伙伴加载超时', true),
     ('companion_context_lost', '伙伴画面渲染失败', true),
+    ('companion_renderer_gone', '伙伴画面渲染失败', true),
   ]) {
     testWidgets('#1163 the companion choice explains $code', (tester) async {
       _companionChosen();

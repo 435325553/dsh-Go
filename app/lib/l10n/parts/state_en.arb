@@ -428,5 +428,6 @@
   "stateMissingProviderCredential": "Missing API key (MISSING_CREDENTIAL)",
   "stateProviderLanUnreachable": "Can’t reach the local network service. Check the Base URL, the address the service listens on, and LAN access and VPN settings on the device running the engine.",
   "stateProviderWriteRejected": "The host rejected the provider settings. Check model and protocol compatibility and write permissions for the host’s config directory.",
-  "stateProviderKeyServiceAccount": "Enter an API key. Configure service account JSON on the host."
+  "stateProviderKeyServiceAccount": "Enter an API key. Configure service account JSON on the host.",
+  "statePluginStopProfile": "Disable the plugin in its details, restart the engine on this host, then try again."
 }

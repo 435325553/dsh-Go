@@ -6017,6 +6017,15 @@ class L10nJa extends L10n {
   String get botsPetAppShortcutsHint => 'フローティングペットの長押しメニューにアプリを追加します。';
 
   @override
+  String get botsPetOverlayStorageFailed => '現在、パートナーのデータを読み取れません。';
+
+  @override
+  String get botsPetOverlayPageFailed => 'パートナーのページを開けませんでした。';
+
+  @override
+  String get botsPetOverlayChannelFailed => '現在、フローティングウィンドウのサービスに接続できません。';
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -11831,6 +11840,16 @@ class L10nJa extends L10n {
 
   @override
   String get desktopHiveActivity => 'アクティビティ';
+
+  @override
+  String get desktopDshNotFound =>
+      '接続先のパソコンに dsh コマンドが見つかりません。接続先のターミナルで dsh --version を実行し、dsh がインストールされ、PATH が通っていることを確認してから、もう一度お試しください。';
+
+  @override
+  String get desktopDshStartCancelled => 'DSH の起動がキャンセルされました。もう一度起動できます。';
+
+  @override
+  String get desktopDshNotResponding => 'DSH は実行中ですが応答がありません。しばらくしてから再試行するか、接続先のパソコンで DSH のログを確認してください。';
 
   @override
   String get desktopDshNpmMissing =>
@@ -22554,6 +22573,18 @@ class L10nJa extends L10n {
   String get phoneActionLogUnavailable => '操作履歴を読み込めません';
 
   @override
+  String get phonePreviewBlackFrame => '画面がほぼ真っ暗です。新しい映像を待っています。';
+
+  @override
+  String get phonePreviewFrameTooLarge => '画像が大きすぎるため、このフレームをスキップしました。';
+
+  @override
+  String get phonePreviewCaptureFailed => 'バックグラウンド画面を取得できません。端末でタスクの進行状況を確認してください。';
+
+  @override
+  String get phoneControlCheckNotifications => 'スマホ操作の確認通知を確認してください';
+
+  @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
 
   @override
@@ -32835,6 +32866,9 @@ class L10nJa extends L10n {
   String get stateProviderKeyServiceAccount => 'API キーを入力してください。サービス アカウントの JSON はホストで設定してください。';
 
   @override
+  String get statePluginStopProfile => '詳細画面でプラグインを無効にし、このホストのエンジンを再起動してから、もう一度お試しください。';
+
+  @override
   String get systemActionsTitle => 'システム操作';
 
   @override
@@ -40625,6 +40659,9 @@ class L10nJa extends L10n {
 
   @override
   String get workshopAccountSignOutFailed => 'ログアウトできませんでした。しばらくしてからお試しください。';
+
+  @override
+  String get workshopErrorTls => 'ワークショップに安全に接続できません。しばらくしてから再試行するか、ネットワークを切り替えてください。';
 
   @override
   String get workshopInstalledEmptyTitle => 'ワークショップから入れた作品はまだありません';

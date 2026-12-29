@@ -11005,6 +11005,24 @@ abstract class L10n {
   /// **'为悬浮宠物的长按菜单选择常用应用。'**
   String get botsPetAppShortcutsHint;
 
+  /// No description provided for @botsPetOverlayStorageFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取伙伴资料。'**
+  String get botsPetOverlayStorageFailed;
+
+  /// No description provided for @botsPetOverlayPageFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'伙伴页面启动失败。'**
+  String get botsPetOverlayPageFailed;
+
+  /// No description provided for @botsPetOverlayChannelFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法连接悬浮窗服务。'**
+  String get botsPetOverlayChannelFailed;
+
   /// No description provided for @brandXiaomi.
   ///
   /// In zh, this message translates to:
@@ -21778,6 +21796,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'动态'**
   String get desktopHiveActivity;
+
+  /// No description provided for @desktopDshNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标电脑上找不到 dsh 命令。请在那台电脑的终端运行 dsh --version，确认已安装并加入 PATH 后重试。'**
+  String get desktopDshNotFound;
+
+  /// No description provided for @desktopDshStartCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH 启动已取消，可以重新启动。'**
+  String get desktopDshStartCancelled;
+
+  /// No description provided for @desktopDshNotResponding.
+  ///
+  /// In zh, this message translates to:
+  /// **'DSH 正在运行，但没有响应。请稍后重试，或查看目标电脑上的 DSH 日志。'**
+  String get desktopDshNotResponding;
 
   /// No description provided for @desktopDshNpmMissing.
   ///
@@ -41381,6 +41417,30 @@ abstract class L10n {
   /// **'暂时读不到操作记录'**
   String get phoneActionLogUnavailable;
 
+  /// No description provided for @phonePreviewBlackFrame.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到的画面接近全黑，正在等待新画面。'**
+  String get phonePreviewBlackFrame;
+
+  /// No description provided for @phonePreviewFrameTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'这帧画面过大，已跳过预览。'**
+  String get phonePreviewFrameTooLarge;
+
+  /// No description provided for @phonePreviewCaptureFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能获取后台屏画面，请在手机上核对任务进度。'**
+  String get phonePreviewCaptureFailed;
+
+  /// No description provided for @phoneControlCheckNotifications.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查手机操控确认通知'**
+  String get phoneControlCheckNotifications;
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:
@@ -60023,6 +60083,12 @@ abstract class L10n {
   /// **'请填写 API Key，服务账号 JSON 需在主机上配置'**
   String get stateProviderKeyServiceAccount;
 
+  /// No description provided for @statePluginStopProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在详情中停用插件，重启这台主机的引擎后再试。'**
+  String get statePluginStopProfile;
+
   /// No description provided for @systemActionsTitle.
   ///
   /// In zh, this message translates to:
@@ -73836,6 +73902,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没能退出，稍后再试。'**
   String get workshopAccountSignOutFailed;
+
+  /// No description provided for @workshopErrorTls.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法与工坊建立安全连接，请稍后重试或切换网络。'**
+  String get workshopErrorTls;
 
   /// No description provided for @workshopInstalledEmptyTitle.
   ///

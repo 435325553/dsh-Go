@@ -751,5 +751,9 @@
   "phoneDndStatusUnavailable": "Background display status is unavailable",
   "phoneTaskStoppedScreenOff": "The screen turned off and interrupted this task.",
   "phoneTaskStoppedEnvironment": "A change on the device interrupted this task.",
-  "phoneActionLogUnavailable": "Action log unavailable"
+  "phoneActionLogUnavailable": "Action log unavailable",
+  "phonePreviewBlackFrame": "The last frame was almost black. Waiting for a new one.",
+  "phonePreviewFrameTooLarge": "This frame was too large to preview and was skipped.",
+  "phonePreviewCaptureFailed": "Couldn’t capture the background display. Check the task on your phone.",
+  "phoneControlCheckNotifications": "Check phone control confirmation notifications"
 }

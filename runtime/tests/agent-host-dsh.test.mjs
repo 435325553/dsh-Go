@@ -182,6 +182,43 @@ test('Windows managed web and both ACP scans skip the Desktop private shim even 
   }
 });
 
+function windowsLookup(home, env) {
+  // Exercise discovery alone. No Windows process or installed executable is launched.
+  return JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    const { findDsh } = await import(${JSON.stringify(new URL('../agent-host/lib/dsh.js', import.meta.url).href)});
+    console.log(JSON.stringify(findDsh(${JSON.stringify({ home, env: { Path: '', ...env } })}) ?? null));
+  `], { cwd: home, encoding: 'utf8' }));
+}
+
+test('managed DSH reads the Windows npm prefix without shadowing PATH or accepting a relative prefix', t => {
+  const { home } = makeWorkspace(cleanup(t));
+  const put = folder => {
+    const directory = join(home, folder);
+    mkdirSync(directory, { recursive: true });
+    const file = join(directory, 'dsh.cmd');
+    writeFileSync(file, 'fixture only');
+    return file;
+  };
+  const user = put('global tools');
+  const configured = put('user global');
+  const onPath = put('on path');
+  writeFileSync(join(home, '.npmrc'), '# prefix=unused\nprefix = "~/global tools"\n');
+  assert.equal(windowsLookup(home)?.file, user);
+  const env = { npm_config_prefix: join(home, 'user global') };
+  assert.equal(windowsLookup(home, env)?.file, configured);
+  assert.equal(windowsLookup(home, { ...env, Path: join(home, 'on path') })?.file, onPath);
+  writeFileSync(join(home, '.npmrc'), 'prefix=on path\n');
+  assert.equal(windowsLookup(home), null);
+});
+
+test('on POSIX a custom npm prefix places the executable under bin', { skip: WINDOWS }, t => {
+  const { home } = makeWorkspace(cleanup(t));
+  const prefix = join(home, 'npm tools');
+  const { bin } = writeFakeDsh(prefix, '');
+  assert.equal(findDsh({ home, env: { PATH: '', NPM_CONFIG_PREFIX: prefix } })?.file, join(bin, 'dsh'));
+});
+
 test('#3995 Windows web falls back to a paired Harness launcher without shadowing standalone npm', t => {
   const { home } = makeWorkspace(cleanup(t));
   const local = join(home, 'AppData', 'Local');
@@ -193,14 +230,10 @@ test('#3995 Windows web falls back to a paired Harness launcher without shadowin
     writeFileSync(join(root, name), 'fixture only');
   };
   const launcher = root => ({ file: shim(root), args: [], shell: true });
-  // Exercise discovery alone. No Windows process or installed executable is launched.
-  const lookup = env => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', `
-    Object.defineProperty(process, 'platform', { value: 'win32' });
-    const { findDsh } = await import(${JSON.stringify(new URL('../agent-host/lib/dsh.js', import.meta.url).href)});
-    console.log(JSON.stringify(findDsh(${JSON.stringify({ home, env: { Path:'', LOCALAPPDATA:local, ...env } })}) ?? null));
-  `], { cwd: home, encoding: 'utf8' }));
+  const lookup = env => windowsLookup(home, { LOCALAPPDATA: local, ...env });
   for (const root of [app, other]) put(join(root, 'resources', 'runtime', 'cli', 'bin'), 'dsh.cmd');
   assert.equal(lookup(), null);
+  assert.equal(lookup({ NPM_CONFIG_PREFIX: join(app, 'resources', 'runtime', 'cli', 'bin') }), null);
   for (const root of [app, other]) put(root, 'DeepSeek Harness.exe');
   assert.deepEqual(lookup(), launcher(app));
   assert.deepEqual(lookup({ DSH_GO_HARNESS_HOME: other }), launcher(other));

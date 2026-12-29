@@ -114,7 +114,10 @@ class _DshFeatureOfflineState extends ConsumerState<DshFeatureOffline> {
       if (mounted) ref.invalidate(dshPresenceProvider);
     } catch (error) {
       if (mounted) {
-        _error = error is HostLinkError ? error.message : engineErrorReason(error) ?? context.l10n.commonFailedTryAgain;
+        final l10n = context.l10n;
+        _error = error is HostLinkError
+            ? error.message
+            : engineErrorReason(error) ?? computerDshFailureReason(l10n, error) ?? l10n.commonFailedTryAgain;
       }
     } finally {
       if (mounted) setState(() => _starting = false);

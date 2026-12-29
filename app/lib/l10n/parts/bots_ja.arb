@@ -455,5 +455,8 @@
   "botsPetTapAsk": "フローティングペットをタップして質問",
   "botsPetTapAskHint": "1 回タップで質問欄、ダブルタップで会話を開きます。",
   "botsPetAppShortcuts": "アプリのショートカット",
-  "botsPetAppShortcutsHint": "フローティングペットの長押しメニューにアプリを追加します。"
+  "botsPetAppShortcutsHint": "フローティングペットの長押しメニューにアプリを追加します。",
+  "botsPetOverlayStorageFailed": "現在、パートナーのデータを読み取れません。",
+  "botsPetOverlayPageFailed": "パートナーのページを開けませんでした。",
+  "botsPetOverlayChannelFailed": "現在、フローティングウィンドウのサービスに接続できません。"
 }

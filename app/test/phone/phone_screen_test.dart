@@ -343,6 +343,23 @@ void main() {
       expect(find.text('无障碍开关点不动？'), findsNothing);
     });
 
+    testWidgets('a missed service reconnect can be checked without reading the screen or opening settings', (
+      tester,
+    ) async {
+      final native = FakePhoneNative(status: phoneStatus(a11y: true, serviceConnected: false, notifications: false));
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      native.calls.clear();
+      native.status = phoneStatus(a11y: true, notifications: false);
+      final refresh = find.byTooltip(appL10n.phoneSelfCheckRefresh);
+      await tester.tap(refresh);
+      await tester.pumpAndSettle();
+      expect(refresh, findsNothing);
+      expect(native.methods, ['status']);
+      expect(find.text(appL10n.phoneControlCheckNotifications), findsOneWidget);
+      expect(find.text(appL10n.phoneControlNotifications), findsOneWidget);
+      expect(find.text(appL10n.phoneControlReady), findsNothing);
+    });
+
     testWidgets('an enabled but disconnected service stays unready until it reconnects', (tester) async {
       final h = await pumpPhone(
         tester,

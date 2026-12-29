@@ -3,9 +3,89 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../phone/phone_channel.dart';
+import '../../state/phone_state.dart';
+import '../common/app_dialog.dart';
+import '../common/list_page_row.dart';
+
+/// Task-specific, opt-in previews shared by phone control and the channel settings.
+class PhoneBackgroundPreviewRows extends ConsumerStatefulWidget {
+  const PhoneBackgroundPreviewRows({super.key, this.allowLegacy = false});
+
+  // Only the channel settings offer the old module's single selected-task entry.
+  final bool allowLegacy;
+
+  @override
+  ConsumerState<PhoneBackgroundPreviewRows> createState() => _PhoneBackgroundPreviewRowsState();
+}
+
+class _PhoneBackgroundPreviewRowsState extends ConsumerState<PhoneBackgroundPreviewRows> {
+  bool _previewOpen = false;
+
+  bool _hasSlots(PhoneStatus status) =>
+      status.background.parallelism != null ||
+      status.task.backgroundSlot != null ||
+      status.tasks.any((task) => task.backgroundSlot != null);
+
+  Iterable<PhoneTaskStatus> _tasks(PhoneStatus status, bool legacy) => (legacy ? [status.task] : status.tasks).where(
+    (task) => task.active && task.id != null && task.id! > 0 && (legacy || task.backgroundSlot == true),
+  );
+
+  bool _enabled(PhoneBackgroundStatus bg) =>
+      bg.previewVersion == 1 && bg.previewEnabled && bg.effectiveMode != PhonePrivilegedMode.off;
+
+  bool _active(PhoneStatus status, int taskId, bool legacy) {
+    if (!status.ready || !_enabled(status.background)) return false;
+    // Legacy selection can move while its stream is live. A modern holder, however,
+    // must never regain visibility just because the next snapshot has no slot data.
+    if (!_hasSlots(status)) return legacy;
+    return _tasks(status, false).any((task) => task.id == taskId);
+  }
+
+  Future<void> _open(int taskId, bool legacy) async {
+    if (!mounted || _previewOpen) return;
+    final current = ref.read(phoneProvider).status;
+    if (!_active(current, taskId, legacy)) return;
+    if (legacy && (!current.task.active || current.task.id != taskId)) return;
+    _previewOpen = true;
+    try {
+      await showAppDialog<void>(
+        context: context,
+        builder: (_) => Consumer(
+          builder: (_, ref, _) => PhoneBackgroundPreviewDialog(
+            channel: ref.read(phoneChannelProvider),
+            taskId: taskId,
+            enabled: ref.watch(phoneProvider.select((s) => _active(s.status, taskId, legacy))),
+          ),
+        ),
+      );
+    } finally {
+      _previewOpen = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = ref.watch(phoneProvider.select((s) => s.status));
+    final legacy = !_hasSlots(status);
+    if (!_enabled(status.background) || (legacy && !widget.allowLegacy)) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    return Column(
+      children: [
+        for (final task in _tasks(status, legacy))
+          ListPageRow(
+            key: ValueKey('phone-preview-task-${task.id}'),
+            leading: const SizedBox(),
+            title: legacy ? l10n.phonePreviewOpen : l10n.phonePreviewTask(task.id!.toString()),
+            subtitle: task.app,
+            onTap: status.ready ? () => unawaited(_open(task.id!, legacy)) : null,
+          ),
+      ],
+    );
+  }
+}
 
 /// A fixed, visible dialog surface. It owns decoded images, bypassing ImageCache.
 class PhoneBackgroundPreviewDialog extends StatefulWidget {
@@ -128,7 +208,12 @@ class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDia
     _nativeSequence = frame.sequence;
     if (frame.state != 'frame') {
       _clearImage();
-      setState(() => _state = frame.state);
+      setState(() {
+        _state = switch (frame.reason) {
+          'blackFrame' || 'frameTooLarge' || 'captureFailed' => frame.reason!,
+          _ => frame.state,
+        };
+      });
       return;
     }
     _pending = frame; // one latest pending frame; a slow decoder never accumulates a queue
@@ -204,6 +289,9 @@ class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDia
                   'inUse' => l10n.phonePreviewInUse,
                   'protected' => l10n.phonePreviewProtected,
                   'unavailable' => l10n.phonePreviewUnavailable,
+                  'blackFrame' => l10n.phonePreviewBlackFrame,
+                  'frameTooLarge' => l10n.phonePreviewFrameTooLarge,
+                  'captureFailed' => l10n.phonePreviewCaptureFailed,
                   _ => l10n.phonePreviewWaiting,
                 }, textAlign: TextAlign.center),
               ),

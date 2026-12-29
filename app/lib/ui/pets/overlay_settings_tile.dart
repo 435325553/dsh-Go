@@ -214,12 +214,18 @@ class _OverlayRendererTile extends ConsumerWidget {
     final selected = ref.watch(petPrefsProvider.select((p) => p.overlayRenderer)) == PetOverlayRenderer.companion;
     final available = availability is AsyncData<String?> && availability.value == null;
     final reason = availability.hasError ? 'companion_storage' : availability.asData?.value ?? running.problem;
-    final failed = selected && reason == null && fallback && !running.loading;
+    final failed = selected && reason == null && fallback;
+    final retryHint = switch (reason) {
+      'companion_storage' => l10n.botsPetOverlayStorageFailed,
+      'companion_server_failed' => l10n.botsPetOverlayPageFailed,
+      'companion_channel_failed' => l10n.botsPetOverlayChannelFailed,
+      _ => null,
+    };
     final String? subtitle;
     if (selected && (availability.isLoading || running.loading)) {
       subtitle = l10n.botsPetOverlayLoading;
     } else if (reason != null) {
-      subtitle = _why(l10n, reason);
+      subtitle = retryHint ?? _why(l10n, reason);
     } else if (selected && problem == 'companion_power_save') {
       subtitle = l10n.botsPetOverlayPowerSave;
     } else if (failed) {
@@ -238,11 +244,14 @@ class _OverlayRendererTile extends ConsumerWidget {
     return SettingsSegmentTile<PetOverlayRenderer>(
       spot: Spots.petOverlayShows,
       subtitle: subtitle,
-      // The pixel pet is filling in: ask for her again. As small as the line
-      // it follows, as tall as a finger needs.
-      subtitleAction: failed
+      subtitleAction: (failed || retryHint != null) && !availability.isLoading && !running.loading
           ? TextButton(
-              onPressed: () => unawaited(ref.read(companionFloatProvider.notifier).retry()),
+              onPressed: () {
+                if (!available) ref.invalidate(companionFloatAvailabilityProvider);
+                if (selected && (failed || running.problem != null)) {
+                  unawaited(ref.read(companionFloatProvider.notifier).retry());
+                }
+              },
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 40),
                 padding: EdgeInsets.zero,

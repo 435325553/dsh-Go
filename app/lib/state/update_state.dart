@@ -112,6 +112,7 @@ class AppUpdateState {
     this.total,
     this.source,
     this.problem,
+    this.installErrorCode,
     this.apkHere = false,
     this.installedSha256,
     this.patchFailedVersion,
@@ -153,7 +154,8 @@ class AppUpdateState {
     final name = apkAssetName(release.version, abi);
     final publicUrl = githubReleaseAsset('v${release.version.name}', name);
     if (apk.name != name || apk.url != publicUrl) return null;
-    return 'DSH Go ${release.version}\n$name\nSHA-256 $digest\n$publicUrl';
+    final reference = 'DSH Go ${release.version}\n$name\nSHA-256 $digest\n$publicUrl';
+    return installErrorCode == null ? reference : '$reference\n$installErrorCode';
   }
 
   static Uri? _webLink(Uri? page) {
@@ -186,6 +188,7 @@ class AppUpdateState {
   /// Mirror the download is coming through.
   final String? source;
   final UpdateProblem? problem;
+  final String? installErrorCode;
 
   /// The verified download is still here in this session: 「导出安装包」 can copy
   /// it out for signing by hand. Cleared with the file, and when the offer it
@@ -251,6 +254,7 @@ class AppUpdateState {
     int? Function()? total,
     String? Function()? source,
     UpdateProblem? Function()? problem,
+    String? installErrorCode,
     bool? apkHere,
     String? installedSha256,
     String? Function()? patchFailedVersion,
@@ -278,6 +282,7 @@ class AppUpdateState {
     total: total == null ? this.total : total(),
     source: source == null ? this.source : source(),
     problem: problem == null ? this.problem : problem(),
+    installErrorCode: installErrorCode ?? (problem == null ? this.installErrorCode : null),
     apkHere: apkHere ?? this.apkHere,
     installedSha256: installedSha256 ?? this.installedSha256,
     patchFailedVersion: patchFailedVersion == null ? this.patchFailedVersion : patchFailedVersion(),
@@ -1132,7 +1137,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     // A file that failed its checks is deleted before the failure shows (the
     // task stays busy meanwhile): 「重试」 then downloads afresh and can't meet
     // a delete of the same path still on its way.
-    Future<void> fail(UpdateProblem problem, {bool discard = false}) async {
+    Future<void> fail(UpdateProblem problem, {bool discard = false, String? code}) async {
       if (!owns()) return;
       if (discard) {
         try {
@@ -1145,7 +1150,12 @@ class AppUpdateController extends Notifier<AppUpdateState> {
         if (!owns()) return;
         if (identical(_apk, apk)) _apk = null;
       }
-      state = state.copyWith(task: UpdateTaskPhase.failed, problem: () => problem, apkHere: discard ? false : null);
+      state = state.copyWith(
+        task: UpdateTaskPhase.failed,
+        problem: () => problem,
+        installErrorCode: code,
+        apkHere: discard ? false : null,
+      );
     }
 
     // The offer on screen still names this APK's version, file and the digest
@@ -1171,7 +1181,13 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       if (digest != apk.sha256 || !bound()) return await conflict();
       final inspection = await _installer.inspect(apk.file.path);
       if (!owns()) return;
-      if (!inspection.valid) return await fail(UpdateProblem.invalid, discard: true);
+      if (!inspection.valid) {
+        return await fail(
+          UpdateProblem.invalid,
+          discard: true,
+          code: state.desktopInstaller ? null : 'APK_INSPECTION_FAILED',
+        );
+      }
       if (!inspection.samePackage) return await fail(UpdateProblem.notDsh, discard: true);
       if (inspection.signatureMatches == false ||
           effectiveRoute != UpdateInstallRoute.system && inspection.signatureMatches != true) {
@@ -1249,6 +1265,7 @@ class AppUpdateController extends Notifier<AppUpdateState> {
         state = state.copyWith(
           task: previous.task == UpdateTaskPhase.failed ? UpdateTaskPhase.failed : UpdateTaskPhase.ready,
           problem: () => previous.problem,
+          installErrorCode: previous.installErrorCode,
         );
         return;
       }
@@ -1257,25 +1274,26 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       // Handed over under the offer then on screen. Another digest named since
       // can't take it back from the system; unfinished, it is thrown away.
       if (result.status != InstallStatus.success && !bound()) return await conflict();
+      final code = state.desktopInstaller ? null : result.errorCode;
       switch (result.status) {
         case InstallStatus.success:
           state = state.copyWith(task: UpdateTaskPhase.idle);
         case InstallStatus.aborted:
           state = state.copyWith(task: UpdateTaskPhase.ready, problem: () => UpdateProblem.installCancelled);
         case InstallStatus.signature:
-          await fail(UpdateProblem.signature);
+          await fail(UpdateProblem.signature, code: code);
         case InstallStatus.downgrade:
-          await fail(UpdateProblem.downgrade);
+          await fail(UpdateProblem.downgrade, code: code);
         case InstallStatus.incompatible:
-          await fail(UpdateProblem.incompatible);
+          await fail(UpdateProblem.incompatible, code: code);
         case InstallStatus.storage:
-          await fail(UpdateProblem.noSpace);
+          await fail(UpdateProblem.noSpace, code: code);
         case InstallStatus.invalid:
-          await fail(UpdateProblem.invalid, discard: true);
+          await fail(UpdateProblem.invalid, discard: true, code: code);
         case InstallStatus.blocked:
-          await fail(UpdateProblem.blocked);
+          await fail(UpdateProblem.blocked, code: code);
         case InstallStatus.conflict || InstallStatus.failure:
-          await fail(UpdateProblem.installFailed);
+          await fail(UpdateProblem.installFailed, code: code);
       }
     } catch (_) {
       // PlatformException, MissingPluginException.

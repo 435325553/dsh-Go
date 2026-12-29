@@ -21,6 +21,78 @@ class CompanionFloatPolicyTest {
         assertNull(CompanionFloatEndpoint.parse(page.replace("127.0.0.1", "user@127.0.0.1")))
     }
 
+    @Test fun onlyTheRetryUsesTheSmallerCanvasOnTheSameLocalPage() {
+        val request = "$page&dpr=3&floatZoom=0.9&floatY=0"
+        val endpoint = checkNotNull(CompanionFloatEndpoint.parse(request))
+        assertEquals(request, endpoint.loadPage(retry = false))
+        val retry = endpoint.loadPage(retry = true)
+        assertEquals("$request&gpuBudget=low", retry)
+        assertTrue(endpoint.owns(retry))
+        assertEquals(request, endpoint.loadPage(retry = false))
+    }
+
+    @Test fun anEmptyFirstPictureKeepsTheStartupTimeout() {
+        val pending = mutableListOf<Runnable>()
+        val failures = mutableListOf<String>()
+        val frames = CompanionFloatFrames(
+            arm = { pending.add(it) },
+            cancel = { pending.remove(it) },
+            failed = { failures.add(it) },
+        )
+        frames.start()
+        repeat(3) { assertFalse(frames.accept(false)) }
+        pending.single().run()
+        assertEquals(listOf("companion_start_timeout"), failures)
+    }
+
+    @Test fun aPictureThatDisappearsGetsOneDeadlineAndCanRecoverOrClose() {
+        val pending = mutableListOf<Runnable>()
+        val failures = mutableListOf<String>()
+        val frames = CompanionFloatFrames(
+            arm = { pending.add(it) },
+            cancel = { pending.remove(it) },
+            failed = { failures.add(it) },
+        )
+        frames.start()
+        assertFalse(frames.accept(false)) // Initial shader setup keeps its original wait.
+        assertEquals(1, pending.size)
+        assertTrue(frames.accept(true))
+        assertTrue(frames.accept(true)) // New positions still reach the existing window.
+        assertTrue(pending.isEmpty())
+
+        assertTrue(frames.accept(false))
+        assertEquals(1, pending.size)
+        assertFalse(frames.accept(false))
+        assertEquals(1, pending.size)
+        assertTrue(frames.accept(true))
+        assertTrue(pending.isEmpty())
+        assertTrue(failures.isEmpty())
+
+        assertTrue(frames.accept(false))
+        pending.removeAt(0).run()
+        assertEquals(listOf("companion_render_failed"), failures)
+        frames.close()
+    }
+
+    @Test fun hidingTheOverlayCancelsAnInitialOrLaterFrameDeadline() {
+        for (lostPicture in listOf(false, true)) {
+            val pending = mutableListOf<Runnable>()
+            val frames = CompanionFloatFrames(
+                arm = { pending.add(it) },
+                cancel = { pending.remove(it) },
+                failed = { fail(it) },
+            )
+            frames.start()
+            if (lostPicture) {
+                frames.accept(true)
+                frames.accept(false)
+            }
+            assertEquals(1, pending.size)
+            frames.close()
+            assertTrue(pending.isEmpty())
+        }
+    }
+
     @Test fun oneRetryAndOneFallbackPerSelectionSurviveWindowAndScreenCycles() {
         val policy = CompanionFloatRecovery()
         assertEquals(CompanionFloatRecovery.Failure.IGNORE, policy.failed())
@@ -42,6 +114,13 @@ class CompanionFloatPolicyTest {
         assertTrue(openCompanionOnDoubleTap(resident = true, showingCompanion = true))
         assertFalse(openCompanionOnDoubleTap(resident = false, showingCompanion = true))
         assertFalse(openCompanionOnDoubleTap(resident = false, showingCompanion = false))
+    }
+
+    @Test fun anAttachedPetStopsReportingVisibleWhenTheSystemHidesIt() {
+        assertTrue(petWindowShowing(attached = true, systemShown = true, capturing = false))
+        assertFalse(petWindowShowing(attached = true, systemShown = false, capturing = false))
+        assertFalse(petWindowShowing(attached = true, systemShown = true, capturing = true))
+        assertFalse(petWindowShowing(attached = false, systemShown = true, capturing = false))
     }
 
     @Test fun everyKnownHiddenOrPowerGateStopsTheRendererWithoutChangingPixelPolicy() {

@@ -594,7 +594,7 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
           background: colors.dangerContainer,
           foreground: colors.onDangerContainer,
           title: title,
-          text: text,
+          text: [text, if (update.installErrorCode case final code?) l10n.selfUpdateErrorCode(code)].join('\n'),
         );
       case UpdateTaskPhase.idle:
         return null;

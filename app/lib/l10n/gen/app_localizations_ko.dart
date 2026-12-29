@@ -6024,6 +6024,15 @@ class L10nKo extends L10n {
   String get botsPetAppShortcutsHint => '플로팅 펫을 길게 누를 때 표시할 앱을 선택합니다.';
 
   @override
+  String get botsPetOverlayStorageFailed => '지금은 동반자의 파일을 읽을 수 없어요.';
+
+  @override
+  String get botsPetOverlayPageFailed => '동반자 페이지를 열지 못했어요.';
+
+  @override
+  String get botsPetOverlayChannelFailed => '지금은 플로팅 창 서비스에 연결할 수 없어요.';
+
+  @override
   String get brandXiaomi => '샤오미 / Redmi';
 
   @override
@@ -11854,6 +11863,16 @@ class L10nKo extends L10n {
 
   @override
   String get desktopHiveActivity => '활동';
+
+  @override
+  String get desktopDshNotFound =>
+      '대상 컴퓨터에서 dsh 명령을 찾을 수 없어요. 해당 컴퓨터의 터미널에서 dsh --version을 실행하고 dsh가 설치되어 PATH에 등록되어 있는지 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String get desktopDshStartCancelled => 'DSH 시작이 취소되었어요. 다시 시작할 수 있어요.';
+
+  @override
+  String get desktopDshNotResponding => 'DSH가 실행 중이지만 응답하지 않아요. 잠시 후 다시 시도하거나 대상 컴퓨터에서 DSH 로그를 확인하세요.';
 
   @override
   String get desktopDshNpmMissing => '이 컴퓨터에서 npm을 찾지 못했어요. npm이 포함된 Node.js를 설치하고 이 컴퓨터의 DSH Go를 다시 시작한 후 다시 시도하세요.';
@@ -22588,6 +22607,18 @@ class L10nKo extends L10n {
   String get phoneActionLogUnavailable => '작업 기록을 불러올 수 없어요';
 
   @override
+  String get phonePreviewBlackFrame => '화면이 거의 검게 나왔어요. 새 화면을 기다리고 있어요.';
+
+  @override
+  String get phonePreviewFrameTooLarge => '이미지가 너무 커서 이 화면의 미리보기를 건너뛰었어요.';
+
+  @override
+  String get phonePreviewCaptureFailed => '백그라운드 화면을 가져오지 못했어요. 휴대전화에서 작업 진행 상황을 확인해 주세요.';
+
+  @override
+  String get phoneControlCheckNotifications => '휴대전화 제어 확인 알림을 확인해 주세요';
+
+  @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
 
   @override
@@ -32892,6 +32923,9 @@ class L10nKo extends L10n {
   String get stateProviderKeyServiceAccount => 'API 키를 입력하세요. 서비스 계정 JSON은 호스트에서 설정하세요.';
 
   @override
+  String get statePluginStopProfile => '상세 화면에서 플러그인을 끄고 이 호스트의 엔진을 재시작한 후 다시 시도해 주세요.';
+
+  @override
   String get systemActionsTitle => '시스템 작업';
 
   @override
@@ -40686,6 +40720,9 @@ class L10nKo extends L10n {
 
   @override
   String get workshopAccountSignOutFailed => '로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+  @override
+  String get workshopErrorTls => '워크숍에 안전하게 연결할 수 없어요. 잠시 후 다시 시도하거나 네트워크를 바꿔 주세요.';
 
   @override
   String get workshopInstalledEmptyTitle => '아직 워크숍에서 설치한 항목이 없어요';

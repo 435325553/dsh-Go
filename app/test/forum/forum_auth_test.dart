@@ -347,6 +347,36 @@ void main() {
       });
     }
 
+    for (final stall in ['headers', 'body']) {
+      test('forum timeout aborts the $stall wait and a retry uses the same client', () async {
+        var calls = 0;
+        final gate = Completer<void>();
+        final api = DiscourseClient(
+          baseUrl: Uri.parse('https://forum.test'),
+          timeout: Duration.zero,
+          client: MockClient.streaming((request, _) async {
+            if (++calls == 1) {
+              if (request case http.Abortable(:final abortTrigger?)) {
+                unawaited(abortTrigger.then((_) => gate.complete()));
+              }
+              if (stall == 'headers') await gate.future;
+              return http.StreamedResponse(gate.future.then((_) => utf8.encode('{}')).asStream(), 200);
+            }
+            return http.StreamedResponse(Stream.value(utf8.encode('{"categories":[]}')), 200);
+          }),
+        );
+        addTearDown(api.close);
+        await expectLater(
+          api.site(),
+          throwsA(isA<ForumException>().having((e) => e.kind, 'kind', ForumErrorKind.network)),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(gate.isCompleted, isTrue);
+        await api.site();
+        expect(calls, 2);
+      });
+    }
+
     test('errors: Discourse messages kept, statuses mapped', () async {
       var status = 422;
       var body = '{"errors":["标题太短（最少 6 个字）"],"error_type":"invalid_parameters"}';

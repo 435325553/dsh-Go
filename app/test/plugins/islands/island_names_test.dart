@@ -183,6 +183,23 @@ void main() {
       expect(out['clicks'], ['open settings:true', 'section:memo']);
     }, skip: skip);
 
+    test('navigation in the active section does not compete with the section menu', () async {
+      final out = await open(section([general, memo], {'innerNav': 'Memo'}));
+      opened(out, cell: 'memo', content: 'memo');
+      expect(out['clicks'], ['open settings:true', 'section:memo']);
+    }, skip: skip);
+
+    test('a decorative icon is not a matching section label', () async {
+      final out = await open(
+        section([
+          {...general, 'icon': 'Memo'},
+          memo,
+        ]),
+      );
+      opened(out, cell: 'memo', content: 'memo');
+      expect(out['clicks'], ['open settings:true', 'section:memo']);
+    }, skip: skip);
+
     test('two sections by one name: nothing is pressed', () async {
       final out = await open(
         section([

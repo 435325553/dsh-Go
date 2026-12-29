@@ -987,5 +987,9 @@
   "phoneDndStatusUnavailable": "暂时读不到后台屏状态",
   "phoneTaskStoppedScreenOff": "熄屏中断了本轮操作。",
   "phoneTaskStoppedEnvironment": "运行环境变化中断了本轮操作。",
-  "phoneActionLogUnavailable": "暂时读不到操作记录"
+  "phoneActionLogUnavailable": "暂时读不到操作记录",
+  "phonePreviewBlackFrame": "收到的画面接近全黑，正在等待新画面。",
+  "phonePreviewFrameTooLarge": "这帧画面过大，已跳过预览。",
+  "phonePreviewCaptureFailed": "未能获取后台屏画面，请在手机上核对任务进度。",
+  "phoneControlCheckNotifications": "请检查手机操控确认通知"
 }

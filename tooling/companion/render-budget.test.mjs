@@ -53,9 +53,14 @@ async function canvasAllocation(search, pixelRatio = 3, recording) {
 }
 
 test('a dense moc3 requests enough mask textures, sharing repeated and reordered sets', async () => {
-  for (const [sets, textures, precise] of [[36, 1, false], [37, 2, false], [51, 2, false], [129, 4, true]]) {
+  for (const [sets, textures, precise] of [[36, 1, false], [37, 2, false], [51, 2, false], [128, 4, false], [129, 4, true]]) {
     const masks = Array.from({ length: sets }, (_, i) => [i, i + 1]);
     masks.push([1, 0], [0, 1], []);
+    if (sets === 51) {
+      // #782: a large model with deep masks and many repeated drawables.
+      masks[sets - 1] = Array.from({ length: 16 }, (_, i) => i);
+      while (masks.length < 715) masks.push([...masks[masks.length % sets]].reverse());
+    }
     const allocation = {};
     const renderer = {
       useHighPrecisionMask(value) { allocation.precise = value; },

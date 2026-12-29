@@ -455,5 +455,8 @@
   "botsPetTapAsk": "Toca la mascota flotante para preguntar",
   "botsPetTapAskHint": "Un toque abre el cuadro de pregunta. Dos toques siguen abriendo el chat.",
   "botsPetAppShortcuts": "Accesos directos a apps",
-  "botsPetAppShortcutsHint": "Elige apps para el menú que aparece al mantener pulsada la mascota flotante."
+  "botsPetAppShortcutsHint": "Elige apps para el menú que aparece al mantener pulsada la mascota flotante.",
+  "botsPetOverlayStorageFailed": "Ahora no se pueden leer los archivos de tu acompañante.",
+  "botsPetOverlayPageFailed": "No se pudo abrir la página de tu acompañante.",
+  "botsPetOverlayChannelFailed": "Ahora no se puede conectar con el servicio de ventanas flotantes."
 }

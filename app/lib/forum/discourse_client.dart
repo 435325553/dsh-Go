@@ -11,7 +11,7 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show SocketException, HandshakeException;
+import 'dart:io' show SocketException, TlsException;
 
 import 'package:http/http.dart' as http;
 
@@ -174,16 +174,21 @@ class DiscourseClient implements ForumApi {
 
   Future<Object?> _send(String method, String path, {Map<String, Object>? query, Map<String, String>? form}) async {
     final uri = endpoint(path, query);
-    final request = http.Request(method, uri)..headers.addAll(_headers);
-    if (form != null) request.bodyFields = form;
-    return _request(request, timeout);
+    return _request((abort) {
+      final request = http.AbortableRequest(method, uri, abortTrigger: abort)..headers.addAll(_headers);
+      if (form != null) request.bodyFields = form;
+      return request;
+    }, timeout);
   }
 
-  Future<Object?> _request(http.BaseRequest request, Duration limit) async {
+  Future<Object?> _request(http.BaseRequest Function(Future<void>) build, Duration limit) async {
+    final abort = Completer<void>();
     try {
-      final stream = await _http.send(request).timeout(limit);
+      final stream = await _http.send(build(abort.future)).timeout(limit);
       return _decode(await http.Response.fromStream(stream).timeout(limit));
     } on TimeoutException {
+      // Future.timeout alone leaves the request or response stream alive during retries.
+      abort.complete();
       throw ForumException(ForumErrorKind.network, appL10n.stateForumTimedOut);
     } on SocketException catch (error) {
       // ECONNREFUSED on Linux/Android, Darwin and Windows respectively.
@@ -192,7 +197,7 @@ class DiscourseClient implements ForumApi {
         _ => false,
       };
       throw ForumException(ForumErrorKind.network, refused ? appL10n.stateForumRefused : null);
-    } on HandshakeException {
+    } on TlsException {
       throw ForumException(ForumErrorKind.network, appL10n.stateForumTlsFailed);
     } on http.ClientException {
       throw const ForumException(ForumErrorKind.network);
@@ -350,12 +355,15 @@ class DiscourseClient implements ForumApi {
 
   @override
   Future<ForumUpload> upload(List<int> bytes, String filename) async {
-    final request = http.MultipartRequest('POST', endpoint('/uploads.json'))
-      ..headers.addAll(_headers)
-      ..fields['type'] = 'composer'
-      ..fields['synchronous'] = 'true'
-      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-    final upload = ForumUpload.fromJson(await _request(request, const Duration(seconds: 90)));
+    final result = await _request(
+      (abort) => http.AbortableMultipartRequest('POST', endpoint('/uploads.json'), abortTrigger: abort)
+        ..headers.addAll(_headers)
+        ..fields['type'] = 'composer'
+        ..fields['synchronous'] = 'true'
+        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename)),
+      const Duration(seconds: 90),
+    );
+    final upload = ForumUpload.fromJson(result);
     if (upload.shortUrl.isEmpty && upload.url.isEmpty) throw const ForumException(ForumErrorKind.server);
     return upload;
   }

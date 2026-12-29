@@ -11,6 +11,7 @@ import 'package:dsh_app/ui/companion/companion_stage.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
@@ -52,6 +53,7 @@ class _Room {
     WidgetTester tester, {
     AppLifecycleState lifecycle = AppLifecycleState.resumed,
     bool bare = false,
+    String? viewKey,
   }) async {
     WebViewPlatform.instance = web;
     IslandPlatform.instance = islands;
@@ -64,6 +66,7 @@ class _Room {
             store: CompanionPackStore(root),
             controller: controller,
             bare: bare,
+            viewKey: viewKey,
             events: CompanionStageEvents(
               onReady: () => readyCount++,
               onFailed: failures.add,
@@ -125,6 +128,28 @@ void main() {
   tearDown(() {
     IslandPlatform.instance = previousPlatform;
     root.deleteSync(recursive: true);
+  });
+
+  testWidgets('adaptive quality follows the character instead of blurring every new model', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final heavy = _Room(root);
+    await heavy.open(tester, viewKey: 'heavy');
+    heavy.ready();
+    heavy.page.channels['DshCompanion']!.onMessageReceived(
+      const JavaScriptMessage(message: '{"type":"quality","value":0.5}'),
+    );
+    await tester.pump();
+    await heavy.close(tester);
+
+    final small = _Room(root);
+    await small.open(tester, viewKey: 'small');
+    expect(small.page.loads.single.queryParameters, isNot(contains('quality')));
+    await small.close(tester);
+
+    final same = _Room(root);
+    await same.open(tester, viewKey: 'heavy');
+    expect(same.page.loads.single.queryParameters['quality'], '0.50');
+    await same.close(tester);
   });
 
   testWidgets('#1240 a transparent stage leaves chat available and records no page data', (tester) async {

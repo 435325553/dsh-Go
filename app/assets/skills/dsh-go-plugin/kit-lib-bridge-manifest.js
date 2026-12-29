@@ -347,13 +347,16 @@ export function renderPlugin(parsed, caps, live) {
         });
       });
     }
+    const panelReady = (p) => p.viewFile !== undefined || live.panels.has(p.id);
     parsed.items["composer.strip"].forEach((it) => {
       const liveStrip = live.strips.has(it.id);
-      const tappable = it.panel !== undefined || live.handlers.has(it.id);
+      const opensPanel = parsed.items.panels.some((p) => p.id === it.panel && panelReady(p));
+      const tappable = opensPanel || live.handlers.has(it.id);
       const segments = it.segments && renderStripSegments(it.segments, caps.locale);
       const fallback = it.text ?? segments?.map((s) => s.text).join(" · ");
       const ready = liveStrip || tappable || fallback !== undefined;
-      if (!ready) issues.push(issue(itemPtr("composer.strip", it), "no-handler", "warn", `${it.id} has no text, panel, strip("${it.id}") or on("${it.id}")`));
+      // A missing panel registration is reported once on the panel below.
+      if (!ready && it.panel === undefined) issues.push(issue(itemPtr("composer.strip", it), "no-handler", "warn", `${it.id} has no text, panel, strip("${it.id}") or on("${it.id}")`));
       row.contributes["composer.strip"].push({
         id: it.id,
         ...(it.shape === undefined ? {} : { shape: it.shape }),
@@ -363,7 +366,7 @@ export function renderPlugin(parsed, caps, live) {
         ...(it.backends === undefined ? {} : { backends: [...it.backends] }),
         text: fallback === undefined ? null : text(fallback, LIMITS.textChars.stripText, itemPtr("composer.strip", it, "text")),
         ...(segments ? { segments } : {}),
-        ...(it.panel === undefined ? {} : { panel: it.panel }),
+        ...(opensPanel ? { panel: it.panel } : {}),
         tappable,
         live: liveStrip,
         ready,
@@ -371,7 +374,7 @@ export function renderPlugin(parsed, caps, live) {
     });
     parsed.items.panels.forEach((it) => {
       const reg = live.panels.get(it.id);
-      const ready = reg !== undefined || it.viewFile !== undefined;
+      const ready = panelReady(it);
       if (!ready) issues.push(issue(itemPtr("panels", it), "no-handler", "warn", `${it.id} has no view file and no panel("${it.id}") registration`));
       row.contributes.panels.push({
         id: it.id,

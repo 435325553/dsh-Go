@@ -613,5 +613,9 @@
   "phoneDndStatusUnavailable": "Не удалось проверить состояние фонового экрана",
   "phoneTaskStoppedScreenOff": "Задача прервана при выключении экрана.",
   "phoneTaskStoppedEnvironment": "Задача прервана из-за изменения состояния устройства.",
-  "phoneActionLogUnavailable": "Не удалось прочитать журнал действий"
+  "phoneActionLogUnavailable": "Не удалось прочитать журнал действий",
+  "phonePreviewBlackFrame": "Последний кадр почти чёрный. Ожидание нового кадра.",
+  "phonePreviewFrameTooLarge": "Кадр пропущен, так как он слишком большой для предпросмотра.",
+  "phonePreviewCaptureFailed": "Не удалось получить изображение фонового экрана. Проверьте ход задачи на телефоне.",
+  "phoneControlCheckNotifications": "Проверьте уведомления о подтверждении действий на телефоне"
 }

@@ -55,11 +55,13 @@ enum DshHttpStage { tokenExchange, webSocketUpgrade }
 /// Host/Origin trust fence refused the request; 404 an unclaimed endpoint;
 /// 415 a non-JSON body.
 final class DshHttpException extends DshException {
-  const DshHttpException(this.statusCode, String message, {this.body = '', this.stage}) : super(message);
+  const DshHttpException(this.statusCode, String message, {this.body = '', this.stage, this.code}) : super(message);
 
   final int statusCode;
   final String body;
 
+  /// Optional machine-readable reason from the agent host, kept out of [toString].
+  final String? code;
   final DshHttpStage? stage;
 
   bool get isUnauthorized => statusCode == 401;

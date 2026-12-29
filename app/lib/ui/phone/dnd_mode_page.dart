@@ -103,7 +103,6 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   PhonePrivilegedMode? _open;
   Object? _pending;
   bool get _busy => _pending != null;
-  bool _previewOpen = false;
   ({String text, bool Function(PhoneBackgroundStatus)? recovered})? _error;
   late final AppLifecycleListener _lifecycle;
 
@@ -208,7 +207,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   Future<void> _manualPair() async {
     final l10n = context.l10n;
     final entered = await showAppDialog<(String, int?)>(context: context, builder: (_) => const _PairDialog());
-    if (entered == null) return;
+    if (entered == null || !mounted || ref.read(phoneProvider).status.background.adb.connected) return;
     await _run(() => _phone.adbPair(entered.$1, port: entered.$2), done: l10n.phoneDndPairedConnect);
   }
 
@@ -216,51 +215,9 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     final l10n = context.l10n;
     final port = await showAppDialog<int>(context: context, builder: (_) => const _ConnectDialog());
     if (port == null || !mounted) return;
+    final adb = ref.read(phoneProvider).status.background.adb;
+    if (!adb.paired || adb.connected) return;
     await _run(() => _phone.adbConnect(port: port), done: l10n.phoneDndConnected);
-  }
-
-  bool _hasSlotMetadata(PhoneStatus status) =>
-      status.background.parallelism != null ||
-      status.task.backgroundSlot != null ||
-      status.tasks.any((task) => task.backgroundSlot != null);
-
-  Iterable<PhoneTaskStatus> _previewTasks(PhoneStatus status) {
-    final modern = _hasSlotMetadata(status);
-    return (modern ? status.tasks : [status.task]).where(
-      (task) => task.active && task.id != null && task.id! > 0 && (!modern || task.backgroundSlot == true),
-    );
-  }
-
-  bool _previewActive(PhoneStatus status, int taskId) {
-    if (!status.ready || !status.background.previewEnabled) return false;
-    // Older modules expose only the selected task, which can change while
-    // the original preview is still active. Let their stream report its end.
-    return !_hasSlotMetadata(status) || _previewTasks(status).any((task) => task.id == taskId);
-  }
-
-  Future<void> _showPreview(int taskId) async {
-    final status = ref.read(phoneProvider).status;
-    if (_previewOpen ||
-        !status.ready ||
-        !status.background.previewEnabled ||
-        !_previewTasks(status).any((task) => task.id == taskId)) {
-      return;
-    }
-    _previewOpen = true;
-    try {
-      await showAppDialog<void>(
-        context: context,
-        builder: (_) => Consumer(
-          builder: (_, ref, _) => PhoneBackgroundPreviewDialog(
-            channel: ref.read(phoneChannelProvider),
-            taskId: taskId,
-            enabled: ref.watch(phoneProvider.select((s) => _previewActive(s.status, taskId))),
-          ),
-        ),
-      );
-    } finally {
-      _previewOpen = false;
-    }
   }
 
   @override
@@ -270,8 +227,6 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     final l10n = context.l10n;
     final status = ref.watch(phoneProvider.select((s) => s.status));
     final bg = status.background;
-    final hasSlotMetadata = _hasSlotMetadata(status);
-    final previewTasks = _previewTasks(status);
     final using = bg.effectiveMode;
     final issue = _admissionIssue(l10n, bg);
     final waiting = using == PhonePrivilegedMode.root && bg.root.starting;
@@ -321,7 +276,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
             ListPageRow(
               icon: AppIcons.dndMode,
               iconColor: Theme.of(context).colorScheme.primary,
-              title: status.ready && bg.effectiveReady
+              title: status.ready && bg.effectiveReady && issue == null
                   ? l10n.phoneDndUsing(using.label(l10n))
                   : l10n.phoneDndChannelStatus(using.label(l10n), _state(using, bg).$1),
               titleMaxLines: 2,
@@ -351,15 +306,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
                   ),
                 ),
               ),
-              if (bg.previewEnabled)
-                for (final candidate in previewTasks)
-                  ListPageRow(
-                    key: ValueKey('phone-preview-task-${candidate.id}'),
-                    leading: const SizedBox(),
-                    title: !hasSlotMetadata ? l10n.phonePreviewOpen : l10n.phonePreviewTask(candidate.id!.toString()),
-                    subtitle: candidate.app,
-                    onTap: _ready ? () => unawaited(_showPreview(candidate.id!)) : null,
-                  ),
+              if (bg.previewEnabled) const PhoneBackgroundPreviewRows(allowLegacy: true),
             ],
           ],
         ),
@@ -579,7 +526,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
     if (!_ready) return (l10n.phoneCheckUnknown, quiet);
     final waiting = (l10n.phoneDndStateWaiting, accent);
     if (mode == bg.effectiveMode) {
-      if (bg.effectiveReady) return (l10n.phoneDndStateInUse, accent);
+      if (bg.effectiveReady && _admissionIssue(l10n, bg) == null) return (l10n.phoneDndStateInUse, accent);
       if (mode == PhonePrivilegedMode.root && bg.root.starting) return waiting;
       return (l10n.phoneDndStateNotReady, colors.warning);
     }
@@ -842,6 +789,11 @@ class _ConnectDialog extends StatefulWidget {
   State<_ConnectDialog> createState() => _ConnectDialogState();
 }
 
+int? _validPort(String text) {
+  final port = int.tryParse(text.trim());
+  return port != null && port >= 1 && port <= 65535 ? port : null;
+}
+
 class _ConnectDialogState extends State<_ConnectDialog> {
   final _port = TextEditingController();
 
@@ -854,10 +806,9 @@ class _ConnectDialogState extends State<_ConnectDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final port = int.tryParse(_port.text.trim());
-    final valid = port != null && port >= 1 && port <= 65535;
     return AlertDialog(
       title: Text(l10n.phoneDndManualConnect),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -876,7 +827,15 @@ class _ConnectDialogState extends State<_ConnectDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
-        FilledButton(onPressed: valid ? () => Navigator.pop(context, port) : null, child: Text(l10n.phoneDndConnect)),
+        FilledButton(
+          onPressed: _validPort(_port.text) == null
+              ? null
+              : () {
+                  final port = _validPort(_port.text);
+                  if (port != null) Navigator.pop(context, port);
+                },
+          child: Text(l10n.phoneDndConnect),
+        ),
       ],
     );
   }
@@ -894,9 +853,10 @@ class _PairDialogState extends State<_PairDialog> {
     super.dispose();
   }
 
-  bool get _valid {
-    final port = int.tryParse(_port.text);
-    return _code.text.length == 6 && (_port.text.isEmpty || port != null && port >= 1 && port <= 65535);
+  (String, int?)? get _input {
+    final port = _validPort(_port.text);
+    if (_code.text.length != 6 || (_port.text.isNotEmpty && port == null)) return null;
+    return (_code.text, port);
   }
 
   @override
@@ -935,7 +895,12 @@ class _PairDialogState extends State<_PairDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
         FilledButton(
-          onPressed: _valid ? () => Navigator.pop(context, (_code.text.trim(), int.tryParse(_port.text.trim()))) : null,
+          onPressed: _input == null
+              ? null
+              : () {
+                  final input = _input;
+                  if (input != null) Navigator.pop(context, input);
+                },
           child: Text(l10n.phoneDndPair),
         ),
       ],

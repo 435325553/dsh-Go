@@ -455,5 +455,8 @@
   "botsPetTapAsk": "Вопрос по нажатию на питомца",
   "botsPetTapAskHint": "Одно нажатие открывает поле вопроса, двойное — чат.",
   "botsPetAppShortcuts": "Ярлыки приложений",
-  "botsPetAppShortcutsHint": "Выберите приложения для меню долгого нажатия на питомца."
+  "botsPetAppShortcutsHint": "Выберите приложения для меню долгого нажатия на питомца.",
+  "botsPetOverlayStorageFailed": "Сейчас не удаётся прочитать файлы компаньона.",
+  "botsPetOverlayPageFailed": "Не удалось открыть страницу компаньона.",
+  "botsPetOverlayChannelFailed": "Сейчас не удаётся подключиться к службе плавающего окна."
 }

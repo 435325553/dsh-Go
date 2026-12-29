@@ -180,6 +180,73 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('retrying a folded screenshot reloads only that page even if the user swipes away', (tester) async {
+    usePhoneView(tester);
+    final images = [
+      for (var i = 0; i < 5; i++)
+        ToolImageRef.attachment(ImageAttachment(attachmentId: '$i', mediaType: 'image/png', name: '$i.png')),
+    ];
+    final attempts = List.filled(images.length, 0);
+    final recovery = Completer<Uint8List>();
+    final recovered = Uint8List.fromList(tinyPng);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: MarkdownImageScope(
+            sessionId: 's1',
+            child: ToolImageStrip(images: images),
+          ),
+        ),
+        overrides: [
+          sessionImageProvider.overrideWith((ref, key) async {
+            ref.keepAlive();
+            final index = int.parse(key.$2.attachmentId);
+            attempts[index]++;
+            if (index != 3) return tinyPng;
+            if (attempts[index] == 1) throw StateError('offline');
+            return recovery.future;
+          }),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+2'));
+    await tester.pumpAndSettle();
+    expect(find.text(appL10n.viewArtifactImageFailed), findsOneWidget);
+    expect(attempts, [1, 1, 1, 1, 0]);
+    await tester.tap(find.text(appL10n.commonRetry));
+    // The zoom gesture waits for a possible second tap over the page.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(attempts, [1, 1, 1, 2, 0]);
+    expect(find.text(appL10n.commonRetry), findsNothing);
+
+    await tester.fling(find.byType(PageView), const Offset(-320, 0), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('4.png'), findsOneWidget);
+    recovery.complete(recovered);
+    await tester.pumpAndSettle();
+
+    Future<void> checkPage(String name, Uint8List expected) async {
+      final image = tester.widget<Image>(
+        find.descendant(of: find.byType(ImageViewerPage), matching: find.byType(Image)),
+      );
+      expect(image.semanticLabel, name);
+      expect((image.image as MemoryImage).bytes, same(expected));
+      final save = tester.widget<GallerySaveButton>(find.byType(GallerySaveButton));
+      expect(save.name, name);
+      expect(await save.load(), same(expected));
+    }
+
+    await checkPage('4.png', tinyPng);
+    await tester.fling(find.byType(PageView), const Offset(320, 0), 1000);
+    await tester.pumpAndSettle();
+    await checkPage('3.png', recovered);
+    expect(attempts, [1, 1, 1, 2, 1]);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('tool images group only loaded sources and retain the tapped index', (tester) async {
     usePhoneView(tester);
     final pending = Completer<Uint8List>();

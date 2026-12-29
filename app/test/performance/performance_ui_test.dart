@@ -340,6 +340,30 @@ void main() {
       expect(Theme.of(tester.element(fluid)).splashFactory, isNot(AppInkGlow.splashFactory));
     });
 
+    testWidgets('the motion switch keeps responding during repeated changes with blur off', (tester) async {
+      window(tester);
+      final c = await mount(tester, const PerformancePage(), tier: DeviceTier.medium);
+      await tester.pumpAndSettle();
+      final prefs = c.read(performancePrefsProvider.notifier);
+      await prefs.setBlur(false);
+      await prefs.setAnimations(false);
+      await tester.pumpAndSettle();
+      final animations = find.byKey(const ValueKey('performance-animations'));
+      await tester.ensureVisible(animations);
+      for (var i = 0; i < 24; i++) {
+        await tester.tap(animations);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 160));
+        expect(c.read(performancePrefsProvider).animations, i.isEven);
+        expect(tester.widget<SettingsSwitchTile>(animations).value, i.isEven);
+      }
+      await tester.pumpAndSettle();
+      expect(c.read(performancePrefsProvider).blur, isFalse);
+      expect(FrameClock.instance.enabled, isFalse);
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('with animations off in the system there is no switch to offer', (tester) async {
       window(tester);
       tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(

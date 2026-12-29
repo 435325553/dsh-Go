@@ -455,5 +455,8 @@
   "botsPetTapAsk": "플로팅 펫을 탭하여 질문",
   "botsPetTapAskHint": "한 번 탭하면 질문 입력창이 열리고 두 번 탭하면 대화가 열립니다.",
   "botsPetAppShortcuts": "앱 바로가기",
-  "botsPetAppShortcutsHint": "플로팅 펫을 길게 누를 때 표시할 앱을 선택합니다."
+  "botsPetAppShortcutsHint": "플로팅 펫을 길게 누를 때 표시할 앱을 선택합니다.",
+  "botsPetOverlayStorageFailed": "지금은 동반자의 파일을 읽을 수 없어요.",
+  "botsPetOverlayPageFailed": "동반자 페이지를 열지 못했어요.",
+  "botsPetOverlayChannelFailed": "지금은 플로팅 창 서비스에 연결할 수 없어요."
 }

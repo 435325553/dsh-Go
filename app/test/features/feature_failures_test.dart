@@ -176,6 +176,22 @@ void main() {
     expect(find.text('重新连接'), findsOneWidget);
   });
 
+  testWidgets('desktop start shows a known host reason without leaking unexpected errors', (tester) async {
+    final link = _ComputerLink()..failure = const DshHttpException(409, 'private detail', code: 'not-installed');
+    final presence = _Presence(const DshPresence(installed: true));
+    await _pump(tester, const Scaffold(body: DshFeatureOffline()), _desktop(link, presence, FakePluginCarrier()));
+    await tester.tap(find.text('启动 DSH'));
+    await pumpFrames(tester, 5);
+    expect(find.textContaining('dsh --version'), findsOneWidget);
+    expect(find.textContaining('private detail'), findsNothing);
+    link.failure = const DshHttpException(409, 'private detail');
+    await tester.tap(find.text('启动 DSH'));
+    await pumpFrames(tester, 5);
+    expect(find.textContaining('dsh --version'), findsNothing);
+    expect(find.textContaining('private detail'), findsNothing);
+    expect(link.requests, [false, false]);
+  });
+
   testWidgets('Agent-only pages leave idle DSH alone', (tester) async {
     final link = _ComputerLink();
     final presence = _Presence(const DshPresence(installed: true));

@@ -68,6 +68,7 @@ test('an app without a newer placement gets the panel where it can draw it', () 
 test('ready flags and runtime issues follow registrations', () => {
   const host = createTestHost({ pkg: pkg(manifest), dir: '/nonexistent' })
   let row = host.contributions()
+  assert.equal(row.contributes['composer.strip'][0].tappable, false)
   assert.deepEqual(row.issues.map((i) => [i.path, i.code]), [
     ['/dshGo/contributes/composer.actions/1', 'no-handler'],
     ['/dshGo/contributes/panels/0', 'no-handler'],
@@ -78,6 +79,8 @@ test('ready flags and runtime issues follow registrations', () => {
     ctx.dshGo.on('nope', () => {})
   })
   row = host.contributions()
+  assert.equal(row.contributes['composer.strip'][0].panel, 'main')
+  assert.equal(row.contributes['composer.strip'][0].tappable, true)
   assert.deepEqual(row.issues.map((i) => [i.path, i.code]), [['/runtime/nope', 'undeclared']])
   assert.equal(row.contributes['composer.actions'][1].ready, true)
 })

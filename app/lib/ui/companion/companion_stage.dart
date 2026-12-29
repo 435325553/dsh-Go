@@ -314,10 +314,12 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
         return;
       }
       _server = server;
+      final character = widget.viewKey;
+      _qualityPreference = character == null ? _qualityKey : '$_qualityKey:$character';
       final device = await IslandPlatform.instance.device();
       final quality = cover ? null : await _rememberedQuality();
       if (stale()) return;
-      final view = cover || widget.viewKey == null ? null : await _rememberedView(widget.viewKey!);
+      final view = cover || character == null ? null : await _rememberedView(character);
       if (stale()) return;
       final loadedCustomBackdrop = widget.customBackdrop && !cover;
       _loadedCustomBackdrop = loadedCustomBackdrop;
@@ -562,17 +564,21 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
     }
   }
 
-  static Future<double?> _rememberedQuality() async {
+  // A demanding model can settle at half resolution. Start a new room at
+  // full quality and only reuse the estimate for the same character.
+  late final String _qualityPreference;
+
+  Future<double?> _rememberedQuality() async {
     try {
-      return (await SharedPreferences.getInstance()).getDouble(_qualityKey);
+      return (await SharedPreferences.getInstance()).getDouble(_qualityPreference);
     } on Object {
       return null; // A first visit's full resolution.
     }
   }
 
-  static Future<void> _rememberQuality(double value) async {
+  Future<void> _rememberQuality(double value) async {
     try {
-      await (await SharedPreferences.getInstance()).setDouble(_qualityKey, value);
+      await (await SharedPreferences.getInstance()).setDouble(_qualityPreference, value);
     } on Object {
       // Kept for next time when it can be; this visit already has it.
     }

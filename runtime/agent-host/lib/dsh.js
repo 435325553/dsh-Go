@@ -43,12 +43,31 @@ function withNodeOnPath(env) {
   return injectNodeDir(env);
 }
 
+// Match npm's global command directory even when a GUI launcher has a stale
+// PATH. Only the user's config counts here, never the open project's .npmrc.
+function npmBin(home, env) {
+  let prefix = envValue(env, 'NPM_CONFIG_PREFIX');
+  if (!prefix) {
+    try {
+      const config = readFileSync(join(home, '.npmrc'), 'utf8');
+      for (const line of config.split(/\r?\n/)) {
+        const match = /^\s*prefix\s*=\s*(.*?)\s*$/i.exec(line);
+        if (match) prefix = match[1].replace(/^["']|["']$/g, '');
+      }
+    } catch { return; }
+  }
+  if (!prefix) return;
+  if (/^~(?:[\\/]|$)/.test(prefix)) prefix = join(home, prefix.slice(2));
+  if (!isAbsolute(prefix)) return;
+  return WINDOWS ? dshCliEnv({ Path: prefix }).Path : join(prefix, 'bin');
+}
+
 /** Where npm, nvm, fnm, volta, bun, pnpm, scoop, winget, mise, yarn and Homebrew put commands. */
 function places(home, env) {
   const nested = (root, ...rest) => {
     try { return readdirSync(root).sort(semverDesc).map(name => join(root, name, ...rest)); } catch { return []; }
   };
-  const pathEntries = splitPathEnv(env[pathKeyOf(env)] ?? '')
+  const pathEntries = [...splitPathEnv(env[pathKeyOf(env)] ?? ''), npmBin(home, env)]
     .filter(dir => !(WINDOWS && /(?:^|[\\/])microsoft[\\/]windowsapps(?:[\\/]|$)/i.test(dir)));
   if (WINDOWS) {
     const appData = envValue(env, 'APPDATA') ?? join(home, 'AppData', 'Roaming');
