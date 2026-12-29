@@ -195,8 +195,10 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
 
     final code = snapshot?.lastErrorCode;
     final missingAssets = code == 'ERR_OHOS_LINUX_ASSETS_UNAVAILABLE';
-    // The saved switch can still be turned off to stop restoring a failed install.
-    final canToggle = snapshot != null && !view.busy && !view.moving && (missingAssets ? on : !restart);
+    // A failed restore can still be switched off without deleting the disk.
+    // The engine requires a restart only before another attempt to switch on.
+    final retained = _retainedRefusals.contains(code);
+    final canToggle = snapshot != null && !view.busy && !view.moving && (missingAssets || retained ? on : !restart);
     final error = view.error;
     final String? problem = missingAssets
         ? l10n.linuxAssetsUnavailable
@@ -204,7 +206,9 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
         ? (error.needsRestart ? l10n.linuxReinstallRestart : l10n.linuxReinstallFailed(error.code))
         : error != null
         ? (snapshot == null ? l10n.linuxEngineOffline : l10n.linuxRequestFailed)
-        : code != null && _retainedRefusals.contains(code)
+        : code == 'ERR_OHOS_LINUX_RECOVERY_REQUIRED'
+        ? '${l10n.linuxCloseUnconfirmed}\n$code'
+        : code != null && retained
         ? l10n.linuxRetainedRefused(code)
         : restart
         ? l10n.linuxRestartRequired
@@ -234,7 +238,7 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
               onChanged: canToggle ? (value) => unawaited(_linux.setEnabled(value)) : null,
             ),
             SettingsTile(title: l10n.linuxStatus, value: StatusChip(tone: tone, label: label), chevron: false),
-            if (restart && !missingAssets)
+            if (restart && !missingAssets && !(retained && on))
               SettingsTile(
                 key: const ValueKey('linux-reopen'),
                 title: l10n.linuxReopenApp,

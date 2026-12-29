@@ -947,12 +947,19 @@ class _WebViewPageState extends State<WebViewPage> {
   void _onSidebar(JavaScriptMessage message) {
     // Plugin boot can fail before the official sidebar ever mounts. Keep the
     // page and its controls available; no external browser handoff.
-    if (message.message == 'emptyRoot') {
+    final notice = switch (message.message) {
+      'emptyRoot' => context.l10n.webPageBlank,
+      'legacyWebView' when defaultTargetPlatform == TargetPlatform.android => context.l10n.webLegacyEngine,
+      'missingStructuredClone' when defaultTargetPlatform == TargetPlatform.android =>
+        context.l10n.webMissingStructuredClone,
+      _ => null,
+    };
+    if (notice != null) {
       if (_loading || _error != null || ModalRoute.isCurrentOf(context) == false) return;
       final controller = _controller;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text(context.l10n.webPageBlank),
+          content: Text(notice),
           persist: false,
           action: SnackBarAction(
             label: context.l10n.commonRetry,
@@ -964,13 +971,7 @@ class _WebViewPageState extends State<WebViewPage> {
       );
       return;
     }
-    if (message.message == 'missingStructuredClone' || message.message == 'legacyWebView') {
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        final hint = message.message == 'legacyWebView' ? context.l10n.webLegacyEngine : context.l10n.webMissingStructuredClone;
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(hint)));
-      }
-      return;
-    }
+    if (message.message != 'open' && message.message != 'closed') return;
     final open = message.message == 'open';
     if (open != _sidebarOpen) setState(() => _sidebarOpen = open);
   }

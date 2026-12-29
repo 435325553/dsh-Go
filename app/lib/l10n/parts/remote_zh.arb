@@ -1321,5 +1321,8 @@
   "remoteTransportSkipTurn": "跳过 TURN",
   "remoteTransportSkipTurnHint": "下次连接先尝试局域网或 P2P 直连，失败直接使用 Relay。",
   "remoteCellularRelay": "蜂窝网络仅用 Relay",
-  "remoteCellularRelayHint": "下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网仍自动选路。"
+  "remoteCellularRelayHint": "下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网仍自动选路。",
+  "remoteSshNoCredentials": "免凭据",
+  "remoteSshNoCredentialsHelp": "仅适用于接受用户名直接登录的服务器。保存时移除此主机已存的 SSH 密码和私钥。",
+  "remoteSshCredentialsRequired": "这台服务器不接受免凭据登录，请改用密码或私钥"
 }

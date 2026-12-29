@@ -32,7 +32,7 @@ Below the top card, **Whale Island · 3D Diorama** opens the offline 360° 3D ca
 ## Capabilities
 
 - **Phone control** ([Open](dshgo://open/phone)): see [Phone control](04-phone-control.md).
-- **Web search** ([Open](dshgo://open/web-search)): set the current host's search API key or switch to **New search API**.
+- **Web search** ([Open](dshgo://open/web-search)): set the current host's search API key or switch to **New search API**. Search uses its own service. Check the search key and billing even when you chat with a different model.
 - **Plugins** ([Open](dshgo://open/plugins)): see [Plugins](08-plugins.md); some plugins add rows below.
 - **Images and video** ([Open](dshgo://open/media)): manage the current host's media providers, API keys and default models. Image and video services for the same provider and origin can share one key (consumers are listed in details). Enter the API root URL rather than a full generation endpoint; changing origin or reusing a key across origins asks for confirmation. **Check saved configuration** validates local settings only and does not check keys, balance or model permissions online. If the plugin is missing, tap **Install on this host**; see [Chat](01-chat.md) for usage.
 
@@ -97,6 +97,7 @@ Put away what you won't use: **Companion room**, **Tavern**, **Pet**, **Whale Is
 - **Help**: starts a new chat asking what the app can do so the AI answers from this guide (hidden in Web mode).
 - **Community** ([Open](dshgo://open/community)): user groups and the forum.
 - **Diagnostics** ([Open](dshgo://open/diagnostics)): inspect the environment, export a diagnostics bundle, **Let the AI read diagnostics**, or turn on **Automatic failure analysis** (off by default); see [Troubleshooting](11-faq.md).
+  - On Android, **App storage** shows app size, app data and the cache included in that data. Tap **Refresh** for a new reading or **Open app info** to manage the cache in system settings.
 - **About DSH Go** ([Open](dshgo://open/about)):
   - **Whale Island · 3D Diorama** and Stargazer nameplate: the top card opens the offline 360° 3D diorama, where you can verify a GitHub star to claim a unique global serial number and export a six-palette **Whale Island card**; see [Companion room, Porch and Whale Island](19-companion.md).
   - **Version**: current version and build number in parentheses, e.g. `1.8.1 (10251234)`. Shows **Update available** on the Settings hub when a release is ready.

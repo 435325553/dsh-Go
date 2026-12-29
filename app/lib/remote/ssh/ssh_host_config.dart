@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 /// How an SSH host authenticates. The secret itself lives in the
 /// [SecretStore] under [SshSecrets] keys, never in this config.
-enum SshAuthMethod { password, privateKey }
+enum SshAuthMethod { password, privateKey, none }
 
 /// Whether the app owns the remote DSH process, attaches to one, or skips DSH
 /// completely (pure agent-host mode over SSH).

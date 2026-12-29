@@ -64,5 +64,6 @@
   "linuxProxySameAsHttp": "同 HTTP",
   "linuxProxyLoopbackNote": "127.0.0.1 指的是这台手机，不是电脑。",
   "linuxProxyUrlInvalid": "请填 http:// 或 https:// 开头的地址，例如 http://127.0.0.1:7890",
-  "searchKwLinux": "Linux,终端,命令行,虚拟机,gh,GitHub CLI,python,pip,代理"
+  "searchKwLinux": "Linux,终端,命令行,虚拟机,gh,GitHub CLI,python,pip,代理",
+  "linuxCloseUnconfirmed": "上次未能确认 Linux 正常关闭，原有数据已保留。关闭开关可停止自动恢复。重新安装会清空 Linux 内所有数据。"
 }

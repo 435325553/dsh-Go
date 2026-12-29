@@ -48,6 +48,21 @@ class CrashClassifierTest {
         )
     }
 
+    @Test fun nodeWorkerThreadCreationFailureOnlyIdentifiesARealStartupExit() {
+        val assertion = "  #  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))"
+        fun classify(line: String, ready: Long? = null, exit: Int = 255) =
+            CrashClassifier.classify(exit, ready, 123L, 123L, listOf(line, "proot info: vpid 1: terminated with signal 6"), false)
+
+        val failure = classify(assertion)
+        assertEquals(FailureKind.LAUNCH_FAILED, failure.kind)
+        assertEquals(assertion.trim(), failure.summary)
+        assertFalse(failure.kind.counts)
+        assertEquals(FailureKind.KILLED, classify(assertion, ready = 1L).kind)
+        assertEquals(FailureKind.KILLED, classify(assertion, exit = 0).kind)
+        assertEquals(FailureKind.KILLED, classify("plugin mentions uv_thread_create").kind)
+        assertEquals(FailureKind.KILLED, classify(assertion.replace("start_thread", "plugin_thread")).kind)
+    }
+
     @Test fun summariesNeverContainLaunchTokens() {
         val failure = CrashClassifier.classify(1, null, 1L, 1L,
             listOf("dsh: startup failed: http://localhost/?token=private-value"), false)

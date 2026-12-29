@@ -21,6 +21,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'run_info.dart';
 import 'step_detail_page.dart';
+import 'token_price_editor.dart';
 import 'usage_sheet.dart' show formatPercent, formatTokens;
 import 'widgets/live_clock.dart';
 import 'widgets/turn_failure_text.dart';
@@ -918,21 +919,21 @@ class _Stack extends StatelessWidget {
 }
 
 /// 弹层底部:输入(含缓存)、缓存命中、输出、首字;单价已知时加估算花费。
-class TraceUsageFooter extends StatelessWidget {
+class TraceUsageFooter extends ConsumerWidget {
   const TraceUsageFooter({super.key, required this.trace, this.margin});
 
   final TurnTrace trace;
   final EdgeInsets? margin;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     final usage = trace.usage;
     final hit = usage.cacheHitRate;
     final ttft = trace.ttft;
-    final cost = turnCostLabel(trace);
+    final cost = turnCostLabel(trace, price: watchTokenPrice(ref, trace));
     final stats = [
       (l10n.activityInput, usage.isEmpty ? '—' : formatTokens(usage.input)),
       (l10n.activityCacheHit, hit == null ? '—' : formatPercent(hit)),

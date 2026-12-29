@@ -50,5 +50,10 @@
   "systemImePermissions": "手机操控权限设置（可选）",
   "systemImePermissionsHint": "按需配置特权通道即可，不用专门为诊断开；原有授权也不代表同意本次采集。",
   "systemImeClear": "清除证据并取消采集",
-  "systemImeMemory": "证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。"
+  "systemImeMemory": "证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。",
+  "diagnosticsStorageTitle": "应用存储占用",
+  "diagnosticsStorageApp": "应用大小",
+  "diagnosticsStorageData": "应用数据",
+  "diagnosticsStorageCache": "其中缓存",
+  "diagnosticsStorageHint": "系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。"
 }

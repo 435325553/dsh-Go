@@ -2,6 +2,7 @@ import 'dart:async';
 
 // ignore_for_file: depend_on_referenced_packages
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/ui/settings/interface_page.dart';
 import 'package:dsh_app/ui/web/dsh_web_launcher.dart';
 import 'package:dsh_app/ui/web/web_home.dart';
 import 'package:dsh_app/ui/web/web_view_page.dart';
@@ -32,7 +33,7 @@ Future<void> cycle(WidgetTester tester) async {
 
 void main() {
   for (final os in ['ios', 'android', 'ohos']) {
-    for (final entry in ['home', 'launcher']) {
+    for (final entry in ['home', 'launcher', 'settings']) {
       testWidgets('$os $entry SSH background reload policy', (tester) async {
         SharedPreferences.setMockInitialValues({});
         debugDefaultTargetPlatformOverride = os == 'ios' ? TargetPlatform.iOS : TargetPlatform.android;
@@ -52,13 +53,15 @@ void main() {
           final harness = ChatHarness();
           await tester.pumpWidget(
             testApp(
-              entry == 'home'
-                  ? const WebHome()
-                  : Consumer(
-                      builder: (context, ref, _) => Scaffold(
-                        body: TextButton(onPressed: () => openDshWeb(context, ref), child: const Text('open SSH')),
-                      ),
-                    ),
+              switch (entry) {
+                'home' => const WebHome(),
+                'settings' => const InterfacePage(),
+                _ => Consumer(
+                  builder: (context, ref, _) => Scaffold(
+                    body: TextButton(onPressed: () => openDshWeb(context, ref), child: const Text('open SSH')),
+                  ),
+                ),
+              },
               overrides: [
                 ...harness.overrides,
                 operatingSystemProvider.overrideWithValue(os),
@@ -67,17 +70,23 @@ void main() {
             ),
           );
           await tester.pump();
-          if (entry == 'launcher') {
-            await tester.tap(find.text('open SSH'));
+          if (entry != 'home') {
+            final open = find.text(entry == 'settings' ? '打开网页版' : 'open SSH');
+            if (entry == 'settings') {
+              await tester.scrollUntilVisible(open, 250, scrollable: find.byType(Scrollable).first);
+            }
+            await tester.tap(open);
             await tester.pump();
             await tester.pump(const Duration(milliseconds: 400));
           }
           final page = tester.widget<WebViewPage>(find.byType(WebViewPage));
+          expect(page.url, url);
+          expect(page.subtitle, 'fixture SSH');
           final policy = page.reloadAfterBackground;
           expect(
             policy,
             const Duration(seconds: 60),
-            reason: 'both SSH entries retain the original 60 second recovery policy',
+            reason: 'all SSH entries retain the original 60 second recovery policy',
           );
           // Reuse the actual entry policy decision with a shorter existing public
           // threshold. No clock hook, private callback or fake lifecycle listener.

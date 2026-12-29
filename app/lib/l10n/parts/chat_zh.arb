@@ -1126,5 +1126,12 @@
   "chatFoldLongMessages": "长消息折叠",
   "chatFoldLongMessagesHint": "折叠较长的提问和已完成的回答，点按可展开全文。",
   "chatSandboxUnavailable": "沙箱不可用，命令未执行",
-  "chatSandboxUnavailableHint": "当前文件策略要求在沙箱中运行命令。此主机无法创建沙箱，审批也无法替代隔离。可以让助手改用文件工具，或换到支持沙箱的主机。"
+  "chatSandboxUnavailableHint": "当前文件策略要求在沙箱中运行命令。此主机无法创建沙箱，审批也无法替代隔离。可以让助手改用文件工具，或换到支持沙箱的主机。",
+  "chatPhotoRetake": "重拍",
+  "chatPhotoRotate": "顺时针旋转 90°",
+  "chatCropFree": "自由",
+  "chatPhotoUseOriginal": "使用原图",
+  "chatContextExcerpt": "疑似混入上下文，查看原文",
+  "chatTranslateOnExpand": "手动展开思考时翻译",
+  "chatTranslateOnExpandHint": "在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。"
 }

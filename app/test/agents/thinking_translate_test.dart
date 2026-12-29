@@ -7,6 +7,7 @@ import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/cot_translation_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/chat/widgets/thinking_pill.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
@@ -39,6 +40,11 @@ const _translations = {
       '我应该在请求进行中禁用按钮，收到响应后再恢复。',
 };
 
+class _Host extends ActiveHostController {
+  @override
+  HostRef build() => HostRef.local;
+}
+
 class _Translator {
   final asked = <(String, String?, String)>[];
   bool fail = false;
@@ -55,6 +61,8 @@ class _Translator {
 Widget _app(
   String reasoning, {
   bool streaming = false,
+  TranslationTarget? translateOnOpen,
+  bool expandByDefault = false,
   CotTranslationLimits? limits = _limits,
   _Translator? translator,
   Brightness brightness = Brightness.light,
@@ -65,7 +73,13 @@ Widget _app(
         padding: const EdgeInsets.all(16),
         child: Align(
           alignment: Alignment.topLeft,
-          child: ThinkingPill(reasoning: reasoning, active: streaming, streaming: streaming),
+          child: ThinkingPill(
+            reasoning: reasoning,
+            active: streaming,
+            streaming: streaming,
+            translateOnOpen: translateOnOpen,
+            expandByDefault: expandByDefault,
+          ),
         ),
       ),
     ),
@@ -73,6 +87,7 @@ Widget _app(
   brightness: brightness,
   overrides: [
     currentSessionProvider.overrideWith(() => FixedSession('s1')),
+    activeHostProvider.overrideWith(_Host.new),
     cotTranslationProvider.overrideWith((ref) async => limits),
     reasoningTranslatorProvider.overrideWithValue((translator ?? _Translator()).call),
   ],
@@ -99,6 +114,39 @@ Future<void> _translateAndFoldWhileStreaming(WidgetTester tester, _Translator tr
 
 void main() {
   setUpAll(loadTestFonts);
+
+  const target = (host: HostRef.local, sessionId: 's1');
+  testWidgets('opted-in taps translate once and preserve the choice to view original', (tester) async {
+    final translator = _Translator();
+    await tester.pumpWidget(_app(_english, translator: translator, translateOnOpen: target));
+    expect(translator.asked, isEmpty);
+    await _expand(tester);
+    expect(translator.asked.map((e) => e.$2), ['s1', 's1']);
+    await tester.tap(find.text('查看原文'));
+    await pumpFrames(tester);
+    await _expand(tester);
+    await _expand(tester);
+    expect(find.text('查看译文'), findsOneWidget);
+    expect(translator.asked, hasLength(2));
+  });
+
+  testWidgets('automatic expansion, different host and stale chat do not send reasoning', (tester) async {
+    final translator = _Translator();
+    await tester.pumpWidget(_app(_english, translator: translator, translateOnOpen: target, expandByDefault: true));
+    await pumpFrames(tester);
+    expect(find.text('翻译'), findsOneWidget);
+    await _expand(tester);
+    for (final stale in [
+      const (host: HostRef.ssh('other'), sessionId: 's1'),
+      const (host: HostRef.local, sessionId: 's2'),
+    ]) {
+      await tester.pumpWidget(_app(_english, translator: translator, translateOnOpen: stale));
+      await _expand(tester);
+      expect(find.text('翻译'), findsOneWidget);
+      await _expand(tester);
+    }
+    expect(translator.asked, isEmpty);
+  });
 
   testWidgets('translation swaps whole paragraphs together and survives scrolling out of view', (tester) async {
     final scroll = ScrollController();

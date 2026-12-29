@@ -705,6 +705,29 @@ void main() {
       expect(backend.callNames, isNot(contains('discover')));
     });
 
+    testWidgets('switching protocols suggests a base URL, keeps tenant prefixes and leaves hand edits alone', (
+      tester,
+    ) async {
+      await _open(tester, FakeProviderBackend());
+      String url() => tester.widget<TextField>(_field('Base URL')).controller!.text;
+      const original = 'https://gw.example.com/Tenant%2F1/v1/chat/completions';
+      await _type(tester, 'Base URL', original);
+      await tester.tap(find.text('Anthropic'));
+      await settle(tester);
+      expect(url(), original);
+      await tester.tap(find.text('去掉后缀'));
+      await settle(tester);
+      expect(url(), 'https://gw.example.com/Tenant%2F1');
+      expect(find.text('去掉后缀'), findsNothing);
+      await _type(tester, 'Base URL', 'https://gw.example.com/v1/messages');
+      await tester.tap(find.text('Responses'));
+      await settle(tester);
+      expect(find.text('去掉后缀'), findsOneWidget);
+      await _type(tester, 'Base URL', 'https://gw.example.com/custom');
+      expect(find.text('去掉后缀'), findsNothing);
+      expect(url(), 'https://gw.example.com/custom');
+    });
+
     testWidgets('the protocol switches the Base URL placeholder; no helper lines', (tester) async {
       await _open(tester, FakeProviderBackend());
       String? hint() => tester.widget<TextField>(_field('Base URL')).decoration!.hintText;

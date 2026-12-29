@@ -36,6 +36,33 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(SshHostFormPage)));
   }
 
+  testWidgets('no credentials is explicit, clears saved SSH secrets and still requires the DSH token', (tester) async {
+    final server = FakeSshServer();
+    final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);
+    final container = await pump(tester, config, server);
+    final none = find.text('免凭据');
+    await tester.ensureVisible(none);
+    await tester.tap(none);
+    await tester.pumpAndSettle();
+    expect(find.byWidgetPredicate((w) => w is TextField && w.keyboardType == TextInputType.visiblePassword), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, '测试连接'));
+    await tester.pumpAndSettle();
+    expect(server.connects, isEmpty);
+    expect(find.text('请填写有效的远端 DSH 端口和登录令牌'), findsOneWidget);
+    final token = find.byWidgetPredicate((w) => w is TextField && w.obscureText);
+    await tester.ensureVisible(token);
+    await tester.enterText(token, 'synthetic-token');
+    await tester.tap(find.widgetWithText(FilledButton, '保存'));
+    await tester.pumpAndSettle();
+    final saved = container.read(hostsProvider).ssh.single;
+    expect(SshHostConfig.fromJson(saved.toJson())!.auth.name, 'none');
+    final secrets = await container.read(hostsProvider.notifier).loadSecrets(config.id);
+    expect(secrets.password, isNull);
+    expect(secrets.privateKey, isNull);
+    expect(secrets.passphrase, isNull);
+    expect(secrets.attachToken, 'synthetic-token');
+  });
+
   testWidgets('attach form validates token and saves port/compression without token in config', (tester) async {
     final server = FakeSshServer();
     final config = sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: 4080);

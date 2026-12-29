@@ -7,6 +7,7 @@
 library;
 
 import 'dart:collection';
+import 'dart:convert';
 
 import 'goals_api.dart';
 import 'json.dart';
@@ -119,6 +120,7 @@ final class ToolChatItem extends ChatItem {
     this.seq,
     this.callSeq,
     this.phoneRunId,
+    this.subcalls = const [],
     this.resultParts = const [],
     this.failure,
     this.approvalOutcome,
@@ -138,6 +140,10 @@ final class ToolChatItem extends ChatItem {
   /// Null before dispatch or when an item is constructed without a call event.
   final int? callSeq;
   final String? phoneRunId;
+
+  /// Logged PTC children, in dispatch order. They are read-only details of
+  /// this call, not independent requests, approvals or native plugin cards.
+  final List<ToolChatItem> subcalls;
   final List<Part> resultParts;
   final ToolFailure? failure;
   final ApprovalOutcome? approvalOutcome;
@@ -660,6 +666,7 @@ class _DurableFold {
     UserMessageEvent() => event.isHumanPrompt || showSyntheticUserMessages,
     AssistantMessageEvent() ||
     ToolCallEvent() ||
+    UnknownEvent(type: 'tool/ptc-dispatch-start' || 'tool/ptc-dispatch') ||
     ToolResultEvent(isSurfaceReplacement: false) ||
     ApprovalAskedEvent(callId: _?) ||
     ApprovalDecidedEvent() ||
@@ -734,6 +741,9 @@ class _DurableFold {
         if (event.name == 'mcp__phone__task') {
           builder.phoneRunId = event.phoneRunId;
         }
+      case UnknownEvent(type: 'tool/ptc-dispatch-start' || 'tool/ptc-dispatch'):
+        final owner = tools[event.data['rootCallId']];
+        if (owner != null && owner.name == 'run_code') owner.recordSubcall(event);
       case ToolResultEvent(isSurfaceReplacement: false):
         final referenced = callsBySeq[event.callSeq];
         if (referenced != null && referenced.callId != event.callId) break;
@@ -820,6 +830,57 @@ class _ToolBuilder {
   ToolChatItem? _item;
   ToolResultEvent? _itemResult;
 
+  // Start and finish carry the same identity and arguments. Updating a
+  // linked map keeps dispatch order when concurrent calls settle out of order.
+  Map<String, ({String parent, String name, String args, bool? failed, List<Part> parts})>? _dispatches;
+
+  void recordSubcall(UnknownEvent event) {
+    final data = event.data;
+    if (data case {'subCallId': final String id, 'parentCallId': final String parent, 'name': final String name}) {
+      if (id == callId) return;
+      final args = data['arguments'];
+      final content = data['content'];
+      (_dispatches ??= {})[id] = (
+        parent: parent,
+        name: name,
+        args: args is String ? args : jsonEncode(args ?? const {}),
+        failed: event.type == 'tool/ptc-dispatch-start' ? null : data['isError'] == true,
+        // Only project logged text. Do not turn metadata into interactive
+        // cards, resolve file references, or expose internal reasoning.
+        parts: [
+          if (content is String) TextPart(content),
+          for (final part in asListOrEmpty(content))
+            if (part case {'type': 'text', 'text': final String text}) TextPart(text),
+        ],
+      );
+      _item = null;
+    }
+  }
+
+  List<ToolChatItem> _subcalls() {
+    final dispatches = _dispatches;
+    if (dispatches == null) return const [];
+    final children = <String, List<String>>{};
+    dispatches.forEach((id, d) => (children[d.parent] ??= []).add(id));
+    ToolChatItem child(String id) {
+      final d = dispatches[id]!;
+      return ToolChatItem(
+        callId: id,
+        name: d.name,
+        arguments: d.args,
+        resultParts: d.parts,
+        status: switch (d.failed) {
+          true => ToolStatus.failed,
+          false => ToolStatus.succeeded,
+          null => turnEnded || result != null ? ToolStatus.cancelled : ToolStatus.running,
+        },
+        subcalls: children[id]?.map(child).toList(growable: false) ?? const [],
+      );
+    }
+
+    return children[callId]?.map(child).toList(growable: false) ?? const [];
+  }
+
   ToolChatItem build(ApprovalRequest? pending) {
     final result = this.result;
     final ToolStatus status;
@@ -856,6 +917,7 @@ class _ToolBuilder {
       seq: itemSeq,
       callSeq: callSeq,
       phoneRunId: phoneRunId,
+      subcalls: _subcalls(),
       resultParts: result?.message.parts ?? const [],
       failure: result?.failure,
       approvalOutcome: approvalOutcome,

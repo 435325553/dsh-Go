@@ -336,6 +336,7 @@ void main() {
       'apiKeyEnv': 'SEARCH_KEY',
     };
     await open(tester, const WebSearchSettingsPage(), fake: fake);
+    expect(find.textContaining('搜索仍可能产生费用'), findsOneWidget);
     expect(find.text('未配置'), findsOneWidget);
     await tester.tap(find.text('API Key'));
     await settle(tester);

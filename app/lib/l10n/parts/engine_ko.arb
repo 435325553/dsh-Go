@@ -385,5 +385,13 @@
   "engineUbuntuTools": "자주 쓰는 Ubuntu 도구 설치",
   "engineUbuntuToolsHint": "새 터미널에 curl, unzip, zstd, jq, less, file 설치 명령이 입력돼요. Enter를 누르면 다운로드와 설치가 시작돼요.",
   "engineExitUnconfirmed": "엔진이 종료됐어요. 원인은 확인되지 않았어요",
-  "engineExitUnconfirmedHint": "종료 코드 0만으로는 원인을 알 수 없어요. 다시 시도한 후 문제가 반복되면 진단에서 로그를 내보내세요."
+  "engineExitUnconfirmedHint": "종료 코드 0만으로는 원인을 알 수 없어요. 다시 시도한 후 문제가 반복되면 진단에서 로그를 내보내세요.",
+  "engineThreadStartFailed": "Node에서 시작에 필요한 스레드를 만들 수 없습니다. 사용하지 않는 앱과 터미널을 닫고 다시 시도하세요. 문제가 계속되면 진단 정보를 내보내세요.",
+  "engineProviderSwitchOpenAi": "제공업체의 기본 URL을 입력하세요. 보통 /v1을 포함하며 /chat/completions와 /responses는 제외합니다.",
+  "engineProviderSwitchAnthropic": "Anthropic 호환 기본 URL 끝에 /v1/messages 또는 /v1을 붙이지 마세요.",
+  "engineProviderTrimEndpoint": "접미사 제거",
+  "engineProviderHideModel": "모델 목록에서 숨기기",
+  "engineProviderShowModel": "모델 목록에 표시",
+  "engineProviderFindHidden": "검색에서 숨긴 모델 찾기",
+  "engineSearchBillingHint": "웹 검색은 여기에 설정한 서비스와 키를 사용합니다. 다른 모델과 대화할 때도 검색 비용이 발생할 수 있습니다."
 }

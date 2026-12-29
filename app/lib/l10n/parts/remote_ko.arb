@@ -592,5 +592,8 @@
   "remoteTransportSkipTurn": "TURN 제외",
   "remoteTransportSkipTurnHint": "다음 연결에서는 LAN이나 P2P로 직접 연결을 시도하고 실패하면 Relay를 사용해요.",
   "remoteCellularRelay": "모바일 데이터에서는 Relay만 사용",
-  "remoteCellularRelayHint": "다음 모바일 연결 시 직접 연결과 TURN을 건너뜁니다. Wi-Fi와 이더넷에서는 자동으로 선택합니다."
+  "remoteCellularRelayHint": "다음 모바일 연결 시 직접 연결과 TURN을 건너뜁니다. Wi-Fi와 이더넷에서는 자동으로 선택합니다.",
+  "remoteSshNoCredentials": "없음",
+  "remoteSshNoCredentialsHelp": "사용자 이름만으로 로그인할 수 있는 서버에서만 사용하세요. 저장하면 이 호스트의 SSH 비밀번호와 개인 키가 삭제됩니다.",
+  "remoteSshCredentialsRequired": "이 서버에는 SSH 인증 정보가 필요합니다. 비밀번호 또는 개인 키를 선택하세요."
 }

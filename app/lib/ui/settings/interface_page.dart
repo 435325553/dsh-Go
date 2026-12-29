@@ -196,6 +196,12 @@ class InterfacePage extends ConsumerWidget {
               value: settings.hardwareEnterSends,
               onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setHardwareEnterSends(v)),
             ),
+            SettingsSwitchTile(
+              spot: Spots.translateOnExpand,
+              subtitle: l10n.chatTranslateOnExpandHint,
+              value: settings.translateOnExpand,
+              onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setTranslateOnExpand(v)),
+            ),
           ],
         ),
         if (!desktop || sounds)

@@ -122,6 +122,32 @@ void main() {
       expect(dot.center.dy, closeTo(capsule.center.dy, 0.5));
     });
 
+    testWidgets('merged alerts wrap at a large font without painting outside the capsule', (tester) async {
+      final bubble = PetBubble(
+        id: 'combined',
+        kind: PetBubbleKind.approval,
+        target: target('s'),
+        until: DateTime(2030),
+        count: 12,
+      );
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: Center(
+              child: MediaQuery(
+                data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                child: SizedBox(width: 176, child: PetBubbleView(bubble: bubble)),
+              ),
+            ),
+          ),
+        ),
+      );
+      final capsule = tester.getRect(find.byType(PetBubbleView));
+      final verb = tester.getRect(find.byKey(const ValueKey('pet-bubble-verb')));
+      expect(verb.right, lessThanOrEqualTo(capsule.right - PetBubbleMetrics.pad));
+      expect(verb.height, greaterThan(PetBubbleMetrics.height));
+    });
+
     testWidgets('a live region the screen reader reads and can tap', (tester) async {
       usePhoneView(tester);
       final handle = tester.ensureSemantics();

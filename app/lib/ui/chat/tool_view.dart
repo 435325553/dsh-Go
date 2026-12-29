@@ -147,6 +147,7 @@ class ToolView {
           other.status == item.status &&
           other.arguments == item.arguments &&
           identical(other.resultParts, item.resultParts) &&
+          identical(other.subcalls, item.subcalls) &&
           identical(other.meta, item.meta) &&
           other.failure == item.failure &&
           other.pendingApproval?.eventId == item.pendingApproval?.eventId);
@@ -353,6 +354,8 @@ class ToolView {
     }
 
     switch (canonicalName) {
+      case 'run_code' when item.subcalls.isNotEmpty:
+        return appL10n.chatTurnToolCalls(item.subcalls.length);
       case 'apply_patch':
         final description = oneLine(arg('description') ?? '');
         return description.isEmpty ? _patchSummary : description;

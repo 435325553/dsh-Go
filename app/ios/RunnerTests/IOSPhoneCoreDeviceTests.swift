@@ -735,6 +735,58 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     XCTAssertEqual(value.native.stops, [101])
   }
 
+  func testReadTimeoutRetiresOnlyItsOwnConnectionWithoutReplayingInputs() async throws {
+    for op in ["apps", "screenshot"] {
+      let value = try await readyFixture()
+      let read = Task { await value.owner.request(["op": op], ownerID: "owner-a", current: { true }) }
+      defer { read.cancel() }
+      try await wait { value.native.requests.count == 1 }
+      let old = value.native.requests[0]
+      let timeout = "{\"outcome\":\"notSent\",\"code\":\"ERR_PHONE_REQUEST_TIMEOUT\",\"mayHaveActed\":false,\"cleanupConfirmed\":true}"
+      old.result(old.handle, old.id, 1, timeout, nil)
+      // A tap must not be dispatched between delivery and consumption of the timeout.
+      let tap = await value.owner.request(["op": "tap"], ownerID: "owner-a", current: { true })
+      assertFailure(tap, code: "ERR_PHONE_BUSY")
+      let result = await bounded(read)
+      assertFailure(result, code: "ERR_PHONE_REQUEST_TIMEOUT", acted: false)
+      XCTAssertEqual(value.native.stops, [old.handle])
+      XCTAssertFalse(value.owner.isReady)
+      XCTAssertEqual(value.native.requests.count, 1)
+      value.native.launches[0].stopped()
+
+      let prepared = await bounded(Task { await value.owner.prepare(ownerID: "owner-a", current: { true }) })
+      XCTAssertEqual(try prepared.get()["tap"], true)
+      let next = Task { await value.owner.request(["op": "tap"], ownerID: "owner-a", current: { true }) }
+      defer { next.cancel() }
+      try await wait { value.native.requests.count == 2 }
+      old.result(old.handle, old.id, 1, timeout, nil)
+      let input = value.native.requests[1]
+      XCTAssertNotEqual(input.handle, old.handle)
+      input.dispatched()
+      let dispatched = await bounded(next)
+      XCTAssertEqual(try dispatched.get().metadata.outcome, "dispatched")
+      XCTAssertTrue(value.owner.isReady)
+      XCTAssertEqual(value.native.requests.map(\.operation), [op, "tap"])
+      XCTAssertEqual(value.native.stops, [old.handle])
+      XCTAssertTrue(value.native.cancellations.isEmpty)
+    }
+  }
+
+  func testReadErrorsAndInputTimeoutAreNotReadTimeouts() async throws {
+    let value = try await readyFixture()
+    for (op, code) in [("apps", "ERR_PHONE_TUNNEL"), ("launch", "ERR_PHONE_REQUEST_TIMEOUT")] {
+      value.native.beforeRequestReturns = { call in
+        call.result(call.handle, call.id, 1,
+          "{\"outcome\":\"notSent\",\"code\":\"\(code)\",\"mayHaveActed\":false,\"cleanupConfirmed\":true}", nil)
+      }
+      let result = await value.owner.request(["op": op], ownerID: "owner-a", current: { true })
+      XCTAssertEqual(try result.get().metadata.code, code)
+      XCTAssertTrue(value.owner.isReady)
+    }
+    XCTAssertEqual(value.native.requests.map(\.operation), ["apps", "launch"])
+    XCTAssertTrue(value.native.stops.isEmpty)
+  }
+
   func testTimeoutAndLateCleanupNeverReviveAnOldRequest() async throws {
     let clock = StopClock()
     let value = try await readyFixture(stopNow: { clock.read() })

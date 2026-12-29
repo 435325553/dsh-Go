@@ -7,10 +7,15 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../state/attachments.dart';
+import '../../theme/app_icons.dart';
+import 'crop_frame.dart';
 
 class DraftCrop extends StatefulWidget {
-  const DraftCrop({super.key, required this.source});
+  const DraftCrop({super.key, required this.source, this.onRetake});
   final DraftAttachment source;
+
+  /// Only a new camera capture can be retaken or accepted as-is.
+  final VoidCallback? onRetake;
 
   @override
   State<DraftCrop> createState() => _DraftCropState();
@@ -22,6 +27,8 @@ class _DraftCropState extends State<DraftCrop> {
   bool _failed = false;
   bool _animated = false;
   bool _mark = false;
+  int _turns = 0;
+  CropRatio? _ratio;
   late Rect _frame;
   late Rect _start;
   late Offset _down;
@@ -66,17 +73,36 @@ class _DraftCropState extends State<DraftCrop> {
     super.dispose();
   }
 
+  Size get _size {
+    final size = Size(_picture!.width.toDouble(), _picture!.height.toDouble());
+    return _turns.isOdd ? size.flipped : size;
+  }
+
+  bool get _untouched => !_mark && _turns == 0 && (_picture == null || _frame == (Offset.zero & _size));
+
+  void _rotate() => setState(() {
+    // Keep the same subject selected as the photo turns underneath the handles.
+    _frame = Rect.fromLTWH(_size.height - _frame.bottom, _frame.left, _frame.height, _frame.width);
+    _turns = (_turns + 1) % 4;
+    if (_ratio != CropRatio.square) _ratio = null;
+  });
+
   Future<void> _save() async {
-    final picture = _picture!;
-    final full = Rect.fromLTWH(0, 0, picture.width.toDouble(), picture.height.toDouble());
-    if (!_mark && _frame == full) {
-      Navigator.pop(context);
+    if (_untouched) {
+      Navigator.pop(context, widget.onRetake != null ? widget.source : null);
       return;
     }
+    final picture = _picture!;
+    final full = Offset.zero & _size;
     setState(() => _busy = true);
     final recorder = ui.PictureRecorder();
     final output = _mark ? full : _frame;
-    final canvas = Canvas(recorder)..drawImage(picture, -output.topLeft, Paint());
+    final canvas = Canvas(recorder)
+      ..save()
+      ..translate(full.center.dx - output.left, full.center.dy - output.top)
+      ..rotate(_turns * math.pi / 2)
+      ..drawImage(picture, Offset(-picture.width / 2, -picture.height / 2), Paint())
+      ..restore();
     if (_mark) _paintMark(canvas, _frame, full.size);
     final drawing = recorder.endRecording();
     ui.Image? cropped;
@@ -102,7 +128,7 @@ class _DraftCropState extends State<DraftCrop> {
 
   Widget _editor(ui.Image image) => LayoutBuilder(
     builder: (context, constraints) {
-      final size = Size(image.width.toDouble(), image.height.toDouble());
+      final size = _size;
       final fitted = applyBoxFit(BoxFit.contain, size, constraints.biggest).destination;
       final scale = fitted.width / size.width;
       int edge(double point, double low, double high) {
@@ -125,27 +151,17 @@ class _DraftCropState extends State<DraftCrop> {
           },
           onPanUpdate: (d) {
             final move = d.localPosition / scale - _down;
-            final dx = move.dx.roundToDouble();
-            final dy = move.dy.roundToDouble();
-            final r = _start;
-            setState(() {
-              if (_x == 0 && _y == 0) {
-                _frame = r.shift(
-                  Offset(dx.clamp(-r.left, size.width - r.right), dy.clamp(-r.top, size.height - r.bottom)),
-                );
-              } else {
-                _frame = Rect.fromLTRB(
-                  _x < 0 ? (r.left + dx).clamp(0.0, r.right - 1) : r.left,
-                  _y < 0 ? (r.top + dy).clamp(0.0, r.bottom - 1) : r.top,
-                  _x > 0 ? (r.right + dx).clamp(r.left + 1, size.width) : r.right,
-                  _y > 0 ? (r.bottom + dy).clamp(r.top + 1, size.height) : r.bottom,
-                );
-              }
-            });
+            setState(() => _frame = dragCropFrame(_start, size, _x, _y, move, _ratio));
           },
           child: CustomPaint(
             foregroundPainter: _Guides(Rect.fromPoints(_frame.topLeft * scale, _frame.bottomRight * scale), _mark),
-            child: RawImage(image: image, width: fitted.width, height: fitted.height, fit: BoxFit.contain),
+            child: SizedBox.fromSize(
+              size: fitted,
+              child: RotatedBox(
+                quarterTurns: _turns,
+                child: RawImage(image: image, fit: BoxFit.contain),
+              ),
+            ),
           ),
         ),
       );
@@ -164,8 +180,26 @@ class _DraftCropState extends State<DraftCrop> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton(onPressed: () => Navigator.pop(context), child: Text(l.commonCancel)),
-                Flexible(child: Text(l.commonEdit, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                TextButton(onPressed: _busy || picture == null ? null : _save, child: Text(l.commonDone)),
+                if (widget.onRetake case final retake?)
+                  Flexible(
+                    child: TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              retake();
+                              Navigator.pop(context);
+                            },
+                      child: Text(l.chatPhotoRetake, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  )
+                else
+                  Flexible(child: Text(l.commonEdit, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Flexible(
+                  child: TextButton(
+                    onPressed: _busy || (picture == null && widget.onRetake == null) ? null : _save,
+                    child: Text(widget.onRetake != null && _untouched ? l.chatPhotoUseOriginal : l.commonDone),
+                  ),
+                ),
               ],
             ),
             Expanded(
@@ -182,8 +216,9 @@ class _DraftCropState extends State<DraftCrop> {
             ),
             if (picture != null) ...[
               Wrap(
-                spacing: 8,
+                spacing: 6,
                 alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   for (final mark in [false, true])
                     ChoiceChip(
@@ -191,12 +226,30 @@ class _DraftCropState extends State<DraftCrop> {
                       selected: _mark == mark,
                       onSelected: _busy ? null : (_) => setState(() => _mark = mark),
                     ),
+                  IconButton(
+                    tooltip: l.chatPhotoRotate,
+                    onPressed: _busy ? null : _rotate,
+                    icon: const Icon(AppIcons.rotatePhoto),
+                  ),
+                  for (final ratio in [null, ...CropRatio.values])
+                    ChoiceChip(
+                      label: Text(ratio?.label ?? l.chatCropFree),
+                      selected: ratio == _ratio,
+                      showCheckmark: false,
+                      onSelected: _busy
+                          ? null
+                          : (_) => setState(() {
+                              _ratio = ratio;
+                              if (ratio != null) _frame = ratio.centered(_size);
+                            }),
+                    ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(_mark ? l.chatMarkRegionHint : l.chatCropHint, textAlign: TextAlign.center),
-              ),
+              if (MediaQuery.sizeOf(context).height > 360)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(_mark ? l.chatMarkRegionHint : l.chatCropHint, textAlign: TextAlign.center),
+                ),
             ],
           ],
         ),

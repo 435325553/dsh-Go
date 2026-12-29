@@ -4,6 +4,8 @@ The Companion room is a dedicated full page with an animated Live2D character, s
 
 ## Opening the room and the five tabs
 
+If the stage displays incorrectly on Android, turn on **Web display compatibility** under **Settings** → **Interface**, then leave and reopen the room. Save any drafts on local or SSH pages first, as those pages will reload.
+
 To hide the companion room row in the sidebar, add `"companionRow"` to the `hide` list in the current host’s `ui.json`. You can still open the room from Switch mode.
 
 Tap **Switch mode** at the top of the chat list and choose **Companion room** (or set it as your startup mode). When bundled assets are included, she swims in on your first visit; you can also remove or restore her, import custom ZIP packs, or browse **Workshop**. Assets stay on this phone.

@@ -193,6 +193,9 @@ class NativeDiagnostics {
   final Map<String, Object?> evidence;
 }
 
+/// Bytes attributed to this app by Android. Cache is part of data.
+typedef AppStorage = ({int appBytes, int dataBytes, int cacheBytes});
+
 /// MethodChannel `dsh/diagnostics`. Without the native side (tests, other
 /// platforms) it answers empty.
 class DiagnosticsChannel {
@@ -201,6 +204,21 @@ class DiagnosticsChannel {
 
   final MethodChannel channel;
   final String _imeSource;
+
+  /// For the Android storage card only. Never included in a diagnostic report.
+  Future<AppStorage?> appStorage() async {
+    try {
+      final raw = await channel.invokeMethod<Object?>('appStorage');
+      if (raw case {'appBytes': int app, 'dataBytes': int data, 'cacheBytes': int cache}) {
+        return (appBytes: app, dataBytes: data, cacheBytes: cache);
+      }
+      return null;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
 
   /// Current Android app process, in KiB. Requested separately from automatic evidence.
   Future<Map<String, int>> appProcessMemory() async {

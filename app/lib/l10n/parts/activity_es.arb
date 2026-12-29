@@ -450,5 +450,9 @@
   "activityTipOhosSystemActions": "Acciones del sistema abre apps por ti",
   "activityTipOhosLinux": "Activa Linux en Ajustes para usar CLI",
   "activityTipOhosWidget": "Fija la tarjeta del compañero en el inicio",
-  "activityChannelQuotaUnsupported": "Este proveedor no admite la consulta del saldo."
+  "activityChannelQuotaUnsupported": "Este proveedor no admite la consulta del saldo.",
+  "activityTokenPricing": "Definir tarifas de tokens",
+  "activityTokenPricingHint": "Tarifas fijas por millón de tokens, guardadas en este dispositivo. La estimación aplica estas tarifas al uso histórico y excluye extras como las búsquedas. Consulta la factura del proveedor para ver los cargos reales.",
+  "activityTokenPriceMiss": "Entrada sin caché",
+  "activityTokenPriceInvalid": "Introduce cero o un número positivo"
 }

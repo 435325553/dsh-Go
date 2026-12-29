@@ -58,6 +58,7 @@ import 'composer_toast.dart';
 import 'dsh_ui/dsh_ui.dart';
 import 'model_sheet.dart' show shortModelName;
 import 'render/markdown_image.dart';
+import 'token_price_editor.dart';
 import 'trajectory_sheet.dart';
 import 'turn_summary.dart' show forgetToolSummaries;
 import 'widgets/approval_card.dart';
@@ -124,10 +125,12 @@ class ChatList extends ConsumerStatefulWidget {
     this.onQuote,
     this.onToast,
     this.onSwitchModel,
+    this.translationHost,
     this.toTop,
   });
 
   final String sessionId;
+  final HostRef? translationHost;
 
   /// Where the status bar's tap arrives (iOS).
   final StatusBarTop? toTop;
@@ -350,6 +353,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     // each is there shapes what they show.
     bool same(Object? a, Object? b) => (a == null) == (b == null);
     if (oldWidget.sessionId != widget.sessionId ||
+        oldWidget.translationHost != widget.translationHost ||
         !same(oldWidget.onWithdraw, widget.onWithdraw) ||
         !same(oldWidget.onSendNow, widget.onSendNow) ||
         !same(oldWidget.onEditPrompt, widget.onEditPrompt) ||
@@ -1403,6 +1407,10 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       key: _builtFenceKey.isEmpty ? null : ValueKey('dsh-reply|${item.id}|$_builtFenceKey'),
       item: item,
       expandThinking: _expandDetails,
+      translateOnOpen: switch (widget.translationHost) {
+        final host? when !_hers => (host: host, sessionId: widget.sessionId),
+        _ => null,
+      },
       foldAfterLines: _foldAfterLines,
       showActions: showActions,
       onBranch: branchable ? () => _branch(item.id, (chat) => chat.branchAfter(item)) : null,
@@ -1464,6 +1472,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       if (ref.watch(uiHiddenProvider(UiHideItem.turnFooter))) return const SizedBox.shrink();
       return TurnFootnote(
         trace: trace,
+        pricing: watchTokenPrice(ref, trace),
         showTokens: !ref.watch(uiHiddenProvider(UiHideItem.tokenCount)),
         notes: ref.watch(nativeTurnNoteProvider((widget.sessionId, trace.turn))),
         onTap: () => showTrajectorySheet(context, sessionId: widget.sessionId, turn: trace.turn),

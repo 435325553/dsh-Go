@@ -450,5 +450,9 @@
   "activityTipOhosSystemActions": "System Actions opens apps for you",
   "activityTipOhosLinux": "Enable Linux in Settings for CLI",
   "activityTipOhosWidget": "Pin Companion card to home screen",
-  "activityChannelQuotaUnsupported": "Balance lookup is unavailable for this provider."
+  "activityChannelQuotaUnsupported": "Balance lookup is unavailable for this provider.",
+  "activityTokenPricing": "Set token prices",
+  "activityTokenPricingHint": "Fixed rates per million tokens, saved on this device. Estimates use these rates for past usage and exclude extras such as search. Check the provider’s bill for actual charges.",
+  "activityTokenPriceMiss": "Uncached input",
+  "activityTokenPriceInvalid": "Enter zero or a positive number"
 }

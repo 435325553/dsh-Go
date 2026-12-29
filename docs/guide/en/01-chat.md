@@ -25,7 +25,11 @@ On a phone, tap into the composer, then tap the model under it. On a tablet or w
 
 ## Images, files and voice
 
+In a phone shortcut or voice assistant, URL-encode the transcription and open `dshgo://ask?q=text`. For example, `dshgo://ask?q=Plan%20my%20day` appends “Plan my day” to the current native chat draft, keeping existing text and attachments. Review the message and tap Send. Keep secrets out of links.
+
 Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. You can attach up to 9 items per message. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off; while phone control is on, **Confirmation** is there too.
+
+After taking a photo, tap **Use original** to add it to the draft or **Retake** to try again. Drag the edges or corners to crop, or choose a fixed ratio. Drag inside the frame to move it. The rotate button turns the photo 90° clockwise. Tap **Done** to add the result to your draft. Send it when ready.
 
 Before sending, tap a still image in the draft and choose **Crop**. Drag an edge or corner and tap **Done**. Only that attachment changes. The original stays intact.
 
@@ -55,7 +59,11 @@ To dictate hands-free, tap the microphone, then tap Stop when you’re done. Wit
 
 On iPhone and iPad, dictation uses the system recognizer by default. You can select a different service in Voice settings. In **Automatic** mode, the app prefers DeepSeek when you’re signed in or have an API key. It tells you before sending audio to DeepSeek for the first time. Otherwise it uses a voice model or the phone’s service. If unavailable, **Change** on the notice opens Voice settings.
 
+On Android, **System** dictation follows the app language. If the app follows the system, dictation uses the language and region configured for DSH Go in Android. If the recognizer reports that a language is unavailable, check its language pack.
+
 ## Read aloud and voice calls
+
+Reading aloud skips companion stage directions such as `[emotion:happy]` and `[action:nod]` and keeps the words around them.
 
 Open the call transcript to type a message, even while muted. Use the system back button to minimize the call and read the chat. Use the call bar to mute, restore or hang up. In an existing chat, you can review pending approvals as soon as the call opens, even before you speak. Switching hosts ends the call. Voice settings let you hide the voice input and call buttons separately.
 
@@ -95,7 +103,7 @@ In a new chat, type `/` or open Skills from All features to preview skills recen
 
 Type `/` in the composer for commands, or `@` to reference a file or another chat. Common commands:
 
-- `/compact`: compact earlier turns to free up context. When context is nearly full, the usage sheet shows the command it will run. It prefers a no-argument `/acompact` registered by the host.
+- `/compact`: compact earlier turns to free up context. When context is nearly full, the usage sheet shows the command it will run. It prefers a no-argument `/acompact` registered by the host. On remote hosts with background compaction, you can check progress and cancel. The app waits up to 30 minutes for a synchronous command on older hosts.
 - `/export`: export this chat's full history as a ZIP to share or save to Downloads.
 - `/plan`: enter or leave Plan mode.
 - `/goal`: set or view the goal for a long-running task.
@@ -126,6 +134,8 @@ On DSH 0.3.0 or newer hosts, multi-step work shows a **Timeline** bar above the 
 - Inspect the full task tree (**In progress**, **Not started**, **Done**, **Blocked**, **For you to do**, **Still uncertain**) and periodic progress reports.
 - On supporting hosts, **Pause** or **Resume** a single task or the whole plan (DSH stops at a safe checkpoint and keeps progress), adjust **Priority**, or send a **Note** that DSH reads and answers at a safe point.
 
+When the host reports tool calls inside `run_code`, expand the step to see them. Tap a child call to inspect its arguments and text output.
+
 ## Answer questions and approvals
 
 If a question is interrupted with an unknown outcome or expires without an answer, the app keeps the matching reply as an editable draft in this chat. It checks the host’s result even if the connection dropped before the receipt arrived. Review the conversation before resending. The app never resends the reply automatically.
@@ -135,6 +145,8 @@ If a question is interrupted with an unknown outcome or expires without an answe
 - Scheduled-task authorization: creating or editing a scheduled task on the patched engine always asks for a separate "授权 / Authorize" confirmation — **Full access**, **Auto review** and chat auto-approval do not bypass it. See [Automations](18-schedules.md).
 
 ## Copy, quote and regenerate
+
+If a reply contains a host snapshot or a timestamped role marker, tap **Show possible context in the original reply** to read and copy the hidden text. Collapsing it leaves the host record intact.
 
 The action row under a reply copies, shares, branches and regenerates in one tap. Tap any message to reveal or hide its timestamp (and model name on AI replies) without interfering with text selection, links, or code actions. When an AI reply contains a complete `html` code block, the card renders an inline interactive web page preview, with one-tap fix if the page hits errors. Hold an AI reply for **Copy**, **Select text**, **Quote**, **Share**, **Regenerate** and **Branch here** (plus any native plugin actions). You can also select any passage in a message and tap **Quote** to quote just that excerpt. See [Sharing and replay](07-sharing.md) for sharing rules.
 
@@ -146,6 +158,8 @@ Native chats show full messages by default. Choose 4, 8 or 12 lines to preview l
 Hold your sent message text and tap **Edit and resend** in the toolbar, or **More** for the full menu.
 
 If the host has reasoning translation enabled, hold a sent message or a finished reply in native DSH chat and choose **Translate** under **More**. Only then does the app send the prose to the translation service configured on the host. The translation appears below the original. Tap **View original** to hide it. Translated reasoning also stays open when you scroll away and back.
+
+In Settings → Interface → Chat, turn on **Translate reasoning when I open it** to send each reasoning block you tap in a native chat to the current host’s translation service. The switch is off by default. Blocks that expand automatically stay local. Choose **View original** to keep reading the original when you reopen a block.
 
 With **Collapse steps when done** on, only final replies stay visible by default. Turn on **Keep all replies when collapsed** under Appearance in Settings to keep intermediate replies visible while reasoning and tool details stay folded.
 
@@ -162,6 +176,8 @@ The round button at the bottom of the chat list opens **All features** for DSH W
 To hide the button on your phone, open **Interface** in Settings and turn off **Show the All features button** under **Chats**. The shortcut moves to **Capabilities** in Settings. To use a swipe instead, go to **Swipe-left shortcuts**, open **What it lists** and select **All features**.
 
 ## Organize the chat list and Days you came by
+
+Choose **Import DeepSeek chats** in the workspace menu. Supported hosts accept an export ZIP and may also offer their signed-in DeepSeek account as a source. Stay connected during import. If you change hosts, reopen the importer from the destination workspace.
 
 Swipe right on a chat to archive or delete it. Deletion requires confirmation. In a long chat, tap the up arrow to jump to your previous loaded message. Tap the arrow by the reasoning header to collapse it to one line while the reply is still streaming.
 
@@ -190,6 +206,7 @@ With a chat open, the panel shows **Info** and **Plugins** tabs, with terminal a
 - **Basics**: full title (tap to rename), time, steps, changed files, output speed (tokens/sec), context use and tokens spent — each number jumps to its tab in chat details. The cache bar under **Context** shows the share of input tokens served from cache. On the Trajectory tab of **Chat details**, finished turns start collapsed with their start time; tap a turn card to jump straight back to that turn in chat, or tap the right-hand arrow to expand its steps. Tap **Go to turn**, enter a turn number such as 96 and confirm to jump to its prompt. Earlier history loads as needed. Tap the down arrow in chat to return to the latest message. When the loaded turns span multiple days, use the calendar to jump to the first loaded prompt on a day. To reach older dates, load earlier turns at the bottom of the tab.
 - Quick controls: workspace, **Runs on** (choose whether this chat runs commands and reads/writes files on this host or a chosen folder on an SSH host), model, thinking depth, permissions, plan mode, agent preset, host and DSH version; model, thinking depth, permissions and plan mode can be changed right here.
 - GitHub PR tracking: when the workspace is a GitHub repo and its branch has a pull request, a **PR** row shows state (open/draft/closed/merged) and CI status dot. Tap for failed checks (with the rest folded up to 100), review/merge status and Open on GitHub; closed or merged PRs show only while the branch's current commit is in them. Public repos need no sign-in (60 req/hr, 5-minute refresh); private repos can sign in to GitHub (`repo` scope, token kept on device, refreshes every minute and after each turn).
+- Open **Usage** or **Context** in chat details and tap **Set token prices**. Enter prices per million tokens for uncached input, cache hits and output in CNY or USD. The device stores rates separately for each host, provider and model. They apply to past usage too. Totals are omitted for mixed models or incomplete history. Check your provider’s bill for extras such as search.
 - Status cards: **Progress** (goal and open to-dos), **Background jobs** (running first; tap for output) and **Subagents** appear when present; tap a card title to open chat details.
 - Open a subagent that accepts follow-up messages to change its model. This leaves the parent chat and the default model for new chats unchanged. One-shot subagents are read-only. On older hosts you may need to return to the parent chat.
 - **Plugins**: holds all plugin panels (switch along the top when there are several), with your shortcut entries at the bottom. Plugin status messages share one line above the composer. Tap the counter (such as `1/3`) to see the next one.

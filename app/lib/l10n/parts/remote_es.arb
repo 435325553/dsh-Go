@@ -592,5 +592,8 @@
   "remoteTransportSkipTurn": "Sin TURN",
   "remoteTransportSkipTurnHint": "En la próxima conexión se probará LAN o P2P y, si falla, se usará Relay.",
   "remoteCellularRelay": "Solo Relay con datos móviles",
-  "remoteCellularRelayHint": "En la próxima conexión con datos móviles se omitirán la conexión directa y TURN. Wi-Fi y Ethernet seguirán en modo automático."
+  "remoteCellularRelayHint": "En la próxima conexión con datos móviles se omitirán la conexión directa y TURN. Wi-Fi y Ethernet seguirán en modo automático.",
+  "remoteSshNoCredentials": "Ninguno",
+  "remoteSshNoCredentialsHelp": "Solo para servidores que aceptan el nombre de usuario sin credenciales. Al guardar, se eliminan la contraseña y la clave privada SSH guardadas para este equipo.",
+  "remoteSshCredentialsRequired": "Este servidor requiere credenciales SSH. Elige una contraseña o una clave privada."
 }

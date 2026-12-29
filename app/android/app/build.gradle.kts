@@ -125,6 +125,8 @@ android {
     }
 
     defaultConfig {
+        // The device suite uses the platform test libraries declared above.
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
         buildConfigField("boolean", "DSH_REMOTE_ONLY", remoteOnly.toString())
         applicationId = "io.github.ccch1mneyyy.dsh_app"
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix

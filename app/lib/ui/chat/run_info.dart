@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../l10n/question_text.dart';
 import '../../state/chat_state.dart';
 import '../../state/run_activity.dart';
+import '../../state/token_prices.dart';
 import '../../state/usage_state.dart';
 import '../common/tool_glyph.dart';
 import 'activity_copy.dart';
@@ -69,9 +70,10 @@ String formatCost(double amount, String currency) {
 }
 
 /// 一轮的花费估算;模型单价未知时为 null。
-String? turnCostLabel(TurnTrace trace) {
-  final model = trace.lastModel;
-  final pricing = pricingFor(model.provider, model.model);
+String? turnCostLabel(TurnTrace trace, {TokenPricing? price}) {
+  final model = measuredTokenRoute([trace]);
+  if (model == null) return null;
+  final pricing = price ?? pricingFor(model.provider, model.model);
   if (pricing == null || trace.usage.isEmpty) return null;
   return formatCost(estimateTraceCost(trace.usage, pricing), pricing.currency);
 }

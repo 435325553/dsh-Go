@@ -264,6 +264,29 @@ void main() {
       expect(_picked(tester, harness)?.provider, 'b');
     });
 
+    testWidgets('hide and restore a model from search without changing the chat selection', (tester) async {
+      final harness = await _openSheet(tester, _harness(multiCatalog));
+      final before = _picked(tester, harness);
+      Future<void> toggle(String action) async {
+        await tester.tap(find.byTooltip('搜索模型'));
+        await pumpFrames(tester, 4);
+        await tester.enterText(find.byKey(const ValueKey('model-search')), 'V41');
+        await tester.pump();
+        expect(find.text('V41 Flash'), findsOneWidget);
+        await tester.tap(find.byTooltip(action));
+        await tester.pump();
+        await tester.tap(find.byTooltip('返回'));
+        await pumpFrames(tester, 5);
+        expect(_picked(tester, harness), before);
+      }
+
+      await toggle('在模型列表中隐藏');
+      expect(find.text('V41 Flash'), findsNothing);
+      expect(find.text('V4 Pro'), findsOneWidget);
+      await toggle('在模型列表中显示');
+      expect(find.text('V41 Flash'), findsOneWidget);
+    });
+
     testWidgets('search spans channels, clears and returns to the browsed channel without picking', (tester) async {
       final harness = await _openSheet(tester, _harness(multiCatalog));
       await tester.tap(find.text('OpenRouter'));

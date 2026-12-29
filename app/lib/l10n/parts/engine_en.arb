@@ -392,5 +392,13 @@
   "engineUbuntuTools": "Install common Ubuntu tools",
   "engineUbuntuToolsHint": "A new terminal opens with an install command for curl, unzip, zstd, jq, less and file. Press Enter to download and install.",
   "engineExitUnconfirmed": "Engine exited for an unknown reason",
-  "engineExitUnconfirmedHint": "Exit code 0 does not identify the cause. Try again. If it keeps happening, export the logs from Diagnostics."
+  "engineExitUnconfirmedHint": "Exit code 0 does not identify the cause. Try again. If it keeps happening, export the logs from Diagnostics.",
+  "engineThreadStartFailed": "Node could not start a required thread. Close unused apps and terminals, then retry. Export diagnostics if the failure persists.",
+  "engineProviderSwitchOpenAi": "Enter the provider's base URL, usually with /v1. Omit /chat/completions and /responses.",
+  "engineProviderSwitchAnthropic": "Enter the Anthropic-compatible base URL without a trailing /v1/messages or /v1.",
+  "engineProviderTrimEndpoint": "Trim suffix",
+  "engineProviderHideModel": "Hide from model list",
+  "engineProviderShowModel": "Show in model list",
+  "engineProviderFindHidden": "Find hidden models in search",
+  "engineSearchBillingHint": "Web search uses the service and key configured here. Searches may incur charges even when the chat uses a different model."
 }

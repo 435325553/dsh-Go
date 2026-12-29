@@ -23,6 +23,8 @@ On a phone, tap into the composer, then tap the model under it. On a tablet or w
 
 Tap the plus button next to the composer and choose **Photos**, **Take photo** or **File**. You can attach up to 9 items per message. Under **This chat** in the same panel you can change this chat's **Permissions** and turn **Plan mode** on or off; while system actions are on, a **System actions** card is there too, and **Confirmation** in it opens their page.
 
+After taking a photo, tap **Use original** to add it to the draft or **Retake** to try again. Drag the edges or corners to crop, or choose a fixed ratio. Drag inside the frame to move it. The rotate button turns the photo 90° clockwise. Tap **Done** to add the result to your draft. Send it when ready.
+
 - On DSH Remote, **File** appears when the host's Remote plugin supports uploads. The normal 200 MB per-file attachment limit applies, while the host checks its plugin version and network path (Relay/TURN typically allow up to 20 MB). Files upload in chunks to the current chat's working folder and auto-rename on collision without overwriting; if an upload fails, the message is not sent. Older hosts accept images only — update their Remote plugin and reconnect.
 - If the current model can't view images, they're sent to the AI as files. Switch to a vision-capable model to let the AI see them.
 

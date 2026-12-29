@@ -43,6 +43,13 @@ print('不读');
       expect(text, isNot(contains('#')));
     });
 
+    test('stage directions never swallow short replies in a bracket-aware voice', () {
+      expect(speakable('[表情:开心]好！【动作：点头】嗯。'), '好！嗯。');
+      expect(speakable('[emotion:happy] OK. [action:wave] Bye!'), 'OK. Bye!');
+      expect(speakable('[动作:摇头]'), isEmpty);
+      expect(speakable('[1] See [notes](https://example.org) [pause].'), '[1] See notes [pause].');
+    });
+
     test('nothing readable is empty', () => expect(speakable('```\ncode\n```'), isEmpty));
   });
 

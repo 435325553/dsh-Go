@@ -714,7 +714,12 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
     final shownId = _channel ?? selected?.provider;
     final shown = groups.firstWhere((g) => g.id == shownId, orElse: () => groups.first);
     final channels = inProviderOrder(groups, ref.watch(providerOrderProvider(null)), (group) => group.id);
-    final models = inProviderOrder(shown.models, ref.watch(providerOrderProvider(shown.id)), (model) => model.id);
+    final hidden = ref.watch(hiddenModelsProvider(shown.id)).toSet();
+    final models = inProviderOrder(
+      shown.models,
+      ref.watch(providerOrderProvider(shown.id)),
+      (model) => model.id,
+    ).where((model) => identical(model, selected) || !hidden.contains(model.id)).toList();
     final efforts = selected?.efforts ?? const <ReasoningEffort>[];
     final quick = AppMotion.of(context, AppMotion.quick);
     const inset = SheetTitleBar.inset;
@@ -742,20 +747,26 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
               switchOutCurve: AppMotion.exit,
               layoutBuilder: (current, previous) =>
                   Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
-              child: ModelCardGrid<ModelInfo>(
-                key: ValueKey(shown.id),
-                entries: [
-                  for (final model in models)
-                    (
-                      value: model,
-                      key: _cardKey(model),
-                      name: shortModelName(model.name),
-                      description: model.description?.trim(),
+              child: models.isEmpty
+                  ? TextButton.icon(
+                      icon: const Icon(AppIcons.search),
+                      label: Text(context.l10n.engineProviderFindHidden),
+                      onPressed: () => setState(() => _searching = true),
+                    )
+                  : ModelCardGrid<ModelInfo>(
+                      key: ValueKey(shown.id),
+                      entries: [
+                        for (final model in models)
+                          (
+                            value: model,
+                            key: _cardKey(model),
+                            name: shortModelName(model.name),
+                            description: model.description?.trim(),
+                          ),
+                      ],
+                      selected: selected == null ? null : _cardKey(selected),
+                      onPick: readOnly ? null : _pickModel,
                     ),
-                ],
-                selected: selected == null ? null : _cardKey(selected),
-                onPick: readOnly ? null : _pickModel,
-              ),
             ),
           ),
         ),

@@ -53,6 +53,7 @@ const _settings = AppSettings(
   keepFoldedReplies: true,
   foldAfterLines: 12,
   expandProcessDetails: true,
+  translateOnExpand: true,
   chatFollowWindow: true,
   chooseShareChat: true,
   webPhoneLayout: false,

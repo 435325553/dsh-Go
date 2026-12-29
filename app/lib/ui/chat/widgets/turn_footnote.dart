@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_model.dart' show NativeTurnNotes;
+import '../../../state/usage_state.dart';
 import '../../plugins/native/native_tone.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
@@ -16,9 +17,10 @@ import '../usage_sheet.dart' show formatTokens;
 ///
 /// 放不下时依次省掉 tokens、速度、步数、花费,时长总在。点开本轮轨迹。
 class TurnFootnote extends StatelessWidget {
-  const TurnFootnote({super.key, required this.trace, this.onTap, this.notes, this.showTokens = true});
+  const TurnFootnote({super.key, required this.trace, this.onTap, this.notes, this.showTokens = true, this.pricing});
 
   final TurnTrace trace;
+  final TokenPricing? pricing;
   final VoidCallback? onTap;
 
   /// Plugin notes share the line when they fit, otherwise they sit below the metrics.
@@ -28,11 +30,11 @@ class TurnFootnote extends StatelessWidget {
   final bool showTokens;
 
   /// 从全到简的几种写法(第一种放得下就用它)。
-  static List<String> variants(TurnTrace trace, {String? note, bool showTokens = true}) {
+  static List<String> variants(TurnTrace trace, {String? note, bool showTokens = true, TokenPricing? pricing}) {
     final duration = trace.duration;
     final time = duration == null ? appL10n.commonInProgress : formatSpan(duration);
     final steps = trace.steps > 0 ? appL10n.chatTurnSteps(trace.steps) : null;
-    final cost = turnCostLabel(trace);
+    final cost = showTokens ? turnCostLabel(trace, price: pricing) : null;
     final tokens = !showTokens || trace.usage.isEmpty ? null : '${formatTokens(trace.usage.total)} tokens';
     final speed = showTokens ? turnSpeedLabel(trace) : null;
     String join(List<String?> parts) => parts.whereType<String>().join(' · ');
@@ -55,7 +57,7 @@ class TurnFootnote extends StatelessWidget {
       theme.textTheme.labelSmall!.copyWith(fontSize: 12, color: dsh.textTertiary, height: 1.3),
     );
     final notes = this.notes;
-    final options = variants(trace, note: notes?.text, showTokens: showTokens);
+    final options = variants(trace, note: notes?.text, showTokens: showTokens, pricing: pricing);
     return Semantics(
       button: onTap != null,
       label: l10n.chatTurnFootnoteSemantics(options.first),

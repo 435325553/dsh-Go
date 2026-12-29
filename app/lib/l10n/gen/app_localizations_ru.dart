@@ -1907,6 +1907,19 @@ class L10nRu extends L10n {
   String get activityChannelQuotaUnsupported => 'Проверка баланса для этого провайдера недоступна.';
 
   @override
+  String get activityTokenPricing => 'Указать цены токенов';
+
+  @override
+  String get activityTokenPricingHint =>
+      'Фиксированные цены за миллион токенов хранятся на этом устройстве. Оценка по этим ценам охватывает прошлые запросы и не включает поиск и другие доплаты. Точная сумма указана в счёте поставщика.';
+
+  @override
+  String get activityTokenPriceMiss => 'Ввод без кэша';
+
+  @override
+  String get activityTokenPriceInvalid => 'Введите неотрицательное число';
+
+  @override
   String get agentApiKeyUseAccount => 'Войти через аккаунт';
 
   @override
@@ -8766,6 +8779,28 @@ class L10nRu extends L10n {
       'Политика файлов требует песочницы, но этот хост не может её создать. Одобрение не обеспечивает изоляцию. Попросите ассистента использовать файловые инструменты или выберите хост с поддержкой песочницы.';
 
   @override
+  String get chatPhotoRetake => 'Переснять';
+
+  @override
+  String get chatPhotoRotate => 'Повернуть на 90° по часовой стрелке';
+
+  @override
+  String get chatCropFree => 'Свободно';
+
+  @override
+  String get chatPhotoUseOriginal => 'Оставить оригинал';
+
+  @override
+  String get chatContextExcerpt => 'Показать возможную вставку контекста';
+
+  @override
+  String get chatTranslateOnExpand => 'Переводить рассуждения при ручном раскрытии';
+
+  @override
+  String get chatTranslateOnExpandHint =>
+      'В нативном чате вручную раскрытые рассуждения отправляются в службу перевода текущего хоста. При автоматическом раскрытии текст не отправляется.';
+
+  @override
   String get commonCancel => 'Отмена';
 
   @override
@@ -13450,6 +13485,22 @@ class L10nRu extends L10n {
       'Хранится только в памяти (очищается при перезапуске; новый сбор перезаписывает прежний). Прикладывается только при ручной команде «Показать диагностику ИИ» или экспорте ZIP; очистка не удаляет уже экспортированные файлы.';
 
   @override
+  String get diagnosticsStorageTitle => 'Память приложения';
+
+  @override
+  String get diagnosticsStorageApp => 'Размер приложения';
+
+  @override
+  String get diagnosticsStorageData => 'Данные приложения';
+
+  @override
+  String get diagnosticsStorageCache => 'Из них кэш';
+
+  @override
+  String get diagnosticsStorageHint =>
+      'Android включает кэш в данные приложения. Кэшем можно управлять в сведениях о приложении. Перед очисткой данных сохраните резервную копию, так как локальное содержимое будет удалено.';
+
+  @override
   String get engineNewChatDefaultsLast => 'По умолчанию для новых чатов (последний выбор)';
 
   @override
@@ -14839,6 +14890,34 @@ class L10nRu extends L10n {
   @override
   String get engineExitUnconfirmedHint =>
       'Код выхода 0 не указывает на причину. Повторите попытку. Если это повторится, экспортируйте журналы в разделе «Диагностика».';
+
+  @override
+  String get engineThreadStartFailed =>
+      'Node не удалось создать поток для запуска. Закройте ненужные приложения и терминалы и повторите попытку. Если ошибка останется, экспортируйте диагностику.';
+
+  @override
+  String get engineProviderSwitchOpenAi =>
+      'Укажите базовый адрес провайдера, обычно с /v1. Уберите /chat/completions и /responses.';
+
+  @override
+  String get engineProviderSwitchAnthropic =>
+      'Укажите базовый адрес сервиса с поддержкой Anthropic без /v1/messages или /v1 в конце.';
+
+  @override
+  String get engineProviderTrimEndpoint => 'Убрать суффикс';
+
+  @override
+  String get engineProviderHideModel => 'Скрыть из списка моделей';
+
+  @override
+  String get engineProviderShowModel => 'Показать в списке моделей';
+
+  @override
+  String get engineProviderFindHidden => 'Найти скрытые модели через поиск';
+
+  @override
+  String get engineSearchBillingHint =>
+      'Веб-поиск использует указанные здесь сервис и ключ. Поиск может быть платным, даже если для чата выбрана другая модель.';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
@@ -19376,6 +19455,18 @@ class L10nRu extends L10n {
       'В приложении «Файлы» скопируйте файл сопряжения в папку DSH Go в разделе «На iPhone» или «На iPad». Назовите копию pairingFile.plist. Вернитесь сюда и нажмите «Перенести». После успешного переноса копия будет удалена.';
 
   @override
+  String get iosPhoneLinkVpnSetup =>
+      'Установите и подключите LocalDevVPN отдельно. Включение подключения для разработчиков не создаёт профиль VPN.';
+
+  @override
+  String get iosPhoneLinkPeerReached =>
+      'Локальная служба доступна. Сопряжение пока не подтверждено. Не блокируйте телефон и проверьте запись сопряжения.';
+
+  @override
+  String get iosPhoneLinkPairingReached =>
+      'Сопряжение подтверждено. Подключение для разработчиков пока не готово. Не блокируйте телефон, проверьте режим разработчика и повторите проверку.';
+
+  @override
   String get launchScreenTitle => 'Экран запуска';
 
   @override
@@ -19678,6 +19769,10 @@ class L10nRu extends L10n {
 
   @override
   String get searchKwLinux => 'Linux,терминал,командная строка,виртуальная машина,gh,GitHub CLI,python,pip,прокси';
+
+  @override
+  String get linuxCloseUnconfirmed =>
+      'Не удалось подтвердить корректное завершение работы Linux. Данные сохранены. Выключите переключатель, чтобы остановить автоматическое восстановление. Переустановка удалит все данные внутри Linux.';
 
   @override
   String get notifyHideDetails => 'Скрыть детали чата';
@@ -29593,6 +29688,16 @@ class L10nRu extends L10n {
       'При следующем подключении через мобильную сеть пропускать прямое соединение и TURN. В Wi-Fi и Ethernet сохранится автовыбор.';
 
   @override
+  String get remoteSshNoCredentials => 'Нет';
+
+  @override
+  String get remoteSshNoCredentialsHelp =>
+      'Только для серверов, принимающих одно имя пользователя. При сохранении пароль и закрытый ключ SSH этого хоста будут удалены.';
+
+  @override
+  String get remoteSshCredentialsRequired => 'Сервер требует учётные данные SSH. Выберите пароль или закрытый ключ.';
+
+  @override
   String get remotePairEntry => 'Сопрячь компьютер по QR';
 
   @override
@@ -30094,7 +30199,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneRuntimeUpgradeBase =>
-      'Обновление приостановлено: новый движок может быть несовместим с вашей средой Linux. Всё установленное осталось в сохранности.\n\nСделайте полную резервную копию и свяжитесь с сопровождающим для переноса — не сбрасывайте и не удаляйте приложение.';
+      'Обновление приостановлено. Не удалось подтвердить совместимость нового движка с текущей средой Linux.\n\nСоздайте полную резервную копию и обратитесь к сопровождающему для проверки среды и выбора способа переноса. Не сбрасывайте и не удаляйте приложение.';
 
   @override
   String get phoneRuntimeUpgradeManifest =>
@@ -43227,7 +43332,7 @@ class L10nRu extends L10n {
 
   @override
   String get webCompatibilityHint =>
-      'Попробуйте, если страница на устройстве или через SSH зависает или не реагирует на нажатия. Перед переключением сохраните черновик, так как страница перезагрузится.';
+      'Попробуйте этот режим при проблемах с отображением локальных страниц, страниц SSH или комнаты компаньона. Сначала сохраните черновик. Страницы перезагрузятся при переключении. Для применения в комнате войдите в неё заново.';
 
   @override
   String get webMissingStructuredClone =>

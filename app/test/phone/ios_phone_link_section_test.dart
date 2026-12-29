@@ -249,6 +249,32 @@ void main() {
     expect(find.text('先下载镜像缓存'), findsNothing);
   }, variant: ios);
 
+  for (final paired in [false, true]) {
+    testWidgets('tunnel failures explain only confirmed checks (pairing verified: $paired)', (tester) async {
+      link = _Link(_status(paired: true, enabled: true));
+      await show(tester);
+      expect(find.textContaining('请单独安装并连接 LocalDevVPN'), findsOneWidget);
+
+      link.nextCode = 'ERR_PHONE_TUNNEL';
+      link.next = _status(
+        paired: true,
+        enabled: true,
+        lastCheckCode: 'ERR_PHONE_TUNNEL',
+        lastCheckChecks: {'vpnReachable': true, 'pairingVerified': paired},
+      );
+      await tapAndSettle(tester, find.text('检查'));
+      final message = paired ? '本次检查已验证配对' : '本次检查已连到本机服务';
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.textContaining('LocalDevVPN 已接通'), findsNothing);
+
+      // A failure before a new native snapshot cannot inherit the old progress.
+      link.nextCode = 'ERR_PHONE_TUNNEL';
+      await tapAndSettle(tester, find.text('检查'));
+      expect(find.textContaining(message), findsNothing);
+      expect(find.textContaining('LocalDevVPN 已接通'), findsOneWidget);
+    }, variant: ios);
+  }
+
   testWidgets('split download caches first without VPN, then offers mount and shows row-local errors', (tester) async {
     link = _Link(_status(paired: true, enabled: true));
     await show(tester);

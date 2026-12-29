@@ -17,6 +17,8 @@ Export a diagnostics bundle when reporting bugs (version, device, bounded engine
 
 On Android, tap **Refresh** under **App process memory** to take another sample. PSS counts a proportional share of shared memory, while RSS counts it in full. Don’t add the two. Both exclude the separate engine and child processes. Manual ZIP exports take a fresh sample and store available measurements in KiB under `appProcessMemory` in `summary.json`.
 
+On Android, **App storage** adds the app size to app data. Cache is already included in app data. These figures stay on the page and out of diagnostics exports. To clear the cache, tap **Open app info** and choose the system cache option. Back up before clearing app data, which deletes local content.
+
 ### Computer Use is waiting on a remote computer
 
 When using Computer Use over DSH Remote, you may need to confirm access to an app or system input on the computer. Check the matching chat in DSH on that computer. The prompt may be hidden on your phone and can only be answered on the computer. Allow or decline it there, then check progress on your phone.

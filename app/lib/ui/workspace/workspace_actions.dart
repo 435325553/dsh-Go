@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
 import '../../state/deepseek_import_state.dart';
 import '../../state/drawer_view_state.dart';
+import '../../state/hosts_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/workspaces_state.dart';
 import '../common/app_dialog.dart';
@@ -91,11 +92,13 @@ String conversationCountLabel(int n) => n == 0 ? appL10n.remoteWorkspaceNoChats 
 Future<void> showWorkspaceActions(BuildContext context, Workspace workspace, {VoidCallback? onNewConversation}) {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final owner = container.read(activeHostProvider);
   return showAppSheet<void>(
     context,
     isScrollControlled: true,
     builder: (sheet) => SheetNavigator(
       root: (_) => _WorkspaceActions(
+        owner: owner,
         workspaceId: workspace.workspaceId,
         onRename: () async {
           Navigator.of(sheet).pop();
@@ -190,12 +193,14 @@ Future<bool> confirmRemoveWorkspace(BuildContext context, String name) async {
 
 class _WorkspaceActions extends ConsumerWidget {
   const _WorkspaceActions({
+    required this.owner,
     required this.workspaceId,
     required this.onRename,
     required this.onRemove,
     this.onNewConversation,
   });
 
+  final HostRef owner;
   final String workspaceId;
   final VoidCallback onRename;
   final VoidCallback onRemove;
@@ -210,8 +215,8 @@ class _WorkspaceActions extends ConsumerWidget {
     final local = ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal ?? true));
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
-    if (workspace == null) {
-      // Removed elsewhere while the sheet was open.
+    if (workspace == null || ref.watch(activeHostProvider) != owner) {
+      // Removed or switched hosts while the sheet was open.
       return SafeArea(top: false, child: SheetTitleBar(l10n.remoteWorkspace));
     }
     final pinned = prefs.pinned.contains(workspaceId);
@@ -255,7 +260,7 @@ class _WorkspaceActions extends ConsumerWidget {
                     chevron: false,
                     onTap: onNewConversation,
                   ),
-                if (ref.watch(deepSeekImportLimitsProvider).value != null)
+                if (ref.watch(deepSeekImportLimitsProvider).asData?.value != null)
                   ListPageRow(
                     icon: AppIcons.download,
                     title: l10n.dsImportTitle,

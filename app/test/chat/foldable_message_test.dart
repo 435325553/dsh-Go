@@ -111,6 +111,55 @@ void main() {
     }
   });
 
+  const clock = 'user(Time sampled while preparing turn 2679, step 1: 2026-11-20T14:59:14+08:00)';
+  const snapshot = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
+  const contextBlock = '$snapshot\n\n[记忆库]\nCurrent working directory: "/work".\nPrivate working note.';
+
+  testWidgets('an echoed timed role after the reply can be shown, copied and collapsed', (tester) async {
+    const answer = '三点五十。🐟💙';
+    const raw = '$answer $clock 睡了吗';
+    final item = assistant(1, raw);
+    await show(tester, AssistantMessage(item: item, showActions: true));
+    String visibleText() => tester.widget<MessageSelection>(find.byType(MessageSelection)).text;
+    expect(visibleText(), answer);
+    expect(find.textContaining('睡了吗', findRichText: true), findsNothing);
+    await tester.tap(find.text('疑似混入上下文，查看原文'));
+    await pumpFrames(tester);
+    expect(visibleText(), raw);
+    await tester.tap(find.text('收起'));
+    await pumpFrames(tester);
+    expect(visibleText(), answer);
+    expect(item.text, raw);
+  });
+
+  testWidgets('an entire runtime snapshot is folded only in an assistant reply', (tester) async {
+    await show(tester, AssistantMessage(item: assistant(1, contextBlock)));
+    expect(find.byType(MessageSelection), findsNothing);
+    await tester.tap(find.text('疑似混入上下文，查看原文'));
+    await pumpFrames(tester);
+    expect(tester.widget<MessageSelection>(find.byType(MessageSelection)).text, contextBlock);
+    await show(tester, const UserBubble(text: contextBlock));
+    expect(find.text('疑似混入上下文，查看原文'), findsNothing);
+    expect(tester.widget<MessageSelection>(find.byType(MessageSelection)).text, contextBlock);
+  });
+
+  testWidgets('ordinary prompts, technical examples and quotations survive clock/context detection', (tester) async {
+    for (final message in [
+      'Time sampled while preparing turn 1, step 1: 09:00',
+      'What does this mean?\n$contextBlock',
+      '$snapshot\n\nThis is the heading alone.',
+      'Here is the log:\n~~~text\n$clock\n~~~',
+      '> $clock This is a quote',
+      '    $clock example',
+      'Use the marker $clock as input.',
+      'user(Time sampled while preparing turn is a phrase)',
+    ]) {
+      await show(tester, AssistantMessage(item: assistant(1, message)));
+      expect(find.text('疑似混入上下文，查看原文'), findsNothing, reason: message);
+      expect(tester.widget<MessageSelection>(find.byType(MessageSelection)).text, message);
+    }
+  });
+
   test('the compact reasoning preview follows headings and ignores fenced examples', () {
     const steps = '前言\n\n**检查输入**\n内容\n~~~\n## 示例\n~~~\n## 找出差异\n内容\n**确认结果**\n完成';
     expect(thinkingPreview(steps), '检查输入 → 找出差异 → 确认结果');

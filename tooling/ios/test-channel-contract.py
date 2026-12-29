@@ -38,6 +38,15 @@ class SpeechChannelContract(unittest.TestCase):
         self.assertFalse(dart_channels - ios_channels - exceptions,
                          sorted(dart_channels - ios_channels - exceptions))
 
+    def test_storage_card_uses_android_diagnostics_only(self):
+        card = (ROOT / 'app/lib/ui/settings/app_storage_section.dart').read_text()
+        guard = card.index("ref.watch(operatingSystemProvider) != 'android'")
+        self.assertLess(guard, card.index("ref.watch(_storage)"))
+        self.assertLess(guard, card.index(".openAppDetails()"))
+        diagnostics = (ROOT / 'app/lib/diagnostics/diagnostics_channel.dart').read_text()
+        self.assertIn("invokeMethod<Object?>('appStorage')", diagnostics)
+        self.assertNotIn('"appStorage"', (ROOT / 'app/ios/Runner/DiagnosticsChannel.swift').read_text())
+
     def test_shared_speech_channel_is_registered_with_its_methods(self):
         dart = (ROOT / 'app/lib/speech/speech_audio.dart').read_text()
         swift = (ROOT / 'app/ios/Runner/VoiceChannel.swift').read_text()

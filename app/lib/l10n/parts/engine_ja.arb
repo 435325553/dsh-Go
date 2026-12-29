@@ -385,5 +385,13 @@
   "engineUbuntuTools": "よく使う Ubuntu ツールをインストール",
   "engineUbuntuToolsHint": "新しいターミナルに curl、unzip、zstd、jq、less、file のインストールコマンドを入力します。Enter でダウンロードとインストールが始まります。",
   "engineExitUnconfirmed": "エンジンが終了しました。原因は不明です",
-  "engineExitUnconfirmedHint": "終了コード 0 だけでは原因を特定できません。再試行し、繰り返し発生する場合は「診断」からログをエクスポートしてください。"
+  "engineExitUnconfirmedHint": "終了コード 0 だけでは原因を特定できません。再試行し、繰り返し発生する場合は「診断」からログをエクスポートしてください。",
+  "engineThreadStartFailed": "Node が起動に必要なスレッドを作成できませんでした。使っていないアプリや端末を閉じてから再試行してください。問題が続く場合は診断情報をエクスポートしてください。",
+  "engineProviderSwitchOpenAi": "提供元のベース URL を入力してください。通常は /v1 までで、/chat/completions や /responses は不要です。",
+  "engineProviderSwitchAnthropic": "Anthropic 互換サービスのベース URL を入力してください。末尾の /v1/messages や /v1 は不要です。",
+  "engineProviderTrimEndpoint": "末尾を削除",
+  "engineProviderHideModel": "モデル一覧から非表示",
+  "engineProviderShowModel": "モデル一覧に表示",
+  "engineProviderFindHidden": "検索から非表示のモデルを戻す",
+  "engineSearchBillingHint": "ウェブ検索はここで設定したサービスとキーを使用します。別のモデルで会話していても、検索の料金が発生する場合があります。"
 }

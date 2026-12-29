@@ -46,7 +46,7 @@ Providers come in three groups:
 `Settings › Models › Add provider`
 
 1. Under **Compatible protocol**, choose OpenAI, Anthropic or Responses, as the service's docs say.
-2. Enter the Base URL and API key. A new provider needs an API key. **Name** is optional; it defaults to the domain in the URL.
+2. Enter the Base URL and API key. A new provider needs an API key. **Name** is optional; it defaults to the domain in the URL. When switching protocols, check the hint below the address. If it includes an endpoint path, Trim suffix removes that path while keeping your gateway and tenant prefix.
 3. Tap **Fetch models** and select the models you want. If the service lists none, tap **Add manually** and enter the **Model ID**.
 4. Add at least one model, then tap **Save**.
 
@@ -57,6 +57,8 @@ With the local gateway, the Base URL can also use HTTP on the host or a trusted 
 Your new models now appear in **Choose model**.
 
 Press and drag a custom provider to reorder it. In the provider’s details you can also drag its models. The model picker follows this order. The order is saved on this device for each host and leaves the default model and provider configuration unchanged.
+
+Tap the model name in a chat, then tap Search. Use the eye icon to hide or restore a model in this channel on this host. Search still lists every model. The current selection stays visible until you switch.
 
 ## Model settings
 

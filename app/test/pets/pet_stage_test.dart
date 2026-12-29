@@ -653,6 +653,21 @@ void main() {
       expect((r.bottom - (head - PetBubbleMetrics.lift)).abs(), lessThanOrEqualTo(0.5));
       expect(r.left, greaterThanOrEqualTo(PetMetrics.bubbleMargin - 0.01));
       expect(r.height, PetBubbleMetrics.height);
+      final context = tester.element(find.byType(Composer));
+      final metrics = FixedScrollMetrics(
+        minScrollExtent: 0,
+        maxScrollExtent: 900,
+        pixels: 0,
+        viewportDimension: 480,
+        axisDirection: AxisDirection.down,
+        devicePixelRatio: 1,
+      );
+      ScrollStartNotification(metrics: metrics, context: context, dragDetails: DragStartDetails()).dispatch(context);
+      await tester.pump();
+      expect(bubble, findsNothing);
+      ScrollEndNotification(metrics: metrics, context: context).dispatch(context);
+      await tester.pump();
+      expect(bubble, findsOneWidget);
       await tester.tap(bubble);
       await tester.pump();
       expect(container.read(currentSessionProvider), 'other');

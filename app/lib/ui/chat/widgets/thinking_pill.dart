@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/cot_translation_state.dart';
+import '../../../state/hosts_state.dart';
 import '../../../state/sessions_state.dart';
 import '../../common/edge_fade.dart';
 import '../../common/expand_reveal.dart';
@@ -28,6 +29,8 @@ import '../../theme/theme.dart';
 import '../render/markdown_body.dart';
 import 'stream_pacer.dart';
 import 'stream_row.dart';
+
+typedef TranslationTarget = ({HostRef host, String sessionId});
 
 /// 思考过程:**和工具行同一套解剖的一行**。
 ///
@@ -63,6 +66,7 @@ class ThinkingPill extends StatefulWidget {
     this.streaming = false,
     this.growIn = false,
     this.expandByDefault = false,
+    this.translateOnOpen,
     this.meta,
   });
 
@@ -81,6 +85,7 @@ class ThinkingPill extends StatefulWidget {
   /// 这一行的高度三个点已经占好了,窗口没法提前占。
   final bool growIn;
   final bool expandByDefault;
+  final TranslationTarget? translateOnOpen;
 
   @override
   State<ThinkingPill> createState() => _ThinkingPillState();
@@ -127,6 +132,7 @@ class _ThinkingPillState extends State<ThinkingPill> with AutomaticKeepAliveClie
   bool get wantKeepAlive => widget.active && _toggled != null;
 
   void _setExpanded(bool? value) {
+    _translation.request = value == true && _translation.controller == null ? widget.translateOnOpen : null;
     setState(() => _toggled = value);
     updateKeepAlive();
   }
@@ -161,8 +167,10 @@ class _ThinkingPillState extends State<ThinkingPill> with AutomaticKeepAliveClie
   @override
   void didUpdateWidget(ThinkingPill oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.translateOnOpen != widget.translateOnOpen) _translation.request = null;
     if (oldWidget.streaming && !widget.streaming && !widget.expandByDefault && !_translation.showTranslation) {
       _toggled = null;
+      _translation.request = null;
     }
     if (oldWidget.active != widget.active) updateKeepAlive();
   }
@@ -695,6 +703,7 @@ bool _hasProviderScope(BuildContext context) {
 /// 一段思考的翻译状态,挂在 [_ThinkingPillState] 上(展开区收起时子树会被
 /// 拿掉,译文不能跟着丢)。
 class _TranslationHolder {
+  TranslationTarget? request;
   ReasoningTranslation? controller;
 
   /// [controller] 开始翻译时的界面语言;界面语言一变,旧译文就不再沿用。
@@ -792,6 +801,7 @@ class _TranslatableReasoningState extends ConsumerState<_TranslatableReasoning> 
 
   void _start(CotTranslationLimits limits, ReasoningTranslator translator) {
     final holder = widget.holder;
+    holder.request = null;
     final sessionId = ref.read(currentSessionProvider);
     holder.language = reasoningUiLanguage;
     final controller = holder.controller ??= ReasoningTranslation(
@@ -821,6 +831,21 @@ class _TranslatableReasoningState extends ConsumerState<_TranslatableReasoning> 
         limits != null &&
         translator != null &&
         reasoningNeedsTranslation(widget.text, limits.targetFor(reasoningUiLanguage));
+    // Only a tap in an opted-in chat requests translation. The limits may
+    // arrive after a fold, a manual translation, or a switch to another host.
+    final request = holder.request;
+    if (request != null && offered && availability is AsyncData<CotTranslationLimits?>) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || holder.request != request) return;
+        holder.request = null;
+        if (ref.read(activeHostProvider) != request.host ||
+            ref.read(currentSessionProvider) != request.sessionId ||
+            ref.read(reasoningTranslatorProvider) != translator) {
+          return;
+        }
+        _start(limits, translator);
+      });
+    }
     final failed = controller?.failed ?? availability.hasError;
     final showing = holder.showTranslation && controller != null && !failed;
     // A finished block should reflow only once, even on a slow paragraph.

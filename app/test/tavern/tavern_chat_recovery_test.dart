@@ -7,6 +7,7 @@ import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_tavern/dsh_tavern.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -258,6 +259,34 @@ void main() {
     expect(find.text('第 0 句'), findsOneWidget);
     expect(find.byKey(const ValueKey('tavern-older')), findsNothing);
     expect(tavern.reads, [(null, 61), ('n90', 61), ('n30', 61)]);
+  });
+
+  testWidgets('a tavern reply opens a selectable sheet for system text actions', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    List<Object?>? processed;
+    messenger.setMockMethodCallHandler(SystemChannels.processText, (call) async {
+      if (call.method == 'ProcessText.queryTextActions') return {'translator': '翻译'};
+      if (call.method == 'ProcessText.processTextAction') processed = call.arguments as List<Object?>;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.processText, null));
+    await _open(tester, PreviewTavern(tick: const Duration(milliseconds: 1)));
+    await tester.longPress(find.textContaining('炉子还热着'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tavern-menu-selectText')));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(SelectionArea).last;
+    final words = find.descendant(of: sheet, matching: find.textContaining('炉子还热着'));
+    expect(words, findsOneWidget);
+    await tester.longPress(words);
+    await tester.pumpAndSettle();
+    expect(find.text('复制'), findsWidgets);
+    expect(processed, isNull);
+    await tester.tap(find.text('翻译'));
+    await tester.pumpAndSettle();
+    expect(processed?.first, 'translator');
+    expect(processed?[1], isNotEmpty);
+    expect(processed?.last, isTrue);
   });
 
   testWidgets('editing a message opens a whole page and saves only a change', (tester) async {

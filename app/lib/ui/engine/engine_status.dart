@@ -87,7 +87,9 @@ String? humanizeRuntimeError(String? raw) {
   }
   if (RuntimeNotice.localized(text, appL10n) case final message?) return message;
   if (text.startsWith('runtime_upgrade_blocked:')) {
-    return switch (text.substring('runtime_upgrade_blocked:'.length)) {
+    // Older diagnostics append the bundled and installed versions after the reason.
+    final reason = text.substring('runtime_upgrade_blocked:'.length).split(',').first;
+    return switch (reason) {
       'base' => appL10n.phoneRuntimeUpgradeBase,
       'running' => appL10n.phoneRuntimeUpgradeRunning,
       'observation_failed' => appL10n.phoneRuntimeUpgradeObservationFailed,

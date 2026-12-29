@@ -119,6 +119,7 @@ app/lib/main.dart (帧探针 -> preloadFirstFrame 并行加载语言/LaunchContr
 ```
 
 - 路由为分散式（页面自行 `Navigator.of(context).push`，转场走 `app/lib/ui/theme/page_transitions.dart`），仅深链（`app/lib/links/page_links.dart`）、设置索引（`app/lib/ui/settings/index/spots.dart`）和功能目录（`app/lib/ui/features/feature_catalog.dart`）有集中表。
+- 原生对话由 `app/lib/ui/shell/system_entry_host.dart` 接收 `dshgo://ask?q=…`，只将文本送入当前草稿。目的对话由 App 决定，链接不能指定会话、调用语音或发送消息。
 - HAP 以构建标识 `DSH_OHOS_BUILD` 和 `appOperatingSystem` 识别鸿蒙。iOS、鸿蒙的首帧并行预载共用 `StartupTrace.step` 的单项时限，启动页超时后丢弃迟到的遮罩。只有 iOS 上报 `dsh/startup`。鸿蒙本机连接在当前 isolate 读取列表。
 - `dsh/app` 的 `recentsPreviewHidden` 仅 Android 13 及以上支持，按 Activity 保存最近任务预览开关。应用设置文件由 `app_settings_backup.dart` 选择可迁移项，SSH 地址默认排除，不还原凭据、主机信任或命令。
 - **平台通道按域分组**（完整覆盖与未实现降级见 `tooling/ios/CHANNEL_COVERAGE.md` 和 `app/ohos/README.md`）：
@@ -163,6 +164,9 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - OpenAI 兼容渠道可在表单指定 system 角色。`packages/dsh_client/lib/src/providers_api.dart` 只设置 `compat.supportsDeveloperRole=false`，恢复自动时只移除此字段，保留主机其他兼容项。
 2. **原生插件流**：宿主插件按 `sdk/plugin-kit` 契约注册 → `runtime/bridge/dsh-go-bridge/lib/index.js` 暴露 `/dsh-go/v1/{capabilities,inventory,occupancy,contributions,views,invoke,assets,stream,media,files,plugin-config}`（统一错误 `{error:{code,message}}`，未知路由 404 `route-not-found` 作为旧桥降级判据）→ `app/lib/plugins/native/` 与 `app/lib/plugins/seams/`（`cordis` / `dsh_ui_panel` / `pet` / `schema_config` 适配器 + `seat_planner`）→ 渲染于 `app/lib/ui/chat/dsh_ui/` 及 `app/lib/ui/plugins/`（含 `islands/` WebView 沙箱）。
    - `app/lib/plugins/seams/seat_preferences.dart` 按主机和插件保存对话中的网页入口显隐，不停用主机插件，也不影响独立的原生入口。安装成功后 `installed_plugins.dart` 重新读取主机列表。市场缓存与来源配对，缓存损坏时重新获取索引。
+   - `app/lib/state/engine_settings/schema_sections.dart` 统一判断条件可见性。插件可以给同级渠道和模型字段添加选择器，原生页保留手填，写入方式见 [插件配置](design/plugin-config.md)。
+   - `app/lib/state/token_prices.dart` 按主机类型、主机 ID、渠道和模型保存本地估算单价。只在可确定单一来源的用量上套用单价。模型列表的隐藏偏好也按主机和渠道保存，搜索仍保留恢复入口。
+   - `app/lib/ui/settings/app_storage_section.dart` 通过 `dsh/diagnostics` 的 `appStorage` 在 Android 按需读取本应用 UID 的存储用量。缓存是数据的一部分，页面不重复累加，也不将此查询加入诊断导出。
    - *`ui.json` 现状*：`app/lib/ui_config/` 解析完整，当前主要消费点为 `theme.mode`、`composer.quickActions`、`hide.pluginCapsule`、`hide.companionRow`（仅隐藏会话侧栏的小屋入口）、`plugins.seats`、`density`（原生 DSH 对话消息间距）（改 parser 前先搜 provider 消费者；`app/assets/skills/dsh-go-ui/schema.json` 须与 `app/lib/ui_config/ui_config_schema.dart` 同步）。支持项说明维护在 `docs/ui-skill/SKILL.md`，通过 `app/tool/guide_sync.py` 同步到 `dsh-go-ui`，保留同目录的校验器、示例和清单。
 3. **手机操控流**：引擎发出 MCP 工具调用 → 三端分叉执行并按任务所有者结算，**失败结果不自动跨路线重放**：
    - Android：`PhoneGuest.kt` 写入 `/opt/dsh-app/phone/{relay.cjs,phone.patch.yml}` 挂载 MCP → `McpServer`/`PhonePlugin`（`dsh/phone`）→ `PhoneCore`/`PhoneTasks` → **`SafetyGate`（最终审批门）** → `a11y/`（无障碍+OCR+浮层）/ `background/`（Shizuku/ADB 虚拟屏）/ `shell/`。诊断预设按 `/opt/dsh` 中实际安装的包选择原生工具注册器或旧执行器，升级与回退均保留禁用继承工具、完整 persona 和不注入运行时上下文的约束。

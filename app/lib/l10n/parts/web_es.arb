@@ -4,7 +4,7 @@
   "webRelayUnavailable": "Esta plataforma no permite abrir DSH Web a través de DSH Remote. Ábrelo en el ordenador o conéctate al mismo equipo por SSH.",
   "webLegacyEngine": "Este motor web podría ser demasiado antiguo para DSH Web. Actualiza Android System WebView o cambia a la interfaz nativa.",
   "webCompatibility": "Compatibilidad de vista web",
-  "webCompatibilityHint": "Pruébala si una página local o SSH se queda bloqueada o no responde. El cambio recarga la página. Guarda el borrador antes.",
+  "webCompatibilityHint": "Si hay problemas de visualización en las páginas locales, en las de SSH o en la Sala del compañero, prueba esta opción. Guarda tu borrador antes de cambiarla. Las páginas se recargarán. Vuelve a entrar en la sala para aplicar el cambio.",
   "webMissingStructuredClone": "Los complementos no se cargaron porque falta structuredClone. Actualiza Android System WebView y vuelve a abrir esta página.",
   "webWindowsUnavailable": "No se pudo abrir DSH Web en este equipo. Comprueba si Microsoft Edge WebView2 Runtime está instalado.",
   "webSshHost": "Host SSH",

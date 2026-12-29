@@ -130,5 +130,8 @@
   "iosPetPipChoosePetHint": "Elige una en la configuración de mascotas",
   "iosPetPipReopen": "Volver a preparar imagen en imagen",
   "iosPhoneLinkPickerHelp": "¿No puedes seleccionar el archivo de emparejamiento?",
-  "iosPhoneLinkPickerHelpBody": "En Archivos, copia el archivo de emparejamiento en la carpeta DSH Go de «En mi iPhone» o «En mi iPad». Llama a la copia pairingFile.plist. Vuelve aquí y toca «Migrar». La copia se eliminará cuando la migración termine correctamente."
+  "iosPhoneLinkPickerHelpBody": "En Archivos, copia el archivo de emparejamiento en la carpeta DSH Go de «En mi iPhone» o «En mi iPad». Llama a la copia pairingFile.plist. Vuelve aquí y toca «Migrar». La copia se eliminará cuando la migración termine correctamente.",
+  "iosPhoneLinkVpnSetup": "Instala y conecta LocalDevVPN por separado. Activar la conexión de desarrollador no crea un perfil VPN.",
+  "iosPhoneLinkPeerReached": "Se pudo contactar con el servicio local. Falta confirmar el enlace. Mantén el teléfono desbloqueado y revisa el registro de enlace.",
+  "iosPhoneLinkPairingReached": "Se verificó el enlace, pero la conexión de desarrollador aún no está lista. Mantén el teléfono desbloqueado, confirma que el modo de desarrollador está activo y repite la comprobación."
 }

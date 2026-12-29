@@ -182,6 +182,46 @@ void main() {
     expect(runtime.calls.where((call) => call == 'getStatus').length, 2);
   });
 
+  testWidgets('an unconfirmed Linux close can stop restoring without discarding the retained disk', (tester) async {
+    SharedPreferences.setMockInitialValues({OhosLinuxController.wantedKey: true});
+    const code = 'ERR_OHOS_LINUX_RECOVERY_REQUIRED';
+    final runtime = _Runtime(
+      _snapshot({
+        'state': 'failed',
+        'enabled': true,
+        'restartRequired': true,
+        'ownerRetained': true,
+        'lastErrorCode': code,
+      }),
+    );
+    final container = await _pump(tester, runtime, _Secrets());
+    await tester.tap(find.byKey(const ValueKey('linux-switch')));
+    await tester.pumpAndSettle();
+    expect(runtime.calls, ['getStatus', 'setEnabled(false)']);
+    expect((await SharedPreferences.getInstance()).getBool(OhosLinuxController.wantedKey), isFalse);
+    await container.read(ohosLinuxProvider.notifier).restore();
+    await tester.pumpAndSettle();
+    expect(runtime.calls, ['getStatus', 'setEnabled(false)', 'getStatus']);
+  });
+
+  testWidgets('an unconfirmed Linux close does not imply an incompatible upgrade', (tester) async {
+    final runtime = _Runtime(
+      _snapshot({
+        'state': 'failed',
+        'enabled': true,
+        'restartRequired': true,
+        'ownerRetained': true,
+        'lastErrorCode': 'ERR_OHOS_LINUX_RECOVERY_REQUIRED',
+      }),
+    );
+    await _pump(tester, runtime, _Secrets());
+    expect(find.textContaining('未能确认 Linux 正常关闭'), findsOneWidget);
+    expect(find.textContaining('ERR_OHOS_LINUX_RECOVERY_REQUIRED'), findsOneWidget);
+    expect(find.textContaining('旧的 Linux 数据已不兼容'), findsNothing);
+    expect(find.byKey(const ValueKey('linux-reopen')), findsNothing);
+    expect(runtime.calls, ['getStatus']);
+  });
+
   testWidgets('missing bundled assets explain the build and allow turning off automatic restore', (tester) async {
     final runtime = _Runtime(
       _snapshot({

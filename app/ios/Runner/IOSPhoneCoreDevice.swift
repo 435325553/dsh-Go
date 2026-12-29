@@ -270,7 +270,19 @@ final class IOSPhoneCoreDevice: NSObject {
       // Cancellation, revocation and an inline native callback can all occur
       // before request() returns. A stored result is not authority to report a
       // success after this exact owner/call has ceased to be current.
-      if let reply = pending.reply { return reply }
+      if let reply = pending.reply {
+        if run.pending === pending {
+          run.pending = nil
+          // A timed-out read can leave the native tunnel marked ready. Retire
+          // only its own run and let the next explicit operation prepare anew.
+          if !pending.mutating, case .success(let result) = reply, result.status == 1,
+            result.metadata.code == "ERR_PHONE_REQUEST_TIMEOUT" {
+            stop(run)
+            return .failure(.init(code: "ERR_PHONE_REQUEST_TIMEOUT"))
+          }
+        }
+        return reply
+      }
       do { try await Task.sleep(nanoseconds: 20_000_000) }
       catch { /* Next iteration cancels the exact request and retires its owner. */ }
     }
@@ -509,8 +521,9 @@ final class IOSPhoneCoreDevice: NSObject {
     if metadata.kind == "apps", (bytes?.count ?? 0) > 1024 * 1024 {
       pending.reply = .failure(.init(code: "ERR_PHONE_CORE_PROTOCOL")); run.pending = nil; stop(run); return
     }
+    // Keep the request slot until its caller consumes the result. Otherwise
+    // a new input could be admitted just before this caller retires the run.
     pending.reply = .success(IOSPhoneCoreReply(status: status, metadata: metadata, bytes: bytes))
-    run.pending = nil
   }
 
   private func setState(_ value: [String: Any]) { state = value; onStateChanged?() }

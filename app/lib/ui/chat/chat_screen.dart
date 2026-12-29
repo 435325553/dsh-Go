@@ -1930,6 +1930,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       context,
       sessionId: sessionId,
       model: model ?? ref.read(currentModelCatalogProvider)?.defaultSelection,
+      turns: turns,
       speed: speedFigure(tracesTokensPerSecond(turns)),
       onCompact: compact,
     );
@@ -2321,6 +2322,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final workspace =
         ref.watch(selectedWorkspaceProvider) ?? (newChat ? ref.watch(recentWorkspaceForNewChatProvider) : null);
     final inHostDefault = newChat && workspace == null && ref.watch(newChatInHostDefaultProvider);
+    final translateOnExpand = ref.watch(settingsProvider.select((s) => s.translateOnExpand));
     // A one-shot subagent takes no messages: DSH Web shows it read-only.
     final readOnly =
         sessionId != null &&
@@ -2526,6 +2528,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                   onQuote: readOnly ? null : (passage) => _quote(sessionId, passage),
                                   onToast: _composerToast,
                                   onSwitchModel: readOnly ? null : _switchModel,
+                                  translationHost: translateOnExpand && !readOnly ? host : null,
                                 ),
                               ),
                             ),

@@ -66,8 +66,7 @@ Map<String, Object?> _result(String state, [String? text]) => {
 };
 
 class _Tunnel extends RemoteTunnelCarrier {
-  _Tunnel(_Rpc rpc)
-    : super(hostId: rpc.channel.info.remoteDeviceId, open: (_) => throw StateError('unexpected open')) {
+  _Tunnel(_Rpc rpc) : super(hostId: rpc.channel.info.remoteDeviceId, open: (_) => throw StateError('unexpected open')) {
     replace(rpc);
   }
 
@@ -85,10 +84,7 @@ class _Tunnel extends RemoteTunnelCarrier {
   Stream<RemoteHostSession> get sessions => _sessions.stream;
 
   void replace(_Rpc rpc, {bool enabled = true}) {
-    session = RemoteHostSession(
-      rpc: rpc,
-      capabilities: enabled ? const ['remote.compaction.async.v1'] : const [],
-    );
+    session = RemoteHostSession(rpc: rpc, capabilities: enabled ? const ['remote.compaction.async.v1'] : const []);
     _sessions.add(session);
   }
 
@@ -324,6 +320,26 @@ void main() {
     expect(next.calls.single.$2, {'sessionId': 'S', 'operationId': 'op'});
     expect(run.notice.text, appL10n.chatCommandCompactionPrevious);
     expect((run.notice as CompactNotice).neutral, isTrue);
+    expect(store.values, isEmpty);
+    run.close();
+  });
+
+  testWidgets('a long remote compaction resumes the same operation after minutes in the background', (tester) async {
+    final rpc = _Rpc()..reply = (method) => method == _submit ? _accepted : _result('running');
+    final store = MemorySecretStore();
+    final run = _Chat(rpc, store);
+    await run.chat.runCommand('/compact');
+    expect(run.notice.done, isFalse);
+    final foreground = run.scope.read(appForegroundProvider.notifier);
+    foreground.set(false);
+    await tester.pump(const Duration(minutes: 3));
+    expect(rpc.methods, [_submit, _status]);
+    rpc.reply = (_) => _result('succeeded');
+    foreground.set(true);
+    await tester.pump();
+    expect(rpc.methods, [_submit, _status, _status]);
+    expect(rpc.calls.last.$2['operationId'], 'op');
+    expect(run.notice.success, isTrue);
     expect(store.values, isEmpty);
     run.close();
   });

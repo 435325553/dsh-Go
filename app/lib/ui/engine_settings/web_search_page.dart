@@ -63,6 +63,7 @@ class WebSearchSettingsPage extends ConsumerWidget {
             ),
           SchemaFormSection(
             title: l10n.engineSearchDeepSeek,
+            footer: l10n.engineSearchBillingHint,
             fields: [field('apiKey'), field('baseURL'), field(api ? 'count' : 'maxUses')],
           ),
         ], settings: settings);

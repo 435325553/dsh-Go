@@ -8,7 +8,7 @@ Adjust light and dark, colors, icons, the launch screen, wallpaper, theme packs 
 `Settings › Theme` · [Open](dshgo://open/appearance)
 
 - **Light and dark**: **Light**, **Dark** or **System** (default).
-- **Colors**: Mist, Teal, Dusk, Aqua, Amber, Slate, or **Custom** to drag the hue bar or pick a suggested color. On Android 12 and later, **Use wallpaper colors** follows your wallpaper.
+- **Colors**: Mist, Teal, Dusk, Aqua, Amber, Slate, or **Custom** to drag the hue bar or pick a suggested color. On Android 12 and later, **Use wallpaper colors** follows your wallpaper. You can paste a six-digit color such as `#5D3D21` under Custom. Text and controls still adapt to light and dark modes for contrast. If `ui.json` sets the color, tap its source badge to restore manual selection.
 - **Feature icons**: tile style in All features and elsewhere: Duotone, Geometric or Glass.
 - **App icon**: Mist blue, Nightfall, Frost white or Ink. When done, you'll see **Icon selected. Return to your home screen to see the change.** On Android and HarmonyOS (not iOS), **Picture shortcut** adds a separate home-screen shortcut with your own photo: pick a picture, drag or pinch to fit, name it, tap **Add to home screen** and confirm.
 - Conversation shortcuts (Android only). Long-press a conversation in the list and choose **Add a picture shortcut to the home screen**. Crop the image, check the name and tap **Add to home screen**. Tap the shortcut to open that conversation on its original host. Adding the same conversation again updates the existing shortcut. The picture stays on your device.

@@ -4,7 +4,7 @@
   "webRelayUnavailable": "当前平台暂不支持通过 DSH Remote 打开网页版。请在电脑上打开，或用 SSH 连接同一台主机。",
   "webLegacyEngine": "这个网页内核可能无法加载 DSH 网页版。请更新 Android 系统 WebView，或切回原生界面。",
   "webCompatibility": "网页兼容显示",
-  "webCompatibilityHint": "本机或 SSH 网页画面卡住、触摸无响应时可试用。切换会重载网页，请先保存草稿。",
+  "webCompatibilityHint": "本机或 SSH 网页、伙伴小屋显示异常时可试用。切换会重载网页，请先保存草稿。重新进入小屋后生效。",
   "webMissingStructuredClone": "当前网页内核缺少 structuredClone，插件加载失败。请更新 Android 系统 WebView 后重新打开。",
   "webWindowsUnavailable": "无法打开本机网页版，请确认已安装 Microsoft Edge WebView2 运行时",
   "webSshHost": "SSH 主机",

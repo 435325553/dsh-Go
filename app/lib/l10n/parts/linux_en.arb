@@ -64,5 +64,6 @@
   "linuxProxySameAsHttp": "Same as HTTP",
   "linuxProxyLoopbackNote": "127.0.0.1 means this phone, not your computer.",
   "linuxProxyUrlInvalid": "Enter an address starting with http:// or https://, such as http://127.0.0.1:7890",
-  "searchKwLinux": "Linux,terminal,command line,virtual machine,gh,GitHub CLI,python,pip,proxy"
+  "searchKwLinux": "Linux,terminal,command line,virtual machine,gh,GitHub CLI,python,pip,proxy",
+  "linuxCloseUnconfirmed": "Linux could not confirm a clean shutdown. Your data is still on disk. Turn off the switch to stop automatic recovery attempts. Reinstalling erases all data inside Linux."
 }

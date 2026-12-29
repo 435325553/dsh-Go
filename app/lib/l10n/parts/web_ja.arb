@@ -4,7 +4,7 @@
   "webRelayUnavailable": "この環境では DSH Remote 経由で DSH Web を開けません。パソコンで開くか、同じホストに SSH で接続してください。",
   "webLegacyEngine": "このブラウザでは DSH Web を読み込めない場合があります。Android システムの WebView を更新するか、ネイティブ画面に戻ってください。",
   "webCompatibility": "ウェブ表示の互換モード",
-  "webCompatibilityHint": "ローカルや SSH のページが固まる、またはタップに反応しない場合にお試しください。切り替えると再読み込みされるため、下書きを先に保存してください。",
+  "webCompatibilityHint": "ローカルや SSH のページ、コンパニオンルームの表示に問題がある場合にお試しください。切り替えるとページが再読み込みされるため、先に下書きを保存してください。部屋では再入室後に反映されます。",
   "webMissingStructuredClone": "structuredClone がないため、プラグインを読み込めません。Android System WebView を更新し、ページを開き直してください。",
   "webWindowsUnavailable": "この PC で DSH Web を開けませんでした。Microsoft Edge WebView2 ランタイムがインストールされているか確認してください。",
   "webSshHost": "SSHホスト",

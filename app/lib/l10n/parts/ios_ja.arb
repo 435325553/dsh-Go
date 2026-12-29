@@ -130,5 +130,8 @@
   "iosPetPipChoosePetHint": "ペット設定から1体選んでください",
   "iosPetPipReopen": "ピクチャ・イン・ピクチャを再準備",
   "iosPhoneLinkPickerHelp": "ペアリングファイルを選択できない場合",
-  "iosPhoneLinkPickerHelpBody": "「ファイル」で「このiPhone内」または「このiPad内」の DSH Go フォルダにペアリングファイルをコピーし、コピーの名前を pairingFile.plist にします。この画面に戻って「移行」をタップします。移行が完了するとコピーは削除されます。"
+  "iosPhoneLinkPickerHelpBody": "「ファイル」で「このiPhone内」または「このiPad内」の DSH Go フォルダにペアリングファイルをコピーし、コピーの名前を pairingFile.plist にします。この画面に戻って「移行」をタップします。移行が完了するとコピーは削除されます。",
+  "iosPhoneLinkVpnSetup": "LocalDevVPN を別途インストールして接続してください。開発者接続をオンにしても VPN 構成は作成されません。",
+  "iosPhoneLinkPeerReached": "端末のサービスに接続できました。ペアリングは未確認です。ロックを解除したままペアリング情報を確かめてください。",
+  "iosPhoneLinkPairingReached": "ペアリングは確認済みです。開発者接続はまだ準備中です。ロックを解除したままデベロッパモードがオンか確認し、もう一度チェックしてください。"
 }

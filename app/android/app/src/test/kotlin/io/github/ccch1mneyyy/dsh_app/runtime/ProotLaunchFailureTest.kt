@@ -6,6 +6,7 @@ import org.junit.Test
 class ProotLaunchFailureTest {
     private val execErrors = listOf(
         "proot error: execve(\"/usr/bin/env\"): Permission denied",
+        "proot error: execve(\"/usr/bin/env\"): No such file or directory",
         "proot error: execve(\"/usr/bin/env\"): Too many symbolic links encountered",
     )
     private val envShellError = "/usr/bin/env: '/bin/sh': No such file or directory"

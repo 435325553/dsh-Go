@@ -70,6 +70,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
   StreamSubscription<IncomingShare>? _shares;
   StreamSubscription<LauncherEntry>? _entries;
   VoidCallback? _offFiles;
+  VoidCallback? _offAsk;
   int _entryGeneration = 0;
   int _lastDraftEntry = 0;
 
@@ -79,7 +80,9 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     _intake = ref.read(shareIntakeProvider)..dropTarget = _dropTarget;
     _shares = _intake.shares.listen((share) => unawaited(_onShare(share)));
     _entries = ref.read(launcherBridgeProvider).entries.listen((entry) => unawaited(_onEntry(entry)));
-    _offFiles = ref.read(linkRouterProvider).registerFileFallback(_onFile);
+    final router = ref.read(linkRouterProvider);
+    _offFiles = router.registerFileFallback(_onFile);
+    _offAsk = router.registerLinkHandler('ask', _onAsk);
     ref.listenManual(recentShortcutsProvider, (_, recents) {
       if (recents != null) {
         unawaited(ref.read(launcherBridgeProvider).setRecent(recents));
@@ -93,6 +96,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     unawaited(_shares?.cancel());
     unawaited(_entries?.cancel());
     _offFiles?.call();
+    _offAsk?.call();
     super.dispose();
   }
 
@@ -101,6 +105,17 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     final session = ref.read(currentSessionProvider);
     if (session == null || ref.read(activeAgentBackendProvider) != null) return null;
     return ref.read(chatDraftOwnerProvider).keyFor(session);
+  }
+
+  // External dictation supplies draft text only. The app owns the destination.
+  Future<bool> _onAsk(Uri uri) async {
+    if (uri.scheme != appLinkScheme || (uri.path.isNotEmpty && uri.path != '/')) return false;
+    final text = uri.queryParameters['q'];
+    if (text == null || text.trim().isEmpty) return false;
+    if (!await _showChat() || !mounted) return true;
+    final key = ref.read(chatDraftOwnerProvider).keyFor(ref.read(currentSessionProvider));
+    ref.read(composeInboxProvider.notifier).push(ComposeRequest(text: text, targetDraftKey: key));
+    return true;
   }
 
   Future<void> _onShare(IncomingShare share) async {

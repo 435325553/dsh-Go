@@ -115,6 +115,21 @@ class PetPack(
      */
     fun hitBoxFor(anim: PetAnimation): PetBox = hitBoxByAnim[anim.name] ?: defaultHitBox ?: contentBox
 
+    /** Optional edge art is local to the floating pet, independent of the app's activity. */
+    fun dockedPose(side: Side): String? {
+        val facing = if (side == Side.LEFT) "dockedLeft" else "dockedRight"
+        return when {
+            facing in states -> facing
+            "docked" in states -> "docked"
+            else -> null
+        }
+    }
+
+    fun overlayState(state: String, side: Side?): String = when (state) {
+        IDLE, "roam" -> side?.let(::dockedPose) ?: IDLE
+        else -> state
+    }
+
     /** The animation [state] plays: the first tier reached, else the state's primary. Unknown → idle's. */
     fun primary(state: String, tier: Int): PetAnimation {
         tiers[state]?.let { list ->

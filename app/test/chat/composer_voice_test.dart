@@ -394,6 +394,27 @@ void main() {
     expect(_mic, findsNothing);
   });
 
+  testWidgets('the first character in a focused empty field does not stop tap dictation', (tester) async {
+    final rig = _Rig();
+    await rig.pump(tester);
+    await tester.tap(find.byType(TextField));
+    await _settle(tester);
+    await tester.tap(_mic);
+    await _settle(tester);
+    rig.bridge.emit(const VoicePartial('帮'));
+    await _settle(tester);
+    expect(rig.input.text, '帮');
+    expect(rig.voice.phase, VoicePhase.listening);
+    expect(_stop, findsOneWidget);
+    expect(rig.bridge.calls, ['permission', 'recognizer']);
+    rig.bridge.emit(const VoicePartial('帮我'));
+    await _settle(tester);
+    rig.bridge.emit(const VoiceFinal('帮我看一下'));
+    await _settle(tester);
+    expect(rig.input.text, '帮我看一下');
+    expect(rig.sent, 0);
+  });
+
   testWidgets('system recognizer: partials stream in, the final stays', (tester) async {
     final rig = _Rig();
     await rig.pump(tester);

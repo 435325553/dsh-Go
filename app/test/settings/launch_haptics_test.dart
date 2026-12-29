@@ -4,6 +4,7 @@ import 'package:dsh_app/ui/settings/interface_page.dart';
 import 'package:dsh_app/ui/settings/search/settings_search.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,11 +31,12 @@ void main() {
     addTearDown(Feel.debugReset);
     final client = DshClient.withCarrier(FakeSettingsHost());
     addTearDown(client.close);
-    await pumpPage(tester, const InterfacePage(), overrides: engineOverrides(client), height: 1800);
+    await pumpPage(tester, const InterfacePage(), overrides: engineOverrides(client));
     final launch = find.byWidgetPredicate((w) => w is SettingsSwitchTile && w.spot == Spots.feelLaunchHaptics);
     SettingsSwitchTile row() => tester.widget<SettingsSwitchTile>(launch);
+    await tester.scrollUntilVisible(launch, 200, scrollable: find.byType(Scrollable).first);
     expect(row().value, isTrue);
-    await tester.ensureVisible(launch);
+    await Scrollable.ensureVisible(tester.element(launch), alignment: 0.5);
     await tester.pump();
     await tester.tap(launch);
     await flush(tester);

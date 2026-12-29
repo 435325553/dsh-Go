@@ -87,12 +87,19 @@ class _ModelSearchState extends State<_ModelSearch> {
                       separatorBuilder: (_, _) => const SizedBox(height: ModelCardGrid.gap),
                       itemBuilder: (context, index) {
                         final (channel, model) = matches[index];
-                        return _ModelCard(
+                        return Row(
                           key: _cardKey(model),
-                          name: shortModelName(model.name),
-                          description: '$channel · ${model.id}',
-                          selected: identical(widget.selected, model),
-                          onTap: onPick == null ? null : () => onPick(model),
+                          children: [
+                            Expanded(
+                              child: _ModelCard(
+                                name: shortModelName(model.name),
+                                description: '$channel · ${model.id}',
+                                selected: identical(widget.selected, model),
+                                onTap: onPick == null ? null : () => onPick(model),
+                              ),
+                            ),
+                            if (onPick != null) _VisibilityButton(model),
+                          ],
                         );
                       },
                     ),
@@ -100,6 +107,26 @@ class _ModelSearchState extends State<_ModelSearch> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _VisibilityButton extends ConsumerWidget {
+  const _VisibilityButton(this.model);
+  final ModelInfo model;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = hiddenModelsProvider(model.provider);
+    final hidden = ref.watch(provider.select((ids) => ids.contains(model.id)));
+    return IconButton(
+      tooltip: hidden ? context.l10n.engineProviderShowModel : context.l10n.engineProviderHideModel,
+      icon: Icon(hidden ? AppIcons.hideSecret : AppIcons.preview),
+      onPressed: () {
+        final ids = ref.read(provider).toSet();
+        if (!ids.remove(model.id)) ids.add(model.id);
+        unawaited(ref.read(provider.notifier).save(ids.toList()));
+      },
     );
   }
 }

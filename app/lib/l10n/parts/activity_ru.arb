@@ -450,5 +450,9 @@
   "activityTipOhosSystemActions": "Системные действия помогут открыть приложения и дела",
   "activityTipOhosLinux": "Включите Linux в настройках для работы в CLI",
   "activityTipOhosWidget": "Добавьте виджет Комнаты компаньона на рабочий стол",
-  "activityChannelQuotaUnsupported": "Проверка баланса для этого провайдера недоступна."
+  "activityChannelQuotaUnsupported": "Проверка баланса для этого провайдера недоступна.",
+  "activityTokenPricing": "Указать цены токенов",
+  "activityTokenPricingHint": "Фиксированные цены за миллион токенов хранятся на этом устройстве. Оценка по этим ценам охватывает прошлые запросы и не включает поиск и другие доплаты. Точная сумма указана в счёте поставщика.",
+  "activityTokenPriceMiss": "Ввод без кэша",
+  "activityTokenPriceInvalid": "Введите неотрицательное число"
 }

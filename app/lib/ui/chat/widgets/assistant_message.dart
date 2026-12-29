@@ -59,6 +59,7 @@ class AssistantMessage extends StatefulWidget {
     required this.item,
     this.showActions = false,
     this.expandThinking = false,
+    this.translateOnOpen,
     this.foldAfterLines = 0,
     this.onBranch,
     this.branching = false,
@@ -76,6 +77,7 @@ class AssistantMessage extends StatefulWidget {
   /// 是否在正文下方显示复制等操作(只给一轮里最后一条助手正文)。
   final bool showActions;
   final bool expandThinking;
+  final TranslationTarget? translateOnOpen;
   final int foldAfterLines;
 
   /// "从这里分叉";null = 这条不是已完成一轮的最后一条回复。
@@ -124,6 +126,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
 
   /// 正文是思考之后才开始的:第一段淡入。
   bool _textAfterThinking = false;
+  bool _showContext = false;
 
   static bool _waiting(AssistantChatItem item) =>
       item.streaming && item.text.trimRight().isEmpty && item.reasoning.trim().isEmpty;
@@ -148,6 +151,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget.item;
     final item = widget.item;
+    if (old.id != item.id) _showContext = false;
     _waited = _waited || _waiting(item);
     if (!_textAfterThinking &&
         old.streaming &&
@@ -165,6 +169,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
         pill.reasoning == reasoning &&
         pill.active == active &&
         pill.expandByDefault == widget.expandThinking &&
+        pill.translateOnOpen == widget.translateOnOpen &&
         pill.streaming == streaming &&
         pill.growIn == _waited) {
       return pill;
@@ -175,6 +180,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
       streaming: streaming,
       growIn: _waited,
       expandByDefault: widget.expandThinking,
+      translateOnOpen: widget.translateOnOpen,
     );
   }
 
@@ -246,18 +252,45 @@ class _AssistantMessageState extends State<AssistantMessage> {
     return (after.replaceFirst(RegExp(r'^(?:\r?\n)+'), ''), reasoning);
   }
 
+  // Some replies echo a complete DSH time annotation after a role boundary,
+  // or a runtime snapshot including the working directory. This is still
+  // model-authored text: offer the original, never rewrite the transcript.
+  static final _timedRole = RegExp(
+    r'(^|\n|[。！？.!?…\p{So}]\s+)user\s*\(Time sampled while preparing turn \d+, step \d+: '
+    r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d(?:\[[^\]\r\n]+\])?\)(?=\s|$)',
+    unicode: true,
+  );
+
+  static int? _contextStart(String text) {
+    const header = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
+    if ((text.startsWith(header) || text.startsWith('<system-reminder>\n$header')) &&
+        text.contains('\nCurrent working directory: "')) {
+      return 0;
+    }
+    if (!text.contains('Time sampled while preparing turn ') || text.contains('~~~') || text.contains('`')) {
+      return null;
+    }
+    final match = _timedRole.firstMatch(text);
+    if (match == null) return null;
+    final start = match.start + match[1]!.length;
+    final line = text.substring(text.lastIndexOf('\n', start) + 1, start);
+    return line.trimLeft().startsWith('>') ? null : start;
+  }
+
   Widget _buildContent(BuildContext context, {WidgetRef? ref, required bool hideReasoning}) {
     final l10n = context.l10n;
     final item = widget.item;
     // Stray closing tokens have no call to run. Keep the transcript and
     // copy actions intact, and don't mask examples embedded in real prose.
-    final (text, thought) = _messageParts(item);
+    final (original, thought) = _messageParts(item);
+    final excerpt = _contextStart(original);
+    final text = excerpt == null || _showContext ? original : original.substring(0, excerpt).trimRight();
     const strayClosers = '</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
     final display = !item.streaming && text == strayClosers ? l10n.chatIncompleteToolCall : text;
     final reasoning = hideReasoning ? '' : thought;
     final streaming = item.streaming;
 
-    if (text.isEmpty && reasoning.isEmpty) {
+    if (text.isEmpty && reasoning.isEmpty && excerpt == null) {
       if (streaming) {
         _waited = true;
         return _HandOff(
@@ -305,6 +338,11 @@ class _AssistantMessageState extends State<AssistantMessage> {
                   ? _FirstTextIn(child: _markdown(display, streaming))
                   : _markdown(display, streaming),
             ),
+          ),
+        if (excerpt != null)
+          TextButton(
+            onPressed: () => setState(() => _showContext = !_showContext),
+            child: Text(_showContext ? l10n.commonCollapse : l10n.chatContextExcerpt),
           ),
         if (item.interrupted) const _InterruptedMark(),
         ?widget.stamp,
@@ -357,7 +395,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
   }
 
   Widget _wrapAssistantBody(BuildContext context, WidgetRef? ref, Widget child) {
-    if (widget.foldAfterLines > 0 && widget.showActions && !widget.item.streaming) {
+    if (!_showContext && widget.foldAfterLines > 0 && widget.showActions && !widget.item.streaming) {
       child = FoldableMessage(key: ValueKey(widget.item.id), lines: widget.foldAfterLines, child: child);
     }
     final themeStyle = DshThemeStyle.of(context);

@@ -450,5 +450,9 @@
   "activityTipOhosSystemActions": "시스템 작업을 켜면 앱 열기와 일정 설정을 도와줘요",
   "activityTipOhosLinux": "설정에서 Linux 환경을 켜고 명령줄을 실행해 보세요",
   "activityTipOhosWidget": "컴패니언 하우스 홈 화면 카드를 추가해 한 번에 들어가요",
-  "activityChannelQuotaUnsupported": "이 채널에서는 잔액 조회를 지원하지 않습니다."
+  "activityChannelQuotaUnsupported": "이 채널에서는 잔액 조회를 지원하지 않습니다.",
+  "activityTokenPricing": "예상 단가 설정",
+  "activityTokenPricingHint": "토큰 100만 개당 고정 단가를 이 기기에 저장합니다. 과거 사용량에도 같은 단가를 적용하며 검색 등 추가 요금은 제외합니다. 실제 비용은 제공업체 청구서를 확인하세요.",
+  "activityTokenPriceMiss": "캐시 미적중 입력",
+  "activityTokenPriceInvalid": "0 이상의 숫자를 입력하세요"
 }

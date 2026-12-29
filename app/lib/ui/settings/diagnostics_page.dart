@@ -33,6 +33,7 @@ import '../shell/page_frame.dart';
 import '../phone/phone_control_screen.dart';
 import '../tavern/tavern_card_storage_page.dart';
 import '../theme/app_icons.dart';
+import 'app_storage_section.dart';
 import 'settings_widgets.dart';
 import 'direct_engine_settings.dart';
 import '../common/brief_notice.dart';
@@ -145,6 +146,7 @@ class DiagnosticsPage extends ConsumerWidget {
           ],
         ),
         const AppProcessMemorySection(),
+        const AppStorageSection(),
         // Its failure evidence is recorded natively: Android's own, HarmonyOS's from HiAppEvent.
         const AutomaticDiagnosticsSection(),
         // Android reads the system log through a privileged channel; HarmonyOS, this app's own window.

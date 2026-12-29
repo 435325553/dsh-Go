@@ -211,6 +211,19 @@ void main() {
     timeout: const Timeout(Duration(minutes: 2)),
   );
 
+  test('a key-only server rejects none without falling back to a saved key', () async {
+    final params = SshConnectParams.of(config.copyWith(auth: SshAuthMethod.none), secrets);
+    var verified = false;
+    await expectLater(
+      DartSshTransport.connect(params, (_) {
+        verified = true;
+        return true;
+      }),
+      throwsA(isA<HostLinkError>().having((e) => e.kind, 'kind', HostLinkErrorKind.authFailed)),
+    );
+    expect(verified, isTrue);
+  }, skip: skip);
+
   test('a rejected key is a clear auth error', () async {
     final other = Directory.systemTemp.createTempSync('dsh-app-live-key-');
     addTearDown(() => other.deleteSync(recursive: true));

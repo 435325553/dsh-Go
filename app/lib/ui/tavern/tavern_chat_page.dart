@@ -59,6 +59,7 @@ import '../bots/bot_chat_kit.dart';
 import '../chat/composer.dart';
 import '../chat/render/markdown_body.dart';
 import '../chat/voice/voice_controller.dart';
+import '../chat/widgets/message_menu.dart' show showSelectTextSheet;
 import '../chat/widgets/notice_row.dart';
 import '../chat/widgets/stream_row.dart';
 import '../chat/widgets/thinking_pill.dart';
@@ -1705,6 +1706,12 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     );
   }
 
+  /// The words as displayed after the card's regexes, without stage controls.
+  Future<String> _shownWords(TavernMessage message) async {
+    final shown = await _tavern.displayText(widget.chatId, nodeId: message.nodeId, text: message.text);
+    return tavernComponentTagsOut(tavernStripMarkers(shown.superseded ? message.text : shown.text));
+  }
+
   Future<void> _menu(TavernMessage message, {required bool last}) async {
     Feel.press();
     final l10n = context.l10n;
@@ -1726,7 +1733,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
           title: title,
           onTap: () => Navigator.of(sheet).pop(action),
         );
-        // Up to seven rows: scrolls on a short screen instead of overflowing.
+        // Scroll on a short screen instead of overflowing.
         return SafeArea(
           top: false,
           child: SingleChildScrollView(
@@ -1734,6 +1741,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
               margin: _sheetMargin,
               children: [
                 row(_MessageAction.copy, AppIcons.copy, l10n.commonCopy),
+                row(_MessageAction.selectText, AppIcons.selectText, l10n.chatSelectText),
                 if (character)
                   row(
                     _MessageAction.readAloud,
@@ -1770,6 +1778,9 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     switch (action) {
       case _MessageAction.copy:
         await Clipboard.setData(ClipboardData(text: message.text));
+      case _MessageAction.selectText:
+        final text = await _shownWords(message);
+        if (mounted) await showSelectTextSheet(context, text.isEmpty ? message.text : text);
       case _MessageAction.readAloud:
         if (reading) {
           // Honor the stop action that was shown, even if playback has moved.
@@ -1781,9 +1792,9 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
         final ask = (id: readId, token: Object());
         _readAsk = ask;
         try {
-          final shown = await _tavern.displayText(widget.chatId, nodeId: message.nodeId, text: message.text);
+          final text = await _shownWords(message);
           if (!mounted || ask != _readAsk) return;
-          readAloudReply(context, readId, tavernStripMarkers(shown.superseded ? message.text : shown.text));
+          readAloudReply(context, readId, text);
         } finally {
           if (_readAsk == ask) _readAsk = null;
         }
@@ -2601,6 +2612,7 @@ class _ComposerKey extends StatelessWidget {
 
 enum _MessageAction {
   copy,
+  selectText,
   readAloud,
   edit,
   editReasoning,

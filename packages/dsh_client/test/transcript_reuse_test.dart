@@ -55,6 +55,55 @@ void main() {
     });
   });
 
+  test('PTC dispatches stay inside the matching run_code and retain start order and nesting', () {
+    void startRun() =>
+        log('tool/call', {'turn': 1, 'step': 1, 'callId': 'r', 'name': 'run_code', 'arguments': '{"code":"read()"}'});
+    Map<String, Object?> dispatch(String id, {String parent = 'r'}) => {
+      'rootCallId': 'r',
+      'parentCallId': parent,
+      'subCallId': id,
+      'name': 'read',
+      'arguments': {'path': 'example.md'},
+    };
+    startRun();
+    call('ordinary');
+    final original = tool('r');
+    final ordinary = tool('ordinary');
+    log('tool/ptc-dispatch-start', {...dispatch('foreign'), 'rootCallId': 'ordinary'});
+    log('tool/ptc-dispatch-start', dispatch('one'));
+    final running = tool('r');
+    expect(original.subcalls, isEmpty);
+    expect(running.subcalls.single.status, ToolStatus.running);
+    log('tool/ptc-dispatch-start', dispatch('two'));
+    log('tool/ptc-dispatch', {
+      ...dispatch('inner', parent: 'one'),
+      'content': [
+        {'type': 'text', 'text': 'read failed'},
+        {'type': 'image', 'data': 'skipped'},
+      ],
+      'isError': true,
+    });
+    log('tool/ptc-dispatch', {...dispatch('one'), 'content': [], 'isError': false});
+    log('tool/ptc-dispatch', {'rootCallId': 'r', 'name': 'missing identity'});
+    log('turn/end', {
+      'turn': 1,
+      'reason': {'kind': 'completed'},
+    });
+    final completed = tool('r');
+    expect(completed.subcalls.map((t) => t.callId), ['one', 'two']);
+    expect(completed.subcalls.map((t) => t.status), [ToolStatus.succeeded, ToolStatus.cancelled]);
+    expect(completed.subcalls.first.arguments, '{"path":"example.md"}');
+    final nested = completed.subcalls.first.subcalls.single;
+    expect(nested.status, ToolStatus.failed);
+    expect(nested.resultText, 'read failed');
+    expect(nested.resultParts, hasLength(1));
+    expect(ordinary.subcalls, isEmpty);
+    expect(t.items.whereType<ToolChatItem>(), hasLength(2));
+    startRun();
+    expect(t.items.whereType<ToolChatItem>().last.subcalls, isEmpty);
+    expect(running.subcalls.single.status, ToolStatus.running);
+  });
+
   test('calls nothing happened to keep their item; the one that changed gets a new one', () {
     call('a');
     call('b');

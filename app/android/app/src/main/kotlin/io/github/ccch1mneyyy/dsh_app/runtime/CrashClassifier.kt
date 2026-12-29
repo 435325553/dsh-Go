@@ -95,8 +95,10 @@ object CrashClassifier {
     )
     // The first guest command failed before env or DSH could run; this is not an Android kill.
     private val PROOT_EXEC_FAILED = Regex(
-        "^proot error: execve\\(\"/usr/bin/env\"\\): (?:Permission denied|Too many symbolic links encountered)$",
+        "^proot error: execve\\(\"/usr/bin/env\"\\): (?:Permission denied|Too many symbolic links encountered|No such file or directory)$",
     )
+    // The Node platform scheduler creates this thread before it can load DSH.
+    private const val NODE_THREAD_FAILED = "#  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))"
     // The fixed guest env command could not execute its shell before DSH started.
     private const val ENV_SHELL_EXEC_FAILED = "/usr/bin/env: '/bin/sh': No such file or directory"
     // PRoot revisions move the assertion without changing its file, function or condition.
@@ -168,7 +170,8 @@ object CrashClassifier {
         val heapFailure = if (exitCode != 0) tail.firstOrNull { HEAP_OOM.matches(it) } else null
         val fatal = tail.firstOrNull(::isFatal) ?: heapFailure?.takeIf { early }
         val launch = if (readyAt == null && exitCode != 0) tail.firstOrNull {
-            EXEC_FAILED.matches(it) || (!directEngine && (PROOT_EXEC_FAILED.matches(it) || PROOT_ASSERT_FAILED.matches(it) ||
+            EXEC_FAILED.matches(it) || it.trimStart() == NODE_THREAD_FAILED ||
+                (!directEngine && (PROOT_EXEC_FAILED.matches(it) || PROOT_ASSERT_FAILED.matches(it) ||
                 (exitCode == 127 && it == ENV_SHELL_EXEC_FAILED))) ||
                 (directEngine && DIRECT_FAILED.any { pattern -> pattern.matches(it) })
         } ?: (if (directEngine && exitCode == SIGSYS_EXIT) SECCOMP_KILLED else null) else null

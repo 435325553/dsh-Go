@@ -34,6 +34,8 @@ Flutter 的 `MethodChannel` 即使 iOS 未注册同名通道也能编译通过�
 
 同名通道的**方法**也需核对：`dsh/media` 的 `saveVideoFile` 已补成 iOS 相册写入（编译和静态契约已验证，实际相册写入尚未做）；`dsh/voice` 的 `streamingPcm` 仍缺少 iOS 原生实时 PCM 帧（调用方捕获失败后回退到原来的识别方式）；`dsh/pet_overlay` 的 `configureCompanion` 和 `reloadPack` 在 iOS 宠物画中画中尚无对应处理，因此 iOS 设置不再提供网页伙伴悬浮渲染选择，控制器也不会启动该路线。App 内伙伴页面不受此限制。`dsh/notify/actions` 在 iOS 注册为空事件流，不属于缺失通道。`dsh/phone` 的 `androidShellStatus` / `configureAndroidShell` 新增 Android 专属的 `root` 后端与状态字段、`dsh/update` 的安装路线新增 `root`；两者在 iOS 都走不到（Android Shell 页与 APK 安装器只在 Android 展示，Root 选项还需本机 Root 插件解锁），Swift 不改。
 
+`dsh/diagnostics` 的 `appStorage` 只在 Android 诊断页请求，返回当前应用的 `appBytes`、`dataBytes` 和 `cacheBytes`。缓存已计入数据；此卡片的 `dsh/phone.openAppDetails` 只按用户点击打开系统应用信息。iOS 不显示卡片，也不请求这两个方法。
+
 这个清单只证明通道注册与静态调用关系，不证明真实设备上的麦克风、播放、后台或 WebKit 行为。新增共享 UI 功能若调用原生通道，应核对 iOS 注册、每个方法的返回类型和真机路径。
 
 `dsh/app` 的 `recentsPreviewHidden` 仅用于 Android 最近任务预览。iOS 不调用此方法，设置与搜索均不展示该项。

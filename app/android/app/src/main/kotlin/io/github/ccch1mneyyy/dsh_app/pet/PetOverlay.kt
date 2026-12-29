@@ -825,7 +825,6 @@ internal object PetOverlay {
         placeRest(v, p, edgeRest(v))
         update(v, p)
         edgePose()
-        retarget()
         drawStill()
         followBubble(force = true)
     }
@@ -913,8 +912,10 @@ internal object PetOverlay {
         val v = petView ?: return
         val side = if (tucking.tucked) dock.side else null
         companionView?.edge(side, looking)
+        if (companionView == null) retarget()
         val to = when {
             v.companionGeometry != null || side == null || looking -> 0f
+            loaded?.pack?.dockedPose(side) != null -> 0f
             side == Side.LEFT -> -LEAN_DEG
             else -> LEAN_DEG
         }
@@ -1065,8 +1066,7 @@ internal object PetOverlay {
         val l = loaded ?: return
         val p = machine.last ?: return
         companionView?.let { it.state(p.state, p.reduceMotion); return }
-        // The floating pet doesn't roam: roam plays as idle.
-        val state = if (p.state == PetPush.ROAM) PetPack.IDLE else p.state
+        val state = l.pack.overlayState(p.state, if (tucking.tucked) dock.side else null)
         val key = "${l.pack.id}|$state|${p.tier}|${p.reduceMotion}|${p.calm}"
         if (key == stateKey) return
         stateKey = key
@@ -1075,8 +1075,8 @@ internal object PetOverlay {
         // a cycle of the plain idle (blink, breath) or now and then one from the pack's idle pool.
         val calmPool = if (!p.calm) null else when (state) {
             PetPack.IDLE -> pack.primary(state, 0).let { base -> listOf(PetIdleItem(base, base.totalMs, 3)) } + pack.idlePool
-            PetPush.SLEEPING -> pack.primary(state, 0).let { listOf(PetIdleItem(it, it.totalMs, 1)) }
-            else -> null
+            // Sleep and a custom docked pose each keep their own quiet cycle.
+            else -> pack.primary(state, 0).let { listOf(PetIdleItem(it, it.totalMs, 1)) }
         }
         player.setState(pack.primary(state, p.tier), calmPool, pack.bonusOf(state, p.tier), SystemClock.uptimeMillis(), pack::playMsOf)
         if (looping) restartLoop() else petView?.let { drawStill() }

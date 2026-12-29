@@ -155,5 +155,8 @@
   "iosPetPipChoosePetHint": "在宠物设置里选一只",
   "iosPetPipReopen": "重新准备画中画",
   "iosPhoneLinkPickerHelp": "无法选择配对文件？",
-  "iosPhoneLinkPickerHelpBody": "在「文件」中把配对文件复制到「我的 iPhone」或「我的 iPad」下的 DSH Go 文件夹，将副本命名为 pairingFile.plist。返回本页后点「迁移」。迁移成功后会删除这份副本。"
+  "iosPhoneLinkPickerHelpBody": "在「文件」中把配对文件复制到「我的 iPhone」或「我的 iPad」下的 DSH Go 文件夹，将副本命名为 pairingFile.plist。返回本页后点「迁移」。迁移成功后会删除这份副本。",
+  "iosPhoneLinkVpnSetup": "请单独安装并连接 LocalDevVPN。打开开发者连接不会创建 VPN 配置。",
+  "iosPhoneLinkPeerReached": "本次检查已连到本机服务，尚未确认配对通过。保持手机解锁并检查配对凭据。",
+  "iosPhoneLinkPairingReached": "本次检查已验证配对，开发者连接尚未就绪。保持手机解锁，确认开发者模式已开启后再检查。"
 }

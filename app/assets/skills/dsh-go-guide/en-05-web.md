@@ -43,6 +43,8 @@ Further down **Interface** are DSH Web's own options, kept in the current host's
 
 If a local or SSH page returns HTTP 401 after the login redirect, the app tries the original launch address once. If it still fails, check your host connection and tap **Retry**.
 
+If an Android page stays blank and warns that the system WebView is outdated, update the system WebView and tap **Retry**. If an update is unavailable, switch back to the native interface.
+
 - **This computer** on Windows needs the built-in engine running and Microsoft Edge WebView2 Runtime installed.
 
 - **This phone**: if the engine isn't running, tap **Start engine**; if DSH isn't installed on this phone, tap **Install runtime**.

@@ -1748,6 +1748,19 @@ class L10nJa extends L10n {
   String get activityChannelQuotaUnsupported => 'このチャンネルは残高照会に対応していません。';
 
   @override
+  String get activityTokenPricing => '推定単価を設定';
+
+  @override
+  String get activityTokenPricingHint =>
+      '100万トークンあたりの固定単価をこの端末に保存します。過去の利用分にも同じ単価を適用し、検索などの追加料金は含みません。実際の料金はプロバイダーの請求書でご確認ください。';
+
+  @override
+  String get activityTokenPriceMiss => 'キャッシュ未使用の入力';
+
+  @override
+  String get activityTokenPriceInvalid => '0 以上の数値を入力してください';
+
+  @override
   String get agentApiKeyUseAccount => 'アカウントでログイン';
 
   @override
@@ -7932,6 +7945,27 @@ class L10nJa extends L10n {
       '現在のファイルポリシーではサンドボックスが必要ですが、このホストでは作成できません。承認だけでは隔離できません。ファイルツールの使用を依頼するか、対応ホストに切り替えてください。';
 
   @override
+  String get chatPhotoRetake => '撮り直す';
+
+  @override
+  String get chatPhotoRotate => '右に 90° 回転';
+
+  @override
+  String get chatCropFree => '自由';
+
+  @override
+  String get chatPhotoUseOriginal => '元の写真を使う';
+
+  @override
+  String get chatContextExcerpt => '返信に含まれる可能性のあるコンテキストを表示';
+
+  @override
+  String get chatTranslateOnExpand => '手動で開いた思考を翻訳';
+
+  @override
+  String get chatTranslateOnExpandHint => 'ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。';
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override
@@ -12382,6 +12416,22 @@ class L10nJa extends L10n {
       '証跡はメモリ上にのみ保持され、再起動で消去されます（新規収集で上書き）。手動で「AIに診断を見せる」またはZIPエクスポート時のみ添付され、消去しても出力済みファイルには影響しません。';
 
   @override
+  String get diagnosticsStorageTitle => 'アプリのストレージ';
+
+  @override
+  String get diagnosticsStorageApp => 'アプリのサイズ';
+
+  @override
+  String get diagnosticsStorageData => 'アプリのデータ';
+
+  @override
+  String get diagnosticsStorageCache => 'うちキャッシュ';
+
+  @override
+  String get diagnosticsStorageHint =>
+      'システムのアプリデータにはキャッシュが含まれます。キャッシュはアプリ情報で管理できます。アプリデータを消去すると端末上の内容が削除されるので、事前にバックアップしてください。';
+
+  @override
   String get engineNewChatDefaultsLast => '新しいチャットのデフォルト（前回の選択）';
 
   @override
@@ -13643,6 +13693,31 @@ class L10nJa extends L10n {
 
   @override
   String get engineExitUnconfirmedHint => '終了コード 0 だけでは原因を特定できません。再試行し、繰り返し発生する場合は「診断」からログをエクスポートしてください。';
+
+  @override
+  String get engineThreadStartFailed =>
+      'Node が起動に必要なスレッドを作成できませんでした。使っていないアプリや端末を閉じてから再試行してください。問題が続く場合は診断情報をエクスポートしてください。';
+
+  @override
+  String get engineProviderSwitchOpenAi => '提供元のベース URL を入力してください。通常は /v1 までで、/chat/completions や /responses は不要です。';
+
+  @override
+  String get engineProviderSwitchAnthropic => 'Anthropic 互換サービスのベース URL を入力してください。末尾の /v1/messages や /v1 は不要です。';
+
+  @override
+  String get engineProviderTrimEndpoint => '末尾を削除';
+
+  @override
+  String get engineProviderHideModel => 'モデル一覧から非表示';
+
+  @override
+  String get engineProviderShowModel => 'モデル一覧に表示';
+
+  @override
+  String get engineProviderFindHidden => '検索から非表示のモデルを戻す';
+
+  @override
+  String get engineSearchBillingHint => 'ウェブ検索はここで設定したサービスとキーを使用します。別のモデルで会話していても、検索の料金が発生する場合があります。';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -17809,6 +17884,15 @@ class L10nJa extends L10n {
       '「ファイル」で「このiPhone内」または「このiPad内」の DSH Go フォルダにペアリングファイルをコピーし、コピーの名前を pairingFile.plist にします。この画面に戻って「移行」をタップします。移行が完了するとコピーは削除されます。';
 
   @override
+  String get iosPhoneLinkVpnSetup => 'LocalDevVPN を別途インストールして接続してください。開発者接続をオンにしても VPN 構成は作成されません。';
+
+  @override
+  String get iosPhoneLinkPeerReached => '端末のサービスに接続できました。ペアリングは未確認です。ロックを解除したままペアリング情報を確かめてください。';
+
+  @override
+  String get iosPhoneLinkPairingReached => 'ペアリングは確認済みです。開発者接続はまだ準備中です。ロックを解除したままデベロッパモードがオンか確認し、もう一度チェックしてください。';
+
+  @override
   String get launchScreenTitle => '起動画面';
 
   @override
@@ -18100,6 +18184,10 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwLinux => 'Linux,ターミナル,コマンドライン,仮想マシン,gh,GitHub CLI,python,pip,プロキシ';
+
+  @override
+  String get linuxCloseUnconfirmed =>
+      '前回 Linux の正常終了を確認できませんでした。データは保持されています。自動復旧を停止するにはスイッチをオフにしてください。再インストールすると Linux 内のデータがすべて消去されます。';
 
   @override
   String get notifyHideDetails => '会話の詳細を非表示';
@@ -27208,6 +27296,15 @@ class L10nJa extends L10n {
   String get remoteCellularRelayHint => '次回からモバイル通信では直接接続と TURN をスキップします。Wi-Fi と有線 LAN は自動のままです。';
 
   @override
+  String get remoteSshNoCredentials => 'なし';
+
+  @override
+  String get remoteSshNoCredentialsHelp => 'ユーザー名だけでログインできるサーバー専用です。保存すると、このホストの SSH パスワードと秘密鍵が削除されます。';
+
+  @override
+  String get remoteSshCredentialsRequired => 'このサーバーには SSH 認証が必要です。パスワードか秘密鍵を選んでください。';
+
+  @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
 
   @override
@@ -27684,7 +27781,7 @@ class L10nJa extends L10n {
 
   @override
   String get phoneRuntimeUpgradeBase =>
-      '新しいエンジンと現在のLinux環境に互換性がない可能性があるため、更新を一時停止しました。既存の環境やツールはすべてそのまま残っています。\n\n先に完全バックアップを作成したうえでメンテナーに移行方法を相談してください。アプリのリセットやアンインストールは行わないでください。';
+      '新しいエンジンと現在の Linux 環境の互換性を確認できなかったため、更新を一時停止しました。\n\n完全なバックアップを作成し、環境と移行方法についてメンテナーにご相談ください。アプリのリセットやアンインストールは行わないでください。';
 
   @override
   String get phoneRuntimeUpgradeManifest =>
@@ -39407,7 +39504,8 @@ class L10nJa extends L10n {
   String get webCompatibility => 'ウェブ表示の互換モード';
 
   @override
-  String get webCompatibilityHint => 'ローカルや SSH のページが固まる、またはタップに反応しない場合にお試しください。切り替えると再読み込みされるため、下書きを先に保存してください。';
+  String get webCompatibilityHint =>
+      'ローカルや SSH のページ、コンパニオンルームの表示に問題がある場合にお試しください。切り替えるとページが再読み込みされるため、先に下書きを保存してください。部屋では再入室後に反映されます。';
 
   @override
   String get webMissingStructuredClone =>

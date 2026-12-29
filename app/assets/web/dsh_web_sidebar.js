@@ -56,6 +56,16 @@
   var chrome = /(?:Chrome|Chromium)\/(\d+)/.exec((window.navigator || {}).userAgent || '');
   var legacy = chrome && Number(chrome[1]) < 80 && !frame();
   if (legacy) send('legacyWebView');
+  // Some Android WebViews parse optional chaining but still lack APIs
+  // used by the client loader. Report only on a failed or empty boot.
+  var missingAbort = chrome && (!window.AbortSignal || typeof window.AbortSignal.prototype.throwIfAborted !== 'function');
+  var missingClone = typeof window.structuredClone !== 'function';
+  var reported = false;
+  function bootNotice(reason) {
+    if (reported) return;
+    reported = true;
+    send(reason);
+  }
   // A browser can return 200 for every resource yet fail before the loader
   // even starts. Only flag a still-empty mount point, never an error screen
   // or an in-progress plugin boot. A late mount can still finish normally.
@@ -63,22 +73,26 @@
     window.setTimeout(function () {
       if (document.hidden || frame()) return;
       var root = document.getElementById('root');
-      if (root && !root.firstElementChild && !root.textContent.trim()) send('emptyRoot');
+      if (root && !root.firstElementChild && !root.textContent.trim()) {
+        bootNotice(missingAbort || (chrome && missingClone) ? 'legacyWebView' : 'emptyRoot');
+      }
     }, 10000);
   }
-  var checkBoot = !legacy && typeof window.structuredClone !== 'function';
+  var checkBoot = !legacy && (missingClone || missingAbort);
   var frameObserver = new MutationObserver(report);
   function bind() {
     var f = frame();
     // A failed plugin boot leaves the official loader in place instead of
     // mounting a frame. Only send a fixed signal, never the page's text.
     if (checkBoot && f) checkBoot = false;
-    if (checkBoot) {
+    if (checkBoot && !reported) {
       var boot = document.querySelector('[data-dsh-boot]');
-      if (boot && boot.textContent.includes('Failed to load plugins') &&
-          boot.textContent.includes('structuredClone is not defined')) {
-        checkBoot = false;
-        send('missingStructuredClone');
+      if (boot && boot.textContent.includes('Failed to load plugins')) {
+        if (missingClone && boot.textContent.includes('structuredClone is not defined')) {
+          bootNotice('missingStructuredClone');
+        } else if (missingAbort && boot.textContent.includes('throwIfAborted is not a function')) {
+          bootNotice('legacyWebView');
+        }
       }
     }
     if (f === watched) return;

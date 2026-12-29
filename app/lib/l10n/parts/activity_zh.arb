@@ -866,5 +866,9 @@
   "activityTipOhosSystemActions": "开启系统操作，可帮开应用设日程",
   "activityTipOhosLinux": "设置可开 Linux 环境，跑命令行",
   "activityTipOhosWidget": "加伙伴小屋桌面卡片，一键进小屋",
-  "activityChannelQuotaUnsupported": "此渠道暂不支持查询余额"
+  "activityChannelQuotaUnsupported": "此渠道暂不支持查询余额",
+  "activityTokenPricing": "设置估算单价",
+  "activityTokenPricingHint": "每百万 tokens 的固定单价，仅保存在本机。按当前单价估算历史用量，不含搜索等额外费用。实际费用以服务商账单为准。",
+  "activityTokenPriceMiss": "未命中缓存的输入",
+  "activityTokenPriceInvalid": "请输入非负数"
 }

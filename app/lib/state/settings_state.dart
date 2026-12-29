@@ -37,6 +37,7 @@ class AppSettings {
     this.keepFoldedReplies = false,
     this.foldAfterLines = 0,
     this.expandProcessDetails = false,
+    this.translateOnExpand = false,
     this.chatFollowWindow = false,
     this.assistantAvatarSize = AssistantAvatarSize.standard,
     this.visualReplies = true,
@@ -100,6 +101,9 @@ class AppSettings {
 
   /// In the native conversation only, while completed turns stay unfolded.
   final bool expandProcessDetails;
+
+  /// Explicit taps on a native chat’s reasoning may use the Host translation service.
+  final bool translateOnExpand;
 
   /// Desktop native chats use the whole pane instead of the fixed reading column.
   final bool chatFollowWindow;
@@ -165,6 +169,7 @@ class AppSettings {
     bool? keepFoldedReplies,
     int? foldAfterLines,
     bool? expandProcessDetails,
+    bool? translateOnExpand,
     bool? chatFollowWindow,
     double? assistantAvatarSize,
     bool? visualReplies,
@@ -197,6 +202,7 @@ class AppSettings {
     keepFoldedReplies: keepFoldedReplies ?? this.keepFoldedReplies,
     foldAfterLines: foldAfterLines ?? this.foldAfterLines,
     expandProcessDetails: expandProcessDetails ?? this.expandProcessDetails,
+    translateOnExpand: translateOnExpand ?? this.translateOnExpand,
     chatFollowWindow: chatFollowWindow ?? this.chatFollowWindow,
     assistantAvatarSize: assistantAvatarSize ?? this.assistantAvatarSize,
     visualReplies: visualReplies ?? this.visualReplies,
@@ -249,6 +255,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _foldAfterLinesKey = 'chat_fold_after_lines';
   static const foldLineOptions = [0, 4, 8, 12];
   static const _expandDetailsKey = 'expand_process_details';
+  static const _translateOnExpandKey = 'translate_on_expand';
   static const _chatFollowWindowKey = 'chat_follow_window';
   static const _assistantAvatarSizeKey = 'assistant_avatar_size';
   static const _visualRepliesKey = 'visual_replies';
@@ -356,6 +363,7 @@ class SettingsController extends Notifier<AppSettings> {
       keepFoldedReplies: prefs?.getBool(_keepFoldedRepliesKey) ?? false,
       foldAfterLines: lines is int && foldLineOptions.contains(lines) ? lines : 0,
       expandProcessDetails: prefs?.getBool(_expandDetailsKey) ?? false,
+      translateOnExpand: prefs?.getBool(_translateOnExpandKey) ?? false,
       chatFollowWindow: prefs?.getBool(_chatFollowWindowKey) ?? false,
       assistantAvatarSize:
           avatarSize is double && avatarSize >= AssistantAvatarSize.min && avatarSize <= AssistantAvatarSize.max
@@ -529,6 +537,14 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     final saved = await prefs.setBool(_expandDetailsKey, value);
     if (ref.mounted) state = state.copyWith(expandProcessDetails: value);
+    return saved;
+  }
+
+  Future<bool> setTranslateOnExpand(bool value) async {
+    if (!state.loaded) await _loaded;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setBool(_translateOnExpandKey, value);
+    if (ref.mounted) state = state.copyWith(translateOnExpand: value);
     return saved;
   }
 

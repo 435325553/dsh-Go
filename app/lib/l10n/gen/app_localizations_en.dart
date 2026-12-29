@@ -1828,6 +1828,19 @@ class L10nEn extends L10n {
   String get activityChannelQuotaUnsupported => 'Balance lookup is unavailable for this provider.';
 
   @override
+  String get activityTokenPricing => 'Set token prices';
+
+  @override
+  String get activityTokenPricingHint =>
+      'Fixed rates per million tokens, saved on this device. Estimates use these rates for past usage and exclude extras such as search. Check the provider’s bill for actual charges.';
+
+  @override
+  String get activityTokenPriceMiss => 'Uncached input';
+
+  @override
+  String get activityTokenPriceInvalid => 'Enter zero or a positive number';
+
+  @override
   String get agentApiKeyUseAccount => 'Sign in with an account';
 
   @override
@@ -8315,6 +8328,28 @@ class L10nEn extends L10n {
       'The file policy requires a sandbox, which this host cannot create. Approval alone cannot provide isolation. Ask the assistant to use file tools or switch to a host with sandbox support.';
 
   @override
+  String get chatPhotoRetake => 'Retake';
+
+  @override
+  String get chatPhotoRotate => 'Rotate 90° clockwise';
+
+  @override
+  String get chatCropFree => 'Free';
+
+  @override
+  String get chatPhotoUseOriginal => 'Use original';
+
+  @override
+  String get chatContextExcerpt => 'Show possible context in the original reply';
+
+  @override
+  String get chatTranslateOnExpand => 'Translate reasoning when I open it';
+
+  @override
+  String get chatTranslateOnExpandHint =>
+      'In native chats, reasoning you open by hand goes to the current host’s translation service. Automatically expanded text stays untranslated.';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -12954,6 +12989,22 @@ class L10nEn extends L10n {
       'Stored in memory only (cleared on restart; new captures overwrite old ones). Included only when you manually ask AI to diagnose or export a ZIP; clearing doesn’t remove exported files.';
 
   @override
+  String get diagnosticsStorageTitle => 'App storage';
+
+  @override
+  String get diagnosticsStorageApp => 'App size';
+
+  @override
+  String get diagnosticsStorageData => 'App data';
+
+  @override
+  String get diagnosticsStorageCache => 'Cache in app data';
+
+  @override
+  String get diagnosticsStorageHint =>
+      'Android includes cache in app data. Manage the cache in App info. Back up first if you plan to clear app data, as this deletes local content.';
+
+  @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
 
   @override
@@ -14259,6 +14310,34 @@ class L10nEn extends L10n {
   @override
   String get engineExitUnconfirmedHint =>
       'Exit code 0 does not identify the cause. Try again. If it keeps happening, export the logs from Diagnostics.';
+
+  @override
+  String get engineThreadStartFailed =>
+      'Node could not start a required thread. Close unused apps and terminals, then retry. Export diagnostics if the failure persists.';
+
+  @override
+  String get engineProviderSwitchOpenAi =>
+      'Enter the provider\'s base URL, usually with /v1. Omit /chat/completions and /responses.';
+
+  @override
+  String get engineProviderSwitchAnthropic =>
+      'Enter the Anthropic-compatible base URL without a trailing /v1/messages or /v1.';
+
+  @override
+  String get engineProviderTrimEndpoint => 'Trim suffix';
+
+  @override
+  String get engineProviderHideModel => 'Hide from model list';
+
+  @override
+  String get engineProviderShowModel => 'Show in model list';
+
+  @override
+  String get engineProviderFindHidden => 'Find hidden models in search';
+
+  @override
+  String get engineSearchBillingHint =>
+      'Web search uses the service and key configured here. Searches may incur charges even when the chat uses a different model.';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -18608,6 +18687,18 @@ class L10nEn extends L10n {
       'In Files, copy the pairing file to the DSH Go folder under On My iPhone or On My iPad. Name the copy pairingFile.plist. Return here and tap Move. The copy is deleted after a successful move.';
 
   @override
+  String get iosPhoneLinkVpnSetup =>
+      'Install and connect LocalDevVPN separately. Turning on the developer connection does not create a VPN profile.';
+
+  @override
+  String get iosPhoneLinkPeerReached =>
+      'The check reached the local service. Pairing is still unconfirmed. Keep the phone unlocked and check the pairing record.';
+
+  @override
+  String get iosPhoneLinkPairingReached =>
+      'Pairing was verified, but the developer connection is not ready. Keep the phone unlocked, confirm Developer Mode is on and check again.';
+
+  @override
   String get launchScreenTitle => 'Launch screen';
 
   @override
@@ -18907,6 +18998,10 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwLinux => 'Linux,terminal,command line,virtual machine,gh,GitHub CLI,python,pip,proxy';
+
+  @override
+  String get linuxCloseUnconfirmed =>
+      'Linux could not confirm a clean shutdown. Your data is still on disk. Turn off the switch to stop automatic recovery attempts. Reinstalling erases all data inside Linux.';
 
   @override
   String get notifyHideDetails => 'Hide chat details';
@@ -28430,6 +28525,16 @@ class L10nEn extends L10n {
       'Skip direct and TURN connections on mobile data next time. Keep automatic routing on Wi-Fi and Ethernet.';
 
   @override
+  String get remoteSshNoCredentials => 'None';
+
+  @override
+  String get remoteSshNoCredentialsHelp =>
+      'Only for servers that accept a username alone. Saving removes the SSH password and private key stored for this host.';
+
+  @override
+  String get remoteSshCredentialsRequired => 'This server requires SSH credentials. Choose a password or private key.';
+
+  @override
   String get remotePairEntry => 'Pair a computer by scanning';
 
   @override
@@ -28928,7 +29033,7 @@ class L10nEn extends L10n {
 
   @override
   String get phoneRuntimeUpgradeBase =>
-      'Update paused: the new engine may not match your Linux environment. Everything you installed is intact.\n\nMake a full backup and contact the maintainer to migrate—don’t reset or uninstall the app.';
+      'Update paused because compatibility with the existing Linux environment could not be confirmed.\n\nMake a full backup, then contact the maintainer to check the environment and migration options. Avoid resetting or uninstalling the app.';
 
   @override
   String get phoneRuntimeUpgradeManifest =>
@@ -41228,7 +41333,7 @@ class L10nEn extends L10n {
 
   @override
   String get webCompatibilityHint =>
-      'Try this if a local or SSH page freezes or ignores taps. Switching reloads the page. Save your draft first.';
+      'Try this if local or SSH pages or the Companion room have display problems. Save your draft first. Pages reload when you switch. Reopen the room to apply the change there.';
 
   @override
   String get webMissingStructuredClone =>

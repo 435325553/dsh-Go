@@ -737,5 +737,13 @@
   "engineUbuntuTools": "安装常用 Ubuntu 工具",
   "engineUbuntuToolsHint": "在新终端预填 curl、unzip、zstd、jq、less、file 的安装命令。按回车后联网安装。",
   "engineExitUnconfirmed": "引擎已退出，原因未确认",
-  "engineExitUnconfirmedHint": "退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。"
+  "engineExitUnconfirmedHint": "退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
+  "engineThreadStartFailed": "Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。",
+  "engineProviderSwitchOpenAi": "填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。",
+  "engineProviderSwitchAnthropic": "填写 Anthropic 兼容服务的基础地址，去掉末尾的 /v1/messages 或 /v1。",
+  "engineProviderTrimEndpoint": "去掉后缀",
+  "engineProviderHideModel": "在模型列表中隐藏",
+  "engineProviderShowModel": "在模型列表中显示",
+  "engineProviderFindHidden": "在搜索中找回已隐藏的模型",
+  "engineSearchBillingHint": "联网搜索单独使用这里的服务和密钥。即使对话选用其他模型，搜索仍可能产生费用。"
 }

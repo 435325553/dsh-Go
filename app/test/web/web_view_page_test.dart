@@ -333,8 +333,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('切回原生界面'), findsOneWidget);
+      expect(find.textContaining(_url.toString()), findsNothing);
       expect(web.loads, [_url]);
       expect(web.reloads, 0);
+      await tester.tap(find.text('重试'));
+      await tester.pumpAndSettle();
+      expect(web.loads, [_url, _url]);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     testWidgets('Android explains a missing structuredClone at plugin boot without reopening the page', (tester) async {

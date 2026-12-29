@@ -287,6 +287,39 @@ void main() {
     }
   });
 
+  testWidgets('an ask link appends decoded text to the open draft without submitting it', (tester) async {
+    natives(tester);
+    final harness = ChatHarness(session: 's1', states: {'s1': const ChatState(loading: false)});
+    final container = await _pump(tester, harness);
+    await tester.enterText(find.descendant(of: find.byType(Composer), matching: find.byType(TextField)), '保留');
+    final links = container.read(appLinksProvider);
+    links.add(Uri.parse('dshgo://ask?q=%E9%97%AE%20C%2B%2B%20%26%20D%0A%2Fhelp&send=1'));
+    await pumpFrames(tester);
+    expect(container.read(currentSessionProvider), 's1');
+    expect(_composerText(tester), '保留\n\n问 C++ & D\n/help');
+    expect(harness.controllers['s1']!.sent, isEmpty);
+
+    for (final uri in ['https://ask?q=wrong', 'dshgo://ask/other?q=wrong', 'dshgo://ask?q=%20']) {
+      links.add(Uri.parse(uri));
+      await pumpFrames(tester);
+    }
+    expect(_composerText(tester), '保留\n\n问 C++ & D\n/help');
+    expect(harness.controllers['s1']!.sent, isEmpty);
+    await _unmount(tester);
+  });
+
+  testWidgets('a cold launch delivers an ask link once to the new draft', (tester) async {
+    natives(tester);
+    final links = _Native(tester, 'dsh/links', 'link');
+    await links.push({'uri': 'dshgo://ask/?q=ask+once'});
+    final harness = ChatHarness();
+    final container = await _pump(tester, harness, os: 'ios');
+    await pumpFrames(tester);
+    expect(container.read(currentSessionProvider), isNull);
+    expect(_composerText(tester), 'ask once');
+    await _unmount(tester);
+  });
+
   group('opt-in share destination', () {
     ChatHarness choosing() =>
         ChatHarness(

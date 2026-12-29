@@ -3331,6 +3331,30 @@ abstract class L10n {
   /// **'此渠道暂不支持查询余额'**
   String get activityChannelQuotaUnsupported;
 
+  /// No description provided for @activityTokenPricing.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置估算单价'**
+  String get activityTokenPricing;
+
+  /// No description provided for @activityTokenPricingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每百万 tokens 的固定单价，仅保存在本机。按当前单价估算历史用量，不含搜索等额外费用。实际费用以服务商账单为准。'**
+  String get activityTokenPricingHint;
+
+  /// No description provided for @activityTokenPriceMiss.
+  ///
+  /// In zh, this message translates to:
+  /// **'未命中缓存的输入'**
+  String get activityTokenPriceMiss;
+
+  /// No description provided for @activityTokenPriceInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入非负数'**
+  String get activityTokenPriceInvalid;
+
   /// No description provided for @agentApiKeyUseAccount.
   ///
   /// In zh, this message translates to:
@@ -14503,6 +14527,48 @@ abstract class L10n {
   /// **'当前文件策略要求在沙箱中运行命令。此主机无法创建沙箱，审批也无法替代隔离。可以让助手改用文件工具，或换到支持沙箱的主机。'**
   String get chatSandboxUnavailableHint;
 
+  /// No description provided for @chatPhotoRetake.
+  ///
+  /// In zh, this message translates to:
+  /// **'重拍'**
+  String get chatPhotoRetake;
+
+  /// No description provided for @chatPhotoRotate.
+  ///
+  /// In zh, this message translates to:
+  /// **'顺时针旋转 90°'**
+  String get chatPhotoRotate;
+
+  /// No description provided for @chatCropFree.
+  ///
+  /// In zh, this message translates to:
+  /// **'自由'**
+  String get chatCropFree;
+
+  /// No description provided for @chatPhotoUseOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用原图'**
+  String get chatPhotoUseOriginal;
+
+  /// No description provided for @chatContextExcerpt.
+  ///
+  /// In zh, this message translates to:
+  /// **'疑似混入上下文，查看原文'**
+  String get chatContextExcerpt;
+
+  /// No description provided for @chatTranslateOnExpand.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动展开思考时翻译'**
+  String get chatTranslateOnExpand;
+
+  /// No description provided for @chatTranslateOnExpandHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。'**
+  String get chatTranslateOnExpandHint;
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:
@@ -22823,6 +22889,36 @@ abstract class L10n {
   /// **'证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。'**
   String get systemImeMemory;
 
+  /// No description provided for @diagnosticsStorageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用存储占用'**
+  String get diagnosticsStorageTitle;
+
+  /// No description provided for @diagnosticsStorageApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用大小'**
+  String get diagnosticsStorageApp;
+
+  /// No description provided for @diagnosticsStorageData.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用数据'**
+  String get diagnosticsStorageData;
+
+  /// No description provided for @diagnosticsStorageCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'其中缓存'**
+  String get diagnosticsStorageCache;
+
+  /// No description provided for @diagnosticsStorageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。'**
+  String get diagnosticsStorageHint;
+
   /// No description provided for @engineNewChatDefaultsLast.
   ///
   /// In zh, this message translates to:
@@ -25144,6 +25240,54 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。'**
   String get engineExitUnconfirmedHint;
+
+  /// No description provided for @engineThreadStartFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。'**
+  String get engineThreadStartFailed;
+
+  /// No description provided for @engineProviderSwitchOpenAi.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。'**
+  String get engineProviderSwitchOpenAi;
+
+  /// No description provided for @engineProviderSwitchAnthropic.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写 Anthropic 兼容服务的基础地址，去掉末尾的 /v1/messages 或 /v1。'**
+  String get engineProviderSwitchAnthropic;
+
+  /// No description provided for @engineProviderTrimEndpoint.
+  ///
+  /// In zh, this message translates to:
+  /// **'去掉后缀'**
+  String get engineProviderTrimEndpoint;
+
+  /// No description provided for @engineProviderHideModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'在模型列表中隐藏'**
+  String get engineProviderHideModel;
+
+  /// No description provided for @engineProviderShowModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'在模型列表中显示'**
+  String get engineProviderShowModel;
+
+  /// No description provided for @engineProviderFindHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'在搜索中找回已隐藏的模型'**
+  String get engineProviderFindHidden;
+
+  /// No description provided for @engineSearchBillingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'联网搜索单独使用这里的服务和密钥。即使对话选用其他模型，搜索仍可能产生费用。'**
+  String get engineSearchBillingHint;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -32651,6 +32795,24 @@ abstract class L10n {
   /// **'在「文件」中把配对文件复制到「我的 iPhone」或「我的 iPad」下的 DSH Go 文件夹，将副本命名为 pairingFile.plist。返回本页后点「迁移」。迁移成功后会删除这份副本。'**
   String get iosPhoneLinkPickerHelpBody;
 
+  /// No description provided for @iosPhoneLinkVpnSetup.
+  ///
+  /// In zh, this message translates to:
+  /// **'请单独安装并连接 LocalDevVPN。打开开发者连接不会创建 VPN 配置。'**
+  String get iosPhoneLinkVpnSetup;
+
+  /// No description provided for @iosPhoneLinkPeerReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次检查已连到本机服务，尚未确认配对通过。保持手机解锁并检查配对凭据。'**
+  String get iosPhoneLinkPeerReached;
+
+  /// No description provided for @iosPhoneLinkPairingReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次检查已验证配对，开发者连接尚未就绪。保持手机解锁，确认开发者模式已开启后再检查。'**
+  String get iosPhoneLinkPairingReached;
+
   /// No description provided for @launchScreenTitle.
   ///
   /// In zh, this message translates to:
@@ -33214,6 +33376,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'Linux,终端,命令行,虚拟机,gh,GitHub CLI,python,pip,代理'**
   String get searchKwLinux;
+
+  /// No description provided for @linuxCloseUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次未能确认 Linux 正常关闭，原有数据已保留。关闭开关可停止自动恢复。重新安装会清空 Linux 内所有数据。'**
+  String get linuxCloseUnconfirmed;
 
   /// No description provided for @notifyHideDetails.
   ///
@@ -49649,6 +49817,24 @@ abstract class L10n {
   /// **'下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网仍自动选路。'**
   String get remoteCellularRelayHint;
 
+  /// No description provided for @remoteSshNoCredentials.
+  ///
+  /// In zh, this message translates to:
+  /// **'免凭据'**
+  String get remoteSshNoCredentials;
+
+  /// No description provided for @remoteSshNoCredentialsHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅适用于接受用户名直接登录的服务器。保存时移除此主机已存的 SSH 密码和私钥。'**
+  String get remoteSshNoCredentialsHelp;
+
+  /// No description provided for @remoteSshCredentialsRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台服务器不接受免凭据登录，请改用密码或私钥'**
+  String get remoteSshCredentialsRequired;
+
   /// No description provided for @remotePairEntry.
   ///
   /// In zh, this message translates to:
@@ -50540,7 +50726,7 @@ abstract class L10n {
   /// No description provided for @phoneRuntimeUpgradeBase.
   ///
   /// In zh, this message translates to:
-  /// **'新引擎和现有 Linux 环境可能不兼容，更新已暂停，原有环境和工具都完好。\n\n请先完整备份再联系维护者迁移，千万别直接重置或卸载 App。'**
+  /// **'无法确认新引擎与现有 Linux 环境兼容，更新已暂停。\n\n请先完整备份，再联系维护者检查环境和迁移方式。请勿直接重置或卸载应用。'**
   String get phoneRuntimeUpgradeBase;
 
   /// No description provided for @phoneRuntimeUpgradeManifest.
@@ -71524,7 +71710,7 @@ abstract class L10n {
   /// No description provided for @webCompatibilityHint.
   ///
   /// In zh, this message translates to:
-  /// **'本机或 SSH 网页画面卡住、触摸无响应时可试用。切换会重载网页，请先保存草稿。'**
+  /// **'本机或 SSH 网页、伙伴小屋显示异常时可试用。切换会重载网页，请先保存草稿。重新进入小屋后生效。'**
   String get webCompatibilityHint;
 
   /// No description provided for @webMissingStructuredClone.

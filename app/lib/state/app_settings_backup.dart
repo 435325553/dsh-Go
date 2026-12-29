@@ -28,6 +28,7 @@ class AppSettingsBackup {
     'foldCompletedTurns': ((s) => s.foldCompletedTurns, (c, v) => c.setFoldCompletedTurns(v)),
     'keepFoldedReplies': ((s) => s.keepFoldedReplies, (c, v) => c.setKeepFoldedReplies(v)),
     'expandProcessDetails': ((s) => s.expandProcessDetails, (c, v) => c.setExpandProcessDetails(v)),
+    'translateOnExpand': ((s) => s.translateOnExpand, (c, v) => c.setTranslateOnExpand(v)),
     'chatFollowWindow': ((s) => s.chatFollowWindow, (c, v) => c.setChatFollowWindow(v)),
     'chooseShareChat': ((s) => s.chooseShareChat, (c, v) => c.setChooseShareChat(v)),
     'webPhoneLayout': ((s) => s.webPhoneLayout, (c, v) => c.setWebPhoneLayout(v)),

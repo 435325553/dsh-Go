@@ -36,6 +36,22 @@ class PetPackTest {
          "roam": {"anim": "swim", "flip": false, "facing": "front"}}
     """.trimIndent()
 
+    @Test fun dockedPosesAreOptionalAndOnlyReplaceIdleAtTheEdge() {
+        val original = PetPack.parse(json)
+        assertEquals("idle", original.overlayState("idle", Side.RIGHT))
+        assertEquals("idle", original.overlayState("roam", Side.LEFT))
+        val custom = PetPack.parse(json.replace(
+            """"states": {""",
+            """"states": {"docked": ["idle-look"], "dockedLeft": ["idle-spout"], """,
+        ))
+        assertEquals("dockedLeft", custom.overlayState("idle", Side.LEFT))
+        assertEquals("docked", custom.overlayState("idle", Side.RIGHT))
+        assertEquals("idle-look", custom.primary(custom.overlayState("roam", Side.RIGHT), 0).name)
+        assertEquals("idle", custom.overlayState("idle", null))
+        assertEquals("working", custom.overlayState("working", Side.LEFT))
+        assertEquals("sleeping", custom.overlayState("sleeping", Side.LEFT))
+    }
+
     @Test fun parsesTheRuntimeFormat() {
         val p = PetPack.parse(json)
         assertEquals("whale-girl", p.id)

@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../companion/companion_adapt.dart';
 import '../../companion/companion_moves.dart';
@@ -19,6 +20,7 @@ import '../../companion/companion_pack.dart';
 import '../../companion/companion_server.dart';
 import '../../performance/performance_state.dart';
 import '../../pets/pet_pack_validator.dart' show pngIntact, pngSize;
+import '../../state/settings_state.dart';
 import '../../workshop/workshop_models.dart' show workshopPreviewBytes, workshopPreviewSide;
 import '../plugins/islands/island_platform.dart';
 import '../web/web_view_background.dart';
@@ -171,6 +173,7 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
 
   CompanionServer? _server;
   WebViewController? _web;
+  bool _hybridComposition = false;
 
   /// The Android WebView behind [_web], once it is guarded.
   int? _webId;
@@ -268,7 +271,13 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     var lightweight = false;
     try {
-      lightweight = ProviderScope.containerOf(context, listen: false).read(performanceDefaultsProvider).lightweight;
+      final container = ProviderScope.containerOf(context, listen: false);
+      lightweight = container.read(performanceDefaultsProvider).lightweight;
+      // Select the composition once for this room. Reparenting an active
+      // stage while preferences change can interrupt its gestures and GL scene.
+      if (!cover && !widget.bare && defaultTargetPlatform == TargetPlatform.android) {
+        _hybridComposition = container.read(settingsProvider).webHybridComposition;
+      }
     } on StateError {
       // Standalone widget tests without a ProviderScope keep the default budget.
     }
@@ -588,11 +597,21 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
   Widget build(BuildContext context) {
     final web = _web;
     if (web == null) return const SizedBox.expand();
-    return WebViewWidget(
-      controller: web,
-      // Her touch handling lives in the page: strokes must not become scrolls
-      // or the back gesture's competitors.
-      gestureRecognizers: _cover ? const {} : {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)},
-    );
+    // Her touch handling lives in the page: strokes must not become scrolls
+    // or the back gesture's competitors.
+    final gestures = _cover
+        ? const <Factory<OneSequenceGestureRecognizer>>{}
+        : {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)};
+    final platform = web.platform;
+    if (_hybridComposition && platform is AndroidWebViewController) {
+      return WebViewWidget.fromPlatformCreationParams(
+        params: AndroidWebViewWidgetCreationParams(
+          controller: platform,
+          gestureRecognizers: gestures,
+          displayWithHybridComposition: true,
+        ),
+      );
+    }
+    return WebViewWidget(controller: web, gestureRecognizers: gestures);
   }
 }

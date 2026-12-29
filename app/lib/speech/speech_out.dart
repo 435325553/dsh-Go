@@ -13,6 +13,8 @@ import 'dart:io' show Platform;
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:dsh_client/companion.dart' show companionStripReplyMarks;
+
 import '../app_platform.dart';
 import '../diagnostics/diagnostics_channel.dart';
 import '../companion/companion_voice.dart';
@@ -152,7 +154,8 @@ String speakable(String markdown) {
       .replaceAllMapped(_inlineCode, (m) => m[1]!)
       .replaceAll(_lineMarks, '');
   s = s.replaceAllMapped(_emphasis, (m) => m[2]!);
-  return s.replaceAll(RegExp(r'\n{2,}'), '\n').trim();
+  // Some voices interpret bracketed stage directions as synthesis controls.
+  return companionStripReplyMarks(s).replaceAll(RegExp(r'\n{2,}'), '\n').trim();
 }
 
 final _sentenceEnd = RegExp(r'[。！？!?…~～；;\n]+|[.](?=\s)');

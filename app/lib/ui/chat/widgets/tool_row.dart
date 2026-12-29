@@ -195,6 +195,29 @@ class _ToolRowState extends State<ToolRow> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _header!,
+        if (v.item.subcalls.isNotEmpty)
+          ExpandReveal(
+            open: expanded,
+            // A run can contain many calls. Build their rows only when the
+            // parent is open, and keep each result closed until tapped.
+            child: Builder(
+              builder: (context) => Padding(
+                padding: const EdgeInsetsDirectional.only(start: StreamRow.lead),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final child in v.item.subcalls)
+                      ToolRow(
+                        key: ValueKey(child.callId),
+                        item: child,
+                        card: ToolCardPlacement.rowOnly,
+                        onRespond: widget.onRespond,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ExpandReveal(
           open: expanded,
           child: Padding(

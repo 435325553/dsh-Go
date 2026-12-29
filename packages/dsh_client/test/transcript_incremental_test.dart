@@ -25,8 +25,11 @@ Object? norm(dynamic v) {
       }
     }
   }
-  // Records covered by the frozen full-build oracle predate the host phone-run field.
-  if (v is oracle.ToolChatItem) out['phoneRunId'] = null;
+  // These fixtures predate phone runs and PTC dispatches.
+  if (v is oracle.ToolChatItem) {
+    out['phoneRunId'] = null;
+    out['subcalls'] = const [];
+  }
   return out;
 }
 

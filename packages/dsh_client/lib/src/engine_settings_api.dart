@@ -43,6 +43,7 @@ class SchemaMeta {
     this.hasDefault = false,
     this.required = false,
     this.hidden = false,
+    this.visibleWhen,
     this.disabled = false,
     this.collapse = false,
     this.loose = false,
@@ -64,11 +65,21 @@ class SchemaMeta {
   factory SchemaMeta.fromJson(Object? json) {
     final map = asMapOrEmpty(json);
     final pattern = asMap(map['pattern']);
+    final when = asMap(map['visibleWhen']);
+    final path = asString(when?['path']);
+    final allowed = asListOrEmpty(when?['in']);
     return SchemaMeta(
       defaultValue: map['default'],
       hasDefault: map.containsKey('default'),
       required: map['required'] == true,
       hidden: map['hidden'] == true,
+      visibleWhen:
+          path != null &&
+              path.isNotEmpty &&
+              allowed.isNotEmpty &&
+              allowed.every((v) => v == null || v is String || v is num || v is bool)
+          ? (path: path.split('.'), values: allowed)
+          : null,
       disabled: map['disabled'] == true,
       collapse: map['collapse'] == true,
       loose: map['loose'] == true,
@@ -93,6 +104,9 @@ class SchemaMeta {
   final bool hasDefault;
   final bool required;
   final bool hidden;
+
+  /// Display a field or group when a value in the same namespace matches.
+  final ({List<String> path, List<Object?> values})? visibleWhen;
   final bool disabled;
 
   /// Request initially collapsed rendering of a nested form group.

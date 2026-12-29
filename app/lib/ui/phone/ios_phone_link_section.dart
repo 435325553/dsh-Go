@@ -119,8 +119,20 @@ class PhoneLinkSection extends ConsumerWidget {
         view.failedStep != PhoneLinkStep.check &&
         view.failedStep != PhoneLinkStep.mount &&
         (status.lastCheckPassed ?? view.checked);
-    String failureFor(Set<PhoneLinkStep> steps) =>
-        view.failure != null && steps.contains(view.failedStep) ? phoneLinkFailureText(l10n, view.failure!) : '';
+    String failureFor(Set<PhoneLinkStep> steps) {
+      final code = view.failure;
+      if (code == null || !steps.contains(view.failedStep)) return '';
+      if (code == 'ERR_PHONE_TUNNEL' &&
+          (view.failedStep == PhoneLinkStep.check || view.failedStep == PhoneLinkStep.mount) &&
+          view.failedCheck != null &&
+          view.failedCheck == status.lastCheck &&
+          status.lastCheckCode == code) {
+        if (status.lastCheckChecks['pairingVerified'] == true) return l10n.iosPhoneLinkPairingReached;
+        if (status.lastCheckChecks['vpnReachable'] == true) return l10n.iosPhoneLinkPeerReached;
+      }
+      return phoneLinkFailureText(l10n, code);
+    }
+
     String pick(String failure, String fallback) => failure.isNotEmpty ? failure : fallback;
 
     final pairingLine = pick(
@@ -143,6 +155,8 @@ class PhoneLinkSection extends ConsumerWidget {
       failureFor({PhoneLinkStep.check}),
       checked
           ? (status.lastCheckCapabilities['touch'] == false ? l10n.iosPhoneLinkReadOnly : l10n.iosPhoneLinkChecked)
+          : paired && status.enabled
+          ? l10n.iosPhoneLinkVpnSetup
           : l10n.iosPhoneLinkCheckHint,
     );
     final canCheck = status.enabled && paired && !busy && !faulted;

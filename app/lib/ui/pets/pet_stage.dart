@@ -105,6 +105,26 @@ class _PetStageState extends ConsumerState<PetStage> {
   final _registry = PerchRegistry();
   final _content = GlobalKey();
   final _scrolling = ValueNotifier<bool>(false);
+  bool? _afterLayout;
+
+  // A folding message can end a scroll from applyContentDimensions, while
+  // the bubble is in layout. Publish only the last state of that frame.
+  void _setScrolling(bool value) {
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _afterLayout = null;
+      _scrolling.value = value;
+      return;
+    }
+    if (_afterLayout == null) {
+      binding.addPostFrameCallback((_) {
+        final next = _afterLayout;
+        _afterLayout = null;
+        if (mounted && next != null) _scrolling.value = next;
+      });
+    }
+    _afterLayout = value;
+  }
 
   @override
   void dispose() {
@@ -185,8 +205,8 @@ class _PetStageState extends ConsumerState<PetStage> {
         onPointerDown: (_) => ref.read(petInteractionProvider.notifier).touch(),
         child: NotificationListener<ScrollNotification>(
           onNotification: (n) {
-            if (n is ScrollStartNotification) _scrolling.value = true;
-            if (n is ScrollEndNotification) _scrolling.value = false;
+            if (n is ScrollStartNotification) _setScrolling(true);
+            if (n is ScrollEndNotification) _setScrolling(false);
             return false;
           },
           child: NotificationListener<SizeChangedLayoutNotification>(
@@ -1164,6 +1184,7 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
     final headArt = math.min(pack.contentBox.top, stateAnim.box.top) * s;
     final bubbleBox = Size(math.max(0, _stage.width - 2 * PetMetrics.bubbleMargin), room);
     final centre = spot.rect.left + origin.dx + pack.anchorX * s - PetMetrics.bubbleMargin;
+    final scrolling = widget.scrolling;
     final speech = TweenAnimationBuilder<double>(
       tween: Tween(end: headArt),
       duration: AppMotion.of(context, AppMotion.standard),
@@ -1172,7 +1193,15 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
         link: spot.link,
         showWhenUnlinked: false,
         offset: Offset(PetMetrics.bubbleMargin - spot.rect.left, origin.dy + head - PetBubbleMetrics.lift - room),
-        child: child,
+        // Keep hit testing inside the follower when scrolling stops. The
+        // original expiry still applies while the bubble is hidden.
+        child: scrolling == null
+            ? child
+            : ValueListenableBuilder(
+                valueListenable: scrolling,
+                child: child,
+                builder: (_, moving, child) => Offstage(offstage: moving, child: child),
+              ),
       ),
       child: SizedBox.fromSize(
         size: bubbleBox,

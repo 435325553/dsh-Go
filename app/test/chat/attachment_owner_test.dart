@@ -421,10 +421,27 @@ void main() {
       await rig.pump(tester);
       await rig.choose(tester, source);
       await rig.finish(tester);
+      if (source == '拍照') {
+        rig.noAttachment();
+        await tester.tap(find.text('使用原图'));
+        await pumpFrames(tester);
+      }
       expect(find.text('private-selection.txt'), findsOneWidget);
       expect(_containerDraft(rig).single.name, 'private-selection.txt');
     });
   }
+
+  testWidgets('a photo preview cannot attach after its conversation changes', (tester) async {
+    final rig = _Rig();
+    await rig.pump(tester);
+    await rig.choose(tester, '拍照');
+    rig.picker.result.complete([DraftAttachment.sniff('picture.png', tinyPng)]);
+    await pumpFrames(tester);
+    await rig.session(tester, 'B');
+    await tester.tap(find.text('使用原图'));
+    await pumpFrames(tester);
+    rig.noAttachment();
+  });
 
   testWidgets('typing in the same draft while picking does not retire it', (tester) async {
     final rig = _Rig();

@@ -173,7 +173,7 @@ class DartSshTransport implements SshTokenFileTransport, RemoteBootstrapShell, R
     List<SSHKeyPair>? identities;
     if (params.auth == SshAuthMethod.privateKey) {
       identities = await active(decodePrivateKey(params.secrets.privateKey ?? '', params.secrets.passphrase));
-    } else if ((params.secrets.password ?? '').isEmpty) {
+    } else if (params.auth == SshAuthMethod.password && (params.secrets.password ?? '').isEmpty) {
       throw HostLinkError(HostLinkErrorKind.authFailed, appL10n.remoteErrPasswordMissing);
     }
 
@@ -330,7 +330,11 @@ class DartSshTransport implements SshTokenFileTransport, RemoteBootstrapShell, R
     if (e is SSHAuthError) {
       return HostLinkError(
         HostLinkErrorKind.authFailed,
-        params.auth == SshAuthMethod.password ? appL10n.remoteErrUsernamePassword : appL10n.remoteErrPrivateKeyRejected,
+        switch (params.auth) {
+          SshAuthMethod.password => appL10n.remoteErrUsernamePassword,
+          SshAuthMethod.privateKey => appL10n.remoteErrPrivateKeyRejected,
+          SshAuthMethod.none => appL10n.remoteSshCredentialsRequired,
+        },
         detail: params.auth == SshAuthMethod.privateKey
             ? appL10n.remoteAuthorizedKeysHelp(params.username, e.toString())
             : '$e',

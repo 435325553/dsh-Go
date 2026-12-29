@@ -481,5 +481,12 @@
   "chatFoldLongMessages": "Contraer mensajes largos",
   "chatFoldLongMessagesHint": "Muestra una vista previa de preguntas largas y respuestas completas. Toca para leer el mensaje entero.",
   "chatSandboxUnavailable": "Entorno aislado no disponible. El comando no se ejecutó",
-  "chatSandboxUnavailableHint": "La política de archivos exige un entorno aislado que este host no puede crear. La aprobación por sí sola no proporciona aislamiento. Pide al asistente que use herramientas de archivos o cambia a un host compatible."
+  "chatSandboxUnavailableHint": "La política de archivos exige un entorno aislado que este host no puede crear. La aprobación por sí sola no proporciona aislamiento. Pide al asistente que use herramientas de archivos o cambia a un host compatible.",
+  "chatPhotoRetake": "Repetir",
+  "chatPhotoRotate": "Girar 90° a la derecha",
+  "chatCropFree": "Libre",
+  "chatPhotoUseOriginal": "Usar original",
+  "chatContextExcerpt": "Ver posible fragmento de contexto en la respuesta",
+  "chatTranslateOnExpand": "Traducir el razonamiento al abrirlo",
+  "chatTranslateOnExpandHint": "En el chat nativo, el razonamiento que abras se enviará al servicio de traducción configurado en el host actual. Si se despliega automáticamente, no se enviará."
 }

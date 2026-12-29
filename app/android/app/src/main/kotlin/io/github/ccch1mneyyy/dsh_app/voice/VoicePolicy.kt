@@ -1,6 +1,7 @@
 package io.github.ccch1mneyyy.dsh_app.voice
 
 import java.security.MessageDigest
+import java.util.Locale
 
 /** Content-free facts about the recognizer selected by Android. */
 data class VoiceEnvironment(
@@ -40,9 +41,13 @@ data class VoiceEnvironment(
 object VoicePolicy {
     const val MAX_FAILURES = 20
 
+    fun recognitionLanguage(requested: String?, appLocale: Locale): String? =
+        requested?.takeIf { it.isNotBlank() } ?: appLocale.takeIf { it.language.isNotEmpty() }?.toLanguageTag()
+
+    // Missing or unsupported language data (12/13) only affects this language.
     // ERROR_CLIENT may also follow cancel(). The plugin retires that listener BEFORE cancel(),
     // so an explicit user cancellation never reaches this classification.
-    fun serviceFailure(code: Int): Boolean = code != 6 && code != 7 && code != 9
+    fun serviceFailure(code: Int): Boolean = code != 6 && code != 7 && code != 9 && code != 12 && code != 13
 
     fun isUnreliable(environment: VoiceEnvironment, remembered: String?): Boolean =
         environment.identity?.let { it == remembered } == true

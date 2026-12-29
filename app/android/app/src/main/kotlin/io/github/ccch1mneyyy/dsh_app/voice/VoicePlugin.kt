@@ -20,6 +20,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
+import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.nativemedia.MicArbiter
 
 /**
@@ -207,7 +208,10 @@ class VoicePlugin :
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
-            if (!language.isNullOrEmpty()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            // Honor the in-app choice first, then the Android per-app locale
+            // (including regions and languages outside the app's UI catalogs).
+            val locale = AppStrings.context(appContext).resources.configuration.locales[0]
+            VoicePolicy.recognitionLanguage(language, locale)?.let { putExtra(RecognizerIntent.EXTRA_LANGUAGE, it) }
         }
         val started = runCatching {
             created.setRecognitionListener(Listener(created, sessionId, environment))

@@ -30,7 +30,7 @@ enum PhoneLinkStep {
 }
 
 class PhoneLinkView {
-  const PhoneLinkView({this.status, this.failure, this.failedStep, this.checked = false});
+  const PhoneLinkView({this.status, this.failure, this.failedStep, this.failedCheck, this.checked = false});
 
   /// Null until the first answer, and off iOS (or a build without the native side).
   final PhoneLinkStatus? status;
@@ -38,6 +38,9 @@ class PhoneLinkView {
   /// The last step that didn't work, by its `ERR_PHONE_...` code. Saying no isn't one.
   final String? failure;
   final PhoneLinkStep? failedStep;
+
+  /// A failed step can return before the native side replaces its previous check.
+  final DateTime? failedCheck;
 
   /// Immediate acknowledgement for a reply without lastCheck. A new native
   /// snapshot supersedes it, including when pairing changes clear lastCheck.
@@ -73,13 +76,19 @@ class PhoneLinkController extends Notifier<PhoneLinkView> {
 
   void _show(PhoneLinkStatus status) {
     if (!ref.mounted) return;
-    state = PhoneLinkView(status: status, failure: state.failure, failedStep: state.failedStep);
+    state = PhoneLinkView(
+      status: status,
+      failure: state.failure,
+      failedStep: state.failedStep,
+      failedCheck: state.failedCheck,
+    );
   }
 
   /// Starts [step]; the native side asks whatever it needs to. One at a time.
   Future<void> run(PhoneLinkStep step) async {
     final api = _api;
     if (api == null || state.busy) return;
+    final previousCheck = state.status?.lastCheck;
     state = PhoneLinkView(status: state.status);
     PhoneLinkResult result;
     try {
@@ -106,6 +115,7 @@ class PhoneLinkController extends Notifier<PhoneLinkView> {
       status: result.status ?? state.status,
       failure: failed ? result.code : null,
       failedStep: failed ? step : null,
+      failedCheck: failed && result.status?.lastCheck != previousCheck ? result.status?.lastCheck : null,
       checked: result.ok && (step == PhoneLinkStep.check || step == PhoneLinkStep.mount),
     );
     if (result.status == null) unawaited(refresh());

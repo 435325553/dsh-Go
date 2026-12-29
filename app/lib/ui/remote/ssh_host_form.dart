@@ -304,9 +304,9 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
   }
 
   SshSecrets get _secrets => SshSecrets(
-    password: _effectivePassword,
-    privateKey: _effectivePrivateKey,
-    passphrase: _effectivePassphrase,
+    password: _auth == SshAuthMethod.password ? _effectivePassword : null,
+    privateKey: _auth == SshAuthMethod.privateKey ? _effectivePrivateKey : null,
+    passphrase: _auth == SshAuthMethod.privateKey ? _effectivePassphrase : null,
     attachToken: _useTokenFile ? null : _effectiveAttachToken,
   );
 
@@ -616,13 +616,14 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
             ),
             SettingsSection(
               title: l10n.remoteAuthentication,
-              footer: Text(switch ((_auth == SshAuthMethod.password, ref.watch(operatingSystemProvider))) {
-                (true, 'ohos') => l10n.harmonyPasswordStorageHelp,
-                (false, 'ohos') => l10n.harmonyKeyStorageHelp,
-                (true, 'ios') => l10n.remotePasswordStorageHelpIos,
-                (false, 'ios') => l10n.remoteKeyStorageHelpIos,
-                (true, _) => l10n.remotePasswordStorageHelp,
-                (false, _) => l10n.remoteKeyStorageHelp,
+              footer: Text(switch ((_auth, ref.watch(operatingSystemProvider))) {
+                (SshAuthMethod.none, _) => l10n.remoteSshNoCredentialsHelp,
+                (SshAuthMethod.password, 'ohos') => l10n.harmonyPasswordStorageHelp,
+                (SshAuthMethod.privateKey, 'ohos') => l10n.harmonyKeyStorageHelp,
+                (SshAuthMethod.password, 'ios') => l10n.remotePasswordStorageHelpIos,
+                (SshAuthMethod.privateKey, 'ios') => l10n.remoteKeyStorageHelpIos,
+                (SshAuthMethod.password, _) => l10n.remotePasswordStorageHelp,
+                (SshAuthMethod.privateKey, _) => l10n.remoteKeyStorageHelp,
               }),
               children: [
                 FormFieldGroup(
@@ -633,6 +634,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
                         segments: [
                           PillSegment(SshAuthMethod.password, l10n.remotePassword),
                           PillSegment(SshAuthMethod.privateKey, l10n.remotePrivateKey),
+                          PillSegment(SshAuthMethod.none, l10n.remoteSshNoCredentials),
                         ],
                         selected: _auth,
                         onChanged: (v) => setState(() => _auth = v),
@@ -663,7 +665,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
                           ),
                         ),
                       )
-                    else ...[
+                    else if (_auth == SshAuthMethod.privateKey) ...[
                       FormFieldBlock(
                         key: _fieldKeys[_F.key],
                         error: _errors[_F.key],

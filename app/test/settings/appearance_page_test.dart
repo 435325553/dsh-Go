@@ -330,7 +330,7 @@ void main() {
         await tester.runAsync(loadGoldenFonts);
         usePhoneSurface(tester);
         // The whole page, down to the wallpaper.
-        tester.view.physicalSize = const Size(390 * 2, 2060 * 2);
+        tester.view.physicalSize = Size(390 * 2, (state.source == AccentSource.custom ? 2220 : 2060) * 2.0);
         await tester.pumpWidget(
           _goldenApp(const AppearancePage(), brightness, accent, [
             ..._overrides(wallpaper: _wallpaperBlue),

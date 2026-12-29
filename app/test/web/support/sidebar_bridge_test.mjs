@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../../assets/web/dsh_web_sidebar.js', import.meta.url), 'utf8');
 
-function page({ mounted = true, collapsed = true, layout = '', clone = true, userAgent = '' } = {}) {
+function page({ mounted = true, collapsed = true, layout = '', clone = true, userAgent = '', abort = true } = {}) {
   const observers = [];
   const messages = [];
   function element(parent, attrs = {}) {
@@ -53,6 +53,7 @@ function page({ mounted = true, collapsed = true, layout = '', clone = true, use
   }
   const context = vm.createContext({ document, MutationObserver,
     window: { setTimeout(fn) { delayed = fn; }, navigator: { userAgent }, structuredClone: clone ? structuredClone : undefined,
+      AbortSignal: abort ? AbortSignal : function AbortSignal() {},
       DshAppSidebar: { postMessage(value) { messages.push(value); } } } });
   const inject = () => vm.runInContext(source, context);
   inject();
@@ -135,6 +136,32 @@ test('no empty-page warning if there is content, another diagnosis or a late mou
   const old = page({ mounted: false, userAgent: 'Chrome/59.0' });
   old.tick();
   assert.deepEqual(old.messages, ['legacyWebView']);
+});
+
+test('a newer Chromium shell still reports missing frontend APIs only after a failed boot', () => {
+  const old = { mounted: false, userAgent: 'Mobile wv Chrome/87.0 private-device', abort: false };
+  const slow = page(old);
+  slow.mount();
+  slow.tick();
+  assert.deepEqual(slow.messages, []);
+  const empty = page(old);
+  assert.deepEqual(empty.messages, []);
+  empty.tick();
+  assert.deepEqual(empty.messages, ['legacyWebView']);
+  const failed = page(old);
+  failed.boot('Failed to load plugins: signal.throwIfAborted is not a function (private context)');
+  failed.tick();
+  assert.deepEqual(failed.messages, ['legacyWebView']);
+  const modern = page({ ...old, abort: true });
+  modern.boot('Failed to load plugins: signal.throwIfAborted is not a function');
+  assert.deepEqual(modern.messages, []);
+});
+
+test('a boot notice is not followed by a second empty-page notice', () => {
+  const p = page({ mounted: false, clone: false });
+  p.boot('Failed to load plugins: structuredClone is not defined');
+  p.tick();
+  assert.deepEqual(p.messages, ['missingStructuredClone']);
 });
 
 test('only a missing browser API plus the matching boot failure triggers one fixed diagnostic', () => {

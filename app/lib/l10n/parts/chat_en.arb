@@ -661,5 +661,12 @@
   "chatFoldLongMessages": "Collapse long messages",
   "chatFoldLongMessagesHint": "Show a preview of long prompts and finished replies. Tap to read the full message.",
   "chatSandboxUnavailable": "Sandbox unavailable. Command did not run",
-  "chatSandboxUnavailableHint": "The file policy requires a sandbox, which this host cannot create. Approval alone cannot provide isolation. Ask the assistant to use file tools or switch to a host with sandbox support."
+  "chatSandboxUnavailableHint": "The file policy requires a sandbox, which this host cannot create. Approval alone cannot provide isolation. Ask the assistant to use file tools or switch to a host with sandbox support.",
+  "chatPhotoRetake": "Retake",
+  "chatPhotoRotate": "Rotate 90° clockwise",
+  "chatCropFree": "Free",
+  "chatPhotoUseOriginal": "Use original",
+  "chatContextExcerpt": "Show possible context in the original reply",
+  "chatTranslateOnExpand": "Translate reasoning when I open it",
+  "chatTranslateOnExpandHint": "In native chats, reasoning you open by hand goes to the current host’s translation service. Automatically expanded text stays untranslated."
 }

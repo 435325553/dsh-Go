@@ -19,7 +19,7 @@ Pet choice, size and Quiet mode apply both inside and outside the app.
 ## In chats
 
 - The pet sits above the composer; drag left or right to move it.
-- Tap a bubble to jump to its chat; swipe up to dismiss it.
+- Tap a bubble to open its chat or swipe up to dismiss it. Bubbles hide while you scroll and return when you stop if the alert is still active.
 - Hold the pet for **Change pet**, **Hide for 1 hour** and **Pet settings**. While hidden, **Show now** appears on the pet page.
 
 ## Show outside the app (Android)
@@ -29,6 +29,8 @@ Pet choice, size and Quiet mode apply both inside and outside the app.
    Drag **Floating pet opacity** to preview and set the pet or companion’s opacity from 5% to 100%. The default is 100%. With **Fade when idle** on, the idle pet uses 60% of your chosen opacity. Bubbles and menus stay unchanged.
 
    Turn on **Loop the idle animation** to keep your pixel pet moving. Turn off **Fade when idle** to keep its usual opacity. Looping may use more battery and is off by default. Sleep and reduced motion still apply.
+
+   A pixel pet tucked against the screen edge uses the pack’s docked pose if available. Pack creators can add a `docked` animation list to `states` in `pack.json`. Set `dockedLeft` and `dockedRight` to give each side its own pose. Pets without these animations still lean against the edge.
 3. Controls: tap once to play, double-tap to open the chat that needs you most, drag to snap to an edge; drag to × or hold and choose **Hide for today**, then tap **Restore** on the pet page when needed.
 4. Show the room companion instead: under **Show in the floating window**, pick **Room companion** (**Pixel pet** by default; requires a character in the Companion room, with **Framing** set to **Full body** or **Half body**). Tapping her head, face or body triggers different reactions; uses more battery than the pixel pet, pauses when hidden or screen-off, and falls back to the pixel pet if unsupported.
 
@@ -52,7 +54,7 @@ Under [Phone control settings](dshgo://open/phone), pet picture in picture is op
 - **Screenshot & ask DSH-Go**: hides the pet and wheel, captures the screen and drops the image into a new-chat draft (never sends automatically or overwrites existing drafts; stored only in private temp cache, not the gallery). Requires Android 11+ and phone control accessibility; protected screens are not bypassed.
   - In pet settings, turn on **Add screenshots to current chat** to append screenshots to the open DSH chat without replacing text or attachments. With no chat open, the image goes into a new-chat draft.
 - Quick ask and bubble decisions: hold the pet and pick Quick ask for a floating input bar (can switch to a new chat; reopen if the host changes). Its mic uses the offline speech model only. Ordinary tool approvals and simple single-choice questions can be answered in the bubble; complex or expired requests open the app.
-- After a phone task started from Quick ask, stay in the current app and read the reply in the bubble. If the pet receives no confirmation, your draft stays in the input bar. Tap the notice to open the draft in a new chat, where you can review and send it.
+- When a phone task started from Quick ask ends, the bubble can show the first two lines of the reply. Tap it to read the full reply in its chat. Combined alerts omit reply text. If the pet receives no confirmation, your draft stays in the input bar. Tap the notice to open the draft in a new chat, where you can review and send it.
 
 ## Workshop
 

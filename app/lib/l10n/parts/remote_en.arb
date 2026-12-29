@@ -724,5 +724,8 @@
   "remoteTransportSkipTurn": "Skip TURN",
   "remoteTransportSkipTurnHint": "Try LAN or P2P first on the next connection, then fall back to Relay.",
   "remoteCellularRelay": "Relay only on mobile data",
-  "remoteCellularRelayHint": "Skip direct and TURN connections on mobile data next time. Keep automatic routing on Wi-Fi and Ethernet."
+  "remoteCellularRelayHint": "Skip direct and TURN connections on mobile data next time. Keep automatic routing on Wi-Fi and Ethernet.",
+  "remoteSshNoCredentials": "None",
+  "remoteSshNoCredentialsHelp": "Only for servers that accept a username alone. Saving removes the SSH password and private key stored for this host.",
+  "remoteSshCredentialsRequired": "This server requires SSH credentials. Choose a password or private key."
 }

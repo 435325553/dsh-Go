@@ -72,7 +72,11 @@ class FailureCardModel {
       case FailureKind.launchFailed:
         return FailureCardModel(
           title: appL10n.phoneFailureLaunch,
-          body: tawcRecoveryAvailable ? appL10n.phoneFailureTawcHint : appL10n.phoneFailureLaunchHint,
+          body: tawcRecoveryAvailable
+              ? appL10n.phoneFailureTawcHint
+              : (f.summary?.contains('uv_thread_create(') ?? false)
+              ? appL10n.engineThreadStartFailed
+              : appL10n.phoneFailureLaunchHint,
           detail: f.causeUnknown ? null : f.summary,
           primary: tawcRecoveryAvailable ? FailureAction.retryWithTawcroot : FailureAction.retry,
           secondary: [

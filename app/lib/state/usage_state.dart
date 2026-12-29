@@ -117,10 +117,8 @@ class TokenPricing {
   final double outputPerMillion;
 }
 
-/// Prices by `provider/model`. Deliberately empty: neither DSH's catalog nor
-/// any API the app can reach states what `deepseek-flash` / `deepseek-v4-pro`
-/// cost, and a guessed number on a bill is worse than none. The usage sheet
-/// shows a cost line only for routes listed here.
+/// No bundled prices are inferred from model names. Explicit local rates
+/// for a Host and provider/model are stored separately in token_prices.dart.
 const Map<String, TokenPricing> knownPricing = {};
 
 /// Estimated spend of [usage] at [pricing]; cache writes bill as input.

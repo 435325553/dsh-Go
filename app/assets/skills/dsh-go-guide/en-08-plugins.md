@@ -60,6 +60,8 @@ Open **Connectors & MCP** from the **Installed** tab to view accounts signed in 
 
 ## Edit plugin settings in the app
 
+Some plugins show fields based on your unsaved choices. Hiding a field leaves its existing value intact. If the model field offers a picker, select a provider and model from this host or enter their IDs manually. Reset restores both fields together.
+
 Enable the plugin, then open **Settings** in its details. When the plugin supplies supported settings, the app shows switches, choices, text or number inputs directly, without switching to the web. Some changes take effect at once. If the page shows **Unsaved**, tap **Save** at the bottom and wait for **Applied**. For fields that need typing, tap **Done** in the sheet, then check whether the page still shows **Unsaved**. These changes apply to the plugin on the current host.
 
 Some items can only be edited on the web. Their rows say **Edit this item on the web**; tap one to open the plugin's web settings. Other supported items on the same page remain editable in the app. If the plugin has no usable native settings page, follow its entry to the web interface.
@@ -81,6 +83,8 @@ Plugins with a native UI can appear in these places:
 - **Turn notes**: a few words at the end of a reply's footnote.
 
 Turn off any of these places in the plugin's details. To turn off the whole plugin, use **Enable**. Tap **Native UI** to see how it's running and any problems.
+
+“Running” describes a component loaded on the host. If a capsule, status line or panel is missing, check the active host and plugin version, then open **Native UI** in the plugin details. Check the switch for that location and any issues listed. A web-only plugin cannot add native controls through the web visibility switch.
 
 The first time a plugin reads your draft, clipboard or a reply, it asks first. It reads only after you tap **Allow**, and only when you tap it. Once allowed, it can't be revoked separately; turn off that place or the plugin instead.
 

@@ -46,20 +46,26 @@ void main() {
     final app = start();
     final routes = providerOrderProvider(null);
     final models = providerOrderProvider('shared');
+    final hidden = hiddenModelsProvider('shared');
+    await app.read(hidden.notifier).save(['two']);
+    expect(app.read(hiddenModelsProvider('other')), isEmpty);
     await app.read(routes.notifier).save(['shared', 'other']);
     await app.read(models.notifier).save(['two', 'one']);
     expect(app.read(providerOrderProvider('other')), isEmpty);
     app.read(activeHostProvider.notifier).select(const HostRef.relay('A'));
     expect(app.read(routes), isEmpty);
     expect(app.read(models), isEmpty);
+    expect(app.read(hidden), isEmpty);
     await app.read(models.notifier).save(['one', 'two']);
     app.read(activeHostProvider.notifier).select(const HostRef.ssh('A'));
     for (final container in [app, start()]) {
       container.read(routes);
       container.read(models);
+      container.read(hidden);
       await Future<void>.delayed(Duration.zero);
       expect(container.read(routes), ['shared', 'other']);
       expect(container.read(models), ['two', 'one']);
+      expect(container.read(hidden), ['two']);
     }
   });
 }

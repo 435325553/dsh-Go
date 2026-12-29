@@ -450,5 +450,9 @@
   "activityTipOhosSystemActions": "システム操作をオンにするとアプリ起動や予定登録が可能",
   "activityTipOhosLinux": "設定からLinux環境をオンにしてCLIを実行できます",
   "activityTipOhosWidget": "コンパニオンルームカードをホーム画面に追加できます",
-  "activityChannelQuotaUnsupported": "このチャンネルは残高照会に対応していません。"
+  "activityChannelQuotaUnsupported": "このチャンネルは残高照会に対応していません。",
+  "activityTokenPricing": "推定単価を設定",
+  "activityTokenPricingHint": "100万トークンあたりの固定単価をこの端末に保存します。過去の利用分にも同じ単価を適用し、検索などの追加料金は含みません。実際の料金はプロバイダーの請求書でご確認ください。",
+  "activityTokenPriceMiss": "キャッシュ未使用の入力",
+  "activityTokenPriceInvalid": "0 以上の数値を入力してください"
 }

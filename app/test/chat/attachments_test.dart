@@ -27,6 +27,16 @@ Future<void> attachFrom(WidgetTester tester, String menuLabel) async {
   await pumpFrames(tester);
 }
 
+Future<Finder> waitForPhoto(WidgetTester tester) async {
+  final box = find.byKey(const ValueKey('draft-crop'));
+  for (var i = 0; i < 30 && box.evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pump();
+  }
+  expect(box, findsOneWidget);
+  return box;
+}
+
 DraftAttachment textFile(String name, [String body = 'hello']) =>
     DraftAttachment.sniff(name, Uint8List.fromList(body.codeUnits));
 
@@ -218,6 +228,71 @@ void main() {
       expect(find.text('small.txt'), findsOneWidget);
       expect(find.text('huge.bin'), findsNothing);
       expect(find.textContaining('超过 200 MB'), findsOneWidget);
+    });
+
+    testWidgets('a new photo waits for confirmation and keeps its bytes when untouched', (tester) async {
+      final original = DraftAttachment.sniff('camera.png', tinyPng);
+      final harness = ChatHarness(session: 's1')..picker.photo = original;
+      await pumpScreen(tester, harness);
+      await attachFrom(tester, '拍照');
+      await waitForPhoto(tester);
+      expect(find.byType(ComposerTray), findsNothing);
+      await tester.tap(find.text('使用原图'));
+      await pumpFrames(tester);
+      expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items.single, same(original));
+      expect(harness.controllers['s1']!.sent, isEmpty);
+    });
+
+    testWidgets('retaking replaces a capture and backing out does not attach it', (tester) async {
+      final harness = ChatHarness(session: 's1')..picker.photo = DraftAttachment.sniff('a.png', tinyPng);
+      await pumpScreen(tester, harness);
+      await attachFrom(tester, '拍照');
+      await waitForPhoto(tester);
+      harness.picker.photo = DraftAttachment.sniff('b.png', tinyPng);
+      await tester.tap(find.text('重拍'));
+      await pumpFrames(tester);
+      await waitForPhoto(tester);
+      expect(harness.picker.calls, ['camera', 'camera']);
+      await tester.tap(find.text('取消'));
+      await pumpFrames(tester);
+      expect(find.byType(ComposerTray), findsNothing);
+      expect(harness.controllers['s1']!.sent, isEmpty);
+    });
+
+    testWidgets('a clockwise turn and a fixed crop export the displayed pixels', (tester) async {
+      final page = img.Image(width: 160, height: 96);
+      for (final pixel in page) {
+        pixel.setRgb(pixel.y < 48 ? 255 : 0, 0, pixel.y < 48 ? 0 : 255);
+      }
+      final original = DraftAttachment.sniff('notes.png', img.encodePng(page));
+      final harness = ChatHarness(session: 's1')..picker.photo = original;
+      await pumpScreen(tester, harness);
+      await attachFrom(tester, '拍照');
+      final box = await waitForPhoto(tester);
+      await tester.tap(find.byTooltip('顺时针旋转 90°'));
+      await tester.pump();
+      expect(tester.getSize(box).aspectRatio, closeTo(96 / 160, .001));
+      await tester.tap(find.text('16:9'));
+      await tester.pump();
+      final area = tester.getRect(box);
+      final right = Offset(area.right - 1, area.center.dy);
+      await tester.dragFrom(right, Offset(-area.width / 3, 0));
+      await tester.pump();
+      await tester.tap(find.text('完成'));
+      for (var i = 0; i < 30 && box.evaluate().isNotEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await pumpFrames(tester);
+      }
+      await pumpFrames(tester);
+      final copy = tester.widget<ComposerTray>(find.byType(ComposerTray)).items.single;
+      final edited = img.decodeImage(copy.bytes)!;
+      expect(edited.width, lessThan(96));
+      expect(edited.width, greaterThan(48));
+      expect(edited.width * 9, edited.height * 16);
+      expect(edited.getPixel(2, 2).b, greaterThan(200));
+      expect(edited.getPixel(edited.width - 2, 2).r, greaterThan(200));
+      expect(img.decodePng(original.bytes)!.width, 160);
+      expect(harness.controllers['s1']!.sent, isEmpty);
     });
 
     testWidgets('a cancelled camera adds nothing', (tester) async {

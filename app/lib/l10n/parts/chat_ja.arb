@@ -481,5 +481,12 @@
   "chatFoldLongMessages": "長いメッセージを折りたたむ",
   "chatFoldLongMessagesHint": "長い質問と完了した回答を折りたたみます。タップすると全文を表示します。",
   "chatSandboxUnavailable": "サンドボックスが使えず、コマンドは未実行です",
-  "chatSandboxUnavailableHint": "現在のファイルポリシーではサンドボックスが必要ですが、このホストでは作成できません。承認だけでは隔離できません。ファイルツールの使用を依頼するか、対応ホストに切り替えてください。"
+  "chatSandboxUnavailableHint": "現在のファイルポリシーではサンドボックスが必要ですが、このホストでは作成できません。承認だけでは隔離できません。ファイルツールの使用を依頼するか、対応ホストに切り替えてください。",
+  "chatPhotoRetake": "撮り直す",
+  "chatPhotoRotate": "右に 90° 回転",
+  "chatCropFree": "自由",
+  "chatPhotoUseOriginal": "元の写真を使う",
+  "chatContextExcerpt": "返信に含まれる可能性のあるコンテキストを表示",
+  "chatTranslateOnExpand": "手動で開いた思考を翻訳",
+  "chatTranslateOnExpandHint": "ネイティブの会話で手動で開いた思考を、現在のホストに設定された翻訳サービスに送信します。自動で開いた内容は送信しません。"
 }

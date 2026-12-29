@@ -111,6 +111,16 @@ class MainActivity : FlutterActivity() {
         return hide
     }
 
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        if (!isInMultiWindowMode) {
+            // Some freeform windows leave Flutter with the caption's old top inset.
+            // Ask the restored window for its own insets after this configuration change.
+            val decor = window.decorView
+            decor.post { decor.requestApplyInsets() }
+        }
+    }
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         cachedMaxMode = null

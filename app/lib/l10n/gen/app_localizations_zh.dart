@@ -1748,6 +1748,18 @@ class L10nZh extends L10n {
   String get activityChannelQuotaUnsupported => '此渠道暂不支持查询余额';
 
   @override
+  String get activityTokenPricing => '设置估算单价';
+
+  @override
+  String get activityTokenPricingHint => '每百万 tokens 的固定单价，仅保存在本机。按当前单价估算历史用量，不含搜索等额外费用。实际费用以服务商账单为准。';
+
+  @override
+  String get activityTokenPriceMiss => '未命中缓存的输入';
+
+  @override
+  String get activityTokenPriceInvalid => '请输入非负数';
+
+  @override
   String get agentApiKeyUseAccount => '用账号登录';
 
   @override
@@ -7915,6 +7927,27 @@ class L10nZh extends L10n {
   String get chatSandboxUnavailableHint => '当前文件策略要求在沙箱中运行命令。此主机无法创建沙箱，审批也无法替代隔离。可以让助手改用文件工具，或换到支持沙箱的主机。';
 
   @override
+  String get chatPhotoRetake => '重拍';
+
+  @override
+  String get chatPhotoRotate => '顺时针旋转 90°';
+
+  @override
+  String get chatCropFree => '自由';
+
+  @override
+  String get chatPhotoUseOriginal => '使用原图';
+
+  @override
+  String get chatContextExcerpt => '疑似混入上下文，查看原文';
+
+  @override
+  String get chatTranslateOnExpand => '手动展开思考时翻译';
+
+  @override
+  String get chatTranslateOnExpandHint => '在原生对话中，手动展开的思考会发给当前主机配置的翻译服务。自动展开时不发送。';
+
+  @override
   String get commonCancel => '取消';
 
   @override
@@ -12345,6 +12378,21 @@ class L10nZh extends L10n {
   String get systemImeMemory => '证据只放内存、重启即清，新采集会覆盖旧的。仅在手动「让 AI 看诊断」或导出 ZIP 时附带；清除不影响已导出的文件。';
 
   @override
+  String get diagnosticsStorageTitle => '应用存储占用';
+
+  @override
+  String get diagnosticsStorageApp => '应用大小';
+
+  @override
+  String get diagnosticsStorageData => '应用数据';
+
+  @override
+  String get diagnosticsStorageCache => '其中缓存';
+
+  @override
+  String get diagnosticsStorageHint => '系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。';
+
+  @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
 
   @override
@@ -13603,6 +13651,30 @@ class L10nZh extends L10n {
 
   @override
   String get engineExitUnconfirmedHint => '退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。';
+
+  @override
+  String get engineThreadStartFailed => 'Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。';
+
+  @override
+  String get engineProviderSwitchOpenAi => '填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。';
+
+  @override
+  String get engineProviderSwitchAnthropic => '填写 Anthropic 兼容服务的基础地址，去掉末尾的 /v1/messages 或 /v1。';
+
+  @override
+  String get engineProviderTrimEndpoint => '去掉后缀';
+
+  @override
+  String get engineProviderHideModel => '在模型列表中隐藏';
+
+  @override
+  String get engineProviderShowModel => '在模型列表中显示';
+
+  @override
+  String get engineProviderFindHidden => '在搜索中找回已隐藏的模型';
+
+  @override
+  String get engineSearchBillingHint => '联网搜索单独使用这里的服务和密钥。即使对话选用其他模型，搜索仍可能产生费用。';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -17751,6 +17823,15 @@ class L10nZh extends L10n {
       '在「文件」中把配对文件复制到「我的 iPhone」或「我的 iPad」下的 DSH Go 文件夹，将副本命名为 pairingFile.plist。返回本页后点「迁移」。迁移成功后会删除这份副本。';
 
   @override
+  String get iosPhoneLinkVpnSetup => '请单独安装并连接 LocalDevVPN。打开开发者连接不会创建 VPN 配置。';
+
+  @override
+  String get iosPhoneLinkPeerReached => '本次检查已连到本机服务，尚未确认配对通过。保持手机解锁并检查配对凭据。';
+
+  @override
+  String get iosPhoneLinkPairingReached => '本次检查已验证配对，开发者连接尚未就绪。保持手机解锁，确认开发者模式已开启后再检查。';
+
+  @override
   String get launchScreenTitle => '启动画面';
 
   @override
@@ -18040,6 +18121,9 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwLinux => 'Linux,终端,命令行,虚拟机,gh,GitHub CLI,python,pip,代理';
+
+  @override
+  String get linuxCloseUnconfirmed => '上次未能确认 Linux 正常关闭，原有数据已保留。关闭开关可停止自动恢复。重新安装会清空 Linux 内所有数据。';
 
   @override
   String get notifyHideDetails => '隐藏对话详情';
@@ -27120,6 +27204,15 @@ class L10nZh extends L10n {
   String get remoteCellularRelayHint => '下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网仍自动选路。';
 
   @override
+  String get remoteSshNoCredentials => '免凭据';
+
+  @override
+  String get remoteSshNoCredentialsHelp => '仅适用于接受用户名直接登录的服务器。保存时移除此主机已存的 SSH 密码和私钥。';
+
+  @override
+  String get remoteSshCredentialsRequired => '这台服务器不接受免凭据登录，请改用密码或私钥';
+
+  @override
   String get remotePairEntry => '扫码配对电脑';
 
   @override
@@ -27588,7 +27681,7 @@ class L10nZh extends L10n {
   String get selfUpdateRootHint => '仅以 UID 0 安装校验通过的本应用更新，Root 管理器可能会请求授权。';
 
   @override
-  String get phoneRuntimeUpgradeBase => '新引擎和现有 Linux 环境可能不兼容，更新已暂停，原有环境和工具都完好。\n\n请先完整备份再联系维护者迁移，千万别直接重置或卸载 App。';
+  String get phoneRuntimeUpgradeBase => '无法确认新引擎与现有 Linux 环境兼容，更新已暂停。\n\n请先完整备份，再联系维护者检查环境和迁移方式。请勿直接重置或卸载应用。';
 
   @override
   String get phoneRuntimeUpgradeManifest => '运行时更新清单校验失败，更新已暂停，原环境完好。请核对安装包并联系维护者，不要重置环境。';
@@ -39275,7 +39368,7 @@ class L10nZh extends L10n {
   String get webCompatibility => '网页兼容显示';
 
   @override
-  String get webCompatibilityHint => '本机或 SSH 网页画面卡住、触摸无响应时可试用。切换会重载网页，请先保存草稿。';
+  String get webCompatibilityHint => '本机或 SSH 网页、伙伴小屋显示异常时可试用。切换会重载网页，请先保存草稿。重新进入小屋后生效。';
 
   @override
   String get webMissingStructuredClone => '当前网页内核缺少 structuredClone，插件加载失败。请更新 Android 系统 WebView 后重新打开。';

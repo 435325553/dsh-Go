@@ -131,5 +131,8 @@
   "iosPetPipChoosePetHint": "Pick one in pet settings",
   "iosPetPipReopen": "Get picture-in-picture ready again",
   "iosPhoneLinkPickerHelp": "Can’t select a pairing file?",
-  "iosPhoneLinkPickerHelpBody": "In Files, copy the pairing file to the DSH Go folder under On My iPhone or On My iPad. Name the copy pairingFile.plist. Return here and tap Move. The copy is deleted after a successful move."
+  "iosPhoneLinkPickerHelpBody": "In Files, copy the pairing file to the DSH Go folder under On My iPhone or On My iPad. Name the copy pairingFile.plist. Return here and tap Move. The copy is deleted after a successful move.",
+  "iosPhoneLinkVpnSetup": "Install and connect LocalDevVPN separately. Turning on the developer connection does not create a VPN profile.",
+  "iosPhoneLinkPeerReached": "The check reached the local service. Pairing is still unconfirmed. Keep the phone unlocked and check the pairing record.",
+  "iosPhoneLinkPairingReached": "Pairing was verified, but the developer connection is not ready. Keep the phone unlocked, confirm Developer Mode is on and check again."
 }

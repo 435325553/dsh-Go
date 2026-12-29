@@ -1059,6 +1059,12 @@ abstract final class Spots {
     title: (l) => l.chatFoldLongMessages,
     keywords: (l) => l.chatFoldLongMessagesHint,
   );
+  static final translateOnExpand = SettingSpot(
+    'translate-on-expand',
+    page: SettingsPageId.interface,
+    title: (l) => l.chatTranslateOnExpand,
+    keywords: (l) => l.chatTranslateOnExpandHint,
+  );
   static final queueDuringTurn = SettingSpot(
     'queue-during-turn',
     page: SettingsPageId.interface,
@@ -1609,6 +1615,7 @@ final _rows = <SettingSpot>[
   Spots.queueDuringTurn,
   Spots.chooseShareChat,
   Spots.hardwareEnterSends,
+  Spots.translateOnExpand,
   Spots.composerShortcut,
   Spots.chatSuggestions,
   Spots.feelHaptics,

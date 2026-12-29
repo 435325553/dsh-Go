@@ -17,7 +17,7 @@ import '../../state/app_notes.dart';
 import '../../state/chat_reveal.dart';
 import '../../state/chat_state.dart';
 import '../../state/features_state.dart';
-import '../../state/hosts_state.dart' show activeHostProvider;
+import '../../state/hosts_state.dart' show HostRef, activeHostProvider;
 import '../../state/session_detail_state.dart';
 import '../../state/usage_state.dart';
 import '../agents/agent_widgets.dart';
@@ -25,6 +25,7 @@ import '../chat/chat_header.dart';
 import '../chat/diff_page.dart';
 import '../chat/run_info.dart';
 import '../chat/step_detail_page.dart';
+import '../chat/token_price_editor.dart';
 import '../chat/tool_view.dart' show PhoneResultText;
 import '../chat/trajectory_sheet.dart';
 import '../chat/turn_summary.dart';
@@ -148,10 +149,10 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   static const _pageBarHeight = 56.0;
   static const _tabsHeight = 52.0;
 
-  /// The tabs but 后台 and 插件, decided when the page opens.
-  late final List<SessionTab> _baseTabs;
-
-  /// 后台 has shown: it stays for the page's life, even once the jobs are gone.
+  /// Child sessions and jobs can arrive after the page opens. Keep the tab
+  /// once discovered, but only for the conversation it belongs to.
+  late (HostRef, String) _scope;
+  bool _subagents = false;
   bool _jobs = false;
   late List<SessionTab> _tabs;
   late TabController _controller;
@@ -169,18 +170,11 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   @override
   void initState() {
     super.initState();
-    final items = ref.read(chatProvider(widget.sessionId)).items;
-    final delegated = dispatchedSubagents(items) || ref.read(subagentLineageProvider(widget.sessionId)).isNotEmpty;
+    _scope = (ref.read(activeHostProvider), widget.sessionId);
     final SessionTab initial =
         widget.initialTab ??
         (_mode == SessionDetailMode.page ? SessionTab.trajectory : ref.read(sessionDetailTabProvider));
-    _baseTabs = [
-      for (final tab in SessionTab.values)
-        if (tab != SessionTab.plugins &&
-            tab != SessionTab.jobs &&
-            (tab != SessionTab.subagents || delegated || initial == SessionTab.subagents))
-          tab,
-    ];
+    _subagents = initial == SessionTab.subagents;
     // Asked for, or the chat has jobs; a tab remembered from another chat is neither.
     _jobs =
         widget.initialTab == SessionTab.jobs || (ref.read(jobsProvider(widget.sessionId)).value?.isNotEmpty ?? false);
@@ -207,9 +201,13 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
   }
 
   List<SessionTab> _tabsWith({required bool plugins}) => [
-    ..._baseTabs,
-    if (_jobs) SessionTab.jobs,
-    if (plugins) SessionTab.plugins,
+    for (final tab in SessionTab.values)
+      if (switch (tab) {
+        SessionTab.subagents => _subagents,
+        SessionTab.jobs => _jobs,
+        SessionTab.plugins => plugins,
+        _ => true,
+      }) tab,
   ];
 
   /// 后台 comes with the conversation's first background job, 插件 comes and
@@ -312,6 +310,16 @@ class _SessionDetailPageState extends ConsumerState<SessionDetailPage> with Tick
         final i = _tabs.indexOf(tab);
         if (i >= 0 && i != _controller.index) _controller.animateTo(i);
       });
+    }
+    final scope = (ref.watch(activeHostProvider), widget.sessionId);
+    if (_scope != scope) {
+      _scope = scope;
+      _subagents = widget.initialTab == SessionTab.subagents;
+      _jobs = widget.initialTab == SessionTab.jobs;
+    }
+    if (!_subagents) {
+      _subagents = ref.watch(subagentLineageProvider(widget.sessionId).select((nodes) => nodes.isNotEmpty)) ||
+          ref.watch(chatProvider(widget.sessionId).select((s) => dispatchedSubagents(s.items)));
     }
     _syncTabs(
       jobs: ref.watch(jobsProvider(widget.sessionId).select((jobs) => jobs.value?.isNotEmpty ?? false)),
@@ -987,7 +995,7 @@ class TrajectoryTab extends ConsumerWidget {
 /// One turn: its number and when it started, what was asked, what it took. A
 /// tap reads it in the chat ([onOpen]); the chevron's strip at the right opens
 /// its steps here. Without a prompt to land on, the whole card opens the steps.
-class _TurnCard extends StatefulWidget {
+class _TurnCard extends ConsumerStatefulWidget {
   const _TurnCard({
     required this.sessionId,
     required this.trace,
@@ -1007,10 +1015,10 @@ class _TurnCard extends StatefulWidget {
   final bool initiallyExpanded;
 
   @override
-  State<_TurnCard> createState() => _TurnCardState();
+  ConsumerState<_TurnCard> createState() => _TurnCardState();
 }
 
-class _TurnCardState extends State<_TurnCard> {
+class _TurnCardState extends ConsumerState<_TurnCard> {
   late bool _expanded = widget.initiallyExpanded;
 
   @override
@@ -1026,7 +1034,7 @@ class _TurnCardState extends State<_TurnCard> {
       if (!trace.usage.isEmpty) '${formatTokens(trace.usage.total)} tokens',
       ?turnSpeedLabel(trace),
       if (trace.waitTime > Duration.zero) l10n.hubSessionWaitTime(formatSpan(trace.waitTime)),
-      ?turnCostLabel(trace),
+      ?turnCostLabel(trace, price: watchTokenPrice(ref, trace)),
     ];
     final (String? state, StatusTone? tone) = trace.running
         ? (l10n.commonInProgress, StatusTone.busy)
@@ -1560,7 +1568,7 @@ class ContextTab extends ConsumerWidget {
     final usage = ref.watch(sessionUsageProvider(sessionId));
     final model = ref.watch(chatProvider(sessionId).select((s) => s.model));
     final turns = ref.watch(chatProvider(sessionId).select((s) => s.turns));
-    final pricing = model == null ? null : knownPricing['${model.provider}/${model.model}'];
+    final (:pricing, :editable) = watchSessionPrice(ref, turns, usage, model);
     final recent = [
       for (final trace in turns.reversed)
         if (!trace.usage.isEmpty) trace,
@@ -1577,6 +1585,7 @@ class ContextTab extends ConsumerWidget {
       padding: _listPadding(context),
       children: [
         SessionUsageSections(usage: usage, pricing: pricing, speed: speed),
+        if (editable != null) TokenPriceButton(model: editable),
         if (recent.isNotEmpty)
           ListPageCard(
             title: l10n.hubSessionTurnUsage,

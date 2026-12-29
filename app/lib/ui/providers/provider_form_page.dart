@@ -107,6 +107,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
 
   /// 「已补全为 …」 under the Base URL, after discovery added `/v1`.
   String? _baseUrlNote;
+  String? _suggestedBaseUrl;
 
   /// A failure that isn't about one field.
   String? _formError;
@@ -114,6 +115,29 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   final _fieldKeys = {for (final f in _F.values) f: GlobalKey()};
 
   bool get _isEdit => _editing != null;
+
+  void _changeProtocol(ProviderApi next) {
+    final raw = _baseUrl.text.trim();
+    final anthropic = next == ProviderApi.anthropicMessages;
+    final l10n = context.l10n;
+    setState(() {
+      _api = next;
+      _modelsError = null;
+      _suggestedBaseUrl = null;
+      _baseUrlNote = null;
+      if (baseUrlError(raw) != null) return;
+      _baseUrlNote = anthropic ? l10n.engineProviderSwitchAnthropic : l10n.engineProviderSwitchOpenAi;
+      // A tenant's path can be intentional. Offer the edit, never rewrite a gateway automatically.
+      final suffix = RegExp(
+        r'/(?:chat/completions|responses|messages)/*$',
+        caseSensitive: false,
+      ).firstMatch(Uri.parse(raw).path);
+      final endpoint = suffix?.group(0);
+      final base = endpoint != null && raw.endsWith(endpoint) ? raw.substring(0, raw.length - endpoint.length) : raw;
+      final suggested = normalizeBaseUrl(base, next);
+      if (suggested != raw && baseUrlError(suggested) == null) _suggestedBaseUrl = suggested;
+    });
+  }
 
   /// A stored base is authoritative until its address or protocol is edited.
   String _baseUrlForRequest(String raw, ProviderApi api) {
@@ -265,6 +289,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       _discovering = true;
       _modelsError = null;
       _baseUrlNote = null;
+      _suggestedBaseUrl = null;
     });
     try {
       final result = await ref
@@ -431,12 +456,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                       child: SegmentedPill<ProviderApi>(
                         segments: _protocols,
                         selected: _api,
-                        onChanged: busy
-                            ? null
-                            : (v) => setState(() {
-                                _api = v;
-                                _modelsError = null;
-                              }),
+                        onChanged: busy ? null : _changeProtocol,
                       ),
                     ),
                   ],
@@ -462,10 +482,26 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         enableSuggestions: true,
                         textInputAction: TextInputAction.next,
                         onChanged: (_) {
-                          if (_baseUrlNote != null) setState(() => _baseUrlNote = null);
+                          if (_baseUrlNote != null) {
+                            setState(() {
+                              _baseUrlNote = null;
+                              _suggestedBaseUrl = null;
+                            });
+                          }
                           _edited(_F.baseUrl);
                         },
                         decoration: InputDecoration(
+                          suffixIcon: _suggestedBaseUrl == null
+                              ? null
+                              : TextButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => setState(() {
+                                          _baseUrl.text = _suggestedBaseUrl!;
+                                          _suggestedBaseUrl = null;
+                                        }),
+                                  child: Text(l10n.engineProviderTrimEndpoint),
+                                ),
                           hintText: anthropic ? 'https://api.example.com' : 'https://api.example.com/v1',
                           error: _errors[_F.baseUrl] == null ? null : const SizedBox.shrink(),
                         ),

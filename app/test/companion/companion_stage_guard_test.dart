@@ -10,23 +10,38 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_app/companion/companion_pack.dart';
+import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/companion/companion_stage.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
 import '../plugins/islands/support/fakes.dart';
 
 /// As webview_flutter_android's controller: it has the native WebView's id.
-class _Page extends FakeWebViewController {
+class _Page extends FakeWebViewController implements AndroidWebViewController {
   _Page(super.params) : webViewIdentifier = _next++;
 
   static int _next = 1;
+  @override
   final int webViewIdentifier;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _Web extends FakeWebViewPlatform {
+  PlatformWebViewWidgetCreationParams? creation;
+
+  @override
+  PlatformWebViewWidget createPlatformWebViewWidget(PlatformWebViewWidgetCreationParams params) {
+    creation = params;
+    return super.createPlatformWebViewWidget(params);
+  }
+
   @override
   PlatformWebViewController createPlatformWebViewController(PlatformWebViewControllerCreationParams params) {
     final page = _Page(params);
@@ -69,6 +84,11 @@ Future<bool> _listening(Uri page) async {
   }
 }
 
+class _Settings extends SettingsController {
+  @override
+  AppSettings build() => const AppSettings(webHybridComposition: true, loaded: true);
+}
+
 class _Room {
   _Room(this.root);
   final Directory root;
@@ -81,27 +101,29 @@ class _Room {
   _Page get page => web.controllers.single as _Page;
   Uri get url => page.loads.single;
 
-  Future<void> open(WidgetTester tester, {bool Function()? until}) async {
+  Future<void> open(WidgetTester tester, {bool Function()? until, bool hybrid = false, bool bare = false}) async {
     WebViewPlatform.instance = web;
     IslandPlatform.instance = islands;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: CompanionStage(
-            store: CompanionPackStore(root),
-            controller: controller,
-            events: CompanionStageEvents(
-              onReady: () => readyCount++,
-              onFailed: failures.add,
-              onTouch: (_, _) {},
-              onWake: () {},
-              onMood: (_) {},
-              onObject: (_) {},
-              onActivity: (_) {},
-            ),
+    final app = MaterialApp(
+      home: Scaffold(
+        body: CompanionStage(
+          store: CompanionPackStore(root),
+          bare: bare,
+          controller: controller,
+          events: CompanionStageEvents(
+            onReady: () => readyCount++,
+            onFailed: failures.add,
+            onTouch: (_, _) {},
+            onWake: () {},
+            onMood: (_) {},
+            onObject: (_) {},
+            onActivity: (_) {},
           ),
         ),
       ),
+    );
+    await tester.pumpWidget(
+      hybrid ? ProviderScope(overrides: [settingsProvider.overrideWith(_Settings.new)], child: app) : app,
     );
     until ??= () => web.controllers.isNotEmpty && page.loads.isNotEmpty;
     await settle(tester, until: until);
@@ -144,12 +166,29 @@ void main() {
     }
   });
 
+  for (final bare in [false, true]) {
+    testWidgets('Android compatibility changes only the room composition, bare=$bare', (tester) async {
+      final room = _Room(root);
+      await room.open(tester, hybrid: true, bare: bare);
+      expect(room.failures, isEmpty);
+      final params = room.web.creation!;
+      expect(params.gestureRecognizers, hasLength(1));
+      if (bare) {
+        expect(params, isNot(isA<AndroidWebViewWidgetCreationParams>()));
+      } else {
+        expect((params as AndroidWebViewWidgetCreationParams).displayWithHybridComposition, isTrue);
+      }
+      await room.close(tester);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  }
+
   testWidgets('guarded after the navigation delegate and before the load', (tester) async {
     final room = _Room(root);
     await room.open(tester);
     expect(room.failures, isEmpty);
     expect(room.islands.attached, [room.page.webViewIdentifier]);
     expect(room.page.delegate, isNotNull);
+    expect(room.web.creation, isNot(isA<AndroidWebViewWidgetCreationParams>()));
     expect(find.byKey(fakeWebViewKey), findsOneWidget);
     await room.close(tester);
   });

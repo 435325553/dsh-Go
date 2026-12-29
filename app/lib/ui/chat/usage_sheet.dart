@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../../state/balance_state.dart';
 import '../../state/commands_state.dart';
 import '../../state/connection_state.dart';
+import '../../state/hosts_state.dart';
 import '../../state/models_state.dart';
 import '../../state/usage_state.dart';
 import '../../state/subscriptions_state.dart';
@@ -20,6 +21,7 @@ import '../common/sheet_title_bar.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'balance_widgets.dart';
+import 'token_price_editor.dart';
 
 /// `999` / `1K` / `43K` / `500K` / `1.05M` / `100M`: K is a thousand and M a
 /// million in every UI language (no 万/亿), the same units model context
@@ -75,13 +77,20 @@ Future<void> showUsageSheet(
   BuildContext context, {
   required String sessionId,
   ModelSelection? model,
+  List<TurnTrace> turns = const [],
   String? speed,
   ValueChanged<String>? onCompact,
 }) {
+  final owner = ProviderScope.containerOf(context, listen: false).read(activeHostProvider);
   return showAppSheet<void>(
     context,
     isScrollControlled: true,
-    builder: (context) => UsageSheet(sessionId: sessionId, model: model, speed: speed, onCompact: onCompact),
+    builder: (context) => Consumer(
+      builder: (context, ref, child) => ref.watch(activeHostProvider) == owner
+          ? child!
+          : SafeArea(child: SheetTitleBar(context.l10n.voiceScribeHostChanged)),
+      child: UsageSheet(sessionId: sessionId, model: model, turns: turns, speed: speed, onCompact: onCompact),
+    ),
   );
 }
 
@@ -97,7 +106,9 @@ Future<void> showUsageSheet(
 ///     本对话 …          DeepSeek 余额 …
 /// ```
 class UsageSheet extends ConsumerWidget {
-  const UsageSheet({super.key, required this.sessionId, this.model, this.speed, this.onCompact});
+  const UsageSheet({super.key, required this.sessionId, this.model, this.turns = const [], this.speed, this.onCompact});
+
+  final List<TurnTrace> turns;
 
   final ValueChanged<String>? onCompact;
 
@@ -117,7 +128,7 @@ class UsageSheet extends ConsumerWidget {
         ? ref.watch(slashCommandsProvider(sessionId))
         : const <SlashCommand>[];
     final compact = compactCommandName(commands);
-    final pricing = model == null ? null : knownPricing['${model!.provider}/${model!.model}'];
+    final (:pricing, :editable) = watchSessionPrice(ref, turns, usage, model);
     final route = model?.provider;
     final subscription = Subscription.fromWire(route);
     final wallet = chatBalanceSource(
@@ -134,6 +145,7 @@ class UsageSheet extends ConsumerWidget {
           children: [
             SheetTitleBar(l10n.activityUsage),
             SessionUsageSections(usage: usage, pricing: pricing, speed: speed, sheet: true, margin: _margin),
+            if (editable != null) TokenPriceButton(model: editable),
             const SizedBox(height: 16),
             if (compact != null)
               TextButton.icon(

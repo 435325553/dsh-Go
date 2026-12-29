@@ -250,14 +250,14 @@ class HostsController extends Notifier<HostsState> {
       }
     }
 
-    if (config.auth == SshAuthMethod.password) {
-      await put(SshSecrets.passwordKey(id), secrets.password);
-      await _secrets.delete(SshSecrets.privateKeyKey(id));
-      await _secrets.delete(SshSecrets.passphraseKey(id));
-    } else {
+    if (config.auth == SshAuthMethod.privateKey) {
       await put(SshSecrets.privateKeyKey(id), secrets.privateKey?.trim());
       await put(SshSecrets.passphraseKey(id), secrets.passphrase);
       await _secrets.delete(SshSecrets.passwordKey(id));
+    } else {
+      await put(SshSecrets.passwordKey(id), config.auth == SshAuthMethod.password ? secrets.password : null);
+      await _secrets.delete(SshSecrets.privateKeyKey(id));
+      await _secrets.delete(SshSecrets.passphraseKey(id));
     }
     // A failure writing the credential the person just entered must be
     // reported as that failure, not hidden behind unrelated token cleanup.

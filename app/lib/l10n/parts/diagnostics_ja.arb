@@ -50,5 +50,10 @@
   "systemImePermissions": "スマホ操作の権限設定（任意）",
   "systemImePermissionsHint": "特権チャンネルは必要に応じて設定すれば十分です。診断のためだけに有効化する必要はなく、既存の権限が今回の収集への同意になることもありません。",
   "systemImeClear": "証跡を消去して収集をキャンセル",
-  "systemImeMemory": "証跡はメモリ上にのみ保持され、再起動で消去されます（新規収集で上書き）。手動で「AIに診断を見せる」またはZIPエクスポート時のみ添付され、消去しても出力済みファイルには影響しません。"
+  "systemImeMemory": "証跡はメモリ上にのみ保持され、再起動で消去されます（新規収集で上書き）。手動で「AIに診断を見せる」またはZIPエクスポート時のみ添付され、消去しても出力済みファイルには影響しません。",
+  "diagnosticsStorageTitle": "アプリのストレージ",
+  "diagnosticsStorageApp": "アプリのサイズ",
+  "diagnosticsStorageData": "アプリのデータ",
+  "diagnosticsStorageCache": "うちキャッシュ",
+  "diagnosticsStorageHint": "システムのアプリデータにはキャッシュが含まれます。キャッシュはアプリ情報で管理できます。アプリデータを消去すると端末上の内容が削除されるので、事前にバックアップしてください。"
 }

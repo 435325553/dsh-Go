@@ -54,6 +54,7 @@ import '../../session/conversation_overview.dart' show PanelContextRow;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../new_chat_options.dart' show newChatPermissionProvider;
+import 'draft_crop.dart';
 
 /// Where a picked attachment comes from.
 enum AttachSource { gallery, camera, files, clipboard }
@@ -83,7 +84,19 @@ Future<PickedAttachments> pickChatAttachments(
       );
     }
   }
-  if (source == AttachSource.camera) return PickedAttachments([?await picker.takePhoto()]);
+  if (source == AttachSource.camera) {
+    while (true) {
+      final photo = await picker.takePhoto();
+      if (photo == null || !context.mounted || !current()) return const PickedAttachments([]);
+      var retake = false;
+      final result = await Navigator.of(context).push<DraftAttachment>(
+        MaterialPageRoute(
+          builder: (_) => DraftCrop(source: photo, onRetake: () => retake = true),
+        ),
+      );
+      if (!retake || !context.mounted || !current()) return PickedAttachments([?result]);
+    }
+  }
   if (source == AttachSource.gallery) {
     try {
       return PickedAttachments(await picker.pickImages(limit: limit));

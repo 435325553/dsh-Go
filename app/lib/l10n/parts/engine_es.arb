@@ -385,5 +385,13 @@
   "engineUbuntuTools": "Instalar herramientas habituales de Ubuntu",
   "engineUbuntuToolsHint": "Se abrirá una terminal con el comando para instalar curl, unzip, zstd, jq, less y file. Pulsa Intro para iniciar la descarga y la instalación.",
   "engineExitUnconfirmed": "El motor se cerró por un motivo desconocido",
-  "engineExitUnconfirmedHint": "El código de salida 0 no indica la causa. Inténtalo de nuevo. Si se repite, exporta los registros desde Diagnóstico."
+  "engineExitUnconfirmedHint": "El código de salida 0 no indica la causa. Inténtalo de nuevo. Si se repite, exporta los registros desde Diagnóstico.",
+  "engineThreadStartFailed": "Node no pudo crear un hilo de inicio. Cierra las aplicaciones y terminales que no uses y vuelve a intentarlo. Si el error persiste, exporta el diagnóstico.",
+  "engineProviderSwitchOpenAi": "Usa la URL base del proveedor, normalmente con /v1. Omite /chat/completions y /responses.",
+  "engineProviderSwitchAnthropic": "Usa la URL base compatible con Anthropic sin /v1/messages ni /v1 al final.",
+  "engineProviderTrimEndpoint": "Quitar sufijo",
+  "engineProviderHideModel": "Ocultar en la lista de modelos",
+  "engineProviderShowModel": "Mostrar en la lista de modelos",
+  "engineProviderFindHidden": "Buscar modelos ocultos",
+  "engineSearchBillingHint": "La búsqueda web usa el servicio y la clave configurados aquí. Puede generar cargos aunque el chat use otro modelo."
 }
