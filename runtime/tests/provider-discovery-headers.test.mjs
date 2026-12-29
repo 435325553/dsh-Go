@@ -225,6 +225,30 @@ for (const api of ['openai-completions', 'openai-responses', 'anthropic-messages
   });
 }
 
+test('OpenCode Go routes each conversation independently, preserving a configured header', async () => {
+  const { opencodeGoProvider } = await import(pathToFileURL(join(base, '../@earendil-works/pi-ai/dist/providers/opencode-go.js')));
+  const provider = opencodeGoProvider();
+  const model = (await provider.getModels()).find(item => item.api === 'openai-completions');
+  assert.ok(model);
+  const seen = [];
+  for (const options of [
+    { sessionId: 'first' }, { sessionId: 'second' }, {},
+    { sessionId: 'third', headers: { 'X-OpenCode-Session': 'manual-route' } },
+  ]) {
+    const reply = await provider.stream(model, {
+      messages: [{ role: 'user', content: 'Capture only', timestamp: 0 }],
+    }, {
+      ...options, apiKey: 'fixture-only', maxRetries: 0, maxTokens: 8,
+      fetch: async (input, init) => {
+        seen.push(new Headers(init?.headers ?? input.headers).get('x-opencode-session'));
+        return Response.json({ error: { type: 'invalid_request_error', message: 'fixture' } }, { status: 400 });
+      },
+    }).result();
+    assert.equal(reply.stopReason, 'error');
+  }
+  assert.deepEqual(seen, ['first', 'second', null, 'manual-route']);
+});
+
 test('stored custom headers reach actual inference and attribution still wins', async t => {
   const f = await fixture(t, { headers: { 'x-opencode-session': 'saved-route', 'user-agent': 'ignored-agent' },
     requiredHeader: 'saved-route' });

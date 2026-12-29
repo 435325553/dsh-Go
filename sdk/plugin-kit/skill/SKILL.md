@@ -94,7 +94,7 @@ whenToUse: The user wants to add something of their own to the dsh-go phone app 
 |---|---|---|---|---|
 | `composer.actions` | 2 | `label` 10 字 | `id` `label` `icon?` `effect?` | 有 `effect`：App 直接执行，不写代码；否则调 `on(id)` |
 | `message.actions` | 2 | `label` 12 字 | 同上 | 同上 |
-| `composer.strip` | 1 | 60 字 | `id` `icon?` `text?` `segments?` `panel?` | `panel` → 打开该面板；否则 `on(id)` |
+| `composer.strip` | 1 | 60 字 | `id` `icon?` `text?` `segments?` `shape?` `progress?` `tone?` `panel?` | `panel` → 打开该面板；否则 `on(id)` |
 | `panels` | 4 | `title` 16 字 | `id` `title` `icon?` `placement?` `presentation?` `view?` | 视图里的按钮 / 行 / 选项 → `actions` |
 | `composer.tools` | 2 | `label` 8 字 | `id` `label` `icon?` `effect?` `panel?` `requires?` | `panel` / `effect` App 直接执行（两者只写一个）；否则 `on(id)` |
 | `session.actions` | 2 | `label` 12 字 | `id` `label` `icon?` `effect?` `requires?` | 同胶囊 |
@@ -103,6 +103,7 @@ whenToUse: The user wants to add something of their own to the dsh-go phone app 
 App 另有全局上限：输入框上方胶囊合计 8 个、加号面板工具合计 8 个、回合尾注同时 2 个、note feed 8 条；超过的不显示。面板按钮 pending 状态的 label 不超过 16 字。
 
 - 状态条可在清单或实时数据里写 `segments: [{text:"余额 ¥10"}, {text:"22:30", tone:"warn"}]`。2–3 段共享 60 字，默认两端对齐，中段居中。每段可选 `align`（`left`、`center`、`right`）和 `tone`。实时数据用纯字符串。另写 `text` 兼容旧版。
+- `composer.strip` 默认是胶囊。在清单中写 `{"id":"today","shape":"ring","text":"¥0.66","tone":"good","progress":0.62,"panel":"usage"}` 可显示小圆环。实时数据同时发送 `text` 和 `progress`（0–1），未给进度时沿用初值，未设初值时画整圈。旧版仍显示文字。
 - `title`、`label`、`text` 写字符串或 `{ "zh": "…", "en": "…" }`；中英文都不能超上限。插件名 `title` ≤ 24 字。
 - `id`：字母数字开头，字母数字和 `_ . -`，≤ 40 字；**整个插件内不能重复**（跨插槽也算）。
 - `wants`：`clipboard`、`draft`（输入框文字）只给胶囊、`composer.tools` 和 `composer.commands`；`message`（被长按的回复正文）只给菜单项。

@@ -37,6 +37,7 @@ import '../features/all_features_page.dart';
 import '../features/skills_page.dart';
 import '../files/files_page.dart';
 import '../plugins/connectors_page.dart';
+import '../features/schedules_page.dart';
 import '../forum/forum_link_host.dart';
 import '../notify/background_net_host.dart';
 import '../notify/background_pause_host.dart';
@@ -270,6 +271,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.files => WorkspaceFilesPage(sessionId: session!),
       DrawerDestination.skills => SkillsPage(sessionId: session),
       DrawerDestination.connectors => const ConnectorsPage(),
+      DrawerDestination.schedules => const SchedulesPage(),
     };
     if (page == null) {
       openDshWeb(context, ref);
@@ -365,11 +367,21 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // opening a DSH conversation from the drawer goes back to DSH.
     final engine = ref.watch(activeAgentBackendProvider);
     final external = engine != null;
+    void enterConversation() => ref.read(layoutPrefsProvider.notifier).enterConversation();
     ref.listen(currentSessionProvider, (previous, next) {
-      if (next != null && next != previous && ref.read(activeAgentBackendProvider) != null) {
+      if (next == null || next == previous) return;
+      enterConversation();
+      if (ref.read(activeAgentBackendProvider) != null) {
         unawaited(ref.read(agentBackendChoiceProvider.notifier).select(null));
       }
     });
+    ref.listen(activeAgentBackendProvider, (_, _) => enterConversation());
+    if (external) {
+      ref.listen(
+        agentChatProvider.select((s) => s.session?.sessionId ?? s.saved?.sessionId),
+        (_, _) => enterConversation(),
+      );
+    }
     // Another engine is another page: an agent's eases in rather than
     // swapping under the finger that picked it.
     final chat =

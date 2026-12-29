@@ -1,4 +1,12 @@
 {
+  "updateSourceTitle": "更新下载源",
+  "updateSourceAutomatic": "自动",
+  "updateSourceOfficial": "仅官方源",
+  "updateSourceCustom": "自定义 GitHub 代理",
+  "updateSourceAddress": "代理地址",
+  "updateSourceInvalid": "请输入 HTTPS 地址，去掉账号、参数、片段和目标链接。",
+  "updateSourceHint": "所选代理优先下载更新文件，失败后改用官方源。更新清单以官方结果为准。",
+  "searchKwUpdateSource": "GitHub 代理,下载源,镜像,更新下载源",
   "updateCheck": "检查更新",
   "updateAutoCheck": "自动检查更新",
   "updateAutoCheckDaily": "每天检查一次",

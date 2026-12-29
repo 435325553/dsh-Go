@@ -1074,7 +1074,19 @@ class _RelayHostsSection extends ConsumerWidget {
             icon: AppIcons.computer,
             tinted: false,
             title: l10n.remoteNoHosts,
-            subtitle: l10n.remoteRelaySetupHelp,
+            subtitle: l10n.remoteRelaySetupHelp(AppInfo.remotePluginPackage),
+            trailing: Tooltip(message: l10n.commonCopy, child: const Icon(AppIcons.copy, size: 18)),
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              String result;
+              try {
+                await Clipboard.setData(const ClipboardData(text: AppInfo.remotePluginPackage));
+                result = l10n.commonCopied;
+              } on PlatformException {
+                result = AppInfo.remotePluginPackage;
+              }
+              if (context.mounted) messenger.showSnackBar(SnackBar(content: Text(result)));
+            },
           )
         else
           for (final h in hosts)

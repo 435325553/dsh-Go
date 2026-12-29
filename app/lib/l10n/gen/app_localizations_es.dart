@@ -18609,11 +18609,28 @@ class L10nEs extends L10n {
       'Las fuentes y las imágenes pueden ocupar hasta 32 MiB en total. Cada fuente se cuenta una sola vez.';
 
   @override
+  String get hubStopOnTaskRemoval => 'Detener el motor local al quitar la app';
+
+  @override
+  String get hubStopOnTaskRemovalHint =>
+      'Quitar DSH Go de Recientes interrumpe las tareas locales. Cambiar de aplicación o bloquear la pantalla no las interrumpe.';
+
+  @override
   String get hubRecentsTask => 'Ocultar en aplicaciones recientes';
 
   @override
   String get hubRecentsTaskHint =>
       'Oculta la tarjeta completa. Puedes abrir la app desde su icono o una notificación. Se mantienen las notificaciones permanentes y el sistema aún puede cerrar la app.';
+
+  @override
+  String get hubDetailPanelStart => 'Detalles del chat a la derecha';
+
+  @override
+  String get hubDetailPanelStartHint =>
+      'Se aplica al abrir un chat en una pantalla ancha. Puedes mostrar u ocultar el panel después.';
+
+  @override
+  String get hubPanelRemember => 'Recordar';
 
   @override
   String get hubSettingsLiveProcessCount => 'Pasos visibles durante la generación';
@@ -19229,6 +19246,9 @@ class L10nEs extends L10n {
 
   @override
   String get searchKwIconShortcut => 'acceso directo,icono personalizado,imagen en pantalla de inicio,cambiar icono';
+
+  @override
+  String get iconShortcutUseCurrent => 'Usar el icono actual de la aplicación';
 
   @override
   String get linuxTitle => 'Entorno Linux';
@@ -20061,6 +20081,12 @@ class L10nEs extends L10n {
 
   @override
   String get marketReactionFun => 'Divertido';
+
+  @override
+  String get marketSearchCommunity => 'Buscar en Comunidad';
+
+  @override
+  String get marketSearchOfficial => 'Buscar en Mercado DSH Go';
 
   @override
   String get mcpAddTitle => 'Añadir servidor MCP';
@@ -21692,6 +21718,9 @@ class L10nEs extends L10n {
   @override
   String get phoneEngineRuntimeIncomplete =>
       'El paquete del entorno integrado en la app está incompleto; reinstala DSH Go';
+
+  @override
+  String get phoneLogProotTempGone => 'El directorio temporal de PRoot ya no existe';
 
   @override
   String get phoneLogEmpty => 'Aún no hay registros';
@@ -23683,6 +23712,17 @@ class L10nEs extends L10n {
   @override
   String get phoneScreenNoControlsHint =>
       'No se detectaron controles de accesibilidad. Algunas páginas no los exponen. Si ocurre en varias pantallas normales, comprueba si interfiere otro servicio de accesibilidad, como el del lápiz óptico.';
+
+  @override
+  String get phoneChatAccessibilityNeeded =>
+      'Para que DSH lea la pantalla, activa «Control del teléfono DSH» en los ajustes de accesibilidad.';
+
+  @override
+  String get phoneParkedDisplay => 'Pantalla en segundo plano conservada al finalizar la tarea';
+
+  @override
+  String get phoneParkedDisplayCloseHint =>
+      'Se cerrará y liberará esta pantalla en segundo plano. Podrías perder los cambios sin guardar. No se forzará la detención de la aplicación.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -27957,7 +27997,9 @@ class L10nEs extends L10n {
   String get remoteNoHosts => 'Aún no hay hosts';
 
   @override
-  String get remoteRelaySetupHelp => 'Instala el plugin remoto en el DSH del host e inicia sesión';
+  String remoteRelaySetupHelp(String packageName) {
+    return 'Instala $packageName desde npm en el gestor de plugins DSH del equipo e inicia sesión con la misma cuenta.';
+  }
 
   @override
   String get remoteRelaySignOutTitle => '¿Cerrar sesión en DSH Remote?';
@@ -34576,6 +34618,10 @@ class L10nEs extends L10n {
   String get stateMissingProviderCredential => 'Falta la clave de API (MISSING_CREDENTIAL)';
 
   @override
+  String get stateProviderLanUnreachable =>
+      'No se puede acceder al servicio de la red local. Revisa la URL base, la dirección de escucha del servicio, el acceso a la red local y la configuración de VPN del dispositivo que ejecuta el motor.';
+
+  @override
   String get stateProviderWriteRejected =>
       'El host rechazó la configuración del proveedor. Comprueba la compatibilidad del modelo con el protocolo y los permisos de escritura del directorio de configuración del host.';
 
@@ -39047,6 +39093,32 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get updateSourceTitle => 'Origen de las actualizaciones';
+
+  @override
+  String get updateSourceAutomatic => 'Automático';
+
+  @override
+  String get updateSourceOfficial => 'Solo fuentes oficiales';
+
+  @override
+  String get updateSourceCustom => 'Proxy de GitHub personalizado';
+
+  @override
+  String get updateSourceAddress => 'Dirección del proxy';
+
+  @override
+  String get updateSourceInvalid =>
+      'Escribe una dirección HTTPS sin credenciales, parámetros, fragmentos ni URL de destino.';
+
+  @override
+  String get updateSourceHint =>
+      'Se intenta descargar primero desde el proxy elegido y después desde las fuentes oficiales. La información oficial de la versión tiene prioridad.';
+
+  @override
+  String get searchKwUpdateSource => 'proxy de GitHub,origen de descarga,espejo,actualizaciones';
+
+  @override
   String get updateCheck => 'Buscar actualizaciones';
 
   @override
@@ -41091,6 +41163,15 @@ class L10nEs extends L10n {
 
   @override
   String get viewChartArea => 'Gráfico de áreas';
+
+  @override
+  String get viewUiSelectFirst => 'Elige una opción';
+
+  @override
+  String get viewUiSelectOrType => 'Elige o escribe tu respuesta';
+
+  @override
+  String get viewStartChatFromPreset => 'Elige un preajuste para iniciar otro chat';
 
   @override
   String get viewAppUntitled => 'Miniaplicación';

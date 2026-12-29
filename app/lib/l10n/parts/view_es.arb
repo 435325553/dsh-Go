@@ -426,5 +426,8 @@
   "viewUiQuizCheck": "Comprobar",
   "viewUiQuizRetry": "Reintentar",
   "viewUiQuizPickAll": "Selecciona todas las correctas",
-  "viewChartArea": "Gráfico de áreas"
+  "viewChartArea": "Gráfico de áreas",
+  "viewUiSelectFirst": "Elige una opción",
+  "viewUiSelectOrType": "Elige o escribe tu respuesta",
+  "viewStartChatFromPreset": "Elige un preajuste para iniciar otro chat"
 }

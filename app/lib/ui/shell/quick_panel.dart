@@ -32,6 +32,7 @@ extension DrawerDestinationLook on DrawerDestination {
     DrawerDestination.files => AppIcons.files,
     DrawerDestination.skills => AppIcons.skill,
     DrawerDestination.connectors => AppIcons.plugin,
+    DrawerDestination.schedules => AppIcons.automation,
   };
 
   String label(L10n l10n) => switch (this) {
@@ -45,6 +46,7 @@ extension DrawerDestinationLook on DrawerDestination {
     DrawerDestination.files => l10n.catalogFiles,
     DrawerDestination.skills => l10n.catalogSkills,
     DrawerDestination.connectors => l10n.connectorsTitle,
+    DrawerDestination.schedules => l10n.catalogSchedules,
   };
 }
 

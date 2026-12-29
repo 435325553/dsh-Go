@@ -1,4 +1,12 @@
 {
+  "updateSourceTitle": "업데이트 다운로드 경로",
+  "updateSourceAutomatic": "자동",
+  "updateSourceOfficial": "공식 경로만 사용",
+  "updateSourceCustom": "사용자 지정 GitHub 프록시",
+  "updateSourceAddress": "프록시 주소",
+  "updateSourceInvalid": "인증 정보, 쿼리, 프래그먼트, 대상 URL이 없는 HTTPS 주소를 입력하세요.",
+  "updateSourceHint": "선택한 프록시에서 먼저 다운로드하고 실패하면 공식 경로를 사용합니다. 업데이트 정보는 공식 출처를 우선합니다.",
+  "searchKwUpdateSource": "GitHub 프록시,다운로드 경로,미러,업데이트 경로",
   "updateCheck": "업데이트 확인",
   "updateAutoCheck": "자동 업데이트 확인",
   "updateAutoCheckDaily": "하루에 한 번 확인",

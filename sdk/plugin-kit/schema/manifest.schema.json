@@ -462,6 +462,19 @@
         "icon": {
           "$ref": "#/$defs/iconName"
         },
+        "shape": {
+          "enum": ["pill", "ring"],
+          "description": "Use a compact progress ring instead of the default pill."
+        },
+        "tone": {
+          "enum": ["good", "warn", "bad", "info", "muted"]
+        },
+        "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Completion for a ring strip, from 0 to 1."
+        },
         "text": {
           "$ref": "#/$defs/text",
           "description": "Static fallback, <= 60 characters."

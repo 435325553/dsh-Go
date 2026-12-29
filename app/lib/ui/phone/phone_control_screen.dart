@@ -326,6 +326,27 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     if (!ok && mounted) _toast(context.l10n.phoneStopFailed);
   }
 
+  String _parkedTitle(int id) => '${context.l10n.phoneParkedDisplay} · $id';
+
+  Future<void> _closeParkedDisplay(int id) async {
+    final l10n = context.l10n;
+    final close = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(_parkedTitle(id)),
+        content: Text(l10n.phoneParkedDisplayCloseHint),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.commonClose)),
+        ],
+      ),
+    );
+    if (!mounted || close != true) return;
+    final current = ref.read(phoneProvider).status;
+    if (!current.ready || !current.idleBackgroundDisplays.contains(id)) return;
+    if (!await _phone.stopTask(taskId: id) && mounted) _toast(l10n.commonFailedTryAgain);
+  }
+
   Future<void> _retryTaskCleanup(int taskId) async {
     if (!mounted) return;
     final ok = await _phone.retryTaskCleanup(taskId);
@@ -376,7 +397,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
         ? 2
         : 1;
     for (final item in status.tasks) {
-      if (status.parkedCleanupTasks.containsKey(item.id)) continue;
+      if (status.parkedCleanupTasks.containsKey(item.id) || status.idleBackgroundDisplays.contains(item.id)) continue;
       if (item.id == null || !(item.stopped || item.finishing || item.draining)) continue;
       if (item.sessionId == null && !item.finishing && !item.draining && !item.cleanupFailed) continue;
       final key = item.sessionId ?? #legacyPhoneTask;
@@ -494,6 +515,22 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                             : l10n.phoneTaskMainResource,
                         waiting.waitingForMs ~/ 1000,
                       ),
+              ),
+            ],
+          ),
+        ],
+        for (final id in status.idleBackgroundDisplays) ...[
+          const SizedBox(height: 12),
+          ListPageCard(
+            children: [
+              ListPageRow(
+                icon: AppIcons.phoneControl,
+                title: _parkedTitle(id),
+                trailing: FixButton(
+                  key: ValueKey('phone-close-parked-$id'),
+                  label: l10n.commonClose,
+                  onPressed: ready ? () => _closeParkedDisplay(id) : null,
+                ),
               ),
             ],
           ),

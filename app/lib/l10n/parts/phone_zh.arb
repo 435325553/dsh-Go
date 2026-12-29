@@ -58,6 +58,7 @@
   "phoneEngineRuntimeMissing": "运行环境还没有安装",
   "phoneEngineSafeUnsupported": "这个版本的运行环境不支持安全模式，请更新 App",
   "phoneEngineRuntimeIncomplete": "App 内的运行环境包不完整，请重新安装 App",
+  "phoneLogProotTempGone": "PRoot 临时目录已不存在",
   "phoneLogEmpty": "还没有日志",
   "phoneLogShareTitle": "DSH 引擎日志",
   "phoneLogCopyAll": "复制全部",
@@ -973,5 +974,8 @@
   "phoneSelfCheckNoReport": "尚无自检结果。请点「开始检查」，再保存报告。",
   "phoneDirectSyscallFilter": "系统拦截了直接启动所需的系统调用（SIGSYS），已切回兼容启动。",
   "phoneControlBridgeUnavailable": "手机操控未连接本机引擎",
-  "phoneScreenNoControlsHint": "没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。"
+  "phoneScreenNoControlsHint": "没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。",
+  "phoneChatAccessibilityNeeded": "读屏需要无障碍服务。请在系统设置中打开「DSH 手机操控」。",
+  "phoneParkedDisplay": "任务结束后保留的后台屏",
+  "phoneParkedDisplayCloseHint": "关闭会释放这个后台屏，未保存的内容可能丢失。应用进程不会被强制停止。"
 }

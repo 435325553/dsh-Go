@@ -2167,19 +2167,19 @@ class PhoneCore(
 
     // ── Screens ─────────────────────────────────────────────────────────────────────
 
-    private fun unavailable(screen: PhoneScreen): String = when (screen) {
-        PhoneScreen.BACKGROUND -> env.backgroundUnavailable()
-        PhoneScreen.MAIN -> when (env.a11yState()) {
-            A11yState.ENABLED_NOT_CONNECTED -> {
-                env.notifyFix("a11y")
-                // l10n:keep agent tool result
-                "无障碍服务没连上（被系统关了或还在启动）：已通知用户到系统设置重新打开。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
-            }
-            else -> {
-                env.notifyFix("a11y")
-                // l10n:keep agent tool result
-                "无障碍没开，暂时看不了屏幕：已请用户在 系统设置 → 无障碍 里打开「DSH 手机操控」，打开后再读屏就行。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
-            }
+    private fun unavailable(screen: PhoneScreen, reason: String? = null): String {
+        if (screen == PhoneScreen.BACKGROUND) return reason ?: env.backgroundUnavailable()
+        val state = env.a11yState()
+        if (state != A11yState.CONNECTED) env.notifyFix("a11y")
+        return reason ?: when (state) {
+            // l10n:keep agent tool result
+            A11yState.CONNECTED -> "主屏暂时不可用，请稍后重新读屏。"
+            // l10n:keep agent tool result
+            A11yState.ENABLED_NOT_CONNECTED ->
+                "无障碍服务没连上（被系统关了或还在启动），请用户到系统设置重新打开。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
+            // l10n:keep agent tool result
+            A11yState.DISABLED ->
+                "无障碍没开，暂时看不了屏幕。请用户在 系统设置 → 无障碍 里打开「DSH 手机操控」，打开后再读屏就行。仍可调用 apps / open / intent / notify / clipboard / calendar_list。"
         }
     }
 
@@ -2192,10 +2192,7 @@ class PhoneCore(
         } catch (e: Exception) {
             Availability(false, null)
         }
-        if (!av.ok) {
-            if (screen == PhoneScreen.MAIN) env.notifyFix("a11y")
-            return Either.Left(av.reason ?: unavailable(screen))
-        }
+        if (!av.ok) return Either.Left(unavailable(screen, av.reason))
         return Either.Right(d)
     }
 

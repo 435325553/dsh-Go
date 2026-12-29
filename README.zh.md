@@ -119,6 +119,7 @@
 ## 安装
 
 - **Android（8.0+）**：在 [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) 或[官网下载页](https://go.chimneys.ai/download)下 `arm64` APK（支持应用内更新）。系统须支持 `arm64-v8a`，仅支持 `armeabi-v7a` 的 32 位系统无法安装此包。
+  - 如果安装器显示 `PackageInfo is null`，先确认系统为 Android 8.0 及以上且支持 `arm64-v8a`。核对下载文件与发布页 APK 的大小，下载不完整时请重新下载。仍失败时，请附上手机型号、系统版本、APK 文件名和错误截图。排查前无需卸载旧版，以免丢失本机数据。
 - **iOS（15.0+）**：在 Releases 下 `*-ios-unsigned.ipa` 自签安装，或按 [app/ios/README.md](app/ios/README.md) 自己编。
 - **鸿蒙（7.0 / API 26+）**：在 Releases 下 `*-ohos-unsigned.hap` 签名旁加载（[首次上机指南](docs/design/harmonyos/first-device.md) · [app/ohos/README.md](app/ohos/README.md)）。
 - **Windows（x64）**：在 Releases 下 `dsh-go-windows-x64-*.zip`，解压就能跑（自带 Node 22 和 VC++ 运行库，手机扫码即可局域网配对）。

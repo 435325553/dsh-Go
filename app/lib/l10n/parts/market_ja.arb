@@ -95,5 +95,7 @@
   "marketReactionUseful": "実用的で便利",
   "marketReactionCute": "見た目がおしゃれ",
   "marketReactionPolished": "細部まで丁寧",
-  "marketReactionFun": "楽しくて面白い"
+  "marketReactionFun": "楽しくて面白い",
+  "marketSearchCommunity": "コミュニティカタログで検索",
+  "marketSearchOfficial": "DSH Goマーケットで検索"
 }

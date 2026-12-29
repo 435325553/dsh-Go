@@ -1,4 +1,12 @@
 {
+  "updateSourceTitle": "更新のダウンロード元",
+  "updateSourceAutomatic": "自動",
+  "updateSourceOfficial": "公式のみ",
+  "updateSourceCustom": "カスタム GitHub プロキシ",
+  "updateSourceAddress": "プロキシのアドレス",
+  "updateSourceInvalid": "認証情報、クエリ、フラグメント、転送先 URL を含まない HTTPS アドレスを入力してください。",
+  "updateSourceHint": "ダウンロードは選択したプロキシ、公式の順に試します。更新情報は公式を優先します。",
+  "searchKwUpdateSource": "GitHub プロキシ,ダウンロード元,ミラー,更新元",
   "updateCheck": "アップデートを確認",
   "updateAutoCheck": "自動でアップデートを確認",
   "updateAutoCheckDaily": "1日1回確認",

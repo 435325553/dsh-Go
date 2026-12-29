@@ -169,6 +169,13 @@ class EngineScreen extends ConsumerWidget {
                   value: settings.autoStartLocal,
                   onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setAutoStartLocal(v)),
                 ),
+                if (ref.watch(operatingSystemProvider) == 'android')
+                  SettingsSwitchTile(
+                    spot: Spots.stopOnTaskRemoval,
+                    subtitle: l10n.hubStopOnTaskRemovalHint,
+                    value: settings.stopOnTaskRemoval,
+                    onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setStopOnTaskRemoval(v)),
+                  ),
                 if (guest) const SafeModeAutoSwitch(icon: null),
                 // iOS has no rescue profile of its own (SafeModeSettingsTiles is Android's and HarmonyOS's).
                 if (guest || ref.watch(operatingSystemProvider) == 'ohos')

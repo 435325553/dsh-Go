@@ -51,9 +51,10 @@ The Android engine listens on `127.0.0.1` on the phone. It normally uses port 30
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Start in Safe mode** or viewing logs.
 - **Start when DSH Go opens**: on by default. As long as DSH is installed on this phone, opening the app starts it, even while you use a remote host. Turn it off if you don't need that.
+- **Stop the local engine when swiped away** (Android) is off by default. When enabled, removing DSH Go from Recents stops the local engine and interrupts local tasks. Switching apps and locking the screen do not trigger this setting. Some phones close the process on their own. Use Home to leave a task running.
 - **Automatic Safe mode**: on by default. After two failed starts in a row, starts without plugins.
 - **Start in Safe mode**: enter Safe mode by hand. Once fixed, tap **Return to normal mode**. Entering and leaving both restart the engine.
-- **Logs**: the engine's live output.
+- **Logs**: the engine's live output. A notice about a missing PRoot temporary directory means that cache folder is gone. Press and hold the notice to see the original line. Copying or sharing the logs retains it too.
 - **Background running** and **Diagnostics**: see [FAQ](11-faq.md).
 
 ## Resume after restart and account notices
@@ -107,9 +108,13 @@ Shown on Android once the local runtime is unpacked. Exposes directories to exte
 - **Back up home directory** is available in maintenance mode even when the engine cannot start. Choose a trusted location outside the shared folders for the unencrypted ZIP. Keep maintenance mode on and pause other apps’ writes until saving finishes. Keep the archive private as it may contain keys, chats and sign-in details.
 - **Open in file manager**: launches the system file browser, or shows manual mount instructions on ROMs without a native entry.
 
+For everyday sharing, put the files you need in `/root/workspace`. The home directory `/root` also contains chats and settings. Leave maintenance mode off for file transfers. Both switches share directories from the local engine. If the system picker blocks another app’s `Android/data` or `Android/obb` folder, export the files you need from that app to Downloads and open them there.
+
 The ZIP stores regular files, including hidden files, under `root/`. Emulated PRoot and tawcroot hard links are saved as individual files, so the archive may require more space than the original folder uses. It skips symbolic links, special files and names containing a backslash. Check the saved and skipped counts, then open the ZIP to verify the files you need. Use it to recover files. It cannot restore the whole runtime, link relationships or Linux permissions.
 
 When freeing up space on Android, keep `/root/.l2s`, `/root/.dsh/sessions` and their contents intact. The first directory holds files backing PRoot hard links. The second holds chat history. Even renaming or moving these files can prevent plugins and chats from loading. To remove old chats, export any records you need, then press and hold the chat in the list and choose **Delete permanently**.
+
+If you renamed `/root/.l2s`, restart the local engine. When the original directory is missing, startup tries to restore a single verified backup whose name starts with `.l2s`. If no backup is found, startup creates an empty directory. It cannot recover deleted files. If there are multiple copies or their origin is unclear, inspect them in the terminal and keep all copies without merging or overwriting them.
 
 ## Reset the runtime
 
@@ -202,7 +207,7 @@ To change or delete a host, tap **Edit** next to it to open **Edit host**; **Del
 
 No network setup, end-to-end encrypted. Good for computers on another network.
 
-1. Install the remote plugin in the host's DSH and sign in.
+1. In the host’s DSH plugin manager, install `ds-harness-remote` from npm. Restart the desktop app and sign in to the plugin. If you are signed in on your phone and the host list is empty, tap the empty row to copy the package name. See the [plugin setup guide](https://github.com/liguobao/ds-harness-remote).
 2. On the remote hosts page, choose the same sign-in provider you used on that host, for example “Continue with GitHub”, and sign in with the same account. If the page lists no providers and shows only **Sign in in browser**, tap that button.
 3. Select an online host. On first connection, check that the identity fingerprint matches the one the host's remote plugin shows, then tap **Trust and connect**.
 

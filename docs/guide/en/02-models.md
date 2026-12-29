@@ -40,6 +40,8 @@ Providers come in three groups:
 - **Subscriptions**: shown when the engine supports them and is connected. Tap **Sign in** and follow the steps in your browser. Open a signed-in subscription to see its models or **Sign out**, which removes its models from the model list.
 - **Custom**: providers you add, plus ones configured in DSH Web or the engine's config file. Connect to the engine to add one.
 
+If your host offers the built-in OpenCode Go provider, use it for OpenCode Go. The engine supplies the session header for each chat. Avoid setting a fixed `x-opencode-session` for every request, as a custom header overrides the generated value.
+
 ## Add a custom provider
 
 <!-- nav: commonSettings,hubSettingsProviders,engineProviderAdd -->

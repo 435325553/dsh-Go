@@ -553,6 +553,13 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         null
     }
 
+    /** A pending stop from Recents must not reach a newer engine start. */
+    @Synchronized internal fun onTaskRemoved(stopRequested: Boolean) {
+        val owner = serviceRecovery.stopOnRemoval(stopRequested)
+        note("[dsh-app] removed from Recents: " + if (owner == null) "no stop requested" else "stop requested")
+        if (owner != null) DshService.stopSelfIfRunning(app, runGen, owner)
+    }
+
     fun stop() {
         synchronized(this) {
             serviceRecovery.clear()

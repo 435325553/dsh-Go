@@ -92,7 +92,7 @@ class Composer extends StatefulWidget {
     this.maxLines = 6,
     this.hardwareEnterSends = false,
     this.holdEmptyFieldToTalk = true,
-    this.sendVoiceOnRelease = false,
+    this.canSendVoiceOnRelease,
     this.sendWhenEmpty = false,
     this.emptySendLabel,
     this.sendSound = true,
@@ -188,7 +188,10 @@ class Composer extends StatefulWidget {
   /// Opt-in physical Enter-to-send; never changes the software IME action.
   final bool hardwareEnterSends;
   final bool holdEmptyFieldToTalk;
-  final bool sendVoiceOnRelease;
+
+  /// Read the current draft at release and at the final transcript. A new
+  /// attachment or quote may arrive before this widget rebuilds.
+  final bool Function()? canSendVoiceOnRelease;
 
   /// An empty box sends too (the tavern: the character speaks next). The key
   /// is drawn quietly then, and labelled [emptySendLabel]; the mic, when
@@ -573,15 +576,14 @@ class _ComposerState extends State<Composer> with SingleTickerProviderStateMixin
   void _endVoiceHold(bool interrupted) {
     final voice = widget.voice;
     if (voice == null) return;
+    bool canSend() => mounted && widget.voice == voice && widget.canSendVoiceOnRelease?.call() == true;
     unawaited(
       voice.releaseHold(
         interrupted: interrupted,
-        onFinal: !widget.sendVoiceOnRelease
+        onFinal: !canSend()
             ? null
             : () {
-                // The host/session key remounts this composer on a draft switch.
-                if (!mounted || widget.voice != voice || !widget.sendVoiceOnRelease) return;
-                if (widget.hasAttachments || widget.running || widget.waiting || widget.waitHint != null) return;
+                if (!canSend() || widget.running || widget.waiting || widget.waitHint != null) return;
                 if (ModalRoute.isCurrentOf(context) != false) _send();
               },
       ),

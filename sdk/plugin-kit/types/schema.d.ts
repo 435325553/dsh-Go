@@ -544,6 +544,11 @@ export interface ManifestAction {
 export interface ManifestStrip {
   id: ManifestId
   icon?: ManifestIconName
+  /** Use a compact progress ring instead of the default pill. */
+  shape?: "pill" | "ring"
+  tone?: "good" | "warn" | "bad" | "info" | "muted"
+  /** Completion for a ring strip, from 0 to 1. */
+  progress?: number
   /** Static fallback, <= 60 characters. */
   text?: ManifestText
   /** One line with 2 or 3 labels sharing the 60-character strip budget. */
@@ -1321,6 +1326,11 @@ export interface ContributionsAction {
 export interface ContributionsStrip {
   id: ContributionsId
   icon?: ContributionsIconName
+  /** Use a compact progress ring instead of the default pill. */
+  shape?: "pill" | "ring"
+  tone?: "good" | "warn" | "bad" | "info" | "muted"
+  /** Completion for a ring strip, from 0 to 1. */
+  progress?: number
   text?: string | null
   /** One line with 2 or 3 labels sharing the 60-character strip budget. */
   segments?: Array<{
@@ -1838,6 +1848,8 @@ export type StreamDown = {
 
 /** Data model of a composer.strip subscription (§4.5). */
 export type StreamStripData = {
+  /** Completion for a ring strip, from 0 to 1. */
+  progress?: number
   text?: string | null
   /** One line with 2 or 3 labels sharing the 60-character strip budget. */
   segments?: Array<{

@@ -17532,10 +17532,25 @@ class L10nZh extends L10n {
   String get themeFontBudget => '字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。';
 
   @override
+  String get hubStopOnTaskRemoval => '划掉任务时停止本机引擎';
+
+  @override
+  String get hubStopOnTaskRemovalHint => '从最近任务中划掉 DSH Go 会中断本机任务。切换应用或锁屏不受影响。';
+
+  @override
   String get hubRecentsTask => '从最近任务中隐藏';
 
   @override
   String get hubRecentsTaskHint => '隐藏整张任务卡，仍可从桌面图标或通知打开。不会关闭常驻通知，也不能阻止系统结束应用。';
+
+  @override
+  String get hubDetailPanelStart => '右侧对话详情';
+
+  @override
+  String get hubDetailPanelStartHint => '宽屏下进入对话时生效，进入后仍可手动开合。';
+
+  @override
+  String get hubPanelRemember => '记住上次';
 
   @override
   String get hubSettingsLiveProcessCount => '生成中保留条数';
@@ -18106,6 +18121,9 @@ class L10nZh extends L10n {
 
   @override
   String get searchKwIconShortcut => '快捷方式,自定义图标,桌面图片,换图标';
+
+  @override
+  String get iconShortcutUseCurrent => '使用当前桌面图标';
 
   @override
   String get linuxTitle => 'Linux 环境';
@@ -18901,6 +18919,12 @@ class L10nZh extends L10n {
 
   @override
   String get marketReactionFun => '好玩有趣';
+
+  @override
+  String get marketSearchCommunity => '在社区目录搜索';
+
+  @override
+  String get marketSearchOfficial => '在 DSH Go 市场搜索';
 
   @override
   String get mcpAddTitle => '添加 MCP 服务器';
@@ -20467,6 +20491,9 @@ class L10nZh extends L10n {
 
   @override
   String get phoneEngineRuntimeIncomplete => 'App 内的运行环境包不完整，请重新安装 App';
+
+  @override
+  String get phoneLogProotTempGone => 'PRoot 临时目录已不存在';
 
   @override
   String get phoneLogEmpty => '还没有日志';
@@ -22300,6 +22327,15 @@ class L10nZh extends L10n {
 
   @override
   String get phoneScreenNoControlsHint => '没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。';
+
+  @override
+  String get phoneChatAccessibilityNeeded => '读屏需要无障碍服务。请在系统设置中打开「DSH 手机操控」。';
+
+  @override
+  String get phoneParkedDisplay => '任务结束后保留的后台屏';
+
+  @override
+  String get phoneParkedDisplayCloseHint => '关闭会释放这个后台屏，未保存的内容可能丢失。应用进程不会被强制停止。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -26358,7 +26394,9 @@ class L10nZh extends L10n {
   String get remoteNoHosts => '还没有主机';
 
   @override
-  String get remoteRelaySetupHelp => '在主机的 DSH 里装好远程插件并登录';
+  String remoteRelaySetupHelp(String packageName) {
+    return '在主机的 DSH 插件管理中从 npm 安装 $packageName，用同一账号登录。';
+  }
 
   @override
   String get remoteRelaySignOutTitle => '退出 DSH Remote？';
@@ -32492,6 +32530,9 @@ class L10nZh extends L10n {
   String get stateMissingProviderCredential => '缺少 API Key（MISSING_CREDENTIAL）';
 
   @override
+  String get stateProviderLanUnreachable => '连不上局域网服务。请检查 Base URL、服务监听地址，以及引擎所在设备的局域网访问权限和 VPN 设置。';
+
+  @override
   String get stateProviderWriteRejected => '主机拒绝保存渠道。请检查模型和协议是否兼容，以及主机配置目录的写入权限';
 
   @override
@@ -36622,6 +36663,30 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get updateSourceTitle => '更新下载源';
+
+  @override
+  String get updateSourceAutomatic => '自动';
+
+  @override
+  String get updateSourceOfficial => '仅官方源';
+
+  @override
+  String get updateSourceCustom => '自定义 GitHub 代理';
+
+  @override
+  String get updateSourceAddress => '代理地址';
+
+  @override
+  String get updateSourceInvalid => '请输入 HTTPS 地址，去掉账号、参数、片段和目标链接。';
+
+  @override
+  String get updateSourceHint => '所选代理优先下载更新文件，失败后改用官方源。更新清单以官方结果为准。';
+
+  @override
+  String get searchKwUpdateSource => 'GitHub 代理,下载源,镜像,更新下载源';
+
+  @override
   String get updateCheck => '检查更新';
 
   @override
@@ -38496,6 +38561,15 @@ class L10nZh extends L10n {
 
   @override
   String get viewChartArea => '面积图';
+
+  @override
+  String get viewUiSelectFirst => '请先选择';
+
+  @override
+  String get viewUiSelectOrType => '请先选择或填写';
+
+  @override
+  String get viewStartChatFromPreset => '选择预设，开始新对话';
 
   @override
   String get viewAppUntitled => '小应用';

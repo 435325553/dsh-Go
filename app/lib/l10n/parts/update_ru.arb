@@ -1,4 +1,12 @@
 {
+  "updateSourceTitle": "Источник обновлений",
+  "updateSourceAutomatic": "Автоматически",
+  "updateSourceOfficial": "Только официальные источники",
+  "updateSourceCustom": "Свой прокси GitHub",
+  "updateSourceAddress": "Адрес прокси",
+  "updateSourceInvalid": "Введите HTTPS-адрес без учётных данных, параметров, фрагмента и целевого URL.",
+  "updateSourceHint": "Сначала файлы загружаются через выбранный прокси, при ошибке — из официальных источников. Приоритет у официальных сведений о версии.",
+  "searchKwUpdateSource": "прокси GitHub,источник загрузки,зеркало,обновления",
   "updateCheck": "Проверить обновления",
   "updateAutoCheck": "Проверять автоматически",
   "updateAutoCheckDaily": "Раз в день",

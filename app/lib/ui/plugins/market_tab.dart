@@ -122,6 +122,36 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
     );
   }
 
+  Widget _emptyResults(MarketView view, MarketFilter filter, {required bool resettable}) {
+    final l10n = context.l10n;
+    final query = filter.query.trim();
+    final official = view == MarketView.official;
+    final String? label;
+    final VoidCallback? action;
+    if (resettable) {
+      label = l10n.marketResetFilters;
+      action = _resetFilters;
+    } else if (query.isNotEmpty) {
+      label = official ? l10n.marketSearchCommunity : l10n.marketSearchOfficial;
+      action = () =>
+          ref.read(marketBrowseProvider.notifier).setView(official ? MarketView.community : MarketView.official);
+    } else {
+      label = null;
+      action = null;
+    }
+    return SliverToBoxAdapter(
+      child: EmptyView(
+        icon: AppIcons.noResults,
+        title: query.isNotEmpty
+            ? l10n.pluginsNoSearchResults(query)
+            : (official || filter.tags.isNotEmpty ? l10n.marketNoFilteredPlugins : l10n.pluginsNoCategoryPlugins),
+        actionLabel: label,
+        onAction: action,
+        padding: const EdgeInsets.fromLTRB(32, 32, 32, 24),
+      ),
+    );
+  }
+
   List<Widget> _officialSlivers(BuildContext context, MarketFilter filter, Set<String>? names) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
@@ -149,7 +179,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
         const SliverToBoxAdapter(child: _SubmitPlugin()),
       ],
       data: (all) {
-        if (all.entries.isEmpty) {
+        if (all.entries.isEmpty && filter.query.trim().isEmpty) {
           return [
             SliverToBoxAdapter(
               child: EmptyView(
@@ -261,17 +291,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
             ),
           ),
           if (results.isEmpty)
-            SliverToBoxAdapter(
-              child: EmptyView(
-                icon: AppIcons.noResults,
-                title: filter.query.trim().isNotEmpty
-                    ? l10n.pluginsNoSearchResults(filter.query.trim())
-                    : l10n.marketNoFilteredPlugins,
-                actionLabel: (names != null || filter.hasActiveFilters) ? l10n.marketResetFilters : null,
-                onAction: (names != null || filter.hasActiveFilters) ? _resetFilters : null,
-                padding: const EdgeInsets.fromLTRB(32, 32, 32, 24),
-              ),
-            )
+            _emptyResults(MarketView.official, filter, resettable: names != null || filter.hasActiveFilters)
           else
             _cards(results),
           const SliverToBoxAdapter(child: _SubmitPlugin()),
@@ -449,17 +469,7 @@ class _MarketSliverState extends ConsumerState<MarketSliver> {
             ),
           ),
           if (results.isEmpty)
-            SliverToBoxAdapter(
-              child: EmptyView(
-                icon: AppIcons.noResults,
-                title: filter.query.trim().isNotEmpty
-                    ? l10n.pluginsNoSearchResults(filter.query.trim())
-                    : (filter.tags.isNotEmpty ? l10n.marketNoFilteredPlugins : l10n.pluginsNoCategoryPlugins),
-                actionLabel: (names != null || filter.hasActiveFilters) ? l10n.marketResetFilters : null,
-                onAction: (names != null || filter.hasActiveFilters) ? _resetFilters : null,
-                padding: const EdgeInsets.fromLTRB(32, 32, 32, 24),
-              ),
-            )
+            _emptyResults(MarketView.community, filter, resettable: names != null || filter.hasActiveFilters)
           else
             _cards(results),
           SliverToBoxAdapter(

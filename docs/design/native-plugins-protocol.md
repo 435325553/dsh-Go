@@ -87,7 +87,7 @@ App                                   dsh-go-bridge（宿主）                 
 |---|---|---|---|---|
 | `composer.actions` | 输入框上方胶囊行（与 ui.json `quickActions` 合并；ui.json 的排序、隐藏优先；总计显示 ≤ 8 个由 App 管） | `id`、`label`（必填）、`icon`、`effect` | 2 | `label` ≤ 10 |
 | `message.actions` | 助手/用户消息菜单与消息选词工具栏，按插件分组，组名 = 插件 `title` | `id`、`label`（必填）、`icon`、`effect` | 2 | `label` ≤ 12 |
-| `composer.strip` | 输入框上方一行（与活动条互斥，生成中让位；多插件轮流，同时 1 条，App 管） | `id`、`icon`、`text`（静态兜底）、`segments`、`panel` | 1 | `text` ≤ 60 |
+| `composer.strip` | 输入框上方一行（与活动条互斥，生成中让位；多插件轮流，同时 1 条，App 管） | `id`、`icon`、`text`（静态兜底）、`segments`、`shape`、`progress`、`tone`、`panel` | 1 | `text` ≤ 60 |
 | `panels` | 对话详情页「插件」页签、全部功能、聊天页面板 | `id`、`title`（必填）、`icon`、`placement`、`view` | 4 | `title` ≤ 16 |
 
 条目字段说明：
@@ -449,9 +449,12 @@ HTTP 错误（守卫的 401/403/503 除外）的正文：
 | `text` | 兼容旧版的单行文字，≤ 60 字。没有可用分段且文字为空时暂不显示 |
 | `segments` | 可选，2–3 段 `{text, tone?, align?}`，分段合计 ≤ 60 字。静态清单支持多语言，实时数据用字符串 |
 | `icon` | IconName，覆盖清单里的 `icon` |
-| `tone` | `good` \| `warn` \| `bad` \| `info` \| `muted`，缺省 `muted` |
+| `tone` | `good` \| `warn` \| `bad` \| `info` \| `muted`，缺省沿用清单中的色调 |
+| `progress` | 圆环的进度，取值 0 至 1，缺省沿用清单初值 |
 
 例如 `{"text":"余额 ¥10 · 22:30","segments":[{"text":"余额 ¥10"},{"text":"22:30","tone":"warn"}]}`。默认依次靠左、居中（仅三段）、靠右，`align` 可指定 `left`、`center`、`right`。分段共享原来的单行高度和点击行为，窄屏优先保留右段，两侧可各自省略。未写 `text` 时，新桥接将各段拼成旧客户端可读的文字。需要兼容旧桥接时请同时写 `text`。
+
+清单项可选 `shape: "ring"`，用直径 52 dp 的圆环显示一行短文字。省略或写 `"pill"` 时沿用横向胶囊。清单可设初始 `tone` 和 `progress`，后者是 0 至 1 的比例，默认整圈。实时数据可随 `text` 更新这两个值。省略时沿用清单初值。长按可查看完整文字和百分比，点击仍按原规则打开面板或执行动作。旧版只显示文字。
 
 桥接在发出前截断 `text`、丢弃其他字段。订阅方式与面板相同（`sub {pkg, id: <strip id>, scope: {sessionId}}`），没有视图，不需要 GET：App 直接画 `icon` + `segments` 或 `text`（v1 状态条不走组件树，视图 schema 的 `strip` 预算档留给以后）。
 

@@ -58,6 +58,7 @@
   "phoneEngineRuntimeMissing": "El entorno de ejecución aún no está instalado",
   "phoneEngineSafeUnsupported": "Esta versión del entorno no admite el modo seguro; actualiza la app",
   "phoneEngineRuntimeIncomplete": "El paquete del entorno integrado en la app está incompleto; reinstala DSH Go",
+  "phoneLogProotTempGone": "El directorio temporal de PRoot ya no existe",
   "phoneLogEmpty": "Aún no hay registros",
   "phoneLogShareTitle": "Registros del motor DSH",
   "phoneLogCopyAll": "Copiar todo",
@@ -599,5 +600,8 @@
   "phoneSelfCheckNoReport": "Todavía no hay resultados. Inicia la comprobación antes de guardar el informe.",
   "phoneDirectSyscallFilter": "El sistema bloqueó una llamada necesaria para el inicio directo (SIGSYS). Se volvió al inicio compatible.",
   "phoneControlBridgeUnavailable": "El control del teléfono no está conectado al motor local",
-  "phoneScreenNoControlsHint": "No se detectaron controles de accesibilidad. Algunas páginas no los exponen. Si ocurre en varias pantallas normales, comprueba si interfiere otro servicio de accesibilidad, como el del lápiz óptico."
+  "phoneScreenNoControlsHint": "No se detectaron controles de accesibilidad. Algunas páginas no los exponen. Si ocurre en varias pantallas normales, comprueba si interfiere otro servicio de accesibilidad, como el del lápiz óptico.",
+  "phoneChatAccessibilityNeeded": "Para que DSH lea la pantalla, activa «Control del teléfono DSH» en los ajustes de accesibilidad.",
+  "phoneParkedDisplay": "Pantalla en segundo plano conservada al finalizar la tarea",
+  "phoneParkedDisplayCloseHint": "Se cerrará y liberará esta pantalla en segundo plano. Podrías perder los cambios sin guardar. No se forzará la detención de la aplicación."
 }

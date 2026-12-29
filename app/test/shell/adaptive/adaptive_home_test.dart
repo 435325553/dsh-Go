@@ -6,12 +6,14 @@
 //   flutter test --update-goldens test/shell/adaptive/adaptive_home_test.dart
 
 import 'package:dsh_app/state/adaptive_layout_state.dart';
+import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/shell/adaptive/detail_sheet.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -132,6 +134,19 @@ void main() {
       await pumpFrames(tester, 8);
       expect(find.byType(SessionDetailPage), findsOneWidget);
       expect(_key(tester, 'panel-collapse'), open);
+    });
+
+    testWidgets('switching chats reapplies a fixed panel choice after a manual toggle', (tester) async {
+      await _pumpHome(tester, prefs: const LayoutPrefs(loaded: true, panelStart: DetailPanelStart.expanded));
+      final context = tester.element(find.byType(ChatScreen));
+      final container = ProviderScope.containerOf(context, listen: false);
+      SessionDetailPage.open(context, 's1', toggle: true);
+      await pumpFrames(tester, 8);
+      expect(find.byType(SessionDetailPage), findsNothing);
+      container.read(currentSessionProvider.notifier).select('s2');
+      await pumpFrames(tester, 8);
+      expect(find.byType(SessionDetailPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the title pill folds and unfolds the panel', (tester) async {

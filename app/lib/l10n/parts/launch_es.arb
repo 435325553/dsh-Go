@@ -47,5 +47,6 @@
   "iconShortcutUnsupported": "Esta pantalla de inicio no admite accesos directos",
   "iconShortcutFailed": "No se pudo añadir. Inténtalo más tarde.",
   "searchKwLaunchScreen": "pantalla de inicio,animación de inicio,arranque,pantalla de bienvenida,sonido de inicio,video de inicio",
-  "searchKwIconShortcut": "acceso directo,icono personalizado,imagen en pantalla de inicio,cambiar icono"
+  "searchKwIconShortcut": "acceso directo,icono personalizado,imagen en pantalla de inicio,cambiar icono",
+  "iconShortcutUseCurrent": "Usar el icono actual de la aplicación"
 }

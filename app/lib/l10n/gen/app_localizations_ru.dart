@@ -19148,11 +19148,28 @@ class L10nRu extends L10n {
       'Общий размер шрифтов и изображений — до 32 МиБ. Повторно используемый шрифт учитывается один раз.';
 
   @override
+  String get hubStopOnTaskRemoval => 'Останавливать локальный движок при смахивании';
+
+  @override
+  String get hubStopOnTaskRemovalHint =>
+      'Удаление DSH Go из недавних приложений прерывает локальные задачи. Переключение приложений и блокировка экрана на них не влияют.';
+
+  @override
   String get hubRecentsTask => 'Скрыть из недавних приложений';
 
   @override
   String get hubRecentsTaskHint =>
       'Скрывает всю карточку. Открыть приложение можно по значку или из уведомления. Постоянное уведомление остаётся, но система по-прежнему может завершить приложение.';
+
+  @override
+  String get hubDetailPanelStart => 'Сведения о чате справа';
+
+  @override
+  String get hubDetailPanelStartHint =>
+      'При открытии чата на широком экране. Панель по-прежнему можно открыть или закрыть вручную.';
+
+  @override
+  String get hubPanelRemember => 'Запомнить';
 
   @override
   String get hubSettingsLiveProcessCount => 'Число видимых шагов при генерации';
@@ -19767,6 +19784,9 @@ class L10nRu extends L10n {
 
   @override
   String get searchKwIconShortcut => 'ярлык,своя иконка,значок на главном экране,картинка ярлыка';
+
+  @override
+  String get iconShortcutUseCurrent => 'Использовать значок приложения';
 
   @override
   String get linuxTitle => 'Среда Linux';
@@ -20607,6 +20627,12 @@ class L10nRu extends L10n {
 
   @override
   String get marketReactionFun => 'Увлекательный';
+
+  @override
+  String get marketSearchCommunity => 'Искать в сообществе';
+
+  @override
+  String get marketSearchOfficial => 'Искать в Маркете DSH Go';
 
   @override
   String get mcpAddTitle => 'Добавить сервер MCP';
@@ -22244,6 +22270,9 @@ class L10nRu extends L10n {
 
   @override
   String get phoneEngineRuntimeIncomplete => 'Встроенный пакет среды выполнения неполный — переустановите приложение';
+
+  @override
+  String get phoneLogProotTempGone => 'Временный каталог PRoot уже отсутствует';
 
   @override
   String get phoneLogEmpty => 'Журнал пока пуст';
@@ -24230,6 +24259,17 @@ class L10nRu extends L10n {
   @override
   String get phoneScreenNoControlsHint =>
       'Элементы управления не видны службе специальных возможностей. Некоторые страницы их не предоставляют. Если это происходит на разных обычных экранах, проверьте, не мешают ли другие службы, например служба стилуса.';
+
+  @override
+  String get phoneChatAccessibilityNeeded =>
+      'Чтобы DSH мог читать экран, включите «DSH Управление телефоном» в настройках специальных возможностей.';
+
+  @override
+  String get phoneParkedDisplay => 'Фоновый экран после завершения задачи';
+
+  @override
+  String get phoneParkedDisplayCloseHint =>
+      'Фоновый экран будет закрыт и освобождён. Несохранённые изменения могут быть потеряны. Приложение не будет остановлено принудительно.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -28722,7 +28762,9 @@ class L10nRu extends L10n {
   String get remoteNoHosts => 'Хостов пока нет';
 
   @override
-  String get remoteRelaySetupHelp => 'Установите плагин Remote в DSH на хосте и войдите в аккаунт';
+  String remoteRelaySetupHelp(String packageName) {
+    return 'На хосте установите $packageName из npm в менеджере плагинов DSH и войдите в тот же аккаунт.';
+  }
 
   @override
   String get remoteRelaySignOutTitle => 'Выйти из DSH Remote?';
@@ -35484,6 +35526,10 @@ class L10nRu extends L10n {
   String get stateMissingProviderCredential => 'Не задан ключ API (MISSING_CREDENTIAL)';
 
   @override
+  String get stateProviderLanUnreachable =>
+      'Сервис в локальной сети недоступен. Проверьте Base URL, адрес прослушивания сервиса, доступ к локальной сети и настройки VPN на устройстве с движком.';
+
+  @override
   String get stateProviderWriteRejected =>
       'Хост отклонил настройки провайдера. Проверьте совместимость модели с протоколом и права на запись в каталог настроек хоста.';
 
@@ -39896,6 +39942,31 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get updateSourceTitle => 'Источник обновлений';
+
+  @override
+  String get updateSourceAutomatic => 'Автоматически';
+
+  @override
+  String get updateSourceOfficial => 'Только официальные источники';
+
+  @override
+  String get updateSourceCustom => 'Свой прокси GitHub';
+
+  @override
+  String get updateSourceAddress => 'Адрес прокси';
+
+  @override
+  String get updateSourceInvalid => 'Введите HTTPS-адрес без учётных данных, параметров, фрагмента и целевого URL.';
+
+  @override
+  String get updateSourceHint =>
+      'Сначала файлы загружаются через выбранный прокси, при ошибке — из официальных источников. Приоритет у официальных сведений о версии.';
+
+  @override
+  String get searchKwUpdateSource => 'прокси GitHub,источник загрузки,зеркало,обновления';
+
+  @override
   String get updateCheck => 'Проверить обновления';
 
   @override
@@ -42204,6 +42275,15 @@ class L10nRu extends L10n {
 
   @override
   String get viewChartArea => 'Диаграмма с областями';
+
+  @override
+  String get viewUiSelectFirst => 'Выберите вариант';
+
+  @override
+  String get viewUiSelectOrType => 'Выберите или введите ответ';
+
+  @override
+  String get viewStartChatFromPreset => 'Выберите пресет для нового чата';
 
   @override
   String get viewAppUntitled => 'Мини-приложение';

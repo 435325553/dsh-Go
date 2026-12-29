@@ -58,6 +58,7 @@
   "phoneEngineRuntimeMissing": "The runtime isn’t installed yet",
   "phoneEngineSafeUnsupported": "This runtime doesn’t support Safe mode. Update DSH.",
   "phoneEngineRuntimeIncomplete": "The bundled runtime is incomplete. Reinstall DSH.",
+  "phoneLogProotTempGone": "PRoot temporary directory already absent",
   "phoneLogEmpty": "No logs yet",
   "phoneLogShareTitle": "DSH engine logs",
   "phoneLogCopyAll": "Copy all",
@@ -737,5 +738,8 @@
   "phoneSelfCheckNoReport": "No results yet. Tap Start check before saving a report.",
   "phoneDirectSyscallFilter": "The system blocked a call needed for Direct launch (SIGSYS). Switched back to compatible launch.",
   "phoneControlBridgeUnavailable": "Phone control isn’t connected to the local engine",
-  "phoneScreenNoControlsHint": "No accessibility controls were found. Some pages expose none. If this happens on several ordinary screens, check whether another accessibility service, such as a stylus service, is interfering."
+  "phoneScreenNoControlsHint": "No accessibility controls were found. Some pages expose none. If this happens on several ordinary screens, check whether another accessibility service, such as a stylus service, is interfering.",
+  "phoneChatAccessibilityNeeded": "To let DSH read the screen, turn on “DSH Phone Control” in Accessibility settings.",
+  "phoneParkedDisplay": "Background screen kept after the task",
+  "phoneParkedDisplayCloseHint": "Closing releases this background screen. Unsaved changes may be lost. The app won’t be force-stopped."
 }

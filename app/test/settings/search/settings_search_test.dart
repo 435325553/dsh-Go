@@ -12,6 +12,7 @@ import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/state/update_state.dart' show updateSourcesProvider;
 import 'package:dsh_app/tavern/tavern_preview.dart';
 import 'package:dsh_app/tavern/tavern_provider.dart';
 import 'package:dsh_app/ui/features/feature_catalog.dart';
@@ -22,6 +23,7 @@ import 'package:dsh_app/ui/settings/search/settings_search_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/shell/sessions_drawer.dart' show IdentityBar;
 import 'package:dsh_app/ui/tavern/tavern_card_storage_page.dart';
+import 'package:dsh_app/update/update_config.dart' show buildUpdateSources;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -104,6 +106,22 @@ void main() {
         desktop: true,
       );
       expect(desktop.map((hit) => hit.spot), isNot(contains(Spots.chooseShareChat)));
+    });
+
+    test('desktop search omits Android download routes and task-removal settings', () {
+      for (final spot in [Spots.updateSource, Spots.stopOnTaskRemoval]) {
+        final title = spot.title(_zh);
+        expect(_search(title).first.spot, spot);
+        final desktop = searchSettings(
+          title,
+          spots: SettingsIndex.spots,
+          features: const [],
+          zh: _zh,
+          en: _en,
+          desktop: true,
+        );
+        expect(desktop.map((hit) => hit.spot), isNot(contains(spot)));
+      }
     });
 
     test('chat pane width appears in desktop search only', () {
@@ -271,6 +289,21 @@ void main() {
   });
 
   group('the page', () {
+    for (final run in [false, true]) {
+      testWidgets('download source search follows the configured release routes (Run=$run)', (tester) async {
+        await _pumpSearch(
+          tester,
+          overrides: [
+            ..._overrides(),
+            operatingSystemProvider.overrideWithValue('android'),
+            updateSourcesProvider.overrideWithValue(buildUpdateSources(updateChannel: run ? 'run' : '')),
+          ],
+        );
+        await _type(tester, '更新下载');
+        expect(find.textContaining(_zh.updateSourceTitle, findRichText: true), run ? findsNothing : findsWidgets);
+      });
+    }
+
     testWidgets('before typing: common words fill the field', (tester) async {
       await _pumpSearch(tester);
       for (final word in SettingsSearchPage.suggestions(_zh)) {

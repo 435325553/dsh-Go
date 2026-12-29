@@ -301,7 +301,14 @@
   "remoteSignOut": "Sign out",
   "remoteErrHostsRetry": "Couldn’t load hosts · Tap to retry",
   "remoteNoHosts": "No hosts yet",
-  "remoteRelaySetupHelp": "Install the remote plugin in the host’s DSH and sign in",
+  "remoteRelaySetupHelp": "Install {packageName} from npm in the host’s DSH plugin manager and sign in with the same account.",
+  "@remoteRelaySetupHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteRelaySignOutTitle": "Sign out of DSH Remote?",
   "remoteRelaySignOutBody": "Removes this phone from your account. DSH and chats on your hosts stay intact, and you can sign in again anytime.",
   "remoteRelaySignInTitle": "Sign in to DSH Remote",

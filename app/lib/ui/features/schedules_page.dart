@@ -283,7 +283,11 @@ class _ScheduleDetailPageState extends ConsumerState<ScheduleDetailPage> {
     }
   }
 
-  Future<void> _delete() async {
+  Future<void> _delete(ScheduleTask task) async {
+    // Confirm the displayed revision. A catalog refresh while the dialog is
+    // open must not supply a newer expectedUpdatedAt for this deletion.
+    final client = ref.read(activeConnectionProvider).value?.client;
+    if (client == null) return _toast(context.l10n.commonEngineUnreachable);
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -303,15 +307,15 @@ class _ScheduleDetailPageState extends ConsumerState<ScheduleDetailPage> {
       ),
     );
     if (ok != true || !mounted) return;
-    final client = ref.read(activeConnectionProvider).value?.client;
-    if (client == null) return _toast(context.l10n.commonEngineUnreachable);
+    if (!identical(client, ref.read(activeConnectionProvider).value?.client)) {
+      return _toast(context.l10n.pluginsOperationHostChanged);
+    }
     Feel.thud();
     setState(() => _busy = true);
-    final task = _current();
     try {
       final deleted = await client.deleteSchedule(task);
-      ref.invalidate(schedulesProvider);
       if (!mounted) return;
+      ref.invalidate(schedulesProvider);
       if (deleted) {
         showBriefNotice(context, context.l10n.featuresScheduleDeleted);
       } else {
@@ -478,7 +482,7 @@ class _ScheduleDetailPageState extends ConsumerState<ScheduleDetailPage> {
                   danger: true,
                   title: l10n.featuresScheduleDelete,
                   chevron: false,
-                  onTap: _busy ? null : () => unawaited(_delete()),
+                  onTap: _busy ? null : () => unawaited(_delete(task)),
                 ),
               ],
             ),

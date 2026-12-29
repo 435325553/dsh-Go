@@ -38,6 +38,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import io.github.ccch1mneyyy.dsh_app.R
 import io.github.ccch1mneyyy.dsh_app.pet.Side
+import io.github.ccch1mneyyy.dsh_app.phone.PhoneThoughts
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -714,8 +715,7 @@ internal class OverlayCapsule(
             val mid = (lo + hi) / 2
             if (lines(ELLIPSIS + text.substring(mid)) <= limit) hi = mid else lo = mid + 1
         }
-        if (lo < text.length && Character.isLowSurrogate(text[lo])) lo++
-        return ELLIPSIS + text.substring(lo).trimStart()
+        return ELLIPSIS + PhoneThoughts.tailFrom(text, lo).trimStart()
     }
 
     /**

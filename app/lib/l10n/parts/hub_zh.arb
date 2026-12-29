@@ -584,8 +584,13 @@
   "hubSessionJumpByTurn": "按轮次跳转",
   "hubSessionTurnNotFound": "没有找到这一轮的提问",
   "themeFontBudget": "字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。",
+  "hubStopOnTaskRemoval": "划掉任务时停止本机引擎",
+  "hubStopOnTaskRemovalHint": "从最近任务中划掉 DSH Go 会中断本机任务。切换应用或锁屏不受影响。",
   "hubRecentsTask": "从最近任务中隐藏",
   "hubRecentsTaskHint": "隐藏整张任务卡，仍可从桌面图标或通知打开。不会关闭常驻通知，也不能阻止系统结束应用。",
+  "hubDetailPanelStart": "右侧对话详情",
+  "hubDetailPanelStartHint": "宽屏下进入对话时生效，进入后仍可手动开合。",
+  "hubPanelRemember": "记住上次",
   "hubSettingsLiveProcessCount": "生成中保留条数",
   "hubSettingsLiveProcessCountHint": "保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。"
 }

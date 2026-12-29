@@ -55,6 +55,7 @@ class ComposerStrip extends ConsumerWidget {
     this.icon,
     this.avatar,
     this.tone,
+    this.ringProgress,
     this.onTap,
   });
 
@@ -74,6 +75,7 @@ class ComposerStrip extends ConsumerWidget {
 
   /// `good` · `warn` · `bad` · `info` · `muted` (the default).
   final String? tone;
+  final double? ringProgress;
   final VoidCallback? onTap;
 
   @override
@@ -125,6 +127,62 @@ class ComposerStrip extends ConsumerWidget {
       );
     }
 
+    if (ringProgress case final progress?) {
+      final ink = nativeToneColor(dsh, tone) ?? theme.colorScheme.primary;
+      final percent = '${(progress * 100).round()}%';
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
+        child: Tooltip(
+          message: '$title · $text · $percent',
+          excludeFromSemantics: true,
+          child: Semantics(
+            label: '$title $text',
+            value: percent,
+            button: onTap != null,
+            onTap: onTap,
+            excludeSemantics: true,
+            child: GlassSurface(
+              tier: GlassTier.chrome,
+              stadium: true,
+              style: ref.watch(operatingSystemProvider) == 'android'
+                  ? DshSurfaces.of(context).chrome.copyWith(blurSigma: 0)
+                  : null,
+              onTap: onTap,
+              child: SizedBox.square(
+                key: const ValueKey('strip-ring'),
+                dimension: 52,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: CircularProgressIndicator(
+                          value: progress,
+                          strokeWidth: 3,
+                          color: ink,
+                          backgroundColor: ink.withValues(alpha: .15),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.tabular(theme.textTheme.labelSmall!.copyWith(color: ink)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       button: onTap != null,
       label: '$title $text',
@@ -175,6 +233,7 @@ typedef NativeStripLine = ({
   List<DshGoStripSegment> segments,
   String? icon,
   String? tone,
+  double? ringProgress,
 });
 
 /// A live frame replaces the entire static line, even if it switches from
@@ -182,6 +241,7 @@ typedef NativeStripLine = ({
 NativeStripLine nativeStripLine(NativeStrip strip, NativeSurfaceState state) {
   final data = state.data;
   final map = data is Map ? data : null;
+  final progress = map?['progress'];
   final raw = map == null ? strip.text : (map['text'] is String ? map['text'] as String : null);
   final parts = map == null ? strip.segments : DshGoStrip.parseSegments(map['segments']);
   final split = parts.isNotEmpty && parts.fold<int>(0, (n, p) => n + p.text.runes.length) <= NativeLimits.stripTextMax;
@@ -195,7 +255,10 @@ NativeStripLine nativeStripLine(NativeStrip strip, NativeSurfaceState state) {
     text: text,
     segments: split ? parts : const <DshGoStripSegment>[],
     icon: map?['icon'] is String ? map!['icon'] as String : strip.icon,
-    tone: map?['tone'] is String ? map!['tone'] as String : null,
+    tone: map?['tone'] is String ? map!['tone'] as String : strip.tone,
+    ringProgress: strip.ringProgress != null && progress is num && progress >= 0 && progress <= 1
+        ? progress.toDouble()
+        : strip.ringProgress,
   );
 }
 
@@ -247,6 +310,7 @@ Widget _buildStrip(BuildContext context, WidgetRef ref, DshGoScope scope, Native
     icon: line.icon ?? plugin?.icon,
     avatar: bundle?.meta?.icon,
     tone: line.tone,
+    ringProgress: line.ringProgress,
     text: line.text,
     segments: line.segments,
     onTap: panel != null || strip.tappable ? tap : null,
@@ -322,7 +386,10 @@ class _ComposerStripSlotState extends ConsumerState<ComposerStripSlot> {
                 active: open,
                 child: Row(
                   children: [
-                    Expanded(child: _buildStrip(context, ref, scope, last)),
+                    Flexible(
+                      fit: last.ringProgress == null ? FlexFit.tight : FlexFit.loose,
+                      child: _buildStrip(context, ref, scope, last),
+                    ),
                     if (ready.length > 1)
                       Tooltip(
                         message: MaterialLocalizations.of(context).nextPageTooltip,

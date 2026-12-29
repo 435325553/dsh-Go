@@ -14,6 +14,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/app_icon_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/icon_shortcut_state.dart';
+import 'package:dsh_app/ui/settings/appearance/app_icon_picker.dart' show AppIconPreview;
 import 'package:dsh_app/ui/settings/appearance/icon_shortcut_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show MethodCall, MethodChannel, StandardMethodCodec;
@@ -66,10 +67,11 @@ class _Bridge extends RuntimeBridge {
 }
 
 class _Launcher extends LauncherIconChannel {
-  const _Launcher();
+  const _Launcher(this.icon);
+  final AppIcon icon;
 
   @override
-  Future<AppIconState?> state() async => const AppIconState(current: AppIcon.mist);
+  Future<AppIconState?> state() async => AppIconState(current: icon);
 }
 
 /// Four quarters, red / green / blue / yellow: where each lands says how the crop mapped.
@@ -202,6 +204,7 @@ void main() {
       WidgetTester tester, {
       Brightness brightness = Brightness.light,
       bool pick = true,
+      AppIcon icon = AppIcon.mist,
       RecentShortcut? chat,
       bool Function()? isCurrent,
       PicturePicker? picker,
@@ -224,7 +227,7 @@ void main() {
           overrides: [
             iconShortcutChannelProvider.overrideWithValue(channel),
             shortcutPicturePickerProvider.overrideWithValue(picker ?? () async => picture),
-            launcherIconChannelProvider.overrideWithValue(const _Launcher()),
+            launcherIconChannelProvider.overrideWithValue(_Launcher(icon)),
           ],
         ),
       );
@@ -256,6 +259,19 @@ void main() {
       expect(find.text('已更新桌面快捷方式'), findsOneWidget);
     });
 
+    testWidgets('a chat shortcut can use the launcher icon and still point to its original host', (tester) async {
+      channel.answer = PinRequest.updated;
+      await open(tester, pick: false, chat: target, picker: () async => fail('no photo needed'));
+      await tester.tap(find.text('使用当前桌面图标'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('shortcut-add')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(channel.pins.single.$1, target.title);
+      expect(channel.target, target);
+      expect(find.text('已更新桌面快捷方式'), findsOneWidget);
+    });
+
     testWidgets('a host or session change while cropping cancels the pin', (tester) async {
       var current = true;
       await open(tester, chat: target, isCurrent: () => current);
@@ -282,6 +298,25 @@ void main() {
       expect(find.text('选择图片'), findsOneWidget);
       // The honest note is always there.
       expect(find.textContaining('部分桌面会在它的角上加一个小标'), findsOneWidget);
+    });
+
+    testWidgets('a named launcher shortcut keeps the current Ink icon without opening a picture picker', (
+      tester,
+    ) async {
+      await open(tester, pick: false, icon: AppIcon.ink, picker: () async => fail('no photo needed'));
+      await tester.tap(find.text('使用当前桌面图标'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AppIconPreview>(find.byType(AppIconPreview)).icon, AppIcon.ink);
+      await tester.enterText(find.byKey(const ValueKey('shortcut-name')), '深度助手');
+      await tester.tap(find.byKey(const ValueKey('shortcut-add')));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(channel.pins.single.$1, '深度助手');
+      expect(channel.target, isNull);
+      final pixel = (await tester.runAsync(() => _pixel(channel.pins.single.$2, 12, 12)))!;
+      expect(pixel.$1, lessThan(50));
+      expect(pixel.$3, lessThan(60));
+      expect(pixel.$4, 255);
     });
 
     testWidgets('pick, name, add: the launcher is asked; what to do if no dialog shows', (tester) async {

@@ -287,7 +287,14 @@
   "remoteSignOut": "Выйти",
   "remoteErrHostsRetry": "Не удалось загрузить хосты · Нажмите для повтора",
   "remoteNoHosts": "Хостов пока нет",
-  "remoteRelaySetupHelp": "Установите плагин Remote в DSH на хосте и войдите в аккаунт",
+  "remoteRelaySetupHelp": "На хосте установите {packageName} из npm в менеджере плагинов DSH и войдите в тот же аккаунт.",
+  "@remoteRelaySetupHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteRelaySignOutTitle": "Выйти из DSH Remote?",
   "remoteRelaySignOutBody": "Этот телефон будет удалён из аккаунта. DSH и чаты на ваших хостах не пострадают, вы сможете войти снова в любой момент.",
   "remoteRelaySignInTitle": "Вход в DSH Remote",

@@ -1,4 +1,12 @@
 {
+  "updateSourceTitle": "Update download source",
+  "updateSourceAutomatic": "Automatic",
+  "updateSourceOfficial": "Official sources only",
+  "updateSourceCustom": "Custom GitHub proxy",
+  "updateSourceAddress": "Proxy address",
+  "updateSourceInvalid": "Enter an HTTPS address without credentials, a query, a fragment or a target URL.",
+  "updateSourceHint": "Downloads try your proxy first, then official sources. Official release information takes precedence.",
+  "searchKwUpdateSource": "GitHub proxy,download source,mirror,update source",
   "updateCheck": "Check for updates",
   "updateAutoCheck": "Check automatically",
   "updateAutoCheckDaily": "Once a day",

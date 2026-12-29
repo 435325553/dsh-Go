@@ -58,6 +58,7 @@
   "phoneEngineRuntimeMissing": "ランタイムがまだインストールされていません",
   "phoneEngineSafeUnsupported": "このバージョンのランタイムはセーフモードに対応していません。アプリを更新してください",
   "phoneEngineRuntimeIncomplete": "アプリ内のランタイムパッケージが不完全です。アプリを再インストールしてください",
+  "phoneLogProotTempGone": "PRoot の一時ディレクトリはすでにありません",
   "phoneLogEmpty": "ログはまだありません",
   "phoneLogShareTitle": "DSH エンジンログ",
   "phoneLogCopyAll": "すべてコピー",
@@ -599,5 +600,8 @@
   "phoneSelfCheckNoReport": "まだ結果がありません。「チェック開始」をタップしてからレポートを保存してください。",
   "phoneDirectSyscallFilter": "直接起動に必要なシステムコールがブロックされたため（SIGSYS）、互換起動に戻しました。",
   "phoneControlBridgeUnavailable": "スマホ操作はローカルエンジンに接続されていません",
-  "phoneScreenNoControlsHint": "ユーザー補助機能で操作できる項目が見つかりません。一部のページでは項目が公開されません。通常の画面でも同じ状態が続く場合は、スタイラスなど他のユーザー補助サービスの影響を確認してください。"
+  "phoneScreenNoControlsHint": "ユーザー補助機能で操作できる項目が見つかりません。一部のページでは項目が公開されません。通常の画面でも同じ状態が続く場合は、スタイラスなど他のユーザー補助サービスの影響を確認してください。",
+  "phoneChatAccessibilityNeeded": "画面を読み取るには、ユーザー補助の設定で「DSH スマホ操作」をオンにしてください。",
+  "phoneParkedDisplay": "タスク終了後に保持されたバックグラウンド画面",
+  "phoneParkedDisplayCloseHint": "このバックグラウンド画面を閉じて解放します。未保存の内容は失われることがあります。アプリは強制停止しません。"
 }

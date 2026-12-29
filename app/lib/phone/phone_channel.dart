@@ -634,6 +634,7 @@ class PhoneStatus {
     this.callerCapability,
     this.tasks = const [],
     this.parkedCleanupTasks = const {},
+    this.idleBackgroundDisplays = const {},
     this.parkedDisplayCounts,
     this.parallelLimit = 1,
     this.device = const PhoneDevice(),
@@ -659,6 +660,7 @@ class PhoneStatus {
       callerCapability = null,
       tasks = const [],
       parkedCleanupTasks = const {},
+      idleBackgroundDisplays = const {},
       parkedDisplayCounts = null,
       parallelLimit = 1,
       device = const PhoneDevice(),
@@ -687,6 +689,11 @@ class PhoneStatus {
         releasing: parked.whereType<Map>().where((p) => p['releasing'] == true).length,
       ),
       _ => null,
+    },
+    idleBackgroundDisplays: {
+      if (m['parkedBackgroundDisplays'] case final List parked)
+        for (final item in parked)
+          if (item case {'taskId': final int id, 'cleanupFailed': false, 'releasing': false} when id > 0) id,
     },
     parkedCleanupTasks: {
       if (m['parkedBackgroundDisplays'] case final List parked)
@@ -733,6 +740,10 @@ class PhoneStatus {
   final List<PhoneTaskStatus> tasks;
   /// Failed parked screens remain addressable after their run records retire.
   final Map<int, PhoneTaskStatus> parkedCleanupTasks;
+
+  /// Physical task IDs for retained screens the user can close directly.
+  final Set<int> idleBackgroundDisplays;
+
   /// Retained displays hold a resource, not permission to act on it.
   final ({int total, int releasing})? parkedDisplayCounts;
   final int parallelLimit;
@@ -762,6 +773,7 @@ class PhoneStatus {
     callerCapability: callerCapability,
     tasks: tasks,
     parkedCleanupTasks: parkedCleanupTasks,
+    idleBackgroundDisplays: idleBackgroundDisplays,
     parkedDisplayCounts: parkedDisplayCounts,
     parallelLimit: parallelLimit,
     device: device,
@@ -1421,13 +1433,13 @@ class PhonePreviewFrame {
 /// Typed wrapper over the private phone method, status, and preview channels.
 class PhoneChannel {
   PhoneChannel({MethodChannel? methods, EventChannel? events, EventChannel? preview})
-    : canListenBeforeSkillListing = events != null || (!kIsWeb && Platform.isAndroid),
+    : canListenImmediately = events != null || (!kIsWeb && Platform.isAndroid),
       _methods = methods ?? const MethodChannel('dsh/phone'),
       _pushes = events == null ? _defaultPushes : _eventStream(events),
       _preview = preview ?? const EventChannel('dsh/phone/preview');
 
   /// The Android host registers PhonePlugin before Dart starts. An injected event channel supplies its own source.
-  final bool canListenBeforeSkillListing;
+  final bool canListenImmediately;
 
   final MethodChannel _methods;
   final EventChannel _preview;
@@ -1441,6 +1453,11 @@ class PhoneChannel {
   late final Stream<PhoneStatus> statusChanges = _pushes
       .where((map) => map['type'] == null || map['type'] == 'status')
       .map(PhoneStatus.fromMap);
+
+  /// Android could not read the main screen for a local chat. No tool output is parsed.
+  late final Stream<String> accessibilityRequests = _pushes
+      .where((map) => map['type'] == 'accessibilityRequired' && map['sessionId'] is String)
+      .map((map) => map['sessionId'] as String);
 
   late final Stream<PhoneSkillEvent> skillEvents = _pushes
       .where((map) => map['type'] == 'skillDraft' || map['type'] == 'skillOutcome')

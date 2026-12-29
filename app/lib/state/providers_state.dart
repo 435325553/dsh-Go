@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show InternetAddress;
 import 'dart:math';
 
 import 'package:dsh_client/dsh_client.dart';
@@ -417,9 +418,24 @@ class ProviderFailure implements Exception {
   String toString() => message;
 }
 
-/// One short Chinese sentence for an error from the engine or the endpoint
-/// behind it (`llm/discoverModels` names the URL and the HTTP status).
-String describeProviderError(Object error) {
+// Use the configured endpoint, never a host echoed in an engine failure. No DNS lookup.
+bool _lanEndpoint(String? url) {
+  if (url == null) return false;
+  final host = Uri.tryParse(url)?.host;
+  if (host == null || host.isEmpty) return false;
+  if (host.endsWith('.local')) return true;
+  final address = InternetAddress.tryParse(host);
+  if (address == null) return false;
+  if (address.isLinkLocal) return true;
+  final bytes = address.rawAddress;
+  if (bytes.length == 16) return bytes.first & 0xfe == 0xfc;
+  return bytes[0] == 10 ||
+      (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+      (bytes[0] == 192 && bytes[1] == 168);
+}
+
+/// A short explanation of an error from the engine or the endpoint behind it.
+String describeProviderError(Object error, {String? baseUrl}) {
   if (error is ProviderFailure) return error.message;
   if (error is DshRemoteException) {
     final message = error.message;
@@ -450,7 +466,9 @@ String describeProviderError(Object error) {
       };
     }
     if (message.contains('answered with more than')) return appL10n.stateProviderResponseTooLarge;
-    if (message.contains('could not reach')) return appL10n.stateProviderUnreachable;
+    if (message.contains('could not reach')) {
+      return _lanEndpoint(baseUrl) ? appL10n.stateProviderLanUnreachable : appL10n.stateProviderUnreachable;
+    }
     if (message.contains('did not answer with JSON') || message.contains('neither a "data" array')) {
       return appL10n.stateProviderModelsUnreadable;
     }

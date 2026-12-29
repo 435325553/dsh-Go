@@ -32225,6 +32225,18 @@ abstract class L10n {
   /// **'字体和图片合计最多 32 MiB。同一份字体用于多处只计一次。'**
   String get themeFontBudget;
 
+  /// No description provided for @hubStopOnTaskRemoval.
+  ///
+  /// In zh, this message translates to:
+  /// **'划掉任务时停止本机引擎'**
+  String get hubStopOnTaskRemoval;
+
+  /// No description provided for @hubStopOnTaskRemovalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'从最近任务中划掉 DSH Go 会中断本机任务。切换应用或锁屏不受影响。'**
+  String get hubStopOnTaskRemovalHint;
+
   /// No description provided for @hubRecentsTask.
   ///
   /// In zh, this message translates to:
@@ -32236,6 +32248,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'隐藏整张任务卡，仍可从桌面图标或通知打开。不会关闭常驻通知，也不能阻止系统结束应用。'**
   String get hubRecentsTaskHint;
+
+  /// No description provided for @hubDetailPanelStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'右侧对话详情'**
+  String get hubDetailPanelStart;
+
+  /// No description provided for @hubDetailPanelStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'宽屏下进入对话时生效，进入后仍可手动开合。'**
+  String get hubDetailPanelStartHint;
+
+  /// No description provided for @hubPanelRemember.
+  ///
+  /// In zh, this message translates to:
+  /// **'记住上次'**
+  String get hubPanelRemember;
 
   /// No description provided for @hubSettingsLiveProcessCount.
   ///
@@ -33352,6 +33382,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'快捷方式,自定义图标,桌面图片,换图标'**
   String get searchKwIconShortcut;
+
+  /// No description provided for @iconShortcutUseCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用当前桌面图标'**
+  String get iconShortcutUseCurrent;
 
   /// No description provided for @linuxTitle.
   ///
@@ -34864,6 +34900,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'好玩有趣'**
   String get marketReactionFun;
+
+  /// No description provided for @marketSearchCommunity.
+  ///
+  /// In zh, this message translates to:
+  /// **'在社区目录搜索'**
+  String get marketSearchCommunity;
+
+  /// No description provided for @marketSearchOfficial.
+  ///
+  /// In zh, this message translates to:
+  /// **'在 DSH Go 市场搜索'**
+  String get marketSearchOfficial;
 
   /// No description provided for @mcpAddTitle.
   ///
@@ -37816,6 +37864,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'App 内的运行环境包不完整，请重新安装 App'**
   String get phoneEngineRuntimeIncomplete;
+
+  /// No description provided for @phoneLogProotTempGone.
+  ///
+  /// In zh, this message translates to:
+  /// **'PRoot 临时目录已不存在'**
+  String get phoneLogProotTempGone;
 
   /// No description provided for @phoneLogEmpty.
   ///
@@ -41068,6 +41122,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没有读到无障碍控件。个别页面可能不提供控件。如果多个普通页面都这样，可检查手写笔等其他无障碍服务是否影响读屏。'**
   String get phoneScreenNoControlsHint;
+
+  /// No description provided for @phoneChatAccessibilityNeeded.
+  ///
+  /// In zh, this message translates to:
+  /// **'读屏需要无障碍服务。请在系统设置中打开「DSH 手机操控」。'**
+  String get phoneChatAccessibilityNeeded;
+
+  /// No description provided for @phoneParkedDisplay.
+  ///
+  /// In zh, this message translates to:
+  /// **'任务结束后保留的后台屏'**
+  String get phoneParkedDisplay;
+
+  /// No description provided for @phoneParkedDisplayCloseHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭会释放这个后台屏，未保存的内容可能丢失。应用进程不会被强制停止。'**
+  String get phoneParkedDisplayCloseHint;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -48296,8 +48368,8 @@ abstract class L10n {
   /// No description provided for @remoteRelaySetupHelp.
   ///
   /// In zh, this message translates to:
-  /// **'在主机的 DSH 里装好远程插件并登录'**
-  String get remoteRelaySetupHelp;
+  /// **'在主机的 DSH 插件管理中从 npm 安装 {packageName}，用同一账号登录。'**
+  String remoteRelaySetupHelp(String packageName);
 
   /// No description provided for @remoteRelaySignOutTitle.
   ///
@@ -59621,6 +59693,12 @@ abstract class L10n {
   /// **'缺少 API Key（MISSING_CREDENTIAL）'**
   String get stateMissingProviderCredential;
 
+  /// No description provided for @stateProviderLanUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'连不上局域网服务。请检查 Base URL、服务监听地址，以及引擎所在设备的局域网访问权限和 VPN 设置。'**
+  String get stateProviderLanUnreachable;
+
   /// No description provided for @stateProviderWriteRejected.
   ///
   /// In zh, this message translates to:
@@ -67133,6 +67211,54 @@ abstract class L10n {
   /// **'{count} 个脚本没有运行'**
   String tavernChatScriptsSkipped(int count);
 
+  /// No description provided for @updateSourceTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新下载源'**
+  String get updateSourceTitle;
+
+  /// No description provided for @updateSourceAutomatic.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动'**
+  String get updateSourceAutomatic;
+
+  /// No description provided for @updateSourceOfficial.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅官方源'**
+  String get updateSourceOfficial;
+
+  /// No description provided for @updateSourceCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义 GitHub 代理'**
+  String get updateSourceCustom;
+
+  /// No description provided for @updateSourceAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'代理地址'**
+  String get updateSourceAddress;
+
+  /// No description provided for @updateSourceInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 HTTPS 地址，去掉账号、参数、片段和目标链接。'**
+  String get updateSourceInvalid;
+
+  /// No description provided for @updateSourceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选代理优先下载更新文件，失败后改用官方源。更新清单以官方结果为准。'**
+  String get updateSourceHint;
+
+  /// No description provided for @searchKwUpdateSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 代理,下载源,镜像,更新下载源'**
+  String get searchKwUpdateSource;
+
   /// No description provided for @updateCheck.
   ///
   /// In zh, this message translates to:
@@ -70294,6 +70420,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'面积图'**
   String get viewChartArea;
+
+  /// No description provided for @viewUiSelectFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先选择'**
+  String get viewUiSelectFirst;
+
+  /// No description provided for @viewUiSelectOrType.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先选择或填写'**
+  String get viewUiSelectOrType;
+
+  /// No description provided for @viewStartChatFromPreset.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择预设，开始新对话'**
+  String get viewStartChatFromPreset;
 
   /// No description provided for @viewAppUntitled.
   ///

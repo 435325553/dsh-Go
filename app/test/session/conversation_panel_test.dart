@@ -6,7 +6,10 @@ import 'package:dsh_app/plugins/native/native_state.dart';
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart' show hostNameProvider;
-import 'package:dsh_app/state/features_state.dart' show jobsProvider;
+import 'package:dsh_app/state/features_state.dart' show agentPresetsProvider, jobsProvider;
+import 'package:dsh_app/state/new_chat_modes.dart';
+import 'package:dsh_app/state/session_modes.dart';
+import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/quick_panel_state.dart';
 import 'package:dsh_app/state/session_detail_state.dart';
@@ -706,6 +709,37 @@ void main() {
       expect(find.byType(ConversationOverview), findsOneWidget);
       expect(find.text('修复登录重复提交的问题并补上回归测试'), findsOneWidget);
       expect(find.byKey(const ValueKey('overview-model')), findsOneWidget);
+    });
+
+    testWidgets('a preset in the overview starts a new chat only after an explicit choice', (tester) async {
+      await panel(
+        tester,
+        harness: ChatHarness(
+          session: 's1',
+          states: {'s1': _chat()},
+          newChatCatalogs: true,
+          extra: [
+            sessionPanelsProvider.overrideWith2((id) => _Panels(id, SessionPanels.empty)),
+            sessionModesProvider.overrideWith((ref, id) => const SessionModes(agentPreset: 'standard')),
+            agentPresetsProvider.overrideWith(
+              (ref) async => const [AgentPresetInfo(id: 'standard', isDefault: true), AgentPresetInfo(id: 'minimal')],
+            ),
+          ],
+        ),
+      );
+      await pumpFrames(tester);
+      final row = find.byKey(const ValueKey('overview-preset'));
+      final scope = ProviderScope.containerOf(tester.element(row), listen: false);
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await pumpFrames(tester);
+      expect(find.text('选择预设，开始新对话'), findsOneWidget);
+      expect(scope.read(currentSessionProvider), 's1');
+      await tester.tap(find.text('极简模式'));
+      await pumpFrames(tester);
+      expect(scope.read(currentSessionProvider), isNull);
+      expect(scope.read(pendingNewChatModesProvider).preset, 'minimal');
+      expect(scope.read(sessionModesProvider('s1')).agentPreset, 'standard');
     });
 
     testWidgets('a disconnected SSH overview still names the selected host', (tester) async {

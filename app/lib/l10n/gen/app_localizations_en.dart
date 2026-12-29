@@ -18388,11 +18388,28 @@ class L10nEn extends L10n {
   String get themeFontBudget => 'Fonts and images can total up to 32 MiB. Reusing a font counts it only once.';
 
   @override
+  String get hubStopOnTaskRemoval => 'Stop the local engine when swiped away';
+
+  @override
+  String get hubStopOnTaskRemovalHint =>
+      'Removing DSH Go from Recents interrupts local tasks. Switching apps or locking the screen has no effect.';
+
+  @override
   String get hubRecentsTask => 'Hide from Recents';
 
   @override
   String get hubRecentsTaskHint =>
       'Hides the whole card. Reopen the app from its icon or a notification. Ongoing notifications stay visible, and the system can still stop the app.';
+
+  @override
+  String get hubDetailPanelStart => 'Chat details on the right';
+
+  @override
+  String get hubDetailPanelStartHint =>
+      'Applies when you open a chat on a wide screen. You can still show or hide the panel.';
+
+  @override
+  String get hubPanelRemember => 'Remember';
 
   @override
   String get hubSettingsLiveProcessCount => 'Steps to keep visible while generating';
@@ -18993,6 +19010,9 @@ class L10nEn extends L10n {
 
   @override
   String get searchKwIconShortcut => 'shortcut,custom icon,home screen picture';
+
+  @override
+  String get iconShortcutUseCurrent => 'Use current app icon';
 
   @override
   String get linuxTitle => 'Linux environment';
@@ -19820,6 +19840,12 @@ class L10nEn extends L10n {
 
   @override
   String get marketReactionFun => 'Fun';
+
+  @override
+  String get marketSearchCommunity => 'Search Community';
+
+  @override
+  String get marketSearchOfficial => 'Search DSH Go Market';
 
   @override
   String get mcpAddTitle => 'Add MCP server';
@@ -21437,6 +21463,9 @@ class L10nEn extends L10n {
 
   @override
   String get phoneEngineRuntimeIncomplete => 'The bundled runtime is incomplete. Reinstall DSH.';
+
+  @override
+  String get phoneLogProotTempGone => 'PRoot temporary directory already absent';
 
   @override
   String get phoneLogEmpty => 'No logs yet';
@@ -23380,6 +23409,17 @@ class L10nEn extends L10n {
   @override
   String get phoneScreenNoControlsHint =>
       'No accessibility controls were found. Some pages expose none. If this happens on several ordinary screens, check whether another accessibility service, such as a stylus service, is interfering.';
+
+  @override
+  String get phoneChatAccessibilityNeeded =>
+      'To let DSH read the screen, turn on “DSH Phone Control” in Accessibility settings.';
+
+  @override
+  String get phoneParkedDisplay => 'Background screen kept after the task';
+
+  @override
+  String get phoneParkedDisplayCloseHint =>
+      'Closing releases this background screen. Unsaved changes may be lost. The app won’t be force-stopped.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -27609,7 +27649,9 @@ class L10nEn extends L10n {
   String get remoteNoHosts => 'No hosts yet';
 
   @override
-  String get remoteRelaySetupHelp => 'Install the remote plugin in the host’s DSH and sign in';
+  String remoteRelaySetupHelp(String packageName) {
+    return 'Install $packageName from npm in the host’s DSH plugin manager and sign in with the same account.';
+  }
 
   @override
   String get remoteRelaySignOutTitle => 'Sign out of DSH Remote?';
@@ -34145,6 +34187,10 @@ class L10nEn extends L10n {
   String get stateMissingProviderCredential => 'Missing API key (MISSING_CREDENTIAL)';
 
   @override
+  String get stateProviderLanUnreachable =>
+      'Can’t reach the local network service. Check the Base URL, the address the service listens on, and LAN access and VPN settings on the device running the engine.';
+
+  @override
   String get stateProviderWriteRejected =>
       'The host rejected the provider settings. Check model and protocol compatibility and write permissions for the host’s config directory.';
 
@@ -38448,6 +38494,31 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get updateSourceTitle => 'Update download source';
+
+  @override
+  String get updateSourceAutomatic => 'Automatic';
+
+  @override
+  String get updateSourceOfficial => 'Official sources only';
+
+  @override
+  String get updateSourceCustom => 'Custom GitHub proxy';
+
+  @override
+  String get updateSourceAddress => 'Proxy address';
+
+  @override
+  String get updateSourceInvalid => 'Enter an HTTPS address without credentials, a query, a fragment or a target URL.';
+
+  @override
+  String get updateSourceHint =>
+      'Downloads try your proxy first, then official sources. Official release information takes precedence.';
+
+  @override
+  String get searchKwUpdateSource => 'GitHub proxy,download source,mirror,update source';
+
+  @override
   String get updateCheck => 'Check for updates';
 
   @override
@@ -40427,6 +40498,15 @@ class L10nEn extends L10n {
 
   @override
   String get viewChartArea => 'Area chart';
+
+  @override
+  String get viewUiSelectFirst => 'Select an option';
+
+  @override
+  String get viewUiSelectOrType => 'Select or type an answer';
+
+  @override
+  String get viewStartChatFromPreset => 'Choose a preset for a new chat';
 
   @override
   String get viewAppUntitled => 'Mini app';

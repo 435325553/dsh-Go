@@ -287,7 +287,14 @@
   "remoteSignOut": "로그아웃",
   "remoteErrHostsRetry": "호스트 목록을 불러오지 못했어요 · 탭하여 다시 시도",
   "remoteNoHosts": "아직 호스트가 없어요",
-  "remoteRelaySetupHelp": "호스트의 DSH에 원격 플러그인을 설치하고 로그인하세요",
+  "remoteRelaySetupHelp": "호스트의 DSH 플러그인 관리에서 npm으로 {packageName}을 설치하고 같은 계정으로 로그인하세요.",
+  "@remoteRelaySetupHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteRelaySignOutTitle": "DSH Remote에서 로그아웃할까요?",
   "remoteRelaySignOutBody": "계정에서 이 휴대폰이 제거돼요. 호스트의 DSH와 대화에는 영향이 없으며 언제든 다시 로그인할 수 있어요.",
   "remoteRelaySignInTitle": "DSH Remote 로그인",

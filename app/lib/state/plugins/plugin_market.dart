@@ -459,7 +459,14 @@ class MarketEntry {
 
   /// Every whitespace-separated term is a substring (works for Chinese
   /// without tokenizing: "小说 写作" matches "小说创作…写作").
-  bool matches(List<String> terms) => terms.every(haystack.contains);
+  bool matches(List<String> terms) => terms.every((term) {
+    if (haystack.contains(term)) return true;
+    // Include install references only for spec-shaped searches. Indexing
+    // every URL and commit would bury short ordinary queries in noise.
+    if (!term.contains('/') && !term.contains('@')) return false;
+    return plugin.latest.installTarget(name).spec.toLowerCase().contains(term) ||
+        (plugin.repositoryUrl?.toLowerCase().contains(term) ?? false);
+  });
 }
 
 /// The two curated tiers inside the official index.

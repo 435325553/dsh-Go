@@ -287,7 +287,14 @@
   "remoteSignOut": "Cerrar sesión",
   "remoteErrHostsRetry": "No se pudieron cargar los hosts · Toca para reintentar",
   "remoteNoHosts": "Aún no hay hosts",
-  "remoteRelaySetupHelp": "Instala el plugin remoto en el DSH del host e inicia sesión",
+  "remoteRelaySetupHelp": "Instala {packageName} desde npm en el gestor de plugins DSH del equipo e inicia sesión con la misma cuenta.",
+  "@remoteRelaySetupHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteRelaySignOutTitle": "¿Cerrar sesión en DSH Remote?",
   "remoteRelaySignOutBody": "Quitará este teléfono de tu cuenta. El DSH y los chats en tus hosts no se ven afectados y puedes volver a iniciar sesión cuando quieras.",
   "remoteRelaySignInTitle": "Iniciar sesión en DSH Remote",

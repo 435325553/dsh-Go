@@ -95,5 +95,7 @@
   "marketReactionUseful": "Полезный",
   "marketReactionCute": "Красивый",
   "marketReactionPolished": "Продуманный",
-  "marketReactionFun": "Увлекательный"
+  "marketReactionFun": "Увлекательный",
+  "marketSearchCommunity": "Искать в сообществе",
+  "marketSearchOfficial": "Искать в Маркете DSH Go"
 }

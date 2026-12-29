@@ -13,6 +13,11 @@ import tempfile
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', required=True, type=Path)
 args = parser.parse_args()
+# Resolve a user-installed JDK before dropping the parent PATH for the probes.
+java = shutil.which('java')
+if not java:
+    parser.error('java required')
+java = str(Path(java).resolve())
 out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=False)
 here = Path(__file__).resolve().parent
@@ -63,7 +68,7 @@ try:
         'store-symlink', 'candidate-symlink',
     ]]
     for probe, case in cases:
-        command = ['java', '-cp', str(jar), 'io.github.ccch1mneyyy.dsh_app.runtime.' + probe,
+        command = [java, '-cp', str(jar), 'io.github.ccch1mneyyy.dsh_app.runtime.' + probe,
                    str(owned), case]
         start = datetime.now(timezone.utc).isoformat()
         result = subprocess.run(command, env={'PATH': '/usr/bin:/bin', 'HOME': str(owned)}, cwd=owned,

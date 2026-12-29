@@ -1,4 +1,12 @@
 {
+  "updateSourceTitle": "Origen de las actualizaciones",
+  "updateSourceAutomatic": "Automático",
+  "updateSourceOfficial": "Solo fuentes oficiales",
+  "updateSourceCustom": "Proxy de GitHub personalizado",
+  "updateSourceAddress": "Dirección del proxy",
+  "updateSourceInvalid": "Escribe una dirección HTTPS sin credenciales, parámetros, fragmentos ni URL de destino.",
+  "updateSourceHint": "Se intenta descargar primero desde el proxy elegido y después desde las fuentes oficiales. La información oficial de la versión tiene prioridad.",
+  "searchKwUpdateSource": "proxy de GitHub,origen de descarga,espejo,actualizaciones",
   "updateCheck": "Buscar actualizaciones",
   "updateAutoCheck": "Comprobar automáticamente",
   "updateAutoCheckDaily": "Una vez al día",

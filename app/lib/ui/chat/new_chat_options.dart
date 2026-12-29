@@ -169,19 +169,26 @@ class NewChatOptions extends ConsumerWidget {
 
   /// A pick belongs to the screen it was made on: the same host/connection
   /// and still no session.
-  static bool Function() _owner(WidgetRef ref) {
+  static bool Function() _owner(WidgetRef ref, {String? fromSession}) {
     final scope = ref.read(modelSelectionScopeProvider);
     final revision = ref.read(currentSessionProvider.notifier).selectionRevision;
     return () =>
         identical(ref.read(modelSelectionScopeProvider), scope) &&
-        ref.read(currentSessionProvider) == null &&
+        ref.read(currentSessionProvider) == fromSession &&
         ref.read(currentSessionProvider.notifier).selectionRevision == revision;
   }
 
   /// A failed mount may not be marked broken in the catalog. Disable it in
   /// this picker only. A choice changes the draft and never retries sending.
-  static Future<bool> pickPreset(BuildContext context, WidgetRef ref, {String? rejectedPreset}) async {
-    final current = _owner(ref);
+  /// From the overview the choice starts a new chat, leaving the old preset
+  /// and draft alone. The host only lets a blank session adopt a preset.
+  static Future<bool> pickPreset(
+    BuildContext context,
+    WidgetRef ref, {
+    String? rejectedPreset,
+    String? fromSession,
+  }) async {
+    final current = _owner(ref, fromSession: fromSession);
     final presets = newChatPresets(ref.read(agentPresetsProvider).value);
     final fallback = defaultPreset(presets);
     if (fallback == null) return false;
@@ -191,7 +198,7 @@ class NewChatOptions extends ConsumerWidget {
       context,
       isScrollControlled: true,
       builder: (sheet) => _ChoiceSheet(
-        title: sheet.l10n.viewNewChatPresetTitle,
+        title: fromSession == null ? sheet.l10n.viewNewChatPresetTitle : sheet.l10n.viewStartChatFromPreset,
         rows: [
           for (final preset in presets)
             _Choice(
@@ -212,6 +219,7 @@ class NewChatOptions extends ConsumerWidget {
     // replacement explicitly even when the list marks it as the default.
     final useDefault = rejectedPreset == null && pick == fallback.id;
     ref.read(pendingNewChatModesProvider.notifier).selectPreset(useDefault ? null : pick);
+    if (fromSession != null) ref.read(currentSessionProvider.notifier).select(null);
     return true;
   }
 

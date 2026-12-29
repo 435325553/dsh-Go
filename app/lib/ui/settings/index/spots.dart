@@ -1117,6 +1117,12 @@ abstract final class Spots {
     title: (l) => l.hubComposerShortcut,
     keywords: (l) => l.hubComposerShortcutHint,
   );
+  static final detailPanelStart = SettingSpot(
+    'detail-panel-start',
+    page: SettingsPageId.interface,
+    title: (l) => l.hubDetailPanelStart,
+    keywords: (l) => l.hubDetailPanelStartHint,
+  );
   static final chatSuggestions = SettingSpot(
     'chat-suggestions',
     page: SettingsPageId.interface,
@@ -1427,6 +1433,13 @@ abstract final class Spots {
     title: (l) => l.phoneEngineAutoStart,
     keywords: (l) => l.searchKwAutoStart,
   );
+  static final stopOnTaskRemoval = SettingSpot(
+    'stop-on-task-removal',
+    page: SettingsPageId.engine,
+    title: (l) => l.hubStopOnTaskRemoval,
+    keywords: (l) => l.hubStopOnTaskRemovalHint,
+    androidOnly: true,
+  );
   static final autoSafe = SettingSpot(
     'auto-safe',
     page: SettingsPageId.engine,
@@ -1596,6 +1609,13 @@ abstract final class Spots {
     title: (l) => l.updateCheck,
     keywords: (l) => l.searchKwUpdate,
   );
+  static final updateSource = SettingSpot(
+    'update-source',
+    page: SettingsPageId.about,
+    androidOnly: true,
+    title: (l) => l.updateSourceTitle,
+    keywords: (l) => l.searchKwUpdateSource,
+  );
   static final updateAuto = SettingSpot(
     'update-auto',
     page: SettingsPageId.about,
@@ -1684,6 +1704,7 @@ final _rows = <SettingSpot>[
   Spots.hardwareEnterSends,
   Spots.translateOnExpand,
   Spots.composerShortcut,
+  Spots.detailPanelStart,
   Spots.chatSuggestions,
   Spots.feelHaptics,
   Spots.feelStreamHaptics,
@@ -1729,6 +1750,7 @@ final _rows = <SettingSpot>[
   Spots.usageStats,
   Spots.chatLogUpload,
   Spots.autoStart,
+  Spots.stopOnTaskRemoval,
   Spots.autoSafe,
   Spots.safeMode,
   Spots.workspaceRecovery,
@@ -1752,6 +1774,7 @@ final _rows = <SettingSpot>[
   Spots.commandTimeout,
   Spots.version,
   Spots.updateCheck,
+  Spots.updateSource,
   Spots.updateAuto,
   Spots.star,
   Spots.licenses,

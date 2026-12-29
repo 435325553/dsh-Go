@@ -538,8 +538,7 @@ final petFocusProvider = NotifierProvider<PetFocusController, PetFocus?>(PetFocu
 /// Tools whose exact call preview supports inline Allow/Deny actions (`approvalPreview`).
 const _inlineApprovableTools = {'bash', 'pwsh', 'write', 'edit', 'str_replace_editor', 'web_fetch'};
 
-bool _isPlanReview(UserQuestionRequest request) =>
-    request.questions.any((q) => q.intent?['kind'] == 'plan-review');
+bool _isPlanReview(UserQuestionRequest request) => request.questions.any((q) => q.intent?['kind'] == 'plan-review');
 
 /// Pending approvals and questions on one host, with real host `eventId`s and
 /// subagent-to-root lineage resolution.
@@ -747,7 +746,8 @@ PetFocus petFocusOf(HostRef host, String sessionId, ChatState s, RunActivity? ac
     compacting: compacting,
     waitingKey: approval?.eventId ?? question?.eventId,
     waitingQuestion: question != null && !isPlan,
-    waitingApprovable: approval != null && approval.callId != null && _inlineApprovableTools.contains(approval.toolName),
+    waitingApprovable:
+        approval != null && approval.callId != null && _inlineApprovableTools.contains(approval.toolName),
   );
 }
 
@@ -858,6 +858,7 @@ class PetMoodController extends Notifier<PetMood> {
   final PetScope scope;
   Timer? _timer;
   final List<PetEvent> _events = [];
+  PetMood? _previous;
   bool _running = false;
 
   DateTime get _now => ref.read(petClockProvider)();
@@ -868,20 +869,17 @@ class PetMoodController extends Notifier<PetMood> {
       _events.add(e);
       _reduce();
     });
-    ref.listen(petSignalsProvider, (_, _) => _reduce());
-    ref.listen(petTimingsProvider, (_, _) => _reduce());
+    // A newly attached PetStage can flush these dependencies in its build.
+    // Derive the mood here instead of writing state from a dependency listener.
+    listenSelf((_, next) => _previous = next);
+    final signals = ref.watch(petSignalsProvider);
+    final timings = ref.watch(petTimingsProvider);
     ref.onDispose(() {
       _timer?.cancel();
       unawaited(sub.cancel());
     });
     final now = _now;
-    final first = reducePetMood(
-      PetMood.initial(now),
-      ref.read(petSignalsProvider),
-      now,
-      timings: ref.read(petTimingsProvider),
-      scope: scope,
-    );
+    final first = reducePetMood(_previous ?? PetMood.initial(now), signals, now, timings: timings, scope: scope);
     _arm(first.next);
     return first;
   }

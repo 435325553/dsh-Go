@@ -285,6 +285,33 @@ void main() {
       expect((await SharedPreferences.getInstance()).getString('update_latest'), isNull);
     });
 
+    test('restores a manual source, then keeps the selected route for the whole in-flight download', () async {
+      const preferred = UpdateSourcePreference(id: 'custom', customPrefix: 'https://selected.example/path/');
+      final c = container();
+      final controller = await ready(c);
+      expect(await controller.setDownloadSource(preferred), isTrue);
+      final restored = container();
+      final second = await ready(restored);
+      expect(restored.read(appUpdateProvider).sourcePreference.stored, preferred.stored);
+      http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release()));
+      await second.check();
+      http.requests.clear();
+      final entered = Completer<void>();
+      final resume = Completer<UpdateHttpResponse>();
+      http.routes['https://selected.example/path/$_apkUrl'] = (_, _) {
+        entered.complete();
+        return resume.future;
+      };
+      http.routes[_apkUrl] = fileRoute(_apk);
+      final pending = second.startDownload();
+      await entered.future;
+      expect(await second.setDownloadSource(const UpdateSourcePreference(id: 'official')), isTrue);
+      resume.complete(textResponse('unavailable', status: 503));
+      await pending;
+      expect(http.urls, ['https://selected.example/path/$_apkUrl', _apkUrl]);
+      expect(restored.read(appUpdateProvider).task, UpdateTaskPhase.ready);
+    });
+
     test('download → no install permission → settings → back → install', () async {
       http.routes[_manifest] = (_, _) => textResponse(jsonEncode(_release()));
       http.routes[_apkUrl] = fileRoute(_apk);

@@ -76,6 +76,8 @@ Background location protection helps keep tasks running in the background. The a
 
 The local web token opens the engine interface and is redacted in diagnostics. There is currently no way to issue another app a revocable token scoped to one chat. For bot integrations, use a host plugin that supports the messaging platform. Keep web login links out of bots.
 
+Local and SSH web links carry sign-in credentials. The app supplies them when it opens the page. If the page requires a newer browser engine, update Android System WebView or switch to the native interface. To transfer files on Android, enable workspace sharing in the [local engine settings](03-engine-hosts.md) and use a file manager that supports the Storage Access Framework. See [Connectors & MCP](08-plugins.md) to check server and tool status on the current host.
+
 ## Phone control doesn't work
 
 The top of the Phone control page states what is missing:

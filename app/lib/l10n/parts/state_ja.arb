@@ -402,6 +402,7 @@
   "stateForumTlsFailed": "フォーラムとの安全な接続を確立できませんでした。",
   "stateCredentialWriteRejected": "エンジンが認証情報を保存できませんでした。認証情報ファイルと書き込み権限を確認してください。",
   "stateMissingProviderCredential": "API Key が未設定です（MISSING_CREDENTIAL）",
+  "stateProviderLanUnreachable": "LAN 内のサービスに接続できません。Base URL、サービスの待ち受けアドレス、エンジンを実行する端末の LAN アクセス権限と VPN 設定を確認してください。",
   "stateProviderWriteRejected": "ホストがプロバイダー設定の保存を拒否しました。モデルとプロトコルの互換性、ホストの設定ディレクトリへの書き込み権限を確認してください。",
   "stateProviderKeyServiceAccount": "API キーを入力してください。サービス アカウントの JSON はホストで設定してください。"
 }

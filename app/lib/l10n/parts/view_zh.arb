@@ -1467,5 +1467,8 @@
   "viewUiQuizCheck": "核对答案",
   "viewUiQuizRetry": "再试一次",
   "viewUiQuizPickAll": "选出所有正确的",
-  "viewChartArea": "面积图"
+  "viewChartArea": "面积图",
+  "viewUiSelectFirst": "请先选择",
+  "viewUiSelectOrType": "请先选择或填写",
+  "viewStartChatFromPreset": "选择预设，开始新对话"
 }

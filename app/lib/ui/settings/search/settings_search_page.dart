@@ -23,6 +23,7 @@ import '../../../state/recents_preview.dart';
 import '../../../state/sessions_state.dart';
 import '../../../state/settings_state.dart';
 import '../../../state/slim_mode_state.dart';
+import '../../../state/update_state.dart' show updateSourcesProvider;
 import '../../../state/workshop_dependencies.dart' show workshopOriginProvider;
 import '../../common/app_sheet.dart' show groupTitleStyle;
 import '../../common/ask_ai.dart';
@@ -309,7 +310,9 @@ final _searchIndexProvider = Provider.autoDispose.family<SettingsSearchIndex, _I
   (ref, key) => SettingsSearchIndex(
     spots: [
       for (final spot in SettingsIndex.spots)
-        if (spot != Spots.recentsPreview || ref.watch(recentsPreviewHiddenProvider).value != null) spot,
+        if ((spot != Spots.recentsPreview || ref.watch(recentsPreviewHiddenProvider).value != null) &&
+            (spot != Spots.updateSource || ref.watch(updateSourcesProvider).canChooseSource))
+          spot,
       ...ref.watch(_pluginSpotsProvider),
     ],
     features: ref.watch(featureSectionsProvider),

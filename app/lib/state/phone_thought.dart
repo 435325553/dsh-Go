@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/widgets.dart' show CharacterRange;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat_state.dart';
@@ -35,10 +36,8 @@ String? phoneThoughtOf(List<ChatItem> items) {
 
 String _tail(String text, int limit) {
   if (text.length <= limit) return text;
-  var start = text.length - limit;
-  // The platform channel carries valid Unicode even when a clip lands in an emoji.
-  if (text.codeUnitAt(start) & 0xfc00 == 0xdc00) start++;
-  return text.substring(start);
+  // A cut inside an accent or joined emoji drops the whole cluster, keeping the UTF-16 budget.
+  return CharacterRange.at(text, text.length - limit).stringAfter;
 }
 
 final _linePrefix = RegExp(r'^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+[.)]\s+)', multiLine: true);

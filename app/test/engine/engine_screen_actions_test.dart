@@ -72,6 +72,53 @@ void main() {
     return runtime;
   }
 
+  for (final os in ['android', 'ios']) {
+    testWidgets('stop on task removal is Android only ($os)', (tester) async {
+      usePhoneSurface(tester);
+      await tester.pumpWidget(
+        goldenApp(
+          home: const EngineScreen(),
+          brightness: Brightness.light,
+          overrides: [
+            operatingSystemProvider.overrideWithValue(os),
+            localRuntimeProvider.overrideWith(
+              () =>
+                  _Runtime(const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.installed))),
+            ),
+            runtimeBridgeProvider.overrideWithValue(FakeBridge()),
+            settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true, stopOnTaskRemoval: true))),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      final row = find.text('划掉任务时停止本机引擎');
+      expect(row, os == 'android' ? findsOneWidget : findsNothing);
+    });
+  }
+
+  testWidgets('only a missing PRoot scratch directory gets a quieter label and copy retains stderr', (tester) async {
+    const dir = 'proot-23884-RkCbPK';
+    const cleanup = "proot error: can't chmod '/data/user/0/demo/cache/proot-tmp/$dir': No such file or directory";
+    final denied = cleanup.replaceFirst('No such file or directory', 'Permission denied');
+    final unrelated = cleanup.replaceFirst('cache/proot-tmp', 'files/home');
+    final ignored = cleanup.replaceFirst(dir, 'proot-other');
+    final logs = [cleanup, denied, unrelated, ignored];
+    usePhoneSurface(tester);
+    await tester.pumpWidget(
+      goldenApp(
+        home: Scaffold(body: LogView(lines: logs)),
+        brightness: Brightness.light,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('PRoot 临时目录已不存在 · $dir'), findsOneWidget);
+    expect(find.byTooltip(cleanup), findsOneWidget);
+    for (final line in logs.skip(1)) {
+      expect(find.text(line), findsOneWidget);
+    }
+    expect(LogActions.joined(logs), logs.join('\n'));
+  });
+
   for (final checkable in [true, false]) {
     testWidgets('runtime versions and update check use the app update capability ($checkable)', (tester) async {
       final updates = _Updates(available: checkable);

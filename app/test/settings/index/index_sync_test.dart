@@ -15,6 +15,7 @@ import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/terminal_state.dart';
+import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/engine_settings/engine_settings_hub.dart';
 import 'package:dsh_app/ui/engine_settings/runtime_settings_pages.dart';
@@ -39,6 +40,8 @@ import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/state/app_info.dart';
 import 'package:dsh_app/ui/settings/index/spots.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
+import 'package:dsh_app/update/release.dart';
+import 'package:dsh_app/update/version.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -212,6 +215,11 @@ List<Override> _running() => [
   settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
 ];
 
+class _AndroidUpdate extends AppUpdateController {
+  @override
+  AppUpdateState build() => const AppUpdateState(loaded: true, current: AppVersion(1, 0, 0), flavor: ApkFlavor.arm64);
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -249,7 +257,11 @@ void main() {
   });
 
   testWidgets('关于 DSH Go', (tester) async {
-    await _check(tester, SettingsPageId.about, () => _app(tester, const AboutPage(), _running()));
+    await _check(
+      tester,
+      SettingsPageId.about,
+      () => _app(tester, const AboutPage(), [..._running(), appUpdateProvider.overrideWith(_AndroidUpdate.new)]),
+    );
   });
 
   testWidgets('主题', (tester) async {

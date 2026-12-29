@@ -97,11 +97,18 @@ class DshProcess(
         val tawcWanted = tawcEngine && !safe
         val tawcMissing = if (tawcWanted) TawcrootLaunch.unavailable(context.applicationInfo.nativeLibraryDir, android.os.Build.VERSION.SDK_INT) else null
         val tawcReady = tawcWanted && !tawcFailed && tawcMissing == null
+        val cleanup = reapStrays(allowObservationGap = true)
+        if (cleanup.complete && manifest.launchEnv["PROOT_L2S_DIR"] == "{ROOTFS}/root/.l2s") {
+            try {
+                L2sMigration.recoverStore(rootfs)?.let { listener.onLog("[dsh-app] $it", "system") }
+            } catch (e: IOException) {
+                listener.onLog("[dsh-app] check /root/.l2s in the terminal: ${e.javaClass.simpleName}", "system")
+            }
+        }
         var selection = if (tawcReady) DirectLaunch.select(rootfs, requested = true, safe = false)
             else DirectLaunch.select(rootfs, directEngine, safe, directFailed)
         // Only PRoot's fake hard links stand in the way: tidy them once no runtime process is left.
         val tidy = selection.fallbackReason == DirectLaunch.INCOMPATIBLE
-        val cleanup = reapStrays(allowObservationGap = true)
         if (tidy && cleanup.complete) selection = tidyLinks(binds)
         tawc = tawcReady && selection.direct
         direct = selection.direct && !tawcReady

@@ -81,7 +81,7 @@ class _Rig {
                   leading: AttachButton(onPressed: () {}),
                   voice: voice,
                   holdEmptyFieldToTalk: holdEmptyFieldToTalk,
-                  sendVoiceOnRelease: sendVoiceOnRelease,
+                  canSendVoiceOnRelease: () => sendVoiceOnRelease,
                 ),
               ),
             ],

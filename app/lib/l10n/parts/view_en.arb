@@ -436,5 +436,8 @@
   "viewUiQuizCheck": "Check",
   "viewUiQuizRetry": "Try again",
   "viewUiQuizPickAll": "Pick all that apply",
-  "viewChartArea": "Area chart"
+  "viewChartArea": "Area chart",
+  "viewUiSelectFirst": "Select an option",
+  "viewUiSelectOrType": "Select or type an answer",
+  "viewStartChatFromPreset": "Choose a preset for a new chat"
 }

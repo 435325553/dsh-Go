@@ -665,7 +665,14 @@
   "remoteSignOut": "退出",
   "remoteErrHostsRetry": "没能获取主机列表 · 轻点重试",
   "remoteNoHosts": "还没有主机",
-  "remoteRelaySetupHelp": "在主机的 DSH 里装好远程插件并登录",
+  "remoteRelaySetupHelp": "在主机的 DSH 插件管理中从 npm 安装 {packageName}，用同一账号登录。",
+  "@remoteRelaySetupHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteRelaySignOutTitle": "退出 DSH Remote？",
   "remoteRelaySignOutBody": "将从账号移除这台手机；主机上的 DSH 和对话不受影响，随时可重登。",
   "remoteRelaySignInTitle": "登录 DSH Remote",

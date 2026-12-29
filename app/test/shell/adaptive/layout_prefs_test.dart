@@ -61,6 +61,60 @@ void main() {
     expect(container.read(layoutPrefsProvider).loaded, isTrue);
   });
 
+  test('early sidebar and panel choices preserve the other saved column and finish loading', () async {
+    SharedPreferences.setMockInitialValues({LayoutPrefsController.sidebarKey: false});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final layout = container.read(layoutPrefsProvider.notifier);
+    await layout.setPanelOpen(false);
+    expect(container.read(layoutPrefsProvider).sidebarOpen, isFalse);
+    expect(container.read(layoutPrefsProvider).loaded, isTrue);
+    await Future.wait([layout.setPanelOpen(true), layout.setSidebarOpen(true)]);
+    expect(container.read(layoutPrefsProvider).panelOpen, isTrue);
+    expect(container.read(layoutPrefsProvider).sidebarOpen, isTrue);
+  });
+
+  test('two fast panel taps restore the loaded choice', () async {
+    SharedPreferences.setMockInitialValues({LayoutPrefsController.panelKey: false});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final layout = container.read(layoutPrefsProvider.notifier);
+    await Future.wait([layout.togglePanel(), layout.togglePanel()]);
+    expect(container.read(layoutPrefsProvider).panelOpen, isFalse);
+  });
+
+  test('the start choice applies to new chats and restarts, not mid-chat', () async {
+    SharedPreferences.setMockInitialValues({});
+    final first = ProviderContainer();
+    final layout = first.read(layoutPrefsProvider.notifier);
+    await layout.setPanelStart(DetailPanelStart.collapsed);
+    expect(first.read(layoutPrefsProvider).panelOpen, isTrue);
+    layout.enterConversation();
+    expect(first.read(layoutPrefsProvider).panelOpen, isFalse);
+    await layout.togglePanel();
+    expect(first.read(layoutPrefsProvider).panelOpen, isTrue);
+    first.dispose();
+
+    final next = ProviderContainer();
+    addTearDown(next.dispose);
+    expect((await _loaded(next)).panelOpen, isFalse);
+    final start = next.read(layoutPrefsProvider.notifier);
+    await start.setPanelStart(DetailPanelStart.expanded);
+    start.enterConversation();
+    expect(next.read(layoutPrefsProvider).panelOpen, isTrue);
+    await start.setPanelStart(DetailPanelStart.collapsed);
+    start.enterConversation();
+    await start.setPanelStart(DetailPanelStart.remember);
+    start.enterConversation();
+    expect(next.read(layoutPrefsProvider).panelOpen, isFalse);
+
+    final last = ProviderContainer();
+    addTearDown(last.dispose);
+    final prefs = await _loaded(last);
+    expect(prefs.panelStart, DetailPanelStart.remember);
+    expect(prefs.panelOpen, isFalse);
+  });
+
   test('one 对话详情 tab, whichever form shows it', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

@@ -31,6 +31,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'config/plugin_config_entries.dart';
 import 'plugin_detail_sheet.dart' show PluginHero;
+import 'plugin_description.dart';
 import 'plugin_widgets.dart';
 import 'voice_scribe_settings_page.dart';
 
@@ -425,7 +426,7 @@ class InventorySheet extends ConsumerWidget {
                 ),
                 if (item.description case final description?) ...[
                   const SizedBox(height: 16),
-                  SelectableText(description, style: theme.textTheme.bodyMedium?.copyWith(height: 1.7)),
+                  PluginDescription(description),
                 ],
                 if (item.metaError case final error?) ...[
                   const SizedBox(height: 12),

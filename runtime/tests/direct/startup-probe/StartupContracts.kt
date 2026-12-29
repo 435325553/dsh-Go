@@ -10,6 +10,7 @@ class RuntimeManifest(
     val launchArgv: List<String> = emptyList(),
     val launchEnv: Map<String, String> = emptyMap(),
 )
+internal class RuntimeUpgradeBlocked(reason: String) : IllegalStateException("runtime_upgrade_blocked:$reason")
 object SafeMode {
     fun profileArg(arg: String, safe: Boolean): String? =
         if (safe && arg == "startup-probe-command") arg else null

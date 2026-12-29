@@ -429,8 +429,13 @@
   "hubSessionJumpByTurn": "Go to turn",
   "hubSessionTurnNotFound": "No prompt found for this turn",
   "themeFontBudget": "Fonts and images can total up to 32 MiB. Reusing a font counts it only once.",
+  "hubStopOnTaskRemoval": "Stop the local engine when swiped away",
+  "hubStopOnTaskRemovalHint": "Removing DSH Go from Recents interrupts local tasks. Switching apps or locking the screen has no effect.",
   "hubRecentsTask": "Hide from Recents",
   "hubRecentsTaskHint": "Hides the whole card. Reopen the app from its icon or a notification. Ongoing notifications stay visible, and the system can still stop the app.",
+  "hubDetailPanelStart": "Chat details on the right",
+  "hubDetailPanelStartHint": "Applies when you open a chat on a wide screen. You can still show or hide the panel.",
+  "hubPanelRemember": "Remember",
   "hubSettingsLiveProcessCount": "Steps to keep visible while generating",
   "hubSettingsLiveProcessCountHint": "Keep the most recent completed steps and fold earlier ones into one row. Enter 0 to show only active steps and the answer."
 }

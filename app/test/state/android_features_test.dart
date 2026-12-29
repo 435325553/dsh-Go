@@ -86,6 +86,8 @@ const _rows = {
   'remote-cellular-relay',
   'slow-connect',
   'engine-ubuntu-tools',
+  'stop-on-task-removal',
+  'update-source',
   'web-compatibility',
   'permission-phone-confirm',
   'pet-outside-app',

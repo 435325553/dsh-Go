@@ -652,6 +652,7 @@ class _WebViewPageState extends State<WebViewPage> {
 
   /// The keyboard the page is laid out for ([WebKeyboard]).
   final _keyboard = WebKeyboard();
+  final _webFocus = FocusNode(debugLabel: 'WebView');
   double _keyboardRaw = 0;
   Timer? _keyboardRest;
 
@@ -1183,6 +1184,7 @@ class _WebViewPageState extends State<WebViewPage> {
     widget.link?._detach(this);
     _keyboardRest?.cancel();
     _firstNavigation?.cancel();
+    _webFocus.dispose();
     _files.dispose();
     _guard.dispose();
     if (!_gone) WebViewGuard.release(_controller);
@@ -1363,6 +1365,34 @@ class _WebViewPageState extends State<WebViewPage> {
   }
 
   Widget _webView() {
+    final view = _platformView();
+    if (defaultTargetPlatform != TargetPlatform.android) return view;
+    // Android's WebView can take native focus without updating Flutter's
+    // focus tree. Keep arrow keys (including Shift and repeats) out of
+    // WidgetsApp's directional traversal and let the platform dispatch them.
+    return Focus(
+      focusNode: _webFocus,
+      autofocus: true,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: (_, event) => switch (event.logicalKey) {
+        LogicalKeyboardKey.arrowLeft ||
+        LogicalKeyboardKey.arrowRight ||
+        LogicalKeyboardKey.arrowUp ||
+        LogicalKeyboardKey.arrowDown => KeyEventResult.skipRemainingHandlers,
+        _ => KeyEventResult.ignored,
+      },
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) {
+          if (!_webFocus.hasFocus) _webFocus.requestFocus();
+        },
+        child: view,
+      ),
+    );
+  }
+
+  Widget _platformView() {
     final platform = _controller.platform;
     if (widget.hybridComposition && platform is AndroidWebViewController) {
       return WebViewWidget.fromPlatformCreationParams(

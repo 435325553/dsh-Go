@@ -533,6 +533,69 @@ void main() {
     expect(find.text('纯文字'), findsOneWidget);
   });
 
+  testWidgets('ring strips keep the tap target, update to zero and still open the panel', (tester) async {
+    usePhoneView(tester);
+    final bridge = FakeBridge(
+      contributions([
+        plugin(
+          'budget',
+          title: '预算',
+          strip: [
+            {
+              'id': 'cost',
+              'text': '¥0.66',
+              'live': true,
+              'panel': 'usage',
+              'shape': 'ring',
+              'progress': .62,
+              'tone': 'good',
+            },
+          ],
+          panels: [
+            {'id': 'usage', 'title': '预算'},
+          ],
+        ),
+      ]),
+    );
+    bridge.views['budget/usage'] = const DshGoView(
+      pkg: 'budget',
+      id: 'usage',
+      title: '预算',
+      view: {'type': 'metric', 'label': '本对话', 'value': '¥0.42'},
+    );
+    await tester.pumpWidget(bar(bridge));
+    await pumpFrames(tester);
+    final ring = find.byKey(const ValueKey('strip-ring'));
+    double? arc() => tester
+        .widget<CircularProgressIndicator>(find.descendant(of: ring, matching: find.byType(CircularProgressIndicator)))
+        .value;
+    expect(tester.getSize(ring), const Size.square(52));
+    expect(arc(), .62);
+    expect(find.byTooltip('预算 · ¥0.66 · 62%'), findsOneWidget);
+    final sub = bridge.socket.subOf('cost')!;
+    bridge.socket.push({
+      't': 'data',
+      'sub': sub['sub'],
+      'rev': '1',
+      'data': {'text': '今日费用为零', 'progress': 0, 'tone': 'warn'},
+    });
+    await pumpFrames(tester);
+    expect(arc(), 0);
+    expect(find.byTooltip('预算 · 今日费用为零 · 0%'), findsOneWidget);
+    expect(tester.widget<ComposerStrip>(find.byType(ComposerStrip)).tone, 'warn');
+    await tester.tap(ring);
+    await pumpFrames(tester);
+    expect(find.byType(NativePanelPage), findsOneWidget);
+    expect(find.text('¥0.42'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('only opted-in rings render progress', () {
+    expect(DshGoStrip.fromJson({'id': 'test', 'progress': .5})!.ringProgress, isNull);
+    expect(DshGoStrip.fromJson({'id': 'test', 'shape': 'ring'})!.ringProgress, 1);
+    expect(DshGoStrip.fromJson({'id': 'test', 'shape': 'ring', 'progress': .7})!.ringProgress, .7);
+  });
+
   testWidgets('the status line shows the plugin data in its tone, and opens its panel', (tester) async {
     usePhoneView(tester);
     final bridge = FakeBridge(contributions([usagePlugin()]));

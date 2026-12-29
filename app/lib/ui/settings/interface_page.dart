@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../desktop/platform.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/adaptive_layout_state.dart';
 import '../../state/android_features.dart';
 import '../../state/app_mode_state.dart';
 import '../../state/engine_settings_state.dart';
@@ -160,6 +161,17 @@ class InterfacePage extends ConsumerWidget {
           title: l10n.hubSettingsChat,
           children: [
             const ComposerShortcutTile(),
+            SettingsSegmentTile<DetailPanelStart>(
+              spot: Spots.detailPanelStart,
+              subtitle: l10n.hubDetailPanelStartHint,
+              segments: [
+                PillSegment(DetailPanelStart.remember, l10n.hubPanelRemember),
+                PillSegment(DetailPanelStart.expanded, l10n.shellExpand),
+                PillSegment(DetailPanelStart.collapsed, l10n.commonCollapse),
+              ],
+              selected: ref.watch(layoutPrefsProvider.select((s) => s.panelStart)),
+              onChanged: (v) => unawaited(ref.read(layoutPrefsProvider.notifier).setPanelStart(v)),
+            ),
             SettingsSwitchTile(
               spot: Spots.startNewChat,
               subtitle: l10n.hubStartNewChatHint,

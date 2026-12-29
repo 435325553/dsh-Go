@@ -81,7 +81,7 @@ class _ProviderDetailPageState extends ConsumerState<ProviderDetailPage> {
       final count = await ref.read(providerActionsProvider).test(provider);
       if (mounted) setState(() => _probe = _Passed(count));
     } catch (error) {
-      if (mounted) setState(() => _probe = _Failed(describeProviderError(error)));
+      if (mounted) setState(() => _probe = _Failed(describeProviderError(error, baseUrl: provider.baseUrl)));
     }
   }
 

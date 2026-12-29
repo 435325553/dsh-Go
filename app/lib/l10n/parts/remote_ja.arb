@@ -287,7 +287,14 @@
   "remoteSignOut": "ログアウト",
   "remoteErrHostsRetry": "ホスト一覧を取得できませんでした · タップで再試行",
   "remoteNoHosts": "ホストはまだありません",
-  "remoteRelaySetupHelp": "ホストの DSH に Remote プラグインをインストールしてログインしてください",
+  "remoteRelaySetupHelp": "ホストの DSH プラグイン管理で npm から {packageName} をインストールし、同じアカウントでログインします。",
+  "@remoteRelaySetupHelp": {
+    "placeholders": {
+      "packageName": {
+        "type": "String"
+      }
+    }
+  },
   "remoteRelaySignOutTitle": "DSH Remote からログアウトしますか？",
   "remoteRelaySignOutBody": "このスマホをアカウントから解除します。ホスト上の DSH とチャットには影響せず、いつでも再ログインできます。",
   "remoteRelaySignInTitle": "DSH Remote にログイン",

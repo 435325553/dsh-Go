@@ -761,6 +761,49 @@ void main() {
     expect(h.native!.callsOf('resumeTask'), isEmpty);
   });
 
+  testWidgets('closing a retained screen needs confirmation and only targets its original physical id', (tester) async {
+    final common = {...phoneStatus(a11y: true, taskActive: true, taskId: 9), 'taskProtocol': 1};
+    final idle = {'taskId': 12, 'cleanupFailed': false, 'releasing': false};
+    final native = FakePhoneNative(
+      status: {
+        ...common,
+        'parkedBackgroundDisplays': [
+          idle,
+          {...idle, 'taskId': 13, 'releasing': true},
+          {...idle, 'taskId': 14, 'cleanupFailed': true},
+        ],
+      },
+    );
+    await pumpPhone(tester, const PhoneControlScreen(), native: native);
+    expect(phoneOf(tester).status.idleBackgroundDisplays, {12});
+    final close = find.byKey(const ValueKey('phone-close-parked-12'));
+    Future<void> choose(String action, {bool expired = false}) async {
+      await tester.ensureVisible(close);
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(find.text(appL10n.phoneParkedDisplayCloseHint), findsOneWidget);
+      if (expired) {
+        native.push({...common, 'parkedBackgroundDisplays': []});
+        await settlePhone(tester);
+      }
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(action)));
+      await tester.pumpAndSettle();
+    }
+
+    await choose(appL10n.commonCancel);
+    await choose(appL10n.commonClose, expired: true);
+    expect(native.callsOf('stopTask'), isEmpty);
+    native.push({
+      ...common,
+      'parkedBackgroundDisplays': [idle],
+    });
+    await settlePhone(tester);
+    await choose(appL10n.commonClose);
+    expect(native.callsOf('stopTask').single.arguments, {'taskId': 12});
+    expect(native.callsOf('resumeTask'), isEmpty);
+    expect(native.callsOf('retryTaskCleanup'), isEmpty);
+  });
+
   testWidgets('parked cleanup retries use physical ids independently of session recovery', (tester) async {
     final native = FakePhoneNative();
     final common = {

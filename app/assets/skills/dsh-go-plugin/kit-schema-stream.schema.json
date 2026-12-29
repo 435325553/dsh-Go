@@ -568,6 +568,12 @@
         "null"
       ],
       "properties": {
+        "progress": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Completion for a ring strip, from 0 to 1."
+        },
         "text": {
           "type": [
             "string",

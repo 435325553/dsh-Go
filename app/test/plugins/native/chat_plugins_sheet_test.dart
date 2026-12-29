@@ -12,7 +12,10 @@
 import 'dart:io';
 
 import 'package:dsh_app/plugins/seams/seams.dart';
+import 'package:dsh_app/state/agent_backend_state.dart' show activeAgentBackendProvider;
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/sessions_state.dart' show currentSessionProvider;
+import 'package:dsh_app/ui/pets/pet_menu.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/plugins/islands/islands.dart';
 import 'package:dsh_app/ui/plugins/native/chat_plugins_sheet.dart';
@@ -31,6 +34,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../chat/support/harness.dart';
+import '../../pets/support.dart' show deepy;
 import '../seats/support.dart' as seats;
 import 'support.dart';
 
@@ -177,6 +181,45 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     seats.openedWeb.clear();
+  });
+
+  group('pet menu', () {
+    for (final (session, backend, panels, visible) in [
+      ('s1', null, true, true),
+      ('s1', 'external', true, false),
+      ('s1', null, false, false),
+      (null, null, true, false),
+    ]) {
+      testWidgets('plugin panels for session=$session backend=$backend panels=$panels', (tester) async {
+        usePhoneView(tester);
+        await tester.pumpWidget(
+          testApp(
+            Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showPetMenu(context, pack: deepy),
+                  child: const Text('pet'),
+                ),
+              ),
+            ),
+            overrides: [
+              ..._overrides(_bridge(panels: panels)),
+              currentSessionProvider.overrideWith(() => FixedSession(session)),
+              activeAgentBackendProvider.overrideWithValue(backend),
+            ],
+          ),
+        );
+        await tester.tap(find.text('pet'));
+        await pumpFrames(tester, 12);
+        expect(find.text('宠物设置'), findsOneWidget);
+        expect(find.text('插件'), visible ? findsOneWidget : findsNothing);
+        if (visible) {
+          await tester.tap(find.text('插件'));
+          await pumpFrames(tester, 16);
+          expect(tester.widget<ChatPluginsSheet>(find.byType(ChatPluginsSheet)).sessionId, session);
+        }
+      });
+    }
   });
 
   group('content', () {

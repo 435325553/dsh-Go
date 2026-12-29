@@ -78,6 +78,48 @@ Future<void> _copyFromToolbar(WidgetTester tester) async {
 void main() {
   setUpAll(loadTestFonts);
 
+  testWidgets('tap copies inline code alone, long-press still selects it in place', (tester) async {
+    final copied = _clipboard(tester);
+    var taps = 0;
+    const message = 'Code: `ABCD-EFGH` end';
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: MessageSelection(
+            text: message,
+            onTap: () => taps++,
+            child: const MarkdownBody(text: message, selectable: false),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byType(MarkdownBody),
+        matching: find.byWidgetPredicate((widget) => widget is RichText && widget.text.toPlainText().contains('ABCD')),
+      ),
+    );
+    Offset glyph(String word) {
+      final at = paragraph.text.toPlainText().indexOf(word);
+      final box = paragraph.getBoxesForSelection(TextSelection(baseOffset: at, extentOffset: at + 1)).first;
+      return paragraph.localToGlobal(box.toRect().center);
+    }
+
+    await tester.tapAt(glyph('BCD'));
+    await tester.pump();
+    expect(copied, ['ABCD-EFGH']);
+    expect(taps, 0);
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tapAt(glyph('end'));
+    await tester.pump(kDoubleTapTimeout);
+    expect(taps, 1);
+    await _hold(tester, glyph('BCD'));
+    expect(copied, ['ABCD-EFGH']);
+    await _copyFromToolbar(tester);
+    expect(copied.last, 'ABCD');
+  });
+
   testWidgets('a long-press on a reply being written selects the word under the finger', (tester) async {
     final copied = _clipboard(tester);
     await _stream(tester);

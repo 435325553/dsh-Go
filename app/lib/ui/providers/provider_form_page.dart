@@ -328,7 +328,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
         _errors = {..._errors}..remove(_F.models);
       });
     } catch (error) {
-      if (isCurrent()) setState(() => _modelsError = describeProviderError(error));
+      if (isCurrent()) setState(() => _modelsError = describeProviderError(error, baseUrl: url));
     } finally {
       if (mounted) setState(() => _discovering = false);
     }

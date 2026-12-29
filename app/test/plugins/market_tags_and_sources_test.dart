@@ -331,6 +331,16 @@ void main() {
       expect(withSelected.map((t) => t.id), contains('extra-20'));
     });
 
+    test('search accepts listed npm versions and pinned git sources without adding URL noise', () {
+      final catalog = MarketCatalog(parseMarketIndex(_proSampleIndex(), Uri.parse(dshMarketProIndexUrl)));
+      Iterable<String> names(String query) => filterMarket(catalog, MarketFilter(query: query)).map((e) => e.name);
+      expect(names('pro-voice-notes@2.1.0'), ['pro-voice-notes']);
+      expect(names('pro-voice-notes@2.0.0'), isEmpty);
+      expect(names('https://github.com/acme/pro-mcp-bridge'), ['pro-mcp-bridge']);
+      expect(names('git+https://github.com/acme/pro-mcp-bridge.git#$_gitCommit'), ['pro-mcp-bridge']);
+      expect(names('0123456789'), isEmpty);
+    });
+
     test('haystack searches category titles, label titles/ids and dshGo.features', () {
       final official = officialFixtureMarket();
       // Category title in zh/en
@@ -380,6 +390,43 @@ void main() {
       carrier.handlers['pluginManager/listBundles'] = (_) => sampleBundles;
     });
     tearDown(() => client.close());
+
+    testWidgets('an empty search can switch catalogs without losing the package or starting an install', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      await tester.pumpWidget(
+        testApp(
+          const PluginsScreen(initialTab: PluginsTab.market),
+          overrides: pluginOverrides(fakeHost(client), official: () async => officialFixtureMarket()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final field = find.byType(EditableText);
+      Future<void> search(String query) async {
+        await tester.enterText(field, query);
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+      }
+
+      await search('novel-writer@1.0.2');
+      final toCommunity = find.text('在社区目录搜索');
+      await tester.ensureVisible(toCommunity);
+      await tester.tap(toCommunity);
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(field).controller.text, 'novel-writer@1.0.2');
+      expect(find.widgetWithText(MarketCard, 'novel-writer'), findsOneWidget);
+      expect(find.text('在 DSH Go 市场搜索'), findsNothing);
+
+      await search('unlisted-package');
+      final toOfficial = find.text('在 DSH Go 市场搜索');
+      await tester.ensureVisible(toOfficial);
+      await tester.tap(toOfficial);
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(field).controller.text, 'unlisted-package');
+      expect(toCommunity, findsOneWidget);
+      expect(carrier.argsOf('pluginManager/installBundle'), isEmpty);
+    });
 
     testWidgets('community source failure never blocks DSH Go Market; views keep independent filters', (tester) async {
       usePhoneView(tester);

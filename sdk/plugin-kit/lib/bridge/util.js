@@ -118,6 +118,7 @@ export function sanitizeStrip(d) {
   out.text = text === "" ? null : chars(text) > LIMITS.textChars.stripText ? truncateChars(text, LIMITS.textChars.stripText) : text;
   if (typeof d.icon === "string" && ICON.test(d.icon)) out.icon = d.icon;
   if (TONES.includes(d.tone)) out.tone = d.tone;
+  if (Number.isFinite(d.progress) && d.progress >= 0 && d.progress <= 1) out.progress = d.progress;
   return out;
 }
 

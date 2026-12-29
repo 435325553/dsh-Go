@@ -836,6 +836,7 @@
   "stateForumTlsFailed": "无法与论坛建立安全连接",
   "stateCredentialWriteRejected": "引擎未能写入凭据，请检查凭据文件和写入权限",
   "stateMissingProviderCredential": "缺少 API Key（MISSING_CREDENTIAL）",
+  "stateProviderLanUnreachable": "连不上局域网服务。请检查 Base URL、服务监听地址，以及引擎所在设备的局域网访问权限和 VPN 设置。",
   "stateProviderWriteRejected": "主机拒绝保存渠道。请检查模型和协议是否兼容，以及主机配置目录的写入权限",
   "stateProviderKeyServiceAccount": "请填写 API Key，服务账号 JSON 需在主机上配置"
 }

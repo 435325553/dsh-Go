@@ -184,17 +184,51 @@ void main() {
     await tester.tap(find.text('方案 A'));
     await pumpFrames(tester, 4);
     expect(find.byIcon(AppIcons.radioOn), findsNothing);
+    expect(find.text('发送失败'), findsOneWidget);
     outbox.result = true;
     await tester.tap(find.text('方案 A'));
     await pumpFrames(tester, 4);
     expect(outbox.sent, hasLength(2));
+    expect(find.text('发送失败'), findsNothing);
     expect(find.byIcon(AppIcons.radioOn), findsOneWidget);
+  });
+
+  testWidgets('a rejected confirm stays actionable and explains the failed send', (tester) async {
+    final outbox = Outbox()..gate = Completer<bool>();
+    await tester.pumpWidget(host(deploy, outbox: outbox));
+    await tester.tap(find.text('开始部署'));
+    await tester.pump();
+    outbox.gate!.completeError(StateError('dropped'));
+    await pumpFrames(tester, 4);
+    expect(find.text('发送失败'), findsOneWidget);
+    outbox.gate = null;
+    await tester.tap(find.text('再等等'));
+    await pumpFrames(tester, 4);
+    expect(outbox.sent, hasLength(2));
+    expect(find.text('发送失败'), findsNothing);
+    expect(find.byIcon(AppIcons.selected), findsOneWidget);
+  });
+
+  testWidgets('an empty free-text answer explains what will enable sending', (tester) async {
+    final source = jsonEncode({
+      'type': 'options',
+      'freetext': true,
+      'options': ['一个', '两个'],
+    });
+    final outbox = Outbox();
+    await tester.pumpWidget(host(source, outbox: outbox));
+    expect(find.text('请先选择或填写'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '三个');
+    await tester.pump();
+    expect(find.text('发送'), findsOneWidget);
+    expect(outbox.sent, isEmpty);
   });
 
   testWidgets('multiple choice sends once, in option order', (tester) async {
     final outbox = Outbox();
     await tester.pumpWidget(host(parts, outbox: outbox));
     expect(find.text('可多选'), findsOneWidget);
+    expect(find.text('请先选择'), findsOneWidget);
     await tester.tap(find.text('Rust 工具链'));
     await tester.tap(find.text('Node.js 22'));
     await tester.pump();

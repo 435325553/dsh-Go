@@ -75,6 +75,15 @@ void main() {
       expect(thought.endsWith('乙'), isTrue);
     });
 
+    test('clipped thoughts start on a whole character, including when split over two lines', () {
+      final suffix = 'X' * (maxPhoneThought - 1);
+      expect(phoneThoughtOf([_say('e\u0301$suffix')]), suffix);
+      final older = 'Y' * 297;
+      final newer = 'Z' * 298;
+      expect(phoneThoughtOf([_say('👩‍💻$older'), _say('🇯🇵$newer', id: 'new')]), '$older\n$newer');
+      expect(phoneThoughtOf([_say('abc👩‍💻${'Z' * (maxPhoneThought - 5)}')]), startsWith('👩‍💻'));
+    });
+
     test('neither the single nor the two-line tail splits an emoji', () {
       final single = phoneThoughtOf([_say('🐳${'X' * (maxPhoneThought - 1)}')])!;
       expect(single, 'X' * (maxPhoneThought - 1));

@@ -37,6 +37,8 @@ The accessibility, floating bar, non-disruptive mode, phone skills and lifted-li
 3. Tap **Turn on** next to **Notifications** and allow notifications in App info. Approvals and the stop button need them.
 4. Tap **Read current screen** to see what DSH can read. This reading stays on your device. If accessibility is on and confirmation notifications are available but the service still appears disconnected, tap here to recheck the connection.
 
+If the current local chat needs to read the screen and Accessibility is disconnected, a notice appears above the composer. Tap **Open accessibility** and turn on the service in system settings. When you return, DSH checks again and hides the notice once connected. You can also dismiss the notice and set it up later.
+
 If Accessibility is on but the service hasn’t connected, tap **Open settings** and switch “DSH Phone Control” off and back on. If Phone control isn’t connected to the local engine, check the engine’s startup logs.
 
 If the service is connected but reads zero controls, compare several ordinary screens. An app may expose no controls on some pages. Choosing **As usual** cannot change that. If several screens are affected, check whether another accessibility service, such as a stylus service, is interfering. You do not need to grant another app control of your device to troubleshoot this.
@@ -85,6 +87,8 @@ Go back to a chat and say what you want done. While a task runs:
 - Passwords, verification codes, payments and system settings are up to you (unless you turn them on under Lift limits below). When a step needs you, **Your turn** appears; tap **Continue** when you're done. When one of these rules is the reason, the card's title says so, like **Passwords and codes are yours to enter** or **System settings are yours to change**.
 - A phone task in chat ends with the turn. For legacy tools, the task ends when the last client using it disconnects. The screen is released after any ongoing operation finishes. An unpaused legacy task also ends after 30 idle minutes with no operation in progress.
 
+When another chat holds the main screen or target app, the new operation waits up to 30 seconds. The Phone control page shows the waiting task and the resource it needs. If the resource stays busy, the operation does not run. Read the screen again before continuing the original task.
+
 Typing replaces the entire field. Splitting a long passage into several requests leaves only the last part. The limit per request is 8,192 UTF-16 code units on the main display and 500 on the background display. Some emoji use two or more units. Apps may impose smaller limits. If a form draws its own controls, the field cannot be verified or the text read back differs, check the current contents before finishing by hand.
 
 Alarms, events, maps and sharing don't need the accessibility service.
@@ -102,6 +106,8 @@ When a task starts, a floating bar appears at the top center and a light band ru
 When approval is needed, the capsule says "Waiting for you below" and the confirmation card appears at the bottom.
 
 If a handoff card covers a button you need, tap **Hide details**. The card moves to the top and **Stop** stays available. DSH keeps waiting while the original timer runs. When you're done, tap **Show details**, then **Continue**.
+
+If the overlay is unavailable, the in-app handoff dialog appears at the top and asks Android to hide the keyboard. This dialog cannot fold. Choose whether to continue or stop.
 
 If the card does not respond, wait for it to settle, move other floating windows away and tap the button yourself. **Continue** tells DSH you have finished this step. You can also stop the task on the Phone control page.
 
@@ -237,6 +243,8 @@ If the input test window is not ready, choose Input receiver check (B) in **Tech
 **Non-disruptive mode**:
 
 “Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display.
+
+A background screen can keep a slot after the task ends. On the Phone control page, find **Background screen kept after the task**, check its number, tap **Close** and confirm. Save any work first. Closing the screen does not force-stop the app, which may restore the same page when reopened.
 
 The background display can still be **Not ready** after authorization in Shizuku or Sui, or after Root or Direct ADB connects. Check the reason at the top, then tap **Check this channel again**. Raising the task limit won’t start a background display while available capacity is zero.
 

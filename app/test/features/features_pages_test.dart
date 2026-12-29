@@ -477,6 +477,71 @@ void main() {
       expect(find.text('任务已删除'), findsOneWidget);
     });
 
+    for (final change in ['host', 'revision', 'none']) {
+      testWidgets('schedule delete confirmation stays with the displayed task after a change: $change', (tester) async {
+        ScheduleTask task(String revision) => ScheduleTask.fromJson({
+          'id': 'shared-id',
+          'kind': 'daily',
+          'title': '日报提醒',
+          'prompt': '写日报',
+          'target': {'kind': 'session', 'sessionId': 's1'},
+          'time': '09:00',
+          'timeZone': 'Asia/Shanghai',
+          'status': 'active',
+          'updatedAt': revision,
+        })!;
+        final original = task('2026-10-23T00:00:00Z');
+        var shown = original;
+        var connection = fakeHost(client);
+        final other = FakePluginCarrier();
+        final replacement = DshClient.withCarrier(other);
+        addTearDown(replacement.close);
+        carrier.handlers['schedule/edit'] = (args) {
+          final request = args['request'] as Map;
+          if (request['expectedUpdatedAt'] != shown.updatedAt) return {'code': 'schedule_conflict'};
+          return {'deleted': true};
+        };
+        other.handlers['schedule/edit'] = (_) => {'deleted': true};
+        await _pump(
+          tester,
+          const SchedulesPage(),
+          overrides: [
+            ...live().where((o) => o.origin != activeConnectionProvider),
+            activeConnectionProvider.overrideWith((ref) => AsyncData(connection)),
+            schedulesProvider.overrideWith((ref) async => [shown]),
+            scheduleHistoryProvider.overrideWith((ref, _) async => ScheduleHistory(runs: [])),
+          ],
+        );
+        await tester.tap(find.text('日报提醒'));
+        await tester.pumpAndSettle();
+        final scope = ProviderScope.containerOf(tester.element(find.byType(ScheduleDetailPage)), listen: false);
+        await _reveal(tester, find.text('删除任务'));
+        await tester.tap(find.text('删除任务'));
+        await tester.pumpAndSettle();
+        if (change == 'host') {
+          connection = fakeHost(replacement, kind: HostKind.ssh);
+          scope.invalidate(activeConnectionProvider);
+        } else if (change == 'revision') {
+          shown = task('2026-10-24T00:00:00Z');
+          scope.invalidate(schedulesProvider);
+        }
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, '删除'));
+        await tester.pumpAndSettle();
+        expect(other.argsOf('schedule/edit'), isEmpty);
+        if (change == 'host') {
+          expect(carrier.argsOf('schedule/edit'), isEmpty);
+        } else {
+          expect(carrier.argsOf('schedule/edit').single, {
+            'request': {'id': original.id, 'action': 'delete', 'expectedUpdatedAt': original.updatedAt},
+          });
+        }
+        expect(find.byType(ScheduleDetailPage), change == 'none' ? findsNothing : findsOneWidget);
+        if (change == 'revision') expect(find.text('任务刚被改过，返回后再试'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('立即运行 uses schedule/run for a target-based task, never a second prompt', (tester) async {
       final task = ScheduleTask.fromJson({
         'id': 'target',

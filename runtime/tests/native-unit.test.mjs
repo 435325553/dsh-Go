@@ -179,6 +179,27 @@ test("strip segments: localized values, legacy fallback, and the combined budget
   assert.deepEqual(strip("en").segments[1], { text: "22:30", align: "right", tone: "warn" });
 });
 
+test("composer.strip: opt-in rings preserve plain text, tone, and progress including zero", async () => {
+  const { sanitizeStrip } = await import(new URL("util.js", LIB));
+  const { dir, pkg } = pkgDir("ring-plugin", {
+    v: 1,
+    title: "Budget",
+    contributes: { "composer.strip": [{ id: "cost", text: "¥0.66", shape: "ring", progress: 0.62, tone: "good" }] },
+  });
+  const parsed = parseManifest(pkg, dir);
+  assert.deepEqual(parsed.issues, []);
+  const row = renderPlugin(parsed, CAPS, LIVE0);
+  const [line] = row.contributes["composer.strip"];
+  assert.equal(line.shape, "ring");
+  assert.equal(line.text, "¥0.66");
+  assert.equal(line.progress, 0.62);
+  assert.equal(line.tone, "good");
+  assert.deepEqual(sanitizeStrip({ text: "¥0", progress: 0 }), { text: "¥0", progress: 0 });
+  assert.deepEqual(sanitizeStrip({ text: "¥1", progress: 1 }), { text: "¥1", progress: 1 });
+  assert.deepEqual(sanitizeStrip({ text: "ok", progress: -1 }), { text: "ok" });
+  assert.deepEqual(sanitizeStrip({ text: "ok", progress: "0.50" }), { text: "ok" });
+});
+
 test("manifest: valid manifest renders with locale and ready flags", () => {
   const { dir, pkg } = pkgDir("ok-plugin", {
     v: 1,

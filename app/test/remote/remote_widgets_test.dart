@@ -176,6 +176,27 @@ void main() {
     expect(relay.user?.provider, 'github');
   });
 
+  testWidgets('an empty account identifies the host plugin and copies just its npm name', (tester) async {
+    relay.hosts.clear();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final clipboard = <String>[];
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard.add(call.arguments['text'] as String);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await pump(tester, const RemoteScreen());
+    await frames(tester, 3);
+    final help = find.textContaining('npm 安装 ds-harness-remote');
+    await tester.ensureVisible(help);
+    await frames(tester);
+    expect(clipboard, isEmpty);
+    await tester.tap(help);
+    await frames(tester);
+    expect(clipboard, ['ds-harness-remote']);
+    expect(find.text('已复制'), findsOneWidget);
+  });
+
   testWidgets('host-list failure shows retry rather than the empty account copy', (tester) async {
     relay.listError = StateError('raw server error');
     await pump(tester, const RemoteScreen());

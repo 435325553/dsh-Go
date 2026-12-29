@@ -17612,10 +17612,25 @@ class L10nKo extends L10n {
   String get themeFontBudget => '글꼴과 이미지의 합계는 32 MiB까지입니다. 같은 글꼴을 여러 곳에 사용해도 한 번만 계산합니다.';
 
   @override
+  String get hubStopOnTaskRemoval => '최근 앱에서 닫을 때 로컬 엔진 중지';
+
+  @override
+  String get hubStopOnTaskRemovalHint => '최근 앱에서 DSH Go를 닫으면 로컬 작업이 중단됩니다. 앱 전환이나 화면 잠금에는 영향이 없습니다.';
+
+  @override
   String get hubRecentsTask => '최근 앱에서 숨기기';
 
   @override
   String get hubRecentsTaskHint => '카드 전체를 숨깁니다. 앱 아이콘이나 알림에서 다시 열 수 있습니다. 상시 알림은 유지되며 시스템이 앱을 종료할 수도 있습니다.';
+
+  @override
+  String get hubDetailPanelStart => '오른쪽 대화 세부 정보';
+
+  @override
+  String get hubDetailPanelStartHint => '넓은 화면에서 대화를 열 때 적용됩니다. 패널은 언제든 직접 열거나 닫을 수 있습니다.';
+
+  @override
+  String get hubPanelRemember => '마지막 상태';
 
   @override
   String get hubSettingsLiveProcessCount => '생성 중 표시할 단계 수';
@@ -18199,6 +18214,9 @@ class L10nKo extends L10n {
 
   @override
   String get searchKwIconShortcut => '바로가기,사용자 지정 아이콘,홈 화면 이미지,아이콘 변경,shortcut';
+
+  @override
+  String get iconShortcutUseCurrent => '현재 앱 아이콘 사용';
 
   @override
   String get linuxTitle => 'Linux 환경';
@@ -18998,6 +19016,12 @@ class L10nKo extends L10n {
 
   @override
   String get marketReactionFun => '재미있음';
+
+  @override
+  String get marketSearchCommunity => '커뮤니티 목록에서 검색';
+
+  @override
+  String get marketSearchOfficial => 'DSH Go 마켓에서 검색';
 
   @override
   String get mcpAddTitle => 'MCP 서버 추가';
@@ -20573,6 +20597,9 @@ class L10nKo extends L10n {
 
   @override
   String get phoneEngineRuntimeIncomplete => '앱에 포함된 런타임 패키지가 불완전해요. 앱을 다시 설치해 주세요.';
+
+  @override
+  String get phoneLogProotTempGone => 'PRoot 임시 디렉터리가 이미 없습니다';
 
   @override
   String get phoneLogEmpty => '아직 로그가 없어요';
@@ -22424,6 +22451,15 @@ class L10nKo extends L10n {
   @override
   String get phoneScreenNoControlsHint =>
       '접근성 서비스로 읽을 수 있는 항목이 없습니다. 일부 페이지는 항목을 제공하지 않습니다. 여러 일반 화면에서도 같다면 스타일러스 등 다른 접근성 서비스가 화면 읽기에 영향을 주는지 확인하세요.';
+
+  @override
+  String get phoneChatAccessibilityNeeded => '화면을 읽으려면 접근성 설정에서 ‘DSH 휴대폰 제어’를 켜세요.';
+
+  @override
+  String get phoneParkedDisplay => '작업 종료 후 유지된 백그라운드 화면';
+
+  @override
+  String get phoneParkedDisplayCloseHint => '이 백그라운드 화면을 닫고 리소스를 해제합니다. 저장하지 않은 내용은 사라질 수 있습니다. 앱은 강제로 종료되지 않습니다.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -26503,7 +26539,9 @@ class L10nKo extends L10n {
   String get remoteNoHosts => '아직 호스트가 없어요';
 
   @override
-  String get remoteRelaySetupHelp => '호스트의 DSH에 원격 플러그인을 설치하고 로그인하세요';
+  String remoteRelaySetupHelp(String packageName) {
+    return '호스트의 DSH 플러그인 관리에서 npm으로 $packageName을 설치하고 같은 계정으로 로그인하세요.';
+  }
 
   @override
   String get remoteRelaySignOutTitle => 'DSH Remote에서 로그아웃할까요?';
@@ -32676,6 +32714,10 @@ class L10nKo extends L10n {
   String get stateMissingProviderCredential => 'API 키가 없습니다(MISSING_CREDENTIAL)';
 
   @override
+  String get stateProviderLanUnreachable =>
+      '로컬 네트워크 서비스에 연결할 수 없습니다. Base URL, 서비스 수신 주소, 엔진이 실행되는 기기의 로컬 네트워크 접근 권한과 VPN 설정을 확인하세요.';
+
+  @override
   String get stateProviderWriteRejected => '호스트가 제공업체 설정 저장을 거부했습니다. 모델과 프로토콜의 호환성 및 호스트 설정 디렉터리의 쓰기 권한을 확인하세요.';
 
   @override
@@ -36823,6 +36865,30 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get updateSourceTitle => '업데이트 다운로드 경로';
+
+  @override
+  String get updateSourceAutomatic => '자동';
+
+  @override
+  String get updateSourceOfficial => '공식 경로만 사용';
+
+  @override
+  String get updateSourceCustom => '사용자 지정 GitHub 프록시';
+
+  @override
+  String get updateSourceAddress => '프록시 주소';
+
+  @override
+  String get updateSourceInvalid => '인증 정보, 쿼리, 프래그먼트, 대상 URL이 없는 HTTPS 주소를 입력하세요.';
+
+  @override
+  String get updateSourceHint => '선택한 프록시에서 먼저 다운로드하고 실패하면 공식 경로를 사용합니다. 업데이트 정보는 공식 출처를 우선합니다.';
+
+  @override
+  String get searchKwUpdateSource => 'GitHub 프록시,다운로드 경로,미러,업데이트 경로';
+
+  @override
   String get updateCheck => '업데이트 확인';
 
   @override
@@ -38701,6 +38767,15 @@ class L10nKo extends L10n {
 
   @override
   String get viewChartArea => '영역 차트';
+
+  @override
+  String get viewUiSelectFirst => '항목 선택';
+
+  @override
+  String get viewUiSelectOrType => '선택하거나 입력하세요';
+
+  @override
+  String get viewStartChatFromPreset => '프리셋을 선택해 새 대화 시작';
 
   @override
   String get viewAppUntitled => '미니 앱';

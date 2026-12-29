@@ -15,6 +15,7 @@ import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_app/ui/web/web_handle.dart';
 import 'package:dsh_app/ui/web/web_view_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
@@ -484,6 +485,35 @@ void main() {
 
   group('the keyboard', () {
     setUp(WebKeyboard.forgetHeights);
+
+    testWidgets('tablet arrows reach the Android WebView on key down, repeat and Shift', (tester) async {
+      await _pump(tester, _tablet1280);
+      await tester.tapAt(tester.getCenter(find.byKey(fakeWebViewKey)));
+      await tester.pump();
+      final focus = FocusManager.instance.primaryFocus;
+      expect(focus, isNotNull);
+      for (final extend in [false, true]) {
+        if (extend) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        for (final arrow in [
+          LogicalKeyboardKey.arrowLeft,
+          LogicalKeyboardKey.arrowRight,
+          LogicalKeyboardKey.arrowUp,
+          LogicalKeyboardKey.arrowDown,
+        ]) {
+          final down = await tester.sendKeyDownEvent(arrow);
+          final repeated = await tester.sendKeyRepeatEvent(arrow);
+          final up = await tester.sendKeyUpEvent(arrow);
+          await tester.pump();
+          expect([down, repeated, up], [false, false, false], reason: arrow.debugName);
+          expect(FocusManager.instance.primaryFocus, same(focus));
+        }
+        if (extend) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      }
+      // Traversal out of the WebView must remain available.
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.tab), isTrue);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNot(same(focus)));
+    });
 
     test('the page moves once per slide: at rest, or up front when the end is known', () {
       final k = WebKeyboard();

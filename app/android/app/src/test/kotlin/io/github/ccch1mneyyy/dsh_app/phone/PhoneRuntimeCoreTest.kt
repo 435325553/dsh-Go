@@ -48,6 +48,8 @@ class PhoneRuntimeCoreTest {
         val actions = mutableListOf<PhoneAction>()
         val prompts = mutableListOf<ConfirmRequest>()
         val statuses = mutableListOf<String>()
+        var accessibility = A11yState.CONNECTED
+        val notices = mutableListOf<String>()
         var locked = false
         var enabled = true
         var policies = PhonePolicies()
@@ -434,9 +436,9 @@ class PhoneRuntimeCoreTest {
                 override fun handoff(reason: String, timeoutMs: Long) = HandoffResult.STOP
                 override fun status(text: String?) { if (text != null) statuses += text }
             }
-            override fun a11yState() = A11yState.CONNECTED
+            override fun a11yState() = accessibility
             override fun backgroundUnavailable() = "background unavailable"
-            override fun notifyFix(kind: String) {}
+            override fun notifyFix(kind: String) { notices += kind }
             override fun zone() = ZoneId.of("UTC")
             override fun system() = object : SystemApi {
                 override fun apps() = installedApps
@@ -466,6 +468,24 @@ class PhoneRuntimeCoreTest {
 
     private fun tap(text: String, vararg extra: Pair<String, Any?>) = mapOf("do" to "tap", "on" to mapOf("text" to text)) + extra
     private fun steps(result: Map<*, *>) = (result["steps"] as List<*>).map { it as Map<*, *> }
+
+    @Test fun unavailableScreenRequestsAccessibilityOnlyForADisconnectedMainDriver() {
+        Fixture().use { f ->
+            f.main.available = false
+            f.background.available = false
+            fun read(background: Boolean = false) {
+                val result = f.core.call(PhoneToolCatalog.SCREEN, mapOf("background" to background))
+                assertTrue(result.isError)
+                assertTrue(result.text.contains("driver unavailable"))
+            }
+            read()
+            f.accessibility = A11yState.DISABLED
+            read(background = true)
+            assertTrue(f.notices.isEmpty())
+            read()
+            assertEquals(listOf("a11y"), f.notices)
+        }
+    }
 
     @Test fun refusedOrClosedProbeDoesNotReserveAnUnusedRunSlot() {
         for (stage in listOf("reserved", "beforeAdmission", "afterAdmission")) Fixture().use { legacy ->

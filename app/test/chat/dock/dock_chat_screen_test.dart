@@ -5,6 +5,7 @@
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/goal_dock_state.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
+import 'package:dsh_app/ui/chat/balance_widgets.dart';
 import 'package:dsh_app/ui/chat/chat_list.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
@@ -71,6 +72,45 @@ void main() {
   setUpAll(() async {
     await loadTestFonts();
     await WhaleSprites.load();
+  });
+
+  testWidgets('the low-balance banner stays above the dock and composer while the keyboard moves', (tester) async {
+    SharedPreferences.setMockInitialValues({DockFoldController.key: false});
+    usePhoneView(tester);
+    final running = runInfoState();
+    final harness = ChatHarness(
+      session: 's1',
+      balance: lowBalance,
+      states: {
+        's1': ChatState(
+          items: running.items,
+          running: true,
+          loading: false,
+          turns: running.turns,
+          todos: running.todos,
+          goal: goalOf(),
+        ),
+      },
+    );
+    final backend = FakeGoalBackend(canRead: false);
+    addTearDown(backend.close);
+    await tester.pumpWidget(
+      testApp(const ChatScreen(), overrides: [...harness.overrides, goalBackendProvider.overrideWithValue(backend)]),
+    );
+    final banner = find.byType(LowBalanceBanner);
+    final composer = find.byType(Composer);
+    for (var i = 0; i <= 36; i++) {
+      tester.view.viewInsets = FakeViewPadding(bottom: 640.0 * (i / 18).clamp(0, 1));
+      await tester.pump(const Duration(milliseconds: 16));
+      if (banner.evaluate().isEmpty) continue;
+      final bottom = tester.getBottomLeft(banner).dy;
+      expect(bottom, lessThanOrEqualTo(tester.getTopLeft(composer).dy), reason: 'frame $i');
+      expect(bottom, lessThanOrEqualTo(tester.getTopLeft(find.byType(TodoBar)).dy), reason: 'frame $i');
+    }
+    expect(banner, findsOneWidget);
+    expect(find.byType(GoalBar), findsOneWidget);
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('in the composer column: above the strip, same side edges', (tester) async {

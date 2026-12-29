@@ -119,6 +119,7 @@
 ## Install
 
 - **Android (8.0+):** Get the `arm64` APK from [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases/latest) or [go.chimneys.ai](https://go.chimneys.ai/download) (supports in-app updates). The APK requires Android with `arm64-v8a` support. Devices running a 32-bit-only `armeabi-v7a` system cannot install it.
+  - If the installer reports `PackageInfo is null`, check for Android 8.0 or later and `arm64-v8a` support. Compare the file size with the release APK and download it again if incomplete. If installation still fails, report the phone model, OS version, APK filename and an error screenshot. Keep the previous installation to preserve local data.
 - **iOS (15.0+):** Download `*-ios-unsigned.ipa` from Releases and self-sign, or build from source via [app/ios/README.md](app/ios/README.md).
 - **HarmonyOS (7.0 / API 26+):** Download `*-ohos-unsigned.hap` from Releases and sideload ([first-device guide](docs/design/harmonyos/first-device.md) · [app/ohos/README.md](app/ohos/README.md)).
 - **Windows (x64):** Download `dsh-go-windows-x64-*.zip`, unzip, and run (includes Node 22 and the VC++ runtime; scan the QR code from your phone to pair over LAN).

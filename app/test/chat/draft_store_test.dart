@@ -246,6 +246,43 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   });
 
+  testWidgets('switching conversations while the chat screen is rebuilt keeps both drafts', (tester) async {
+    usePhoneView(tester);
+    mockClipboard(tester);
+    final harness = ChatHarness(session: 'a');
+    final visible = ValueNotifier(true);
+    addTearDown(visible.dispose);
+    await tester.pumpWidget(
+      testApp(
+        ValueListenableBuilder<bool>(
+          valueListenable: visible,
+          builder: (_, show, _) => show ? const ChatScreen() : const SizedBox(),
+        ),
+        overrides: harness.overrides,
+      ),
+    );
+    await pumpFrames(tester);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)), listen: false);
+    final editor = find.byType(TextField);
+    Future<void> open(String id) async {
+      visible.value = false;
+      await tester.pump();
+      scope.read(currentSessionProvider.notifier).select(id);
+      visible.value = true;
+      await pumpFrames(tester);
+    }
+
+    await tester.enterText(editor, 'draft A');
+    await open('b');
+    expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
+    await tester.enterText(editor, 'draft B');
+    await open('a');
+    expect(tester.widget<TextField>(editor).controller!.text, 'draft A');
+    await open('b');
+    expect(tester.widget<TextField>(editor).controller!.text, 'draft B');
+    await tester.pump(const Duration(milliseconds: 500));
+  });
+
   testWidgets('switching conversations restores their own text and attachments', (tester) async {
     usePhoneView(tester);
     mockClipboard(tester);

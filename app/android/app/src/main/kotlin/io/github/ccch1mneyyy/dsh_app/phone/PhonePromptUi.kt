@@ -168,6 +168,12 @@ internal object PhonePromptUi {
             dialog.window?.apply {
                 setBackgroundDrawableResource(android.R.color.transparent)
                 addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                // The fallback is modal. Keep a handoff clear of the chat composer
+                // and ask the system to hide the keyboard left open by that chat.
+                if (p.ticket.content.kind == PromptKind.HANDOFF) {
+                    setGravity(Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+                    setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+                }
             }
             dialog.show()
             dialog.window?.setLayout(minOf(activity.resources.displayMetrics.widthPixels - dp(activity, 24), dp(activity, 472)),

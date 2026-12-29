@@ -100,6 +100,7 @@ class AppUpdateState {
     this.desktopInstaller = false,
     this.noticeOnly = false,
     this.autoCheck = true,
+    this.sourcePreference = const UpdateSourcePreference(),
     this.flavor,
     this.check = UpdateCheckPhase.idle,
     this.checkFailure,
@@ -164,6 +165,7 @@ class AppUpdateState {
   }
 
   final bool autoCheck;
+  final UpdateSourcePreference sourcePreference;
 
   /// Installed version (native versionName + versionCode).
   final AppVersion current;
@@ -236,6 +238,7 @@ class AppUpdateState {
     bool? desktopInstaller,
     bool? noticeOnly,
     bool? autoCheck,
+    UpdateSourcePreference? sourcePreference,
     AppVersion? current,
     ApkFlavor? flavor,
     UpdateCheckPhase? check,
@@ -262,6 +265,7 @@ class AppUpdateState {
     desktopInstaller: desktopInstaller ?? this.desktopInstaller,
     noticeOnly: noticeOnly ?? this.noticeOnly,
     autoCheck: autoCheck ?? this.autoCheck,
+    sourcePreference: sourcePreference ?? this.sourcePreference,
     current: current ?? this.current,
     flavor: flavor ?? this.flavor,
     check: check ?? this.check,
@@ -347,6 +351,7 @@ class _ReadyApk {
 }
 
 class AppUpdateController extends Notifier<AppUpdateState> {
+  static const _sourceKey = 'update_download_source';
   static const _autoKey = 'update_auto_check';
   static const _skippedKey = 'update_skipped_version';
   static const _checkedKey = 'update_last_checked';
@@ -461,6 +466,9 @@ class AppUpdateController extends Notifier<AppUpdateState> {
       desktopInstaller: isDesktopUpdater,
       // The public feed carries full APKs. Remote-only builds can still opt in.
       autoCheck: prefs.getBool(_autoKey) ?? app?.remoteOnly != true,
+      sourcePreference: isDesktopUpdater
+          ? const UpdateSourcePreference()
+          : UpdateSourcePreference.restore(prefs.getStringList(_sourceKey), ref.read(updateSourcesProvider)),
       current: current,
       flavor: flavor,
       skippedVersion: () => prefs.getString(_skippedKey),
@@ -714,7 +722,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     final run = _run;
     final prefs = _prefs;
     final now = _now();
-    final checker = UpdateChecker(http: _http, sources: ref.read(updateSourcesProvider), userAgent: _userAgent);
+    final sources = ref.read(updateSourcesProvider).withPreference(state.sourcePreference);
+    final checker = UpdateChecker(http: _http, sources: sources, userAgent: _userAgent);
     final result = await checker.check(preferred: prefs?.getString(_endpointKey));
     if (!ref.mounted) return UpdateCheckPhase.idle;
     unawaited(prefs?.setInt(_attemptKey, now.millisecondsSinceEpoch));
@@ -845,6 +854,19 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     }
   }
 
+  Future<bool> setDownloadSource(UpdateSourcePreference preference) async {
+    await ready;
+    final prefs = _prefs;
+    if (prefs == null) return false;
+    try {
+      if (!await prefs.setStringList(_sourceKey, preference.stored)) return false;
+    } catch (_) {
+      return false;
+    }
+    if (ref.mounted) state = state.copyWith(sourcePreference: preference);
+    return true;
+  }
+
   Future<void> setAutoCheck(bool value) async {
     state = state.copyWith(autoCheck: value);
     await _prefs?.setBool(_autoKey, value);
@@ -866,6 +888,8 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     final release = state.latest;
     final asset = state.asset;
     if (!ref.mounted || release == null || asset == null || state.busy) return;
+    final sources = ref.read(updateSourcesProvider).withPreference(state.sourcePreference);
+    final mirror = _prefs?.getString(_mirrorKey);
     final run = ++_run;
     bool owns() => ref.mounted && run == _run;
     final cancel = _cancel = CancelToken();
@@ -895,8 +919,6 @@ class AppUpdateController extends Notifier<AppUpdateState> {
     }
     if (!owns()) return;
 
-    final sources = ref.read(updateSourcesProvider);
-    final mirror = _prefs?.getString(_mirrorKey);
     var sha256 = asset.sha256;
     if (sha256 == null) {
       final sums = release.checksumsUrl ?? githubReleaseAsset(release.tag, checksumsName);

@@ -18,7 +18,6 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import io.github.ccch1mneyyy.dsh_app.phone.ActionDeadline
 import io.github.ccch1mneyyy.dsh_app.phone.PhoneAction
 import java.util.concurrent.CountDownLatch
@@ -184,29 +183,6 @@ internal class Actuator(private val service: AccessibilityService, private val o
         return Outcome(ok, if (ok) Via.GESTURE else null, attempted)
     }
 
-    private fun scrollAction(bits: Int, horizontal: Boolean, direction: PhoneAction.Direction): Int? = when (direction) {
-        PhoneAction.Direction.DOWN -> when {
-            bits and Scroll.DOWN != 0 -> AccessibilityAction.ACTION_SCROLL_DOWN.id
-            !horizontal && bits and Scroll.FORWARD != 0 -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-            else -> null
-        }
-        PhoneAction.Direction.UP -> when {
-            bits and Scroll.UP != 0 -> AccessibilityAction.ACTION_SCROLL_UP.id
-            !horizontal && bits and Scroll.BACKWARD != 0 -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-            else -> null
-        }
-        PhoneAction.Direction.RIGHT -> when {
-            bits and Scroll.RIGHT != 0 -> AccessibilityAction.ACTION_SCROLL_RIGHT.id
-            horizontal && bits and Scroll.FORWARD != 0 -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-            else -> null
-        }
-        PhoneAction.Direction.LEFT -> when {
-            bits and Scroll.LEFT != 0 -> AccessibilityAction.ACTION_SCROLL_LEFT.id
-            horizontal && bits and Scroll.BACKWARD != 0 -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-            else -> null
-        }
-    }
-
     fun global(key: PhoneAction.GlobalKey, deadline: ActionDeadline? = null, allowed: () -> Boolean): Boolean {
         val action = when (key) {
             PhoneAction.GlobalKey.BACK -> AccessibilityService.GLOBAL_ACTION_BACK
@@ -215,5 +191,22 @@ internal class Actuator(private val service: AccessibilityService, private val o
             PhoneAction.GlobalKey.NOTIFICATIONS -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
         }
         return allowed() && deadline?.permits() != false && service.performGlobalAction(action)
+    }
+}
+
+// FORWARD/BACKWARD also page custom carousels. An unrecognised axis is not evidence
+// of a vertical list. A null action uses a single directional swipe inside the clipped bounds.
+internal fun scrollAction(bits: Int, horizontal: Boolean, direction: PhoneAction.Direction): Int? = when (direction) {
+    PhoneAction.Direction.DOWN -> if (bits and Scroll.DOWN != 0) android.R.id.accessibilityActionScrollDown else null
+    PhoneAction.Direction.UP -> if (bits and Scroll.UP != 0) android.R.id.accessibilityActionScrollUp else null
+    PhoneAction.Direction.RIGHT -> when {
+        bits and Scroll.RIGHT != 0 -> android.R.id.accessibilityActionScrollRight
+        horizontal && bits and Scroll.FORWARD != 0 -> AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+        else -> null
+    }
+    PhoneAction.Direction.LEFT -> when {
+        bits and Scroll.LEFT != 0 -> android.R.id.accessibilityActionScrollLeft
+        horizontal && bits and Scroll.BACKWARD != 0 -> AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        else -> null
     }
 }

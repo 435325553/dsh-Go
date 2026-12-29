@@ -245,6 +245,21 @@ void main() {
       expect(copy('not implemented', 'METHOD_NOT_FOUND'), '当前引擎版本不支持这个操作');
     });
 
+    test('LAN guidance uses the configured gateway, without exposing URLs or guessing a permission error', () {
+      const failure = DshRemoteException('gateway/internal', 'could not reach http://192.168.1.8/private');
+      for (final host in ['10.0.1.2', '172.16.0.1', '192.168.1.8', '[fd31::1]', 'model.local']) {
+        final text = describeProviderError(failure, baseUrl: 'http://$host:9000/api');
+        expect(text, contains('局域网'));
+        expect(text, isNot(contains(host)));
+        expect(text, isNot(contains('private')));
+      }
+      for (final host in ['127.0.0.1', '172.32.0.1', '192.168.1.8.example.org']) {
+        expect(describeProviderError(failure, baseUrl: 'http://$host'), '连不上这个地址，检查 Base URL 和网络');
+      }
+      const refused = DshRemoteException('gateway/internal', 'answered 403');
+      expect(describeProviderError(refused, baseUrl: 'http://10.0.0.1'), 'API Key 无效或没有权限');
+    });
+
     test('a missing reference and a refused write give different safe guidance', () {
       expect(copy('private-value', 'MISSING_CREDENTIAL'), '缺少 API Key（MISSING_CREDENTIAL）');
       expect(copy('credentials-local: invalid file private-value', 'credential/rejected'), '引擎未能写入凭据，请检查凭据文件和写入权限');

@@ -451,6 +451,8 @@ class DshGoStrip {
     this.text,
     this.segments = const [],
     this.panel,
+    this.ringProgress,
+    this.tone,
     this.ready = true,
     this.tappable = false,
     this.live = false,
@@ -476,12 +478,17 @@ class DshGoStrip {
     final id = asString(map?['id']);
     if (map == null || id == null || id.isEmpty) return null;
     final panel = asString(map['panel']);
+    final progress = map['progress'];
     return DshGoStrip(
       id: id,
       icon: asString(map['icon']),
       text: asString(map['text']),
       segments: parseSegments(map['segments']),
       panel: panel,
+      ringProgress: map['shape'] == 'ring'
+          ? (progress is num && progress >= 0 && progress <= 1 ? progress.toDouble() : 1.0)
+          : null,
+      tone: asString(map['tone']),
       ready: asBool(map['ready']) ?? true,
       tappable: asBool(map['tappable']) ?? panel != null,
       live: asBool(map['live']) ?? false,
@@ -495,6 +502,10 @@ class DshGoStrip {
 
   /// Shown until the plugin pushes data.
   final String? text;
+
+  /// Null selects the default pill. A ring without a value starts full.
+  final double? ringProgress;
+  final String? tone;
   final List<DshGoStripSegment> segments;
 
   /// The plugin's panel a tap opens.
@@ -611,21 +622,13 @@ class DshGoOption {
 
 /// One per-turn footnote feed declared on `turn.note`.
 class DshGoTurnNote {
-  const DshGoTurnNote({
-    required this.id,
-    this.ready = false,
-    this.backends = dshGoDefaultBackends,
-  });
+  const DshGoTurnNote({required this.id, this.ready = false, this.backends = dshGoDefaultBackends});
 
   static DshGoTurnNote? fromJson(Object? json) {
     final map = asMap(json);
     final id = asString(map?['id']);
     if (map == null || id == null || id.isEmpty) return null;
-    return DshGoTurnNote(
-      id: id,
-      ready: asBool(map['ready']) ?? false,
-      backends: dshGoParseBackends(map['backends']),
-    );
+    return DshGoTurnNote(id: id, ready: asBool(map['ready']) ?? false, backends: dshGoParseBackends(map['backends']));
   }
 
   final String id;
@@ -1840,10 +1843,7 @@ extension DshGoApi on DshClient {
     final response = await _dshGoConnection(path).getBounded(path, query: query, maxBytes: maxBytes, timeout: timeout);
     if (response.statusCode != 200) throw _dshGoHttpError(path, response);
     if (response.body.isEmpty) throw DshProtocolException('$path: empty attachment');
-    return DshGoBinary(
-      response.body,
-      response.contentType.isEmpty ? 'application/octet-stream' : response.contentType,
-    );
+    return DshGoBinary(response.body, response.contentType.isEmpty ? 'application/octet-stream' : response.contentType);
   }
 
   /// `GET /dsh-go/v1/canvas/<pkg>/<id>/_manifest`: lists all static files in a
@@ -1880,10 +1880,7 @@ extension DshGoApi on DshClient {
     final path = '$dshGoCanvasPath/${_encodeSegments(pkg)}/${Uri.encodeComponent(id)}/${_encodeSegments(relPath)}';
     final response = await _dshGoConnection(path).getBounded(path, maxBytes: maxBytes, timeout: timeout);
     if (response.statusCode != 200) throw _dshGoHttpError(path, response);
-    return DshGoBinary(
-      response.body,
-      response.contentType.isEmpty ? 'application/octet-stream' : response.contentType,
-    );
+    return DshGoBinary(response.body, response.contentType.isEmpty ? 'application/octet-stream' : response.contentType);
   }
 
   /// `DELETE /dsh-go/v1/storage/<pkg>`: clears a plugin's private KV storage.

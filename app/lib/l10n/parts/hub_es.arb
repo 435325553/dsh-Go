@@ -325,8 +325,13 @@
   "hubSessionJumpByTurn": "Ir al turno",
   "hubSessionTurnNotFound": "No se encontró la pregunta de este turno",
   "themeFontBudget": "Las fuentes y las imágenes pueden ocupar hasta 32 MiB en total. Cada fuente se cuenta una sola vez.",
+  "hubStopOnTaskRemoval": "Detener el motor local al quitar la app",
+  "hubStopOnTaskRemovalHint": "Quitar DSH Go de Recientes interrumpe las tareas locales. Cambiar de aplicación o bloquear la pantalla no las interrumpe.",
   "hubRecentsTask": "Ocultar en aplicaciones recientes",
   "hubRecentsTaskHint": "Oculta la tarjeta completa. Puedes abrir la app desde su icono o una notificación. Se mantienen las notificaciones permanentes y el sistema aún puede cerrar la app.",
+  "hubDetailPanelStart": "Detalles del chat a la derecha",
+  "hubDetailPanelStartHint": "Se aplica al abrir un chat en una pantalla ancha. Puedes mostrar u ocultar el panel después.",
+  "hubPanelRemember": "Recordar",
   "hubSettingsLiveProcessCount": "Pasos visibles durante la generación",
   "hubSettingsLiveProcessCountHint": "Conserva los últimos pasos completados y agrupa los anteriores en una fila. Escribe 0 para mostrar solo los pasos en curso y la respuesta."
 }

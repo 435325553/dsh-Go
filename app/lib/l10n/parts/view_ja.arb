@@ -426,5 +426,8 @@
   "viewUiQuizCheck": "答え合わせ",
   "viewUiQuizRetry": "もう一度試す",
   "viewUiQuizPickAll": "当てはまるものをすべて選択",
-  "viewChartArea": "面グラフ"
+  "viewChartArea": "面グラフ",
+  "viewUiSelectFirst": "選択してください",
+  "viewUiSelectOrType": "選択または入力してください",
+  "viewStartChatFromPreset": "プリセットを選んで新しいチャットを開始"
 }

@@ -18,8 +18,8 @@ String get reasoningUiLanguage => AppLocale.current.languageCode;
 
 /// `cotTranslation/limits` of the active host; null while the bundle is off,
 /// its provider can't take requests, or nothing is connected. Read only while
-/// a thinking block or message menu is open, so a bundle switched on later
-/// shows up on the next open.
+/// a thinking block, message menu or plugin description is open. A bundle
+/// enabled later becomes available the next time the UI opens.
 final cotTranslationProvider = FutureProvider.autoDispose<CotTranslationLimits?>((ref) async {
   const endpoint = 'cotTranslation/limits';
   final client = ref.watch(activeConnectionProvider).value?.client;

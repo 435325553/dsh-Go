@@ -170,6 +170,8 @@ Turn this on to keep the time visible below every message. When it’s off, tap 
 
 Native chats show full messages by default. Choose 4, 8 or 12 lines to preview long prompts and completed final replies at that height. Tap **Read all** or **Show less** to switch views. Copying a whole message still copies all of it. The collapsed reasoning preview shows up to three headings or the first line if there are no headings.
 
+On a phone or tablet, tap inline code in a finished reply to copy it. Linked code still opens the link. To select part of a reply, touch and hold the text and drag the handles.
+
 In **Light** mode, very long replies loaded as you scroll back start with a text preview. Tap **Read all** to render the full tables, code and other content. The most recent page and search matches still follow your usual settings.
 
 Hold your sent message text and tap **Edit and resend** in the toolbar, or **More** for the full menu.
@@ -221,6 +223,10 @@ Swipe right on a chat to archive or delete it. Deletion requires confirmation. I
 Swipe right to left over a chat to slide in **Shortcuts** (horizontally scrollable code blocks and tables still scroll first; disabled when the drawer is pinned on wide screens). You can turn off **Open with a left swipe** and pick or reorder bottom entries under **What it lists** (**Plugins**, **Local engine** and **Settings** by default). You can also add **Files**, **Skills** and **Connectors & MCP**. In a DSH chat, **Files** opens its workspace.
 
 With a chat open, the panel shows **Info** and **Plugins** tabs, with terminal and full chat details at the top right:
+
+- **Basics**: full title (tap to rename), time, steps, changed files, output speed (tokens/sec), context use and tokens spent — each number jumps to its tab in chat details. The cache bar under **Context** shows the share of input tokens served from cache. On the Trajectory tab of **Chat details**, finished turns start collapsed with their start time; tap a turn card to jump straight back to that turn in chat, or tap the right-hand arrow to expand its steps. Tap **Go to turn**, enter a turn number such as 96 and confirm to jump to its prompt. Earlier history loads as needed. Tap the down arrow in chat to return to the latest message. When the loaded turns span multiple days, use the calendar to jump to the first loaded prompt on a day. To reach older dates, load earlier turns at the bottom of the tab.
+- In **Info**, tap **Agent presets** to choose a preset for a new chat. Your original chat, its draft and the default preset stay unchanged.
+- In the swipe-left shortcut settings, add **Automations** alongside **Plugins** to open the task list even when no task is scheduled.
 
 - **Basics**: full title (tap to rename), time, steps, changed files, output speed (tokens/sec), context use and tokens spent — each number jumps to its tab in chat details. The cache bar under **Context** shows the share of input tokens served from cache. On the Trajectory tab of **Chat details**, finished turns start collapsed with their start time; tap a turn card to jump straight back to that turn in chat, or tap the right-hand arrow to expand its steps. Tap **Go to turn**, enter a turn number such as 96 and confirm to jump to its prompt. Earlier history loads as needed. Tap the down arrow in chat to return to the latest message. When the loaded turns span multiple days, use the calendar to jump to the first loaded prompt on a day. To reach older dates, load earlier turns at the bottom of the tab. The bottom of the turn timeline also shows tokens per second when the host reports the output count and generation time.
 - Quick controls: workspace, **Runs on** (choose whether this chat runs commands and reads/writes files on this host or a chosen folder on an SSH host), model, thinking depth, permissions, plan mode, agent preset, host and DSH version; model, thinking depth, permissions and plan mode can be changed right here.

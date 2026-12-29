@@ -1328,7 +1328,10 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                     focusNode: _focus,
                     groupId: _composerGroup,
                     holdEmptyFieldToTalk: ref.watch(settingsProvider.select((s) => s.holdEmptyFieldToTalk)),
-                    sendVoiceOnRelease: ref.watch(settingsProvider.select((s) => s.sendVoiceOnRelease)),
+                    canSendVoiceOnRelease: () =>
+                        _drafts.isEmpty &&
+                        ref.read(settingsProvider).sendVoiceOnRelease &&
+                        ref.read(composerQuoteProvider)[_draftKey] == null,
                     hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
                     // The send sound plays from _send, once the message has gone.
                     sendSound: false,

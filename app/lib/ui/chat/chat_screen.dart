@@ -44,6 +44,7 @@ import '../../state/commands_state.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/composer_insert.dart';
 import '../../state/phone_skill_use.dart';
+import '../../state/phone_state.dart' show phoneChannelProvider;
 import '../../state/composer_quote.dart';
 import '../../state/connection_state.dart';
 import '../../state/draft_store.dart';
@@ -151,6 +152,7 @@ import 'widgets/plus_panel.dart';
 import 'widgets/quote_chip.dart';
 import 'widgets/send_mode.dart';
 import 'widgets/read_only_bar.dart';
+import 'widgets/phone_accessibility_banner.dart';
 import 'widgets/phone_skill_banner.dart';
 import 'widgets/unknown_results_banner.dart';
 
@@ -2764,6 +2766,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           : const SizedBox(width: double.infinity),
                     ),
                   ),
+                  if (local &&
+                      connected &&
+                      !readOnly &&
+                      sessionId != null &&
+                      ref.watch(phoneChannelProvider).canListenImmediately)
+                    PhoneAccessibilityBanner(key: ValueKey(sessionId), sessionId: sessionId),
                   SmoothSize(
                     duration: AppMotion.of(context, AppMotion.standard),
                     curve: AppMotion.std,
@@ -2899,7 +2907,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           fullscreen: _fullscreenDraft,
                           onFullscreenChanged: _setDraftEditor,
                           holdEmptyFieldToTalk: ref.watch(settingsProvider.select((s) => s.holdEmptyFieldToTalk)),
-                          sendVoiceOnRelease: ref.watch(settingsProvider.select((s) => s.sendVoiceOnRelease)),
+                          canSendVoiceOnRelease: () =>
+                              _drafts.isEmpty &&
+                              ref.read(settingsProvider).sendVoiceOnRelease &&
+                              ref.read(composerQuoteProvider)[_draftKey] == null,
                           hardwareEnterSends: ref.watch(settingsProvider.select((s) => s.hardwareEnterSends)),
                           // The send sound plays from _send, once the message has gone.
                           sendSound: false,

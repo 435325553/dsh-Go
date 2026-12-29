@@ -497,9 +497,11 @@ void main() {
         // The dialog's button (the row's 更新 capsule sits under it).
         await tester.tap(find.widgetWithText(FilledButton, '更新').last);
         await tester.pumpAndSettle();
+        // Opening the description checks availability, without requesting a translation.
+        expect(carrier.argsOf('cotTranslation/limits'), hasLength(1));
         final order = [
           for (final (e, _) in carrier.calls)
-            if (e != 'pluginManager/listBundles') e,
+            if (e != 'pluginManager/listBundles' && e != 'cotTranslation/limits') e,
         ];
         expect(order, ['pluginManager/removeBundle', 'pluginManager/installBundle']);
         // The Host answered `applied`, but the running engine keeps the old

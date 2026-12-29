@@ -17586,10 +17586,25 @@ class L10nJa extends L10n {
   String get themeFontBudget => 'フォントと画像は合計 32 MiB までです。同じフォントを複数の場所で使っても、容量は 1 回分です。';
 
   @override
+  String get hubStopOnTaskRemoval => '履歴から消すと端末のエンジンを停止';
+
+  @override
+  String get hubStopOnTaskRemovalHint => '履歴から DSH Go を消すと端末のタスクが中断されます。アプリの切り替えや画面のロックには影響しません。';
+
+  @override
   String get hubRecentsTask => '最近使ったアプリに表示しない';
 
   @override
   String get hubRecentsTaskHint => 'カード全体を隠します。アイコンや通知から開けます。常駐通知は残り、システムがアプリを終了することはあります。';
+
+  @override
+  String get hubDetailPanelStart => '右側のチャット詳細';
+
+  @override
+  String get hubDetailPanelStartHint => '横幅の広い画面でチャットを開くときに適用されます。開いた後も手動で切り替えられます。';
+
+  @override
+  String get hubPanelRemember => '前回の状態';
 
   @override
   String get hubSettingsLiveProcessCount => '生成中に表示するステップ数';
@@ -18171,6 +18186,9 @@ class L10nJa extends L10n {
 
   @override
   String get searchKwIconShortcut => 'ショートカット,カスタムアイコン,ホーム画面画像,アイコン変更';
+
+  @override
+  String get iconShortcutUseCurrent => '現在のアプリアイコンを使う';
 
   @override
   String get linuxTitle => 'Linux環境';
@@ -18970,6 +18988,12 @@ class L10nJa extends L10n {
 
   @override
   String get marketReactionFun => '楽しくて面白い';
+
+  @override
+  String get marketSearchCommunity => 'コミュニティカタログで検索';
+
+  @override
+  String get marketSearchOfficial => 'DSH Goマーケットで検索';
 
   @override
   String get mcpAddTitle => 'MCP サーバーを追加';
@@ -20542,6 +20566,9 @@ class L10nJa extends L10n {
 
   @override
   String get phoneEngineRuntimeIncomplete => 'アプリ内のランタイムパッケージが不完全です。アプリを再インストールしてください';
+
+  @override
+  String get phoneLogProotTempGone => 'PRoot の一時ディレクトリはすでにありません';
 
   @override
   String get phoneLogEmpty => 'ログはまだありません';
@@ -22390,6 +22417,15 @@ class L10nJa extends L10n {
   @override
   String get phoneScreenNoControlsHint =>
       'ユーザー補助機能で操作できる項目が見つかりません。一部のページでは項目が公開されません。通常の画面でも同じ状態が続く場合は、スタイラスなど他のユーザー補助サービスの影響を確認してください。';
+
+  @override
+  String get phoneChatAccessibilityNeeded => '画面を読み取るには、ユーザー補助の設定で「DSH スマホ操作」をオンにしてください。';
+
+  @override
+  String get phoneParkedDisplay => 'タスク終了後に保持されたバックグラウンド画面';
+
+  @override
+  String get phoneParkedDisplayCloseHint => 'このバックグラウンド画面を閉じて解放します。未保存の内容は失われることがあります。アプリは強制停止しません。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -26456,7 +26492,9 @@ class L10nJa extends L10n {
   String get remoteNoHosts => 'ホストはまだありません';
 
   @override
-  String get remoteRelaySetupHelp => 'ホストの DSH に Remote プラグインをインストールしてログインしてください';
+  String remoteRelaySetupHelp(String packageName) {
+    return 'ホストの DSH プラグイン管理で npm から $packageName をインストールし、同じアカウントでログインします。';
+  }
 
   @override
   String get remoteRelaySignOutTitle => 'DSH Remote からログアウトしますか？';
@@ -32619,6 +32657,10 @@ class L10nJa extends L10n {
   String get stateMissingProviderCredential => 'API Key が未設定です（MISSING_CREDENTIAL）';
 
   @override
+  String get stateProviderLanUnreachable =>
+      'LAN 内のサービスに接続できません。Base URL、サービスの待ち受けアドレス、エンジンを実行する端末の LAN アクセス権限と VPN 設定を確認してください。';
+
+  @override
   String get stateProviderWriteRejected => 'ホストがプロバイダー設定の保存を拒否しました。モデルとプロトコルの互換性、ホストの設定ディレクトリへの書き込み権限を確認してください。';
 
   @override
@@ -36763,6 +36805,30 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get updateSourceTitle => '更新のダウンロード元';
+
+  @override
+  String get updateSourceAutomatic => '自動';
+
+  @override
+  String get updateSourceOfficial => '公式のみ';
+
+  @override
+  String get updateSourceCustom => 'カスタム GitHub プロキシ';
+
+  @override
+  String get updateSourceAddress => 'プロキシのアドレス';
+
+  @override
+  String get updateSourceInvalid => '認証情報、クエリ、フラグメント、転送先 URL を含まない HTTPS アドレスを入力してください。';
+
+  @override
+  String get updateSourceHint => 'ダウンロードは選択したプロキシ、公式の順に試します。更新情報は公式を優先します。';
+
+  @override
+  String get searchKwUpdateSource => 'GitHub プロキシ,ダウンロード元,ミラー,更新元';
+
+  @override
   String get updateCheck => 'アップデートを確認';
 
   @override
@@ -38641,6 +38707,15 @@ class L10nJa extends L10n {
 
   @override
   String get viewChartArea => '面グラフ';
+
+  @override
+  String get viewUiSelectFirst => '選択してください';
+
+  @override
+  String get viewUiSelectOrType => '選択または入力してください';
+
+  @override
+  String get viewStartChatFromPreset => 'プリセットを選んで新しいチャットを開始';
 
   @override
   String get viewAppUntitled => 'ミニアプリ';

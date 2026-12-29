@@ -15,6 +15,8 @@ The first time you open the plugin market, **Plugin marketplace risks and discla
 
 When installed plugins have updates, tap **Update available** and the count to see just those plugins. Tap again to see all installed plugins.
 
+When **Thinking translation** is enabled on the current host, open a description in the market, installed plugins or inventory. Only tapping **Translate** sends the description to the service shown beside the button. To use your own key, select **DeepSeek API (paid)** in the host’s translation settings. Reopening the same description uses the translation saved on this device. Tap **View original** or **View translation** to switch.
+
 ## Install
 
 <!-- nav: commonSettings,hubPlugins,pluginsMarketTitle -->
@@ -22,7 +24,7 @@ When installed plugins have updates, tap **Update available** and the count to s
 
 Tap the bookmark at the top of a plugin’s details to save it on this device without installing it. Pick the default folder or create one. Use **Saved plugins** or a folder at the top of the market to filter the current catalog. Tap the bookmark again to move the plugin or remove it from your saved list.
 
-1. Search in **DSH Go Market** or **Community**, **Sort** by **Default**, **Trending**, **Most installed**, **Most liked**, or **Newest**, or filter by category and **Tags**, then tap a plugin for its description, **DSH Go features**, source, and required DSH version.
+1. Search in **DSH Go Market** or **Community**, **Sort** by **Default**, **Trending**, **Most installed**, **Most liked**, or **Newest**, or filter by category and **Tags**, then tap a plugin for its description, **DSH Go features**, source, and required DSH version. You can paste the listed `package@version` or Git repository URL into search. If nothing matches, clear any filters and use the button below the empty results to search the other catalog with the same query. Installation uses the version and source shown in the plugin details.
 2. Tap the install button at the bottom; it names the target host.
 3. If a restart is needed, choose **Restart engine** or **Later** on this phone. Restarting interrupts replies in progress. For a remote host, restart DSH there as prompted.
 

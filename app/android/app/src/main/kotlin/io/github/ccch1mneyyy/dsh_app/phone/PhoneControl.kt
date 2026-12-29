@@ -394,7 +394,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
                 background.existingReplayDriver(owner, app) { task.isCurrent(owner) }
                     ?.let { observations.bind(it, owner) }
             // She is talking with the person right now: put the system page in front of them.
-            override fun notifyFix(kind: String) = notifyFixFor(task, kind, open = companion() && kind == "a11y")
+            override fun notifyFix(kind: String) = notifyFixFor(task, kind, sessionId, open = companion() && kind == "a11y")
         }
         task.addListener { state -> onSessionTask(task, state) }
         return PhoneCore(env, task, log, core.worker, skillTrace = skillTrace,
@@ -1550,8 +1550,13 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
 
     override fun notifyFix(kind: String) = notifyFixFor(tasks, kind)
 
-    private fun notifyFixFor(task: PhoneTasks, kind: String, open: Boolean = false) {
+    private fun notifyFixFor(task: PhoneTasks, kind: String, sessionId: String? = null, open: Boolean = false) {
         if (!task.firstNotice(kind)) return
+        // The chat can show the way to Settings even when notifications are disabled.
+        if (kind == "a11y" && !open && sessionId != null && !sessionId.startsWith("ext:") && !sessionId.startsWith("companion:")) {
+            val request = mapOf("type" to "accessibilityRequired", "sessionId" to sessionId)
+            main.post { sinks.forEach { sink -> runCatching { sink(request) } } }
+        }
         if (open) runCatching { app.startActivity(accessibilitySettingsIntent()) }
         if (!nm.areNotificationsEnabled()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

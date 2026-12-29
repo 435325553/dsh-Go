@@ -23,6 +23,7 @@ Pet choice, size and Quiet mode apply both inside and outside the app. On Androi
 - The pet sits above the composer; drag left or right to move it.
 - Tap a bubble to open its chat or swipe up to dismiss it. Bubbles hide while you scroll and return when you stop if the alert is still active.
 - Hold the pet for **Change pet**, **Hide for 1 hour** and **Pet settings**. While hidden, **Show now** appears on the pet page.
+- In a DSH chat with plugin panels, hold the pet and tap **Plugins** to open them. This also works when the plugin capsule above the composer is hidden.
 
 ## Show outside the app (Android)
 

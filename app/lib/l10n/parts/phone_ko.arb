@@ -58,6 +58,7 @@
   "phoneEngineRuntimeMissing": "런타임이 아직 설치되지 않았어요",
   "phoneEngineSafeUnsupported": "이 버전의 런타임은 안전 모드를 지원하지 않아요. 앱을 업데이트해 주세요.",
   "phoneEngineRuntimeIncomplete": "앱에 포함된 런타임 패키지가 불완전해요. 앱을 다시 설치해 주세요.",
+  "phoneLogProotTempGone": "PRoot 임시 디렉터리가 이미 없습니다",
   "phoneLogEmpty": "아직 로그가 없어요",
   "phoneLogShareTitle": "DSH 엔진 로그",
   "phoneLogCopyAll": "모두 복사",
@@ -599,5 +600,8 @@
   "phoneSelfCheckNoReport": "아직 결과가 없습니다. 검사를 시작한 후 보고서를 저장하세요.",
   "phoneDirectSyscallFilter": "시스템에서 직접 시작에 필요한 시스템 호출을 차단하여(SIGSYS) 호환 시작으로 전환했습니다.",
   "phoneControlBridgeUnavailable": "휴대폰 제어가 로컬 엔진에 연결되지 않았습니다",
-  "phoneScreenNoControlsHint": "접근성 서비스로 읽을 수 있는 항목이 없습니다. 일부 페이지는 항목을 제공하지 않습니다. 여러 일반 화면에서도 같다면 스타일러스 등 다른 접근성 서비스가 화면 읽기에 영향을 주는지 확인하세요."
+  "phoneScreenNoControlsHint": "접근성 서비스로 읽을 수 있는 항목이 없습니다. 일부 페이지는 항목을 제공하지 않습니다. 여러 일반 화면에서도 같다면 스타일러스 등 다른 접근성 서비스가 화면 읽기에 영향을 주는지 확인하세요.",
+  "phoneChatAccessibilityNeeded": "화면을 읽으려면 접근성 설정에서 ‘DSH 휴대폰 제어’를 켜세요.",
+  "phoneParkedDisplay": "작업 종료 후 유지된 백그라운드 화면",
+  "phoneParkedDisplayCloseHint": "이 백그라운드 화면을 닫고 리소스를 해제합니다. 저장하지 않은 내용은 사라질 수 있습니다. 앱은 강제로 종료되지 않습니다."
 }

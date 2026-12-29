@@ -20,6 +20,7 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.autoStartLocal = true,
     this.autoStartLocalExplicit = true,
+    this.stopOnTaskRemoval = false,
     this.autoApproveCommands = false,
     this.automaticDiagnostics = false,
     this.phoneStorage = false,
@@ -60,6 +61,9 @@ class AppSettings {
 
   /// A stored user choice. Policy defaults never create this preference.
   final bool autoStartLocalExplicit;
+
+  /// Android only. Leaving the app visible in Recents keeps its local engine.
+  final bool stopOnTaskRemoval;
 
   /// New local sessions use DSH's `danger-full-access` preset (commands run without asking).
   /// Off by default: there is no sandbox on Android, so each command escalation asks first.
@@ -159,6 +163,7 @@ class AppSettings {
     ThemeMode? themeMode,
     bool? autoStartLocal,
     bool? autoStartLocalExplicit,
+    bool? stopOnTaskRemoval,
     bool? autoApproveCommands,
     bool? automaticDiagnostics,
     bool? phoneStorage,
@@ -194,6 +199,7 @@ class AppSettings {
     themeMode: themeMode ?? this.themeMode,
     autoStartLocal: autoStartLocal ?? this.autoStartLocal,
     autoStartLocalExplicit: autoStartLocalExplicit ?? this.autoStartLocalExplicit,
+    stopOnTaskRemoval: stopOnTaskRemoval ?? this.stopOnTaskRemoval,
     autoApproveCommands: autoApproveCommands ?? this.autoApproveCommands,
     automaticDiagnostics: automaticDiagnostics ?? this.automaticDiagnostics,
     phoneStorage: phoneStorage ?? this.phoneStorage,
@@ -248,6 +254,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _apiKeyKey = 'deepseek_api_key';
   static const _themeKey = 'theme_mode';
   static const _autoStartKey = 'auto_start_local';
+  static const _stopOnRemovalKey = 'stop_on_task_removal';
   static const _autoApproveKey = 'auto_approve_commands';
   static const _automaticDiagnosticsKey = 'automatic_diagnostics';
   static const _phoneStorageKey = 'phone_storage';
@@ -359,6 +366,7 @@ class SettingsController extends Notifier<AppSettings> {
       ),
       autoStartLocal: prefs?.getBool(_autoStartKey) ?? ref.read(performanceDefaultsProvider).autoStartLocal,
       autoStartLocalExplicit: explicitAutoStart,
+      stopOnTaskRemoval: prefs?.getBool(_stopOnRemovalKey) ?? false,
       autoApproveCommands: prefs?.getBool(_autoApproveKey) ?? false,
       automaticDiagnostics: prefs?.getBool(_automaticDiagnosticsKey) ?? false,
       phoneStorage: prefs?.getBool(_phoneStorageKey) ?? false,
@@ -692,6 +700,14 @@ class SettingsController extends Notifier<AppSettings> {
     state = state.copyWith(autoStartLocal: value, autoStartLocalExplicit: true);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_autoStartKey, value);
+  }
+
+  Future<void> setStopOnTaskRemoval(bool value) async {
+    await _loaded;
+    if (!ref.mounted) return;
+    state = state.copyWith(stopOnTaskRemoval: value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_stopOnRemovalKey, value);
   }
 }
 
