@@ -4528,6 +4528,14 @@ class L10nEn extends L10n {
       'Confirmation timed out. The command did not run. If you still need it, make a new request.';
 
   @override
+  String get androidShellErrorShizukuBindTimeout =>
+      'Timed out waiting for Shizuku to start the Android Shell user service. If Shizuku is running and authorized, repeated timeouts may indicate a system compatibility issue.';
+
+  @override
+  String get androidShellErrorShizukuRequestFailed =>
+      'Couldn’t send the permission request to Shizuku. Check that the service is running and try again.';
+
+  @override
   String get androidBackgroundProtectionTitle => 'Enhanced background protection';
 
   @override
@@ -11690,6 +11698,11 @@ class L10nEn extends L10n {
       'If your companion is missing, toggle Web display compatibility in Settings and reopen the room.';
 
   @override
+  String companionScreenLastRead(String time) {
+    return 'Last screen read $time';
+  }
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '“$room” needs you to decide: $question';
   }
@@ -15657,6 +15670,16 @@ class L10nEn extends L10n {
   String get featuresScheduleChatDeleted => 'Chat deleted';
 
   @override
+  String get featuresScheduleChatFirstRun => 'A chat is created on the first run';
+
+  @override
+  String get featuresScheduleChatEachRun => 'Each run starts a new chat';
+
+  @override
+  String get featuresScheduleMuteChatHint =>
+      'Affects all tasks in this chat. Approval and question alerts keep their current settings.';
+
+  @override
   String get featuresScheduleEdit => 'Edit automation';
 
   @override
@@ -15927,6 +15950,21 @@ class L10nEn extends L10n {
       'A light tap when you press or switch; done, waiting for your OK, a question and an error each have their own rhythm';
 
   @override
+  String get feelTouchStrength => 'Tap strength';
+
+  @override
+  String get feelTouchStrengthHint => 'Tap the selected level again to try it. The effect varies by device.';
+
+  @override
+  String get feelTouchLight => 'Light';
+
+  @override
+  String get feelTouchStandard => 'Standard';
+
+  @override
+  String get feelTouchStrong => 'Strong';
+
+  @override
   String get feelLaunchHaptics => 'Launch haptics';
 
   @override
@@ -16000,6 +16038,38 @@ class L10nEn extends L10n {
 
   @override
   String get fileUploadFailed => 'Couldn’t send to the computer';
+
+  @override
+  String fileUploadPercent(int percent, String name) {
+    return '$percent% · $name';
+  }
+
+  @override
+  String get fileDisplayOptions => 'Sort and display';
+
+  @override
+  String get fileSortByName => 'By name';
+
+  @override
+  String get fileSortRecent => 'Recently modified first';
+
+  @override
+  String get fileSortLargest => 'Largest files first';
+
+  @override
+  String get fileShowHidden => 'Show hidden files and folders';
+
+  @override
+  String get fileHiddenOnly => 'This folder contains only hidden items';
+
+  @override
+  String get fileWordText => 'Preview text';
+
+  @override
+  String get fileWordLayout => 'View PDF layout';
+
+  @override
+  String get fileWordTextNote => 'Text preview omits images and original layout.';
 
   @override
   String get fileSharingTitle => 'Ubuntu directory sharing';
@@ -17971,7 +18041,7 @@ class L10nEn extends L10n {
 
   @override
   String get hubBackupInfo =>
-      'Export theme mode, chat text size, assistant avatar size, input and display preferences. Chats, keys and passwords are left out.';
+      'Export theme mode, chat text size, assistant avatar size, reply style, input and display preferences. Chats, keys and passwords are left out.';
 
   @override
   String get hubBackupSsh => 'Include SSH addresses in export';
@@ -18108,6 +18178,25 @@ class L10nEn extends L10n {
 
   @override
   String get hubThemeLightDark => 'Light and dark';
+
+  @override
+  String get hubAssistantStyle => 'Assistant reply style';
+
+  @override
+  String get hubAssistantStyleHint =>
+      'Applies to assistant text in the default theme. Theme packs keep their own styles.';
+
+  @override
+  String get hubAssistantPlain => 'Plain';
+
+  @override
+  String get hubAssistantCard => 'Card';
+
+  @override
+  String get hubAssistantLeftRule => 'Side rule';
+
+  @override
+  String get searchKwAssistantStyle => 'replies,chat bubbles,border,card,rule,layout';
 
   @override
   String get hubPermissionPhone => 'Phone';
@@ -19336,7 +19425,7 @@ class L10nEn extends L10n {
 
   @override
   String get notifyHideDetailsHint =>
-      'Notifications and live activities show status only. Open the chat to see details and approve requests.';
+      'Chat notifications, live activities and desktop pet alerts show status only. Open the chat to see details and approve requests.';
 
   @override
   String get searchKwNotifyHideDetails => 'privacy lock screen notification preview hide summary approval';
@@ -19439,6 +19528,19 @@ class L10nEn extends L10n {
   @override
   String get liveSettingsSubtitle =>
       'Show progress in the status bar, lock screen, or island while DSH works, waits on you, or controls the phone';
+
+  @override
+  String get liveChipStatus => 'Show status in the chip';
+
+  @override
+  String get liveChipStatusHint =>
+      'While a chat is running, use a short status in the status bar chip instead of a timer. The system decides how it appears.';
+
+  @override
+  String get searchKwLiveChipStatus => 'status bar,chip,timer,island,live activity';
+
+  @override
+  String get searchNeedsLiveUpdates => 'Requires Live Updates permission on Android 16 or later';
 
   @override
   String get liveSettingsFooter =>
@@ -22971,7 +23073,10 @@ class L10nEn extends L10n {
 
   @override
   String get phoneSystemIslandHint =>
-      'Uses the system island or status-bar chip instead of the floating bar on Android 16 Live Updates and HyperOS Focus devices (Xiaomi, OPPO/OnePlus/realme, Honor, Pixel, Samsung, etc.)';
+      'Use the system island or status bar chip with Android 16 Live Updates or HyperOS Focus. The system decides where it appears, including on vivo OriginOS.';
+
+  @override
+  String get phoneCheckLiveSettings => 'Check live activity settings';
 
   @override
   String get phoneSystemIslandOff =>
@@ -23637,6 +23742,20 @@ class L10nEn extends L10n {
   @override
   String get phoneSelfCheckProbeNoReceipt =>
       'The test tap was sent, but no receipt arrived. Check the result of the action before tapping again.';
+
+  @override
+  String get phonePreviewHd => 'HD preview';
+
+  @override
+  String get phonePreviewHdDescription =>
+      'Show up to 540 × 1200 in the app. This may use more battery. Large frames switch to lower quality.';
+
+  @override
+  String get phoneOperatorReviewProvider =>
+      'The selected custom model is unavailable. Check the provider on this phone. If the URL, protocol, or headers changed, re-enter and save your API key here.';
+
+  @override
+  String get phoneAdbPortInputHint => 'Paste IP:port to use just the port';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -24357,7 +24476,7 @@ class L10nEn extends L10n {
   String get phoneUnlockOwnApp => 'DSH Go itself';
 
   @override
-  String get phoneUnlockOwnAppHint => 'Read and open DSH Go’s screens';
+  String get phoneUnlockOwnAppHint => 'Read only. No taps, scrolling or typing.';
 
   @override
   String get phoneUnlockBusy => 'Can’t turn on while a task is running';
@@ -24436,7 +24555,7 @@ class L10nEn extends L10n {
   String get phoneUnlockSecretsRisk2 => 'It could complete a payment or transfer you didn’t intend';
 
   @override
-  String get phoneUnlockOwnAppCan1 => 'Open DSH Go’s pages; tapping and typing stay blocked';
+  String get phoneUnlockOwnAppCan1 => 'Open DSH Go pages without tapping, scrolling or typing';
 
   @override
   String get phoneUnlockOwnAppCan2 => 'Read conversations and settings on DSH Go’s screens';
@@ -29096,6 +29215,37 @@ class L10nEn extends L10n {
   String remoteWindowsJobHint(String command, String mode) {
     return 'Windows could not start the command tool. Once nobody else is using managed DSH, try stopping it and running this in a Windows desktop terminal.\n$command\nKeep the terminal open. In the SSH host settings, choose “$mode”, paste the launch URL and try again.';
   }
+
+  @override
+  String get remoteNetworkDirectDetails => 'Direct connection details';
+
+  @override
+  String get remoteNetworkDirectExplain =>
+      'Times are relative to the connection request. Exchanging local addresses does not guarantee a direct path.';
+
+  @override
+  String get remoteNetworkAccepted => 'Request accepted';
+
+  @override
+  String get remoteNetworkOffer => 'Offer sent';
+
+  @override
+  String get remoteNetworkAnswer => 'Answer received';
+
+  @override
+  String get remoteNetworkLocalCandidate => 'Local host candidate sent';
+
+  @override
+  String get remoteNetworkRemoteCandidate => 'Peer host candidate received';
+
+  @override
+  String get remoteNetworkNotObserved => 'Not observed';
+
+  @override
+  String get remoteNetworkIceLookup => 'ICE server lookup time';
+
+  @override
+  String get remoteNetworkDirectBudget => 'Direct connection timeout';
 
   @override
   String get remotePairEntry => 'Pair a computer by scanning';
@@ -34487,6 +34637,14 @@ class L10nEn extends L10n {
   @override
   String get stateChatCorrupt =>
       'This conversation’s history is damaged. Keep the original, export diagnostics, and use a new chat for now.';
+
+  @override
+  String stateChatSyncEta(String time) {
+    return 'About $time left';
+  }
+
+  @override
+  String get stateChatSyncRestartHint => 'Retrying will start the download over.';
 
   @override
   String get systemActionsTitle => 'System actions';

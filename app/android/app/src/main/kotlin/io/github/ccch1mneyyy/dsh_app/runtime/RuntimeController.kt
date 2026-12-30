@@ -1455,7 +1455,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             val tail = synchronized(runTail) { runTail.takeLast() }
             var f = CrashClassifier.classify(code, readyAt, SystemClock.elapsedRealtime(), System.currentTimeMillis(), tail, runSafe, source.direct)
             if (readyAt == null && !expected && stopGen < runGen &&
-                SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted)) {
+                SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted, source.startupTokenTimedOut)) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
                 // no strike. A new runtime, or turning tawcroot on again, gives it another try.
                 prefs.edit().putString(K_TAWC_FAILED, manifest.runtimeVersion).apply()

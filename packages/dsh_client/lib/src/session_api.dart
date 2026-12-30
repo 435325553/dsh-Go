@@ -405,12 +405,22 @@ class DshClient {
 
   /// Publishes a file into this session's workspace, without a receipt.
   /// The returned relative path must be included in the prompt instead.
-  Future<WorkspaceUploadedFile> uploadWorkspaceFile(String sessionId, List<int> bytes, {required String name}) {
+  /// Where supported, [onProgress] receives the cumulative bytes acknowledged
+  /// by this Host. Only a successful return confirms publication.
+  Future<WorkspaceUploadedFile> uploadWorkspaceFile(
+    String sessionId,
+    List<int> bytes, {
+    required String name,
+    void Function(int receivedBytes)? onProgress,
+  }) {
     final transport = carrier is WorkspaceUploadCarrier ? carrier as WorkspaceUploadCarrier : null;
     if (transport == null || !transport.supportsWorkspaceUpload) {
       throw const DshRemoteException('WORKSPACE_UPLOAD_UNSUPPORTED', 'This Host does not support workspace uploads.');
     }
-    return trackFileTransfer(transport.uploadWorkspaceFile(sessionId, bytes, name: name));
+    final upload = transport is WorkspaceUploadProgressCarrier
+        ? transport.uploadWorkspaceFile(sessionId, bytes, name: name, onProgress: onProgress)
+        : transport.uploadWorkspaceFile(sessionId, bytes, name: name);
+    return trackFileTransfer(upload);
   }
 
   /// All `$events` items (session added/status/error, approvals, ...).

@@ -510,6 +510,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 result.success(if (removed) mapOf("kind" to "discarded") else replayRejected("stale"))
             }
             "setBackgroundPreview" -> result.success(control.preview.setEnabled(call.argument<Boolean>("enabled") == true))
+            "setBackgroundPreviewHd" -> result.success(control.preview.setHd(call.argument<Boolean>("hd") == true))
             "setBackgroundKeep" -> {
                 val selected = call.argument<String>("mode").orEmpty()
                 val enabled = call.argument<Boolean>("enabled") == true

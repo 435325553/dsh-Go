@@ -283,6 +283,7 @@ class PhoneBackgroundStatus {
     this.viewport,
     this.previewVersion,
     this.previewEnabled = false,
+    this.previewHd,
     this.parallelism,
   });
 
@@ -298,6 +299,7 @@ class PhoneBackgroundStatus {
     viewport: PhoneBackgroundViewport.fromMap(_map(m['viewport'])),
     previewVersion: _int(_map(m['preview'])['v']),
     previewEnabled: _flag(_map(m['preview'])['enabled']),
+    previewHd: _maybeFlag(_map(m['preview'])['hd']),
     parallelism: BackgroundParallelism.parse(m['parallelism']),
   );
 
@@ -318,6 +320,7 @@ class PhoneBackgroundStatus {
   final PhoneBackgroundViewport? viewport;
   final int? previewVersion;
   final bool previewEnabled;
+  final bool? previewHd;
   final BackgroundParallelism? parallelism;
 
   PhonePrivilegedMode get effectiveMode =>
@@ -1433,7 +1436,8 @@ class PhonePreviewFrame {
     final width = raw['width'];
     final height = raw['height'];
     if (bytes is! Uint8List || bytes.isEmpty || bytes.lengthInBytes > 128 * 1024 ||
-        width is! int || width < 1 || width > 800 || height is! int || height < 1 || height > 800) {
+        width is! int || width < 1 || width > 1200 || height is! int || height < 1 || height > 1200 ||
+        width > 540 && height > 540) {
       return null;
     }
     return PhonePreviewFrame(taskId: taskId, generation: generation, sequence: sequence,
@@ -1508,6 +1512,8 @@ class PhoneChannel {
       _result('setBackgroundParallelLimit', {'limit': limit});
 
   Future<bool> setBackgroundPreview(bool enabled) => _bool('setBackgroundPreview', {'enabled': enabled});
+
+  Future<bool> setBackgroundPreviewHd(bool hd) => _bool('setBackgroundPreviewHd', {'hd': hd});
 
   /// One App viewer at a time. Cancellation completes after the native ACK.
   Stream<PhonePreviewFrame?> previewFrames(int taskId) {

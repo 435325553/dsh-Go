@@ -84,5 +84,7 @@
   "androidShellErrorStopped": "This round has ended or is paused. Turn it on again and retry.",
   "androidShellErrorStopFailed": "Stopping was not confirmed. Refresh the status and retry stopping.",
   "androidShellErrorUnknown": "The outcome could not be confirmed. Verify it first; never automatically retry a dispatched command.",
-  "androidShellErrorConfirmationTimeout": "Confirmation timed out. The command did not run. If you still need it, make a new request."
+  "androidShellErrorConfirmationTimeout": "Confirmation timed out. The command did not run. If you still need it, make a new request.",
+  "androidShellErrorShizukuBindTimeout": "Timed out waiting for Shizuku to start the Android Shell user service. If Shizuku is running and authorized, repeated timeouts may indicate a system compatibility issue.",
+  "androidShellErrorShizukuRequestFailed": "Couldn’t send the permission request to Shizuku. Check that the service is running and try again."
 }

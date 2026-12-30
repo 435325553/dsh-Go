@@ -9,14 +9,17 @@ import 'dart:io';
 
 import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/pets/pet_prefs.dart';
+import 'package:dsh_app/state/agent_backend_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/ui_mode_state.dart';
 import 'package:dsh_app/state/voice_state.dart';
+import 'package:dsh_app/ui/chat/agent_chat_screen.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
@@ -25,7 +28,7 @@ import 'package:dsh_app/ui/common/search_capsule.dart';
 import 'package:dsh_app/ui/phone/phone_skills_page.dart';
 import 'package:dsh_app/ui/shell/system_entry_host.dart';
 import 'package:dsh_app/ui/web/web_home.dart';
-import 'package:dsh_client/dsh_client.dart' show SessionSummary;
+import 'package:dsh_client/dsh_client.dart' show AgentLiveSession, SessionSummary;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -85,32 +88,68 @@ class _Native {
 
 /// The home shell's stack, without the rest of the shell.
 class _Shell extends StatelessWidget {
-  const _Shell();
+  const _Shell(this.screen);
+  final Widget screen;
 
   @override
   Widget build(BuildContext context) =>
-      const Stack(fit: StackFit.expand, children: [LinkHost(), SystemEntryHost(), ChatScreen()]);
+      Stack(fit: StackFit.expand, children: [const LinkHost(), const SystemEntryHost(), screen]);
 }
 
 late _Native _shares;
 late _Native _entries;
 late FakeVoiceBridge _voice;
 
-Future<ProviderContainer> _pump(WidgetTester tester, ChatHarness harness, {String os = 'android'}) async {
+class _SharedAgent extends AgentChatController {
+  int opens = 0;
+
+  @override
+  AgentChatView build() {
+    ref.keepAlive();
+    return AgentChatView(
+      backendId: 'external',
+      connected: true,
+      session: AgentLiveSession(
+        key: 'external/s1',
+        backendId: 'external',
+        sessionId: 's1',
+        cwd: '/work',
+        status: 'idle',
+      ),
+    );
+  }
+
+  @override
+  Future<void> newChat() async {
+    state = AgentChatView(backendId: 'external', connected: true, conversation: ++opens);
+  }
+}
+
+Future<ProviderContainer> _pump(
+  WidgetTester tester,
+  ChatHarness harness, {
+  String os = 'android',
+  _SharedAgent? agent,
+}) async {
   usePhoneView(tester);
   mockClipboard(tester);
   await tester.pumpWidget(
     testApp(
-      const _Shell(),
+      _Shell(agent == null ? const ChatScreen() : const AgentChatScreen()),
       overrides: [
         ...harness.overrides,
+        if (agent != null) ...[
+          activeAgentBackendProvider.overrideWithValue('external'),
+          agentBackendsProvider.overrideWith((ref) async => null),
+          agentChatProvider.overrideWith(() => agent),
+        ],
         voiceBridgeProvider.overrideWithValue(_voice),
         operatingSystemProvider.overrideWithValue(os),
       ],
     ),
   );
   await pumpFrames(tester);
-  return ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+  return ProviderScope.containerOf(tester.element(find.byType(SystemEntryHost)));
 }
 
 /// Real file reads finish only outside the fake clock: alternate both.
@@ -165,6 +204,58 @@ void main() {
     final slot = Directory('${dir.path}/slot-$name')..createSync();
     return File('${slot.path}/$name')..writeAsBytesSync(bytes);
   }
+
+  testWidgets('external chat receives a cold browser share and later files in one new draft', (tester) async {
+    natives(tester);
+    await _shares.push({'text': '浏览器中的文字'});
+    final agent = _SharedAgent();
+    final scope = await _pump(tester, ChatHarness(), agent: agent);
+    expect(_composerText(tester), '浏览器中的文字');
+    expect(_composerFocused(tester), isTrue);
+    final file = cached('note.pdf', utf8.encode('%PDF-1.7'));
+    await _shares.push({
+      'text': '参考资料',
+      'files': [
+        {'path': file.path, 'name': 'note.pdf', 'mime': 'application/pdf'},
+      ],
+    });
+    await _settle(tester, () => _tray(tester).contains('note.pdf'));
+    expect(_composerText(tester), '浏览器中的文字\n\n参考资料');
+    expect(agent.opens, 1);
+    expect(scope.read(composeInboxProvider), isEmpty);
+    expect(scope.read(agentChatProvider).pending, isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('external chat preserves the existing conversation draft when sharing', (tester) async {
+    natives(tester);
+    final scope = await _pump(tester, ChatHarness(), agent: _SharedAgent());
+    await tester.enterText(find.descendant(of: find.byType(Composer), matching: find.byType(TextField)), '原会话草稿');
+    await _shares.push({'text': '选中文本', 'selection': true});
+    await pumpFrames(tester);
+    expect(_composerText(tester), '选中文本');
+    final drafts = scope.read(draftStoreProvider).drafts;
+    expect(drafts.values.map((d) => d.text), containsAll(['原会话草稿', '选中文本']));
+    expect(scope.read(composeInboxProvider), isEmpty);
+    await _unmount(tester);
+  });
+
+  testWidgets('external chat keeps the draft and shows an unreadable image error', (tester) async {
+    natives(tester);
+    final agent = _SharedAgent();
+    final scope = await _pump(tester, ChatHarness(), agent: agent);
+    await tester.enterText(find.descendant(of: find.byType(Composer), matching: find.byType(TextField)), '还在写');
+    await _shares.push({
+      'skipped': [
+        {'name': '笔记.png', 'reason': 'unreadable'},
+      ],
+    });
+    await _settle(tester, () => find.textContaining('笔记.png').evaluate().isNotEmpty);
+    expect(agent.opens, 0);
+    expect(_composerText(tester), '还在写');
+    expect(scope.read(composeInboxProvider), isEmpty);
+    await _unmount(tester);
+  });
 
   testWidgets('a draft notification opens that draft in its conversation', (tester) async {
     const older = '11111111-1111-4111-8111-111111111111';

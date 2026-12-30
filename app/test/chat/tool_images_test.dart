@@ -228,8 +228,8 @@ void main() {
           overrides: [artifactFilesProvider.overrideWithValue(files)],
         ),
       );
-      await tester.tap(find.byType(ToolRow));
-      await tester.pumpAndSettle();
+      // A successful read_image already shows its preview inline.
+      expect(find.byType(ToolImages), findsOneWidget);
       final container = ProviderScope.containerOf(tester.element(find.byType(ToolImages)));
       await container.read(artifactThumbnailProvider(('child-session', '/remote/screen.png')).future);
     });

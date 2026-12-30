@@ -2,10 +2,20 @@ package io.github.ccch1mneyyy.dsh_app.speech
 
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class VoiceUsageTest {
+    @Test fun androidEightOnlyForcesMediaKeysOutsideCalls() {
+        for (api in 26..27) {
+            assertEquals(AudioManager.STREAM_MUSIC, volumeKeyStream(api, inCall = false))
+            assertEquals(AudioManager.USE_DEFAULT_STREAM_TYPE, volumeKeyStream(api, inCall = true))
+        }
+        assertEquals(null, volumeKeyStream(28, inCall = false))
+        assertEquals(null, volumeKeyStream(35, inCall = true))
+    }
+
     @Test fun aManualSpeakerSwitchOverridesTheHeadsetOnlyWhenRequested() {
         val speaker = AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
         val earpiece = AudioDeviceInfo.TYPE_BUILTIN_EARPIECE

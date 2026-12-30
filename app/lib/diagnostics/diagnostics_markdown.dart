@@ -205,6 +205,8 @@ void _connection(StringBuffer b, DiagnosticsSnapshot s) {
             'budgetMs',
             'offerAtEpochMs',
             'answerAtEpochMs',
+            'localHostCandidateAtEpochMs',
+            'remoteHostCandidateAtEpochMs',
           ])
             if (direct[stage] case final int ms) 'direct.$stage=$ms',
         if (event['errorKind'] != null) 'error=${event['errorKind']}',

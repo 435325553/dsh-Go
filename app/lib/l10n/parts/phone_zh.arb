@@ -683,7 +683,8 @@
   "phoneGlowOnActionOnly": "仅在执行手机操作时亮起",
   "phoneGlowOnActionOnlyHint": "思考、暂停或等你确认时熄灭",
   "phoneSystemIsland": "用系统灵动岛显示",
-  "phoneSystemIslandHint": "在支持 Android 16 实时更新或 HyperOS 焦点通知的机型上（小米、OPPO/一加/realme、荣耀、Pixel、三星等），用系统灵动岛或状态栏胶囊替代悬浮条",
+  "phoneSystemIslandHint": "支持 Android 16 实时更新或 HyperOS 焦点通知时，优先使用系统岛或状态栏胶囊。能否显示在 vivo 原子岛等位置由系统决定",
+  "phoneCheckLiveSettings": "检查实时活动设置",
   "phoneSystemIslandOff": "需先在通知设置开启「实时活动」，未开启时仍显示悬浮条",
   "phoneSystemIslandUnsupported": "这台手机没有可用的系统灵动岛，用悬浮条",
   "phoneDeveloperOptions": "开发者选项",
@@ -993,5 +994,9 @@
   "phonePreviewCaptureFailed": "未能获取后台屏画面，请在手机上核对任务进度。",
   "phoneControlCheckNotifications": "请检查手机操控确认通知",
   "phoneSelfCheckProbeSendFailed": "发送测试触摸时失败。能在后台屏打开应用，不代表能在里面点按。",
-  "phoneSelfCheckProbeNoReceipt": "发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。"
+  "phoneSelfCheckProbeNoReceipt": "发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。",
+  "phonePreviewHd": "高清预览",
+  "phonePreviewHdDescription": "应用内预览最高 540 × 1200，可能更耗电。画面过大时自动降低清晰度。",
+  "phoneOperatorReviewProvider": "所选自定义模型暂不可用。请核对本机渠道。改过地址、协议或请求头后，请在本机重新输入 API Key 并保存。",
+  "phoneAdbPortInputHint": "可粘贴 IP:端口，只取端口"
 }

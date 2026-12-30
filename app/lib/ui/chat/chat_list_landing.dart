@@ -24,7 +24,9 @@ String? _searchRowKey(List<ChatItem> items, Iterable<SessionLogEvent> events, St
   for (final event in events) {
     if (before != null && event.seq >= before) break;
     if (event case UserMessageEvent(:final message) || AssistantMessageEvent(:final message)) {
-      if (message.parts.length > 1) multipart[event.seq] = message.parts;
+      if (message.parts.length > 1 || message.parts.firstOrNull is ToolCallPart) {
+        multipart[event.seq] = message.parts;
+      }
     }
   }
   String? preview;
@@ -32,11 +34,23 @@ String? _searchRowKey(List<ChatItem> items, Iterable<SessionLogEvent> events, St
     final (seq, raw) = switch (item) {
       UserChatItem() => (item.seq, item.text),
       AssistantChatItem(streaming: false) => (item.seq, item.text),
+      ToolChatItem() => (item.seq, ''),
       _ => (null, ''),
     };
-    if (seq == null || (before != null && seq >= before) || raw.isEmpty) continue;
-    final key = item is UserChatItem ? UserRow(item).key : item.key;
+    if (seq == null || (before != null && seq >= before)) continue;
     final parts = multipart[seq];
+    if (item is ToolChatItem) {
+      // A step with calls but no visible text has no message bubble. Its
+      // first call anchors the indexed message, including a reasoning-only intro.
+      if (parts == null ||
+          parts.whereType<ToolCallPart>().firstOrNull?.id != item.callId ||
+          parts.whereType<TextPart>().any((p) => p.text.trim().isNotEmpty)) {
+        continue;
+      }
+    } else if (raw.isEmpty) {
+      continue;
+    }
+    final key = item is UserChatItem ? UserRow(item).key : item.key;
     if (parts == null) {
       if (matches(raw)) return key;
     } else {

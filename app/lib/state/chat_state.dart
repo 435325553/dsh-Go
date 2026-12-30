@@ -6,6 +6,7 @@ import 'package:clock/clock.dart' show clock;
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_remote/dsh_remote.dart' show RemoteHostSession, RemoteRpcException, RemoteTunnelCarrier;
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../companion/companion_state.dart';
@@ -88,6 +89,9 @@ const engineNoteSources = {
   'ptc-mode',
 };
 
+/// Acknowledgement of a single workspace upload in a pending prompt.
+typedef PromptUpload = ({String name, int index, int count, int percent});
+
 /// A prompt the transcript has not echoed yet: sent from this device, or seen
 /// waiting in the agent inbox (sent elsewhere, or before the app restarted).
 ///
@@ -102,6 +106,7 @@ class PendingPrompt {
     required this.time,
     this.mode = SendMode.now,
     this.attachments = const [],
+    this.upload,
     this.inboxId,
     this.slot,
     this.resendable = true,
@@ -117,6 +122,9 @@ class PendingPrompt {
 
   /// What was attached, shown from local bytes until DSH echoes the message.
   final List<DraftAttachment> attachments;
+
+  /// The original send only. Updating the percentage must not rebuild chat.
+  final ValueListenable<PromptUpload?>? upload;
 
   /// The inbox item id once the Host reports it (for `session/updateQueue`).
   final String? inboxId;
@@ -1737,6 +1745,9 @@ class ChatController extends Notifier<ChatState> {
 
     final running = state.running;
     final effective = running ? (mode == SendMode.now ? SendMode.steer : mode) : SendMode.now;
+    if (attachments.isNotEmpty && client.supportsWorkspaceUpload) {
+      operation.upload = ValueNotifier<PromptUpload?>(null);
+    }
     _pending = List.unmodifiable([
       ..._pending,
       PendingPrompt(
@@ -1745,6 +1756,7 @@ class ChatController extends Notifier<ChatState> {
         time: DateTime.now(),
         mode: effective,
         attachments: List.unmodifiable(attachments),
+        upload: operation.upload,
       ),
     ]);
     _delivering.add(requestId);
@@ -2148,8 +2160,8 @@ class ChatController extends Notifier<ChatState> {
     final receipts = <String>[];
     final paths = <String>[];
     final client = operation.client;
-    for (final attachment in attachments) {
-      if (attachment.isImage != images) continue;
+    final files = attachments.where((a) => a.isImage == images).toList(growable: false);
+    for (final (index, attachment) in files.indexed) {
       _requireCurrent(operation);
       try {
         final receipt = await client.tryStagePromptFile(sessionId, attachment.bytes, name: attachment.name);
@@ -2157,11 +2169,29 @@ class ChatController extends Notifier<ChatState> {
           receipts.add(receipt.receiptId);
         } else {
           _requireCurrent(operation);
-          final file = await client.uploadWorkspaceFile(sessionId, attachment.bytes, name: attachment.name);
+          final upload = operation.upload;
+          final file = await client.uploadWorkspaceFile(
+            sessionId,
+            attachment.bytes,
+            name: attachment.name,
+            onProgress: upload == null || attachment.size == 0
+                ? null
+                : (bytes) {
+                    if (!_currentOperation(operation)) return;
+                    upload.value = (
+                      name: attachment.name,
+                      index: index + 1,
+                      count: files.length,
+                      percent: bytes * 100 ~/ attachment.size,
+                    );
+                  },
+          );
           paths.add(file.path);
         }
       } catch (e) {
         throw _UploadFailed(e);
+      } finally {
+        operation.upload?.value = null;
       }
       _requireCurrent(operation);
     }
@@ -3193,6 +3223,7 @@ class _ChatOperation {
   final DshClient client;
   final MuxGeneration? generation;
   final Object syncScope;
+  ValueNotifier<PromptUpload?>? upload;
   int? stopAttempt;
 }
 

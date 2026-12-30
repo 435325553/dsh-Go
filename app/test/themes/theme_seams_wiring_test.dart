@@ -2,6 +2,7 @@
 // tokens, shapes, typography, and each chat component that reads them.
 
 import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/chat_header.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
@@ -282,8 +283,35 @@ void main() {
     expect(find.descendant(of: find.byType(UserBubble), matching: find.byType(Row)), findsNothing);
   });
 
+  testWidgets('the default theme offers framed replies and keeps the message menu', (tester) async {
+    await _pump(
+      tester,
+      null,
+      AssistantMessage(item: assistant(2, '好。'), showActions: true),
+      overrides: [
+        settingsProvider.overrideWith(
+          () => TestSettings(const AppSettings(loaded: true, assistantStyle: ThemeAssistantStyle.leftRule)),
+        ),
+      ],
+    );
+    final decoration = _decorationOf<BoxDecoration>(tester, find.byType(AssistantMessage));
+    expect((decoration.border! as Border).left.width, 2.5);
+    expect(find.byTooltip('复制'), findsOneWidget);
+    final reply = tester.widget<Semantics>(find.byKey(const ValueKey('reply')));
+    expect(reply.properties.onLongPress, isNotNull);
+  });
+
   testWidgets('assistant quote: full-width tinted card, rule token, label', (tester) async {
-    await _pump(tester, _pack, AssistantMessage(item: assistant(2, '好。')));
+    await _pump(
+      tester,
+      _pack,
+      AssistantMessage(item: assistant(2, '好。')),
+      overrides: [
+        settingsProvider.overrideWith(
+          () => TestSettings(const AppSettings(loaded: true, assistantStyle: ThemeAssistantStyle.card)),
+        ),
+      ],
+    );
     expect(find.text('向导'), findsOneWidget);
     final theme = Theme.of(tester.element(find.byType(AssistantMessage)));
     final quote = _decorationOf<BoxDecoration>(tester, find.byType(AssistantMessage));

@@ -23,6 +23,13 @@ import io.github.ccch1mneyyy.dsh_app.nativemedia.SpeechGates
 import io.github.ccch1mneyyy.dsh_app.nativemedia.callGate
 import io.github.ccch1mneyyy.dsh_app.nativemedia.TurnPause
 
+// Android 8 otherwise adjusts the ringer while idle. Let the system choose during a call.
+internal fun volumeKeyStream(sdk: Int, inCall: Boolean): Int? = when {
+    sdk >= Build.VERSION_CODES.P -> null
+    inCall -> AudioManager.USE_DEFAULT_STREAM_TYPE
+    else -> AudioManager.STREAM_MUSIC
+}
+
 internal fun voiceUsage(forCall: Boolean, active: Boolean, speaker: Boolean): Int =
     if (forCall && active && !speaker) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_MEDIA
 
@@ -92,7 +99,12 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding
+        syncVolumeKeys()
         if (capture != null) keepScreenOn(true)
+    }
+
+    private fun syncVolumeKeys() {
+        volumeKeyStream(Build.VERSION.SDK_INT, capture != null)?.let { activity?.activity?.volumeControlStream = it }
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
@@ -273,6 +285,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
             return "microphone"
         }
         capture = c
+        syncVolumeKeys()
         callTitle = title
         keepScreenOn(true)
         syncPlaying()
@@ -390,7 +403,10 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         val c = capture
         capture = null
         c?.stop()
-        if (c != null) keepScreenOn(false)
+        if (c != null) {
+            syncVolumeKeys()
+            keepScreenOn(false)
+        }
         stream?.takeIf { it.call }?.stop()
         externalPlaying = false
         if (mic == 0) return

@@ -13,6 +13,8 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/recents_preview.dart';
 import 'package:dsh_app/state/balance_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/live_activity_state.dart';
+import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/terminal_state.dart';
 import 'package:dsh_app/state/update_state.dart';
@@ -301,7 +303,13 @@ void main() {
     await _check(
       tester,
       SettingsPageId.notifications,
-      () => _app(tester, const NotificationSettingsPage(), _running()),
+      () => _app(tester, const NotificationSettingsPage(), [
+        ..._running(),
+        operatingSystemProvider.overrideWithValue('android'),
+        liveSystemStatusProvider.overrideWith(
+          (ref) async => const LiveSystemStatus(supported: true, allowed: true, canPromote: true),
+        ),
+      ]),
     );
   });
 

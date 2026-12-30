@@ -4594,6 +4594,14 @@ class L10nEs extends L10n {
       'Se agotó el tiempo de confirmación. El comando no se ejecutó. Si aún lo necesitas, haz una nueva solicitud.';
 
   @override
+  String get androidShellErrorShizukuBindTimeout =>
+      'Se agotó el tiempo de espera para que Shizuku iniciase el servicio de usuario de Android Shell. Si Shizuku está en marcha y tiene autorización, los fallos repetidos pueden indicar una incompatibilidad con el sistema.';
+
+  @override
+  String get androidShellErrorShizukuRequestFailed =>
+      'No se pudo enviar la solicitud de permiso a Shizuku. Comprueba que el servicio esté activo y vuelve a intentarlo.';
+
+  @override
   String get androidBackgroundProtectionTitle => 'Protección en segundo plano mejorada';
 
   @override
@@ -11840,6 +11848,11 @@ class L10nEs extends L10n {
       'Si no ves a tu acompañante, cambia la opción Compatibilidad de vista web en Ajustes y vuelve a entrar en la sala.';
 
   @override
+  String companionScreenLastRead(String time) {
+    return 'Última lectura de pantalla el $time';
+  }
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return 'En «$room» esperan tu decisión: $question';
   }
@@ -15834,6 +15847,16 @@ class L10nEs extends L10n {
   String get featuresScheduleChatDeleted => 'Chat eliminado';
 
   @override
+  String get featuresScheduleChatFirstRun => 'El primer uso crea un chat';
+
+  @override
+  String get featuresScheduleChatEachRun => 'Cada ejecución abre un chat nuevo';
+
+  @override
+  String get featuresScheduleMuteChatHint =>
+      'Afecta a todas las tareas del chat. Los avisos de aprobaciones y preguntas mantienen su configuración.';
+
+  @override
   String get featuresScheduleEdit => 'Editar automatización';
 
   @override
@@ -16100,6 +16123,22 @@ class L10nEs extends L10n {
       'Toque suave al pulsar o cambiar; al terminar, pedir confirmación, preguntar o fallar tiene su propio ritmo';
 
   @override
+  String get feelTouchStrength => 'Intensidad al tocar';
+
+  @override
+  String get feelTouchStrengthHint =>
+      'Vuelve a tocar el nivel seleccionado para probarlo. La intensidad depende del dispositivo.';
+
+  @override
+  String get feelTouchLight => 'Suave';
+
+  @override
+  String get feelTouchStandard => 'Normal';
+
+  @override
+  String get feelTouchStrong => 'Fuerte';
+
+  @override
   String get feelLaunchHaptics => 'Vibración al iniciar';
 
   @override
@@ -16174,6 +16213,38 @@ class L10nEs extends L10n {
 
   @override
   String get fileUploadFailed => 'No se pudo enviar a la computadora';
+
+  @override
+  String fileUploadPercent(int percent, String name) {
+    return '$percent% · $name';
+  }
+
+  @override
+  String get fileDisplayOptions => 'Orden y visualización';
+
+  @override
+  String get fileSortByName => 'Por nombre';
+
+  @override
+  String get fileSortRecent => 'Modificados recientemente primero';
+
+  @override
+  String get fileSortLargest => 'Más grandes primero';
+
+  @override
+  String get fileShowHidden => 'Mostrar archivos y carpetas ocultos';
+
+  @override
+  String get fileHiddenOnly => 'Esta carpeta solo contiene elementos ocultos';
+
+  @override
+  String get fileWordText => 'Vista de texto';
+
+  @override
+  String get fileWordLayout => 'Ver diseño en PDF';
+
+  @override
+  String get fileWordTextNote => 'La vista de texto omite las imágenes y el diseño original.';
 
   @override
   String get fileSharingTitle => 'Carpetas compartidas de Ubuntu';
@@ -18189,7 +18260,7 @@ class L10nEs extends L10n {
 
   @override
   String get hubBackupInfo =>
-      'Exporta el modo del tema, el tamaño de texto y del avatar del asistente y las preferencias de entrada y visualización. Se excluyen chats, claves y contraseñas.';
+      'Exporta el modo del tema, el tamaño de texto y del avatar del asistente, el estilo de respuesta y las preferencias de entrada y visualización. Se excluyen chats, claves y contraseñas.';
 
   @override
   String get hubBackupSsh => 'Incluir direcciones SSH al exportar';
@@ -18326,6 +18397,25 @@ class L10nEs extends L10n {
 
   @override
   String get hubThemeLightDark => 'Claro y oscuro';
+
+  @override
+  String get hubAssistantStyle => 'Estilo de respuestas';
+
+  @override
+  String get hubAssistantStyleHint =>
+      'Solo cambia el texto del asistente en el tema predeterminado. Los paquetes de temas mantienen su estilo.';
+
+  @override
+  String get hubAssistantPlain => 'Simple';
+
+  @override
+  String get hubAssistantCard => 'Tarjeta';
+
+  @override
+  String get hubAssistantLeftRule => 'Línea lateral';
+
+  @override
+  String get searchKwAssistantStyle => 'respuesta,burbujas,borde,tarjeta,línea,estilo';
 
   @override
   String get hubPermissionPhone => 'Teléfono';
@@ -19572,7 +19662,7 @@ class L10nEs extends L10n {
 
   @override
   String get notifyHideDetailsHint =>
-      'Las notificaciones y actividades en vivo solo muestran el estado. Abre el chat para ver los detalles y aprobar solicitudes.';
+      'Las notificaciones, actividades en vivo y alertas de chat de la mascota solo muestran el estado. Abre el chat para ver detalles y aprobar solicitudes.';
 
   @override
   String get searchKwNotifyHideDetails => 'privacidad bloqueo notificación vista previa ocultar resumen aprobación';
@@ -19675,6 +19765,19 @@ class L10nEs extends L10n {
   @override
   String get liveSettingsSubtitle =>
       'Muestra el progreso en la barra de estado, la pantalla de bloqueo o la isla mientras DSH trabaja, espera tu confirmación o controla el teléfono';
+
+  @override
+  String get liveChipStatus => 'Mostrar el estado en la cápsula';
+
+  @override
+  String get liveChipStatusHint =>
+      'Mientras se ejecuta un chat, la cápsula de la barra de estado muestra un estado breve en lugar del tiempo. La presentación depende del sistema.';
+
+  @override
+  String get searchKwLiveChipStatus => 'barra de estado,cápsula,tiempo,isla,actividad en vivo';
+
+  @override
+  String get searchNeedsLiveUpdates => 'Requiere permiso para actualizaciones en vivo en Android 16 o posterior';
 
   @override
   String get liveSettingsFooter =>
@@ -23256,7 +23359,10 @@ class L10nEs extends L10n {
 
   @override
   String get phoneSystemIslandHint =>
-      'En dispositivos compatibles con Actualizaciones en vivo de Android 16 o notificaciones Focus de HyperOS (Xiaomi, OPPO/OnePlus/realme, Honor, Pixel, Samsung, etc.), usa la isla del sistema o cápsula de estado en lugar de la barra flotante';
+      'Usa la isla o cápsula con Actualizaciones en vivo de Android 16 o HyperOS Focus. El sistema decide dónde se muestra, también en vivo OriginOS.';
+
+  @override
+  String get phoneCheckLiveSettings => 'Revisar ajustes de actividad en vivo';
 
   @override
   String get phoneSystemIslandOff =>
@@ -23947,6 +24053,20 @@ class L10nEs extends L10n {
   @override
   String get phoneSelfCheckProbeNoReceipt =>
       'Se envió el toque de prueba, pero no llegó la confirmación. Comprueba el resultado de la acción antes de volver a tocar.';
+
+  @override
+  String get phonePreviewHd => 'Vista previa en HD';
+
+  @override
+  String get phonePreviewHdDescription =>
+      'Muestra hasta 540 × 1200 en la app. Puede gastar más batería. La calidad se reduce si el fotograma es demasiado grande.';
+
+  @override
+  String get phoneOperatorReviewProvider =>
+      'El modelo personalizado elegido no está disponible. Revisa el proveedor en este teléfono. Si cambiaste la URL, el protocolo o las cabeceras, vuelve a introducir y guardar la clave API aquí.';
+
+  @override
+  String get phoneAdbPortInputHint => 'Pega IP:puerto para usar solo el puerto';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -24677,7 +24797,7 @@ class L10nEs extends L10n {
   String get phoneUnlockOwnApp => 'El propio DSH Go';
 
   @override
-  String get phoneUnlockOwnAppHint => 'Leer y abrir pantallas de DSH Go';
+  String get phoneUnlockOwnAppHint => 'Solo lectura. Sin toques, desplazamiento ni escritura.';
 
   @override
   String get phoneUnlockBusy => 'No se puede activar mientras hay una tarea en curso';
@@ -24759,7 +24879,7 @@ class L10nEs extends L10n {
   String get phoneUnlockSecretsRisk2 => 'Podría completar un pago o una transferencia que no deseabas';
 
   @override
-  String get phoneUnlockOwnAppCan1 => 'Abrir páginas de DSH Go; tocar y escribir siguen bloqueados';
+  String get phoneUnlockOwnAppCan1 => 'Abrir pantallas de DSH Go sin tocar, desplazar ni escribir';
 
   @override
   String get phoneUnlockOwnAppCan2 => 'Leer conversaciones y ajustes visibles en las pantallas de DSH Go';
@@ -29475,6 +29595,37 @@ class L10nEs extends L10n {
   String remoteWindowsJobHint(String command, String mode) {
     return 'Windows no pudo iniciar la herramienta de comandos. Comprueba que nadie más esté usando DSH gestionado, detenlo y prueba a ejecutar este comando en una terminal del escritorio de Windows.\n$command\nDeja la terminal abierta. En los ajustes del host SSH, elige «$mode», pega la URL de inicio y vuelve a intentarlo.';
   }
+
+  @override
+  String get remoteNetworkDirectDetails => 'Detalles de conexión directa';
+
+  @override
+  String get remoteNetworkDirectExplain =>
+      'Tiempos desde la solicitud. El intercambio de direcciones locales no garantiza la conexión directa.';
+
+  @override
+  String get remoteNetworkAccepted => 'Solicitud aceptada';
+
+  @override
+  String get remoteNetworkOffer => 'Offer enviada';
+
+  @override
+  String get remoteNetworkAnswer => 'Answer recibida';
+
+  @override
+  String get remoteNetworkLocalCandidate => 'Candidato host local enviado';
+
+  @override
+  String get remoteNetworkRemoteCandidate => 'Candidato host remoto recibido';
+
+  @override
+  String get remoteNetworkNotObserved => 'Sin observar';
+
+  @override
+  String get remoteNetworkIceLookup => 'Tiempo de consulta de servidores ICE';
+
+  @override
+  String get remoteNetworkDirectBudget => 'Tiempo límite de conexión directa';
 
   @override
   String get remotePairEntry => 'Emparejar equipo con QR';
@@ -34926,6 +35077,14 @@ class L10nEs extends L10n {
   @override
   String get stateChatCorrupt =>
       'El historial de esta conversación está dañado. Conserva el original, exporta el diagnóstico y continúa en un chat nuevo por ahora.';
+
+  @override
+  String stateChatSyncEta(String time) {
+    return 'Quedan unos $time';
+  }
+
+  @override
+  String get stateChatSyncRestartHint => 'Al reintentar, la descarga comenzará de nuevo.';
 
   @override
   String get systemActionsTitle => 'Acciones del sistema';

@@ -462,10 +462,13 @@ class _AssistantMessageState extends State<AssistantMessage> {
       child = FoldableMessage(key: ValueKey(widget.item.id), lines: widget.foldAfterLines, child: child);
     }
     final themeStyle = DshThemeStyle.of(context);
-    if (themeStyle.pack == null) return child;
+    final style = themeStyle.pack == null
+        ? ref?.watch(settingsProvider.select((s) => s.assistantStyle)) ?? ThemeAssistantStyle.plain
+        : themeStyle.components.assistantStyle;
+    if (themeStyle.pack == null && style == ThemeAssistantStyle.plain) return child;
     final scheme = Theme.of(context).colorScheme;
     final rule = themeStyle.rule ?? scheme.primary.withValues(alpha: 0.65);
-    final Widget body = switch (themeStyle.components.assistantStyle) {
+    final Widget body = switch (style) {
       ThemeAssistantStyle.plain => child,
       // Full width: a short reply's card is as wide as a long one's.
       ThemeAssistantStyle.card => SizedBox(

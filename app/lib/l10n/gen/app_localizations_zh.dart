@@ -4367,6 +4367,12 @@ class L10nZh extends L10n {
   String get androidShellErrorConfirmationTimeout => '等待确认超时，命令未执行。仍需执行时请重新发起请求。';
 
   @override
+  String get androidShellErrorShizukuBindTimeout => '等待 Shizuku 启动 Android Shell 用户服务超时。若服务已运行且已授权，反复超时可能与系统兼容性有关。';
+
+  @override
+  String get androidShellErrorShizukuRequestFailed => '未能向 Shizuku 发出授权请求。请确认服务正在运行后重试。';
+
+  @override
   String get androidBackgroundProtectionTitle => '增强保活';
 
   @override
@@ -11120,6 +11126,11 @@ class L10nZh extends L10n {
   String get companionBlankFrame => '如果看不到伙伴，请在设置里切换「网页兼容显示」，再重新进入小屋。';
 
   @override
+  String companionScreenLastRead(String time) {
+    return '上次读取屏幕 $time';
+  }
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '「$room」那边等你拿个主意：$question';
   }
@@ -14942,6 +14953,15 @@ class L10nZh extends L10n {
   String get featuresScheduleChatDeleted => '对话已删除';
 
   @override
+  String get featuresScheduleChatFirstRun => '首次运行时创建对话';
+
+  @override
+  String get featuresScheduleChatEachRun => '每次运行都新建对话';
+
+  @override
+  String get featuresScheduleMuteChatHint => '同一对话里的其他任务也会静音。确认和提问仍按原设置提醒。';
+
+  @override
   String get featuresScheduleEdit => '编辑任务';
 
   @override
@@ -15173,6 +15193,21 @@ class L10nZh extends L10n {
   String get feelHapticsHint => '点按和切换时轻震；完成、等你确认、提问、出错各有自己的节奏';
 
   @override
+  String get feelTouchStrength => '点击触感强度';
+
+  @override
+  String get feelTouchStrengthHint => '再次点按已选档位可试震。实际强度取决于设备。';
+
+  @override
+  String get feelTouchLight => '轻';
+
+  @override
+  String get feelTouchStandard => '标准';
+
+  @override
+  String get feelTouchStrong => '强';
+
+  @override
   String get feelLaunchHaptics => '开屏震动';
 
   @override
@@ -15241,6 +15276,38 @@ class L10nZh extends L10n {
 
   @override
   String get fileUploadFailed => '没能传到电脑';
+
+  @override
+  String fileUploadPercent(int percent, String name) {
+    return '$percent% · $name';
+  }
+
+  @override
+  String get fileDisplayOptions => '排序与显示';
+
+  @override
+  String get fileSortByName => '按名称';
+
+  @override
+  String get fileSortRecent => '最近修改优先';
+
+  @override
+  String get fileSortLargest => '大文件优先';
+
+  @override
+  String get fileShowHidden => '显示隐藏文件和文件夹';
+
+  @override
+  String get fileHiddenOnly => '此文件夹仅有隐藏项';
+
+  @override
+  String get fileWordText => '预览正文';
+
+  @override
+  String get fileWordLayout => '查看 PDF 版式';
+
+  @override
+  String get fileWordTextNote => '正文预览省略了图片和原版式。';
 
   @override
   String get fileSharingTitle => 'Ubuntu 目录共享';
@@ -17131,7 +17198,7 @@ class L10nZh extends L10n {
   String get hubBackupTitle => '备份与恢复应用设置';
 
   @override
-  String get hubBackupInfo => '导出主题模式、对话字号、助手头像大小和输入显示偏好。文件不含聊天记录、密钥或密码。';
+  String get hubBackupInfo => '导出主题模式、对话字号、助手头像大小、回复样式和输入显示偏好。文件不含聊天记录、密钥或密码。';
 
   @override
   String get hubBackupSsh => '导出时附带 SSH 主机地址';
@@ -17262,6 +17329,24 @@ class L10nZh extends L10n {
 
   @override
   String get hubThemeLightDark => '明暗';
+
+  @override
+  String get hubAssistantStyle => '助手回复样式';
+
+  @override
+  String get hubAssistantStyleHint => '仅调整默认主题的助手正文。主题包沿用自己的样式。';
+
+  @override
+  String get hubAssistantPlain => '无框';
+
+  @override
+  String get hubAssistantCard => '卡片';
+
+  @override
+  String get hubAssistantLeftRule => '左竖线';
+
+  @override
+  String get searchKwAssistantStyle => '回复,对话气泡,边框,卡片,左引线,排版';
 
   @override
   String get hubPermissionPhone => '手机';
@@ -18420,7 +18505,7 @@ class L10nZh extends L10n {
   String get notifyHideDetails => '隐藏对话详情';
 
   @override
-  String get notifyHideDetailsHint => '系统通知与实时活动只显示状态。点开对话查看内容并确认。';
+  String get notifyHideDetailsHint => '对话通知、实时活动和桌宠的对话提醒只显示状态。打开对话查看详情并确认。';
 
   @override
   String get searchKwNotifyHideDetails => '隐私 锁屏 通知 预览 隐藏 摘要 审批';
@@ -18516,6 +18601,18 @@ class L10nZh extends L10n {
 
   @override
   String get liveSettingsSubtitle => '干活、等你确认或操控手机时，把进度挂在状态栏、锁屏或灵动岛上';
+
+  @override
+  String get liveChipStatus => '收起时显示状态';
+
+  @override
+  String get liveChipStatusHint => '普通对话运行时，状态栏胶囊用简短状态代替计时。实际显示取决于系统。';
+
+  @override
+  String get searchKwLiveChipStatus => '状态栏,胶囊,计时,灵动岛,流体云,实时活动';
+
+  @override
+  String get searchNeedsLiveUpdates => '需允许 Android 16 及以上的实时更新';
 
   @override
   String get liveSettingsFooter =>
@@ -21904,8 +22001,10 @@ class L10nZh extends L10n {
   String get phoneSystemIsland => '用系统灵动岛显示';
 
   @override
-  String get phoneSystemIslandHint =>
-      '在支持 Android 16 实时更新或 HyperOS 焦点通知的机型上（小米、OPPO/一加/realme、荣耀、Pixel、三星等），用系统灵动岛或状态栏胶囊替代悬浮条';
+  String get phoneSystemIslandHint => '支持 Android 16 实时更新或 HyperOS 焦点通知时，优先使用系统岛或状态栏胶囊。能否显示在 vivo 原子岛等位置由系统决定';
+
+  @override
+  String get phoneCheckLiveSettings => '检查实时活动设置';
 
   @override
   String get phoneSystemIslandOff => '需先在通知设置开启「实时活动」，未开启时仍显示悬浮条';
@@ -22530,6 +22629,18 @@ class L10nZh extends L10n {
 
   @override
   String get phoneSelfCheckProbeNoReceipt => '发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。';
+
+  @override
+  String get phonePreviewHd => '高清预览';
+
+  @override
+  String get phonePreviewHdDescription => '应用内预览最高 540 × 1200，可能更耗电。画面过大时自动降低清晰度。';
+
+  @override
+  String get phoneOperatorReviewProvider => '所选自定义模型暂不可用。请核对本机渠道。改过地址、协议或请求头后，请在本机重新输入 API Key 并保存。';
+
+  @override
+  String get phoneAdbPortInputHint => '可粘贴 IP:端口，只取端口';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -23211,7 +23322,7 @@ class L10nZh extends L10n {
   String get phoneUnlockOwnApp => 'DSH Go 自身';
 
   @override
-  String get phoneUnlockOwnAppHint => '读取和打开 DSH Go 的界面';
+  String get phoneUnlockOwnAppHint => '只读，不能点按、滚动或输入';
 
   @override
   String get phoneUnlockBusy => '任务进行中，结束后才能开启';
@@ -23286,7 +23397,7 @@ class L10nZh extends L10n {
   String get phoneUnlockSecretsRisk2 => '可能完成你并不想要的付款或转账';
 
   @override
-  String get phoneUnlockOwnAppCan1 => '打开 DSH Go 的页面；点按和输入仍然不允许';
+  String get phoneUnlockOwnAppCan1 => '可打开 DSH Go 的页面，不能点按、滚动或输入';
 
   @override
   String get phoneUnlockOwnAppCan2 => '读取 DSH Go 界面上的对话和设置';
@@ -27712,6 +27823,36 @@ class L10nZh extends L10n {
   String remoteWindowsJobHint(String command, String mode) {
     return 'Windows 未能启动命令工具。可先确认无人使用并停止托管 DSH，再在 Windows 桌面终端运行\n$command\n保持终端打开。在 SSH 主机设置中选择“$mode”，粘贴启动链接后重试。';
   }
+
+  @override
+  String get remoteNetworkDirectDetails => '直连协商详情';
+
+  @override
+  String get remoteNetworkDirectExplain => '时间从发出连接请求算起。交换了本地网络候选地址，也可能因网络隔离等原因无法直连。';
+
+  @override
+  String get remoteNetworkAccepted => '请求获准';
+
+  @override
+  String get remoteNetworkOffer => '发出 Offer';
+
+  @override
+  String get remoteNetworkAnswer => '收到 Answer';
+
+  @override
+  String get remoteNetworkLocalCandidate => '发出本机 host 候选';
+
+  @override
+  String get remoteNetworkRemoteCandidate => '收到对端 host 候选';
+
+  @override
+  String get remoteNetworkNotObserved => '未观测到';
+
+  @override
+  String get remoteNetworkIceLookup => '获取 ICE 服务耗时';
+
+  @override
+  String get remoteNetworkDirectBudget => '直连超时设置';
 
   @override
   String get remotePairEntry => '扫码配对电脑';
@@ -32793,6 +32934,14 @@ class L10nZh extends L10n {
 
   @override
   String get stateChatCorrupt => '这段对话的历史记录已损坏。请保留原记录并导出诊断包，暂时可在新对话中继续。';
+
+  @override
+  String stateChatSyncEta(String time) {
+    return '约剩 $time';
+  }
+
+  @override
+  String get stateChatSyncRestartHint => '重试将从头下载。';
 
   @override
   String get systemActionsTitle => '系统操作';

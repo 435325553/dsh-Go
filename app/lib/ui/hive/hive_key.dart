@@ -37,7 +37,7 @@ class HiveOver extends InheritedWidget {
 
 /// The conversation the App has in hand, laid over the page it was opened from; 「‹ [from]」
 /// in its header and the hive key both lead back there, to where the person was.
-Route<void> hiveConversationRoute(String from) => MaterialPageRoute<void>(
+MaterialPageRoute<void> hiveConversationRoute(String from) => MaterialPageRoute<void>(
   builder: (context) => HiveOver(
     child: Consumer(
       builder: (context, ref, _) {

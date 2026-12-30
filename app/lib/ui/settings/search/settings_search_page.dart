@@ -16,6 +16,7 @@ import '../../../state/android_features.dart';
 import '../../../state/ask_ai.dart' show askAiAvailableProvider;
 import '../../../state/engine_settings_state.dart';
 import '../../../state/hosts_state.dart';
+import '../../../state/live_activity_state.dart';
 import '../../../state/phone_state.dart';
 import '../../../state/plugin_config/plugin_config_state.dart';
 import '../../../state/plugins_state.dart';
@@ -90,6 +91,7 @@ String? unavailableReason(WidgetRef ref, SpotCondition? condition, L10n l10n) {
     null => true,
     SpotCondition.localHost => ref.watch(activeHostProvider).isLocal,
     SpotCondition.phoneControlOn => ref.watch(phoneProvider.select((s) => !s.loaded || s.status.enabled)),
+    SpotCondition.liveUpdates => ref.watch(liveSystemStatusProvider.select((s) => s.value?.canPromote != false)),
     SpotCondition.nativeUi => ref.watch(askAiAvailableProvider),
     SpotCondition.openChat => ref.watch(currentSessionProvider) != null,
     SpotCondition.turnsFolded => ref.watch(settingsProvider.select((s) => s.foldCompletedTurns)),

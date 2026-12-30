@@ -333,8 +333,27 @@ void main() {
       expect(timing.requestAtEpochMs, lessThanOrEqualTo(timing.acceptedAtEpochMs));
       expect(timing.offerAtEpochMs, greaterThanOrEqualTo(timing.acceptedAtEpochMs));
       expect(timing.answerAtEpochMs, greaterThanOrEqualTo(timing.offerAtEpochMs!));
-      expect(timing.toJson().values, everyElement(isA<int>()));
+      final stages = timing.toJson();
+      expect(stages['localHostCandidateAtEpochMs'], greaterThanOrEqualTo(timing.offerAtEpochMs!));
+      expect(stages['remoteHostCandidateAtEpochMs'], greaterThanOrEqualTo(timing.answerAtEpochMs!));
+      expect(stages.values, everyElement(isA<int>()));
+      expect(stages.toString(), isNot(contains('192.168.')));
     });
+
+    for (final kind in ['host', 'srflx']) {
+      test('an answer with only an embedded $kind candidate reports its actual type on fallback', () async {
+        server.webrtcTransports.remove('transport.turn');
+        network.outcome = FakeRtcOutcome.silent;
+        host.rtcAnswerCandidates.clear();
+        host.rtcAnswerSdp = 'v=0 fake-answer\r\na=candidate:3 1 udp 1234 198.51.100.9 50000 typ $kind\r\n';
+        final client = await connect();
+        final stages = client.remoteCarrier!.session!.networkDiagnostics!.directTiming!.toJson();
+        expect(stages['localHostCandidateAtEpochMs'], isNotNull);
+        expect(stages.containsKey('remoteHostCandidateAtEpochMs'), kind == 'host');
+        expect(stages.toString(), isNot(contains('198.51.100.9')));
+        expect(client.remoteCarrier!.state!.transport, 'relay');
+      });
+    }
 
     test('the Server negotiation budget overrides a longer local deadline', () async {
       server.webrtcTransports.remove('transport.turn');
@@ -357,6 +376,8 @@ void main() {
 
       final timing = client.remoteCarrier!.session!.networkDiagnostics!.directTiming!;
       expect(timing.budgetMs, 50);
+      expect(timing.toJson(), isNot(contains('localHostCandidateAtEpochMs')));
+      expect(timing.toJson(), isNot(contains('remoteHostCandidateAtEpochMs')));
       expect(timing.offerAtEpochMs, isNull);
       expect(timing.answerAtEpochMs, isNull);
       expect(client.remoteCarrier!.state!.transport, 'relay');
@@ -795,7 +816,7 @@ void main() {
         'sdpMid': '0',
       };
       host.rtcAnswerSdp = 'v=0 fake-answer\r\na=candidate:3 1 udp 1234 198.51.100.9 50000 typ relay\r\n';
-      host.extraRtcCandidates.add(relay);
+      host.rtcAnswerCandidates.add(relay);
       network.extraLocalCandidates.add(relay);
       final client = await connect();
       expect(await client.listSessions(), isEmpty);

@@ -151,6 +151,21 @@ class AppearancePage extends ConsumerWidget {
           footer: Text(ref.watch(wallpaperImportProvider).videos ? l10n.wallpaperFooterMedia : l10n.wallpaperFooter),
           children: [SpotAnchor(spot: Spots.wallpaper, child: const WallpaperSection())],
         ),
+        SettingsSection(
+          children: [
+            SettingsSegmentTile<ThemeAssistantStyle>(
+              spot: Spots.assistantStyle,
+              subtitle: l10n.hubAssistantStyleHint,
+              segments: [
+                PillSegment(ThemeAssistantStyle.plain, l10n.hubAssistantPlain),
+                PillSegment(ThemeAssistantStyle.card, l10n.hubAssistantCard),
+                PillSegment(ThemeAssistantStyle.leftRule, l10n.hubAssistantLeftRule),
+              ],
+              selected: ref.watch(settingsProvider.select((s) => s.assistantStyle)),
+              onChanged: (style) => unawaited(ref.read(settingsProvider.notifier).setAssistantStyle(style)),
+            ),
+          ],
+        ),
         if (includeThemePacks)
           SettingsSection(
             title: AppLocale.usesEnglishFallback ? 'Theme Packs & Workshop' : '主题包与创意工坊',

@@ -16,7 +16,7 @@ import java.util.concurrent.locks.LockSupport
  *   RECORD_AUDIO permission, never touches Bluetooth SCO or audio focus), or
  * - a full-duplex 48kHz voice AudioDeviceModule (live voice control: VOICE_COMMUNICATION input
  *   with hardware AEC/NS when available, and USAGE_MEDIA + CONTENT_TYPE_SPEECH output so remote
- *   audio routes cleanly to loudspeaker/Bluetooth media without MODIFY_AUDIO_SETTINGS).
+ *   audio follows the media route without changing call mode).
  */
 object SilentAudioDeviceFactory {
     private const val SAMPLE_RATE_HZ = 48_000
@@ -59,8 +59,7 @@ object SilentAudioDeviceFactory {
         voicePlayback: Boolean = true,
         onAudioError: (code: String, message: String) -> Unit = { _, _ -> },
     ): JavaAudioDeviceModule {
-        // Manifest removes MODIFY_AUDIO_SETTINGS, so USAGE_MEDIA + CONTENT_TYPE_SPEECH ensures
-        // remote model speech plays out of loudspeaker / Bluetooth media rather than earpiece.
+        // This session plays speech over media and leaves call routing to SpeechPlugin.
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)

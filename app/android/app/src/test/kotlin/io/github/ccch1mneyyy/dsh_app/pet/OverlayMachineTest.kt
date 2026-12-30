@@ -27,6 +27,41 @@ class OverlayMachineTest {
         onForeground(false, t0)
     }
 
+    @Test fun privacyDropsAHeldReplyEvenIfDartReturnsToADismissedBubble() {
+        val m = ready()
+        val earlier = bubble("older", t0 + 500)
+        m.onPush(push("idle", bubble = earlier), t0)
+        m.bubbles.dismiss()
+        val done = bubble("result", t0 + 500).copy(detail = "private reply")
+        m.onPush(push("idle", bubble = done), t0 + 1)
+        m.onPush(push("idle", bubble = earlier), t0 + 2)
+        assertEquals("private reply", m.bubbles.current(t0 + 2)?.detail)
+        m.onPush(push("idle", bubble = earlier.copy(title = null)).copy(hideDetails = true), t0 + 3)
+        assertNull(m.bubbles.current(t0 + 3))
+    }
+
+    @Test fun privacyDropsAnUnredactedResultHeldAfterDartClosedIt() {
+        val m = ready()
+        val done = bubble("result", t0 + 500).copy(detail = "private reply")
+        m.onPush(push("idle", bubble = done), t0)
+        m.onPush(push("idle"), t0 + 501)
+        assertEquals("private reply", m.bubbles.current(t0 + 502)?.detail)
+        m.onPush(PetPush.fromMap(mapOf("hideDetails" to true), t0 + 503), t0 + 503)
+        assertNull(m.bubbles.current(t0 + 504))
+    }
+
+    @Test fun hidingDetailsReplacesTheBubbleWithoutRingingAgainOrLosingItsTarget() {
+        val m = ready()
+        val done = bubble("result", t0 + 500).copy(detail = "private reply")
+        m.onPush(push("idle", bubble = done), t0)
+        assertEquals("done", m.takeAlert(t0))
+        val hidden = done.copy(title = null, detail = null)
+        m.onPush(push("idle", bubble = hidden).copy(hideDetails = true), t0 + 1)
+        assertNull(m.takeAlert(t0 + 1))
+        m.onPush(push("idle").copy(hideDetails = true), t0 + 501)
+        assertEquals(hidden.copy(untilMs = t0 + hold), m.bubbles.current(t0 + 502))
+    }
+
     @Test fun hiddenWhileTheAppIsOnScreen() {
         val m = OverlayMachine().apply { enabled = true; canHost = true; hasPet = true }
         m.onPush(push("working"), t0)

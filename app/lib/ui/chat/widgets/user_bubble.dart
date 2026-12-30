@@ -3,8 +3,10 @@
 // See THIRD_PARTY_NOTICES.md.
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../state/chat_state.dart';
 import '../../../state/composer_quote.dart' show splitQuote;
 import '../../common/expand_reveal.dart';
@@ -42,6 +44,7 @@ class UserBubble extends StatelessWidget {
     this.item,
     this.attachments,
     this.pendingLabel,
+    this.upload,
     this.foldAfterLines = 0,
     this.pendingIcon = AppIcons.queued,
     this.pendingActions = const [],
@@ -63,6 +66,7 @@ class UserBubble extends StatelessWidget {
 
   /// 非空 = 乐观气泡(还没被 DSH 回显),显示在气泡下方("发送中" / "排队中")。
   final String? pendingLabel;
+  final ValueListenable<PromptUpload?>? upload;
   final int foldAfterLines;
   final IconData pendingIcon;
 
@@ -275,7 +279,7 @@ class UserBubble extends StatelessWidget {
                   ),
                 ),
               ?stamp,
-              _PendingSlot(label: pendingLabel, icon: pendingIcon, actions: pendingActions),
+              _PendingSlot(label: pendingLabel, icon: pendingIcon, actions: pendingActions, upload: upload),
             ],
           ),
         );
@@ -288,7 +292,9 @@ class UserBubble extends StatelessWidget {
 /// 的胶囊同一节奏收起,气泡平稳落位,不会"啪"地矮一截。收起途中还画着
 /// 最后一次的状态。
 class _PendingSlot extends StatefulWidget {
-  const _PendingSlot({required this.label, required this.icon, required this.actions});
+  const _PendingSlot({required this.label, required this.icon, required this.actions, required this.upload});
+
+  final ValueListenable<PromptUpload?>? upload;
 
   final String? label;
   final IconData icon;
@@ -323,7 +329,27 @@ class _PendingSlotState extends State<_PendingSlot> {
     open: widget.label != null,
     duration: AppMotion.standard,
     curve: AppMotion.std,
-    child: Align(alignment: Alignment.centerRight, child: _last ?? const SizedBox.shrink()),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: switch (widget.upload) {
+        null => _last ?? const SizedBox.shrink(),
+        final upload => ValueListenableBuilder(
+          valueListenable: upload,
+          child: _last,
+          builder: (context, progress, child) {
+            if (progress == null) return child ?? const SizedBox.shrink();
+            final l = context.l10n;
+            final file = l.fileUploadPercent(progress.percent, progress.name);
+            return _PendingMeta(
+              label: l.fileUploadProgress(progress.index, progress.count, file),
+              icon: AppIcons.uploadToHost,
+              actions: const [],
+              singleLine: true,
+            );
+          },
+        ),
+      },
+    ),
   );
 }
 
@@ -332,7 +358,9 @@ class _PendingSlotState extends State<_PendingSlot> {
 /// 右端与气泡的直边对齐(缩进 8):只有状态时状态文字留 8;有操作时最后
 /// 一个操作自带左右 8 的点按区,文字同样停在 8 处。
 class _PendingMeta extends StatelessWidget {
-  const _PendingMeta({required this.label, required this.icon, required this.actions});
+  const _PendingMeta({required this.label, required this.icon, required this.actions, this.singleLine = false});
+
+  final bool singleLine;
 
   final String label;
   final IconData icon;
@@ -355,7 +383,14 @@ class _PendingMeta extends StatelessWidget {
             children: [
               Icon(icon, size: 12, color: muted),
               const SizedBox(width: 4),
-              Flexible(child: Text(label, style: style)),
+              Flexible(
+                child: Text(
+                  label,
+                  style: style,
+                  maxLines: singleLine ? 1 : null,
+                  overflow: singleLine ? TextOverflow.ellipsis : null,
+                ),
+              ),
             ],
           ),
           for (final (text, onTap) in actions)

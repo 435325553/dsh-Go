@@ -694,7 +694,7 @@ internal object PetOverlay {
                     // Her bubble stands in for the quieted notification: it rings as that would have. Hidden by
                     // the system (another app's setHideOverlayWindows), the notification is not quiet and rings itself.
                     val push = machine.last
-                    val rungByNotice = ResultSilence.rangFor(d.bubble?.sessionId, SystemClock.uptimeMillis(), NOTICE_RANG_MS)
+                    val rungByNotice = ring != null && ResultSilence.rangFor(d.bubble, SystemClock.uptimeMillis(), NOTICE_RANG_MS)
                     if (ring != null && push != null && systemShown && petView?.isAttachedToWindow == true && !rungByNotice) {
                         alert.ring(ring, push.alertSound, push.alertHaptics)
                     }
@@ -1797,17 +1797,15 @@ internal object PetOverlay {
             if (current.showsCompanionLine && b.kind == "companion" && b.ask == null) {
                 // Both lines open her chat. Keep the live window when the next reply arrives.
                 bubbleId = b.id
-                if (b.text != bubbleText) {
-                    bubbleText = b.text
+                if (b.text != current.bound?.text) {
                     current.bind(b)
                     val card = current.measureCard()
                     if (card != bubbleCard) refitBubble(current, card)
                 }
                 return
             }
-            // Merging results keeps the id, but the old chat's follow-up must disappear.
-            if (!current.showsCompanionLine && b !== companionBubble && bubbleId == b.id &&
-                bubbleText == b.text && current.showsReply == b.canReply) return
+            // Privacy can remove an ask or a reply while keeping the same id and heading.
+            if (!current.showsCompanionLine && b !== companionBubble && current.bound == b) return
         }
         removeBubble()
         val ticket = windows.claim(OverlayWindowOwner.Role.BUBBLE) ?: return
@@ -1844,7 +1842,6 @@ internal object PetOverlay {
         }
         bubbleView = view
         bubbleId = b.id
-        bubbleText = b.text
         bubbleParams = params
         bubbleCard = card
         bubbleFor = shown
@@ -1896,7 +1893,6 @@ internal object PetOverlay {
     }
 
     private var bubbleParams: WindowManager.LayoutParams? = null
-    private var bubbleText: String? = null
     private var bubbleCard: Pair<Int, Int>? = null
     /** The animation the bubble was placed over. */
     private var bubbleFor: String? = null
@@ -1949,7 +1945,6 @@ internal object PetOverlay {
         bubbleView?.let { remove(it) }
         bubbleView = null
         bubbleId = null
-        bubbleText = null
         bubbleParams = null
         bubbleCard = null
         bubbleFor = null
@@ -2408,7 +2403,6 @@ internal object PetOverlay {
     private fun showTalk(ctx: Context, ticket: OverlayWindowOwner.Ticket, pet: ScreenRect): Boolean {
         val said = companionBubble?.takeIf { it.id == bubbleId }
         val from = bubbleRect().takeIf { said != null }
-        stopCompanionExpiry()
         bubbleView?.let { it.animate().cancel(); it.alpha = 1f }
         val view = TalkView(ctx, askListener(ticket), dock.side, animationsOn())
         said?.let { view.herLine(it.id, it.text) }
@@ -2420,6 +2414,8 @@ internal object PetOverlay {
         view.open(from)
         view.onShown {
             if (askView === view) {
+                // A failed install or an early close still needs the old line's expiry to resume watching.
+                stopCompanionExpiry()
                 companionBubble = null
                 removeBubble()
             }

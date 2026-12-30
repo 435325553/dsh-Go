@@ -154,6 +154,8 @@ flowchart LR
     Carrier -->|WS /api/remote.mux $events| Mux["DshMux -> watch() -> ChatTranscript -> ChatState -> ChatRowsCache"]
 ```
 
+每条 SSH 连接由 `remote/ssh/isolated_ssh_transport.dart` 的独立 isolate 持有网络套接字、协议处理和通道。主 isolate 保留主机密钥确认、重连和稳定的本地监听端口。隧道与命令输出按订阅转发字节流，标准输入等待写入回执。连接退出时释放挂起的调用和流。
+
 SSH 与 Remote 首次连接在发布进度前就登记进行中的请求，重复打开共用一次连接。SSH 隧道已关闭时，迟到的 DSH 登录结果不能发布为已连接。Remote 重连期间再次选择同一主机，继续沿用仍在恢复的客户端和订阅。
 
 Hive 列举主机和介绍配对电脑时沿用主机列表的身份匹配规则。已选中的 Remote 主机和配对电脑公钥一致时，共用当前连接，避免在网关 ID 到达前又拨一次。同名但公钥不同的设备仍各自连接。
@@ -187,7 +189,7 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - 失败回合继续：`session/control` → 共享 `SessionControlHub` → `SessionPanelsController` → `ChatState.conversationContinuation`；control 变化不重启 follow，延迟的 follow 快照不覆盖实时资格。`DshClient.continueConversation` 经 `conversation_continuation_api.dart` 发送空 `session/prompt`，主机复核队列与可继续性，拒绝仍保留原错误。
    - *不变量*：业务错误走 HTTP 200 + `result.ok:false`（区分 `DshRemoteException` 与管道故障 `DshCarrierRefusedException`）；每世代先快照、durable 事件 `seq` 严格连续；审批/提问经 `$events/result` 应答并按 `eventId` 去重，发送结果未知重发复用 `requestId`。**流式性能红线**：`ChatScreen.build` 仅 watch 单个 `select` 元组，全量 `ChatState` 仅在 `ChatList.build` watch；`ChatRowsCache` 仅 draft 变化不清 `_built`；抽屉滑动时聊天不得重建。
    - `packages/dsh_client/lib/src/session_api.dart` 的历史页只属于发起请求的连接。重连后可以立即订阅新快照，旧页迟到不再推进进度。分叉首次落盘由 `runtime/patches/dsh-session-persistence-jsonl.diff` 按完整事件分帧，单条大事件不拆分，文件同步后再发布。
-   - DSH Remote 的传输偏好由 `app/lib/remote/relay/dsh_remote_backend.dart` 在连接时应用。可选 `cellularRelay` 仅对蜂窝网络使用服务器中继，Wi-Fi、以太网及网络未知时沿用自动选择。切换偏好不会中断正在使用的连接。
+   - DSH Remote 的传输偏好由 `app/lib/remote/relay/dsh_remote_backend.dart` 在连接时应用。可选 `cellularRelay` 仅对蜂窝网络使用服务器中继，Wi-Fi、以太网及网络未知时沿用自动选择。切换偏好不会中断正在使用的连接。网络详情可展开直连协商步骤。首次发出和收到 host 类型 ICE 候选时只记录时间，不写入地址或 SDP。回退到 TURN 或 Relay 后保留本次直连的记录，候选出现本身不代表网络可达。
    - OpenAI 兼容渠道可在表单指定 system 角色。`packages/dsh_client/lib/src/providers_api.dart` 只设置 `compat.supportsDeveloperRole=false`，恢复自动时只移除此字段，保留主机其他兼容项。
 2. **原生插件流**：宿主插件按 `sdk/plugin-kit` 契约注册 → `runtime/bridge/dsh-go-bridge/lib/index.js` 暴露 `/dsh-go/v1/{capabilities,inventory,occupancy,contributions,views,invoke,assets,stream,media,files,plugin-config}`（统一错误 `{error:{code,message}}`，未知路由 404 `route-not-found` 作为旧桥降级判据）→ `app/lib/plugins/native/` 与 `app/lib/plugins/seams/`（`cordis` / `dsh_ui_panel` / `pet` / `schema_config` 适配器 + `seat_planner`）→ 渲染于 `app/lib/ui/chat/dsh_ui/` 及 `app/lib/ui/plugins/`（含 `islands/` WebView 沙箱）。插件状态条可通过 `composer.strip` 的 `shape: "ring"` 选择圆环，进度随数据流更新，旧客户端继续显示文字。聊天工具卡由 `app/lib/ui/chat/tool_view.dart` 读取。没有 `dsh-go/view` 时，`app/lib/ui/chat/dsh_ui/intelligent_ui_card.dart` 可把 Intelligent UI 的静态 `ui_render` 或 `ui_compose` 快照转换为只读原生卡，无需加载插件脚本。 状态条 `composer.strip` 的 `segments` 由桥接统一清洗，`DshGoStrip` 与 `app/lib/ui/plugins/native/composer_strip.dart` 负责原生单行排版，保留旧版 `text`。
    - `app/lib/plugins/seams/seat_preferences.dart` 按主机和插件保存对话中的网页入口显隐，不停用主机插件，也不影响独立的原生入口。安装成功后 `installed_plugins.dart` 重新读取主机列表。市场缓存与来源配对，缓存损坏时重新获取索引。
@@ -197,7 +199,7 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - *`ui.json` 现状*：`app/lib/ui_config/` 解析完整，当前主要消费点为 `theme.mode`、`composer.quickActions`、`hide.pluginCapsule`、`hide.companionRow`（仅隐藏会话侧栏的小屋入口）、`plugins.seats`、`density`（原生 DSH 对话消息间距）（改 parser 前先搜 provider 消费者；`app/assets/skills/dsh-go-ui/schema.json` 须与 `app/lib/ui_config/ui_config_schema.dart` 同步）。支持项说明维护在 `docs/ui-skill/SKILL.md`，通过 `app/tool/guide_sync.py` 同步到 `dsh-go-ui`，保留同目录的校验器、示例和清单。
 3. **手机操控流**：引擎发出 MCP 工具调用 → 三端分叉执行并按任务所有者结算，**失败结果不自动跨路线重放**：
    - Android：`PhoneGuest.kt` 写入 `/opt/dsh-app/phone/{relay.cjs,phone.patch.yml}` 挂载 MCP → `McpServer`/`PhonePlugin`（`dsh/phone`）→ `PhoneCore`/`PhoneTasks` → **`SafetyGate`（最终审批门）** → `a11y/`（无障碍+OCR+浮层）/ `background/`（Shizuku/ADB 虚拟屏）/ `shell/`。`dsh/phone` 的 `status` 通过可选字段 `confirmMode` 提供已配置的屏幕确认方式。诊断只采集 `ask`、`task` 或 `always`，不读取应用名单，也不表示某次操作已获授权。诊断预设按 `/opt/dsh` 中实际安装的包选择原生工具注册器或旧执行器，升级与回退均保留禁用继承工具、完整 persona 和不注入运行时上下文的约束。
-   - Android 设置页分开显示无障碍开关与服务连接。输入接收探针只展示校验过的失败阶段、异常类别和耗时。后台屏预览绑定打开时的任务，收到保护状态或流结束时释放画面。手机操控页只提供已开启预览且明确占有后台屏的任务入口。`dsh/phone/preview` 对不可用画面补充可选的 `reason`，仅传递 `blackFrame`、`frameTooLarge`、`captureFailed`，不附带像素。后台屏状态读取失败时允许单独重试。读屏测试结果仅在请求页面仍在前台且总开关开启时展示。操作记录按最近一次读取请求更新，区分读取失败和空列表。
+   - Android 设置页分开显示无障碍开关与服务连接。输入接收探针只展示校验过的失败阶段、异常类别和耗时。后台屏预览绑定打开时的任务，收到保护状态或流结束时释放画面。`background.preview.hd` 为可选设置，`setBackgroundPreviewHd` 只调整清晰度。应用内预览可请求 540 × 1200，未开启或仅悬浮窗可见时请求 360 × 800。横屏交换宽高，单帧超过 128 KiB 时高清回退标清，共用原有的每秒 5 帧上限和可见性检查。手机操控页只提供已开启预览且明确占有后台屏的任务入口。`dsh/phone/preview` 对不可用画面补充可选的 `reason`，仅传递 `blackFrame`、`frameTooLarge`、`captureFailed`，不附带像素。后台屏状态读取失败时允许单独重试。Android Shell 与后台屏在插件工作线程上向 Shizuku 发起显式授权申请，提交失败时立即回执，提交成功仍以独立的权限状态为准。两者分别持有各自的 `ShizukuServiceWait`，区分绑定未派发、服务未应答、断开和主动取消。Android Shell 通过 `shizukuBindTimeout` 报告等待用户服务超时，此时命令尚未启动。读屏测试结果仅在请求页面仍在前台且总开关开启时展示。操作记录按最近一次读取请求更新，区分读取失败和空列表。
    - iOS：`runtime/ios/phone/`（+ `browser/`、`system/`）→ `IOSPhoneBridge`/`IOSPhoneRunner` + `IOSPhoneTaskConsent`（首次前台授权最长 30 分钟；离屏尝试 iOS 26 `ContinuedRun`）→ CoreDevice 或签名独立 `PhoneRunner/`（XCTest）。空闲时 `/claim` 最多等 2 秒，有动作就唤醒客户端按最新前后台状态领取。执行中仍每 500 毫秒查一次 `/status`。
    - HarmonyOS：`app/ohos/entry/src/main/ets/phone/` 系统操作（应用/系统页/提醒/剪贴板），无跨 App 读屏。
    - Android caller 扩展按运行时 manifest 的 `dsh-mcp-client.diff`（兼容旧 caller 补丁名）启用，再与 MCP 服务端协商。工具批次捕获 Agent/turn，PTC 嵌套调用保留父目标和取消信号；仅未确认的 run-end 请求可重试，已接纳工具调用不重放。对应 `runtime/tests/phone-caller-context.test.mjs`、`runtime/tests/phone-caller-batch.mjs`。
@@ -212,7 +214,7 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
    - 媒体生成：`runtime/media/dsh-media/` ↔ `app/lib/state/media_generation.dart`。
    - Android 可选构建 `tooling/build-apk.sh --remote-only` 令 Gradle 同时移除两种 ABI 的本机运行时和启动辅助库。`RuntimeController` 通过 `dsh/runtime` 的 `remoteOnly: true` 表明构建方式，原版缺清单仍报告错误。`RootGate` 遇到没有活动远程主机的精简包显示主机列表，保留原引导进度和本机数据。更新渠道仍提供完整版，未设置偏好时默认不自动检查。
    - **本地引擎唯一事实源在原生层**（Android `RuntimeController.kt` / iOS `EngineChannel.swift` / OHOS `RuntimeController.ets`）；Dart `app/lib/runtime/runtime_state.dart` 仅镜像 `dsh/runtime/events`。Android 诊断页用 `dsh/runtime.setStartupTimeoutMinutes` 传入 `minutes`，`getStatus` 和诊断信息返回 `startupTimeoutMinutes`。启动时选用 3、5 或 10 分钟等待连接信息，后续端口等待独立计时。Android 诊断页通过 `dsh/runtime.setGuestDns` 的 `servers` 传递最多三个 IPv4 或 IPv6 地址的原始字节，空列表恢复跟随网络。`getStatus.guestDns` 返回手动地址列表，旧端缺少此字段时隐藏入口。原生工作线程在启动或修改设置时原子替换引擎 DNS 配置，网络回调执行时先检查当前设置。Android 分层升级由 `RuntimeInstaller.kt` + `EngineUpgrade.kt`（`ENGINE_PATHS` 须与 `runtime/lib/rtbuild.py` 一致）事务替换引擎层并保留用户 `/root`。
-   - Android 的 `LaunchStart` 在后台并行准备设备特征和引擎安装状态，回到主线程后再核对停止请求与启动条件。`DshProcess` 在实际创建进程时记录耗时。Android 运行时清单中的 `launch.shimSha256` 来自 `runtime/lib/rtbuild.py` 打包的脚本。PRoot 和 tawcroot 启动前，`EngineShim.kt` 仅为内容仍匹配该摘要的原始 `/usr/local/bin/dsh` 恢复丢失的所有者执行位。旧 Direct 配置保留同路径绑定时，`TawcrootLaunch.kt` 只在客体创建绑定点的上级目录，供 Node 逐级解析原生模块路径。
+   - Android 的 `LaunchStart` 在后台并行准备设备特征和引擎安装状态，回到主线程后再核对停止请求与启动条件。`DshProcess` 在实际创建进程时记录耗时。等待引擎启动信号超时时，`SafePolicy` 不把应用主动结束子进程产生的退出码作为 tawcroot 故障依据，独立的启动器或崩溃证据仍按原分类处理。Android 运行时清单中的 `launch.shimSha256` 来自 `runtime/lib/rtbuild.py` 打包的脚本。PRoot 和 tawcroot 启动前，`EngineShim.kt` 仅为内容仍匹配该摘要的原始 `/usr/local/bin/dsh` 恢复丢失的所有者执行位。旧 Direct 配置保留同路径绑定时，`TawcrootLaunch.kt` 只在客体创建绑定点的上级目录，供 Node 逐级解析原生模块路径。
    - Android 默认允许本机引擎在最近任务卡片被移除后继续运行。用户在引擎页开启「划掉任务时停止本机引擎」后，`DshService.onTaskRemoved` 调用 `RuntimeController`，由 `RuntimeServiceRecovery` 撤销本次启动的恢复信息，并用当前代次和所有者校验停止请求。普通切后台和锁屏不触发此设置。Android 引擎页也可在 `starting` 阶段确认停止，沿用现有 `stop` 调用撤销恢复计划，不发起下一次启动。
    - Android 本机启动的 `dsh` shim 与 Direct 主进程 preload 在 CLI 读 profile 前共用 `runtime/boot/local-web.mjs`，仅向 profile 末尾补入缺失的官方执行主机套件；本机 overlay 的 bridge row 同时启用 `appExecHosts`。普通 web profile 保留已有套件顺序和其他字段；安全模式仍由官方初始化器重建隔离的救援 profile，再执行同一追加步骤。启动准备不受 boot cache 开关影响。
    - **后台作业与终端**：作业所有者销毁并移除记录时，`follow` 以最后终态投影结束；取消观察者只结束订阅。后台终端发送的一次成功取消只向发送操作转发一次，同步抛错仍允许重试；终端就绪等待按单调时钟计时。回归入口为 `runtime/tests/job-follow-removal.test.mjs`、`runtime/tests/terminal-job-cancel-live.test.mjs` 和 `runtime/tests/terminal-readiness-clock.test.mjs`。
@@ -270,6 +272,8 @@ Gemini 工具调用签名通过 `lib/agents/gateway.js` 和 `gateway-translate.j
 问卷由 `packages/dsh_client/lib/src/session_api.dart` 与 `app/lib/state/chat_state.dart` 联合处理。回答属于发出请求的连接和问题。`TOOL_OUTCOME_UNKNOWN` 或限时工具仅返回同一调用的 `pending: true` 时，在当前对话内保留可编辑的待发副本，不会重新提交旧问卷。
 
 Android `dsh/notify.openSettings` 接受 `phoneConfirmation`，应用通知已开时直达手机操控确认渠道，总开关关闭时打开应用通知设置。
+
+`dsh/pet_overlay.push` 的可选 `hideDetails` 随通知隐私设置更新。开启后 Dart 仅发送对话气泡的状态和跳转信息，Android 同步撤下仍在展示的旧回复。
 Android `dsh/pet_overlay` 的 `setTapAsk` 和 `setAppShortcuts` 只写入本机浮窗偏好。应用快捷方式复用 `dsh/phone/skydive.launchableApps`，仅打开选择页时枚举桌面应用。菜单按包名解析启动入口，不携带对话参数。
 
 鸿蒙的 `dsh/notify` 通道在 `live` 方法上接收可选 `petPng`。普通工作和等待通知在系统支持时展示图片，系统实况窗能力单独报告。Android 宠物页和通知设置共用 `notifyPrefsProvider` 的实时活动开关。

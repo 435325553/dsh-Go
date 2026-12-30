@@ -29,6 +29,7 @@ import '../../state/commands_state.dart';
 import '../../state/composer_insert.dart';
 import '../../state/composer_quote.dart';
 import '../../state/connection_state.dart';
+import '../../state/compose_inbox.dart';
 import '../../state/draft_store.dart';
 import '../../state/hosts_state.dart' show activeHostProvider, hostLabel;
 import '../../state/mention_state.dart';
@@ -257,6 +258,34 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     emitNativeSessionOpened(ref, sessionId: extSid, backend: view.backendId);
   }
 
+  void _takeShares(AgentShareTarget target) {
+    if (!mounted || ref.read(agentShareTargetProvider) != target) return;
+    final inbox = ref.read(agentShareInboxProvider(target).notifier);
+    while (true) {
+      final request = inbox.take();
+      if (request == null) break;
+      if (request.text.isEmpty && request.attachments.isEmpty) {
+        if (request.problems.firstOrNull case final problem?) _toast(problem);
+        continue;
+      }
+      final view = ref.read(agentChatProvider);
+      if (view.conversationKey != null || view.opening || view.loading) {
+        // newChat switches the draft synchronously, then detaches the old session.
+        unawaited(_controller.newChat());
+      }
+      final merged = mergeIntoDraft(text: _input.text, attachments: _drafts, request: request, filesAllowed: true);
+      if (merged.text != _input.text) {
+        _input.value = TextEditingValue(
+          text: merged.text,
+          selection: TextSelection.collapsed(offset: merged.text.length),
+        );
+      }
+      // Use the same per-backend image handling as a paste or file picker.
+      _addDrafts(merged.attachments.skip(_drafts.length).toList(), problem: merged.problem);
+      _focus.requestFocus();
+    }
+  }
+
   /// Consumes a cross-page plugin insert/attach targeting this external conversation.
   void _takeComposerInsert() {
     final pending = ref.read(composerInsertProvider);
@@ -329,10 +358,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   // 草稿
 
   /// [backend]'s conversation [session] on the active Host (null: its new chat).
-  String _keyOf(String backend, String? session) {
-    final host = ref.read(activeHostProvider);
-    return 'agent:${host.kind.name}.${host.id}:$backend:${session ?? 'new'}';
-  }
+  String _keyOf(String backend, String? session) => agentDraftKey(ref.read(activeHostProvider), backend, session);
 
   void _saveDraft() => _draftStore.save(_draftKey, _input.text, _drafts);
 
@@ -972,6 +998,13 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final view = ref.watch(agentChatProvider);
+    final target = ref.watch(agentShareTargetProvider);
+    if (target != null &&
+        target.backend == view.backendId &&
+        ref.watch(draftStoreProvider.select((s) => s.loaded)) &&
+        ref.watch(agentShareInboxProvider(target)).isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _takeShares(target));
+    }
     final cliProblem = AgentCliProblem.detect(view.backendId, view.error);
     ref.listen(agentDraftProvider, (_, text) => _takeDraft(text));
     ref.listen(

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -120,12 +121,34 @@ class WorkspaceBrowser extends ConsumerStatefulWidget {
   ConsumerState<WorkspaceBrowser> createState() => _WorkspaceBrowserState();
 }
 
+enum _FileOrder {
+  byName,
+  recent,
+  largest;
+
+  List<DshWorkspaceEntry> entries(WorkspaceDir dir, bool showHidden) {
+    if (this == byName && showHidden) return dir.entries;
+    final rows = [
+      for (final e in dir.entries)
+        if (showHidden || !e.name.startsWith('.')) e,
+    ];
+    if (this == byName) return rows;
+    // Keep folders and ties in the Host list's natural order. Only use
+    // timestamps already read for the time labels; unknowns follow them.
+    int rank(DshWorkspaceEntry e) => this == recent ? dir.times[e.name]?.millisecondsSinceEpoch ?? -1 : e.size ?? -1;
+    mergeSort(rows, start: rows.takeWhile((e) => e.isDirectory).length, compare: (a, b) => rank(b).compareTo(rank(a)));
+    return rows;
+  }
+}
+
 class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with SingleTickerProviderStateMixin {
   late String _rel = widget.initialPath;
   final _search = TextEditingController();
   final _contentKey = GlobalKey();
   Timer? _debounce;
   String _query = '';
+  _FileOrder _order = _FileOrder.byName;
+  bool _showHidden = true;
 
   /// What each folder held when first shown, and what arrived later.
   final Map<String, FolderArrivals> _seen = {};
@@ -198,6 +221,33 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
       return;
     }
     await ref.read(workspaceDirProvider((widget.sessionId, _rel)).notifier).refresh();
+  }
+
+  Widget _displayOptions(BuildContext context) {
+    final l = context.l10n;
+    return PopupMenuButton<VoidCallback>(
+      tooltip: l.fileDisplayOptions,
+      icon: const Icon(AppIcons.configure),
+      onSelected: (pick) => pick(),
+      itemBuilder: (_) => [
+        for (final (order, label) in [
+          (_FileOrder.byName, l.fileSortByName),
+          (_FileOrder.recent, l.fileSortRecent),
+          (_FileOrder.largest, l.fileSortLargest),
+        ])
+          CheckedPopupMenuItem(
+            checked: _order == order,
+            value: () => setState(() => _order = order),
+            child: Text(label),
+          ),
+        const PopupMenuDivider(),
+        CheckedPopupMenuItem(
+          checked: _showHidden,
+          value: () => setState(() => _showHidden = !_showHidden),
+          child: Text(l.fileShowHidden),
+        ),
+      ],
+    );
   }
 
   Future<void> _newFolder(WorkspaceFolderTarget target) async {
@@ -302,14 +352,12 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
                 child: WorkspaceCrumbs(key: ValueKey(target != null), path: _rel, onSelect: _go),
               ),
               if (target != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: IconButton(
-                    icon: const Icon(AppIcons.newFolder),
-                    tooltip: l10n.remoteDirectoryNewFolder,
-                    onPressed: () => _newFolder(target),
-                  ),
+                IconButton(
+                  icon: const Icon(AppIcons.newFolder),
+                  tooltip: l10n.remoteDirectoryNewFolder,
+                  onPressed: () => _newFolder(target),
                 ),
+              Padding(padding: const EdgeInsets.only(right: 8), child: _displayOptions(context)),
             ],
           ),
         ),
@@ -322,6 +370,9 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
             rel: _rel,
             root: root,
             seen: _seen.putIfAbsent(_rel, FolderArrivals.new),
+            order: _order,
+            showHidden: _showHidden,
+            revealHidden: () => setState(() => _showHidden = true),
             now: widget.now ?? DateTime.now,
             onFolder: (name) => _go(workspaceChild(_rel, name)),
             onFile: (name, bytes) => _openFile(workspaceChild(_rel, name), bytes),
@@ -605,6 +656,9 @@ class _FolderSliver extends ConsumerWidget {
     required this.rel,
     required this.root,
     required this.seen,
+    required this.order,
+    required this.showHidden,
+    required this.revealHidden,
     required this.now,
     required this.onFolder,
     required this.onFile,
@@ -618,6 +672,9 @@ class _FolderSliver extends ConsumerWidget {
   final String rel;
   final String? root;
   final FolderArrivals seen;
+  final _FileOrder order;
+  final bool showHidden;
+  final VoidCallback revealHidden;
   final DateTime Function() now;
   final ValueChanged<String> onFolder;
   final void Function(String name, int? bytes) onFile;
@@ -646,17 +703,20 @@ class _FolderSliver extends ConsumerWidget {
       }
       return const SliverToBoxAdapter(child: QuietSpinner());
     }
-    final entries = dir.entries;
+    if (dir.entries.isNotEmpty) seen.note(dir.entries.map((e) => e.name));
+    final entries = order.entries(dir, showHidden);
     if (entries.isEmpty) {
+      final hidden = dir.entries.isNotEmpty;
       return SliverToBoxAdapter(
         child: EmptyView(
           art: FeatureTile(FeatureKind.files, size: FeatureTile.empty),
-          title: l10n.botsEmptyFolder,
+          title: hidden ? l10n.fileHiddenOnly : l10n.botsEmptyFolder,
+          actionLabel: hidden ? l10n.fileShowHidden : null,
+          onAction: hidden ? revealHidden : null,
           padding: EdgeInsets.fromLTRB(32, 36, 32, 24),
         ),
       );
     }
-    seen.note(entries.map((e) => e.name));
     final folders = entries.where((e) => e.isDirectory).length;
     final files = entries.length - folders;
     final clock = now();

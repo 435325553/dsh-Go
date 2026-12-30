@@ -5,6 +5,7 @@
 import 'dart:convert';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/app_info.dart';
 import 'package:dsh_app/state/bots_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -161,6 +162,30 @@ void main() {
       await settle();
       expect(container.read(dsBotInboxProvider).unreadOf('r1'), 0);
       expect(notify.cancelledGroups, contains(dsBotNotifyGroup(HostRef.local, 'r1')));
+    });
+
+    test('hidden details keep bot and room content inside the app and preserve tap targets', () async {
+      final transport = FakeDsBotTransport();
+      final notify = RecordingNotifyChannel();
+      final container = await start(transport, notify: notify);
+      container.read(appForegroundProvider.notifier).set(false);
+      await container.read(notifyPrefsProvider.notifier).setHideDetails(true);
+      transport.emit('notice', notice(1, roomId: 'r1'));
+      transport.emit('notice', notice(2, kind: 'question', text: '要发布吗？'));
+      await settle();
+
+      expect(notify.shown.map((p) => (p.sessionId, p.kind, p.attention)), [
+        ('r1', dsBotTapRoom, false),
+        ('b2', dsBotTapBot, true),
+      ]);
+      for (final post in notify.shown) {
+        expect(post.title, AppInfo.name);
+        expect(post.text, post.publicText);
+        expect(post.fullText, post.publicText);
+      }
+      final latest = container.read(dsBotInboxProvider).latest;
+      expect(latest['r1']!.title, '发布会');
+      expect(latest['b2']!.text, '要发布吗？');
     });
 
     test('the notification switches decide, by kind', () async {

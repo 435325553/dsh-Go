@@ -303,6 +303,8 @@ class PhoneController extends Notifier<PhoneState> {
 
   Future<bool> setBackgroundPreview(bool enabled) => _thenRefresh(_channel.setBackgroundPreview(enabled));
 
+  Future<bool> setBackgroundPreviewHd(bool hd) => _thenRefresh(_channel.setBackgroundPreviewHd(hd));
+
   /// Refused before any channel call when the native side doesn't offer [mode].
   Future<PhoneResult> setPrivilegedMode(PhonePrivilegedMode mode) =>
       _ifSupported(mode, () => _channel.setPrivilegedMode(mode));

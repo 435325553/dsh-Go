@@ -55,6 +55,36 @@ void main() {
     };
   }
 
+  testWidgets('HD is opt-in and changes only the preview quality on capable modules', (tester) async {
+    Map<String, Object?> capable(int revision, {bool enabled = true}) {
+      final status = previewStatus(revision);
+      return {
+        ...status,
+        'background': {
+          ...(status['background'] as Map),
+          'preview': {'v': 1, 'enabled': enabled, 'hd': false},
+        },
+      };
+    }
+
+    final native = FakePhoneNative(status: previewStatus(1));
+    await pumpPhone(tester, const PhoneDndPage(), native: native);
+    expect(find.text(appL10n.phonePreviewHd), findsNothing);
+    native.push(capable(2));
+    await settlePhone(tester);
+    final toggle = find.descendant(of: channel(appL10n.phonePreviewHd), matching: find.byType(Switch));
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    native.calls.clear();
+    await tester.tap(toggle);
+    await settlePhone(tester);
+    expect(native.methods, ['setBackgroundPreviewHd', 'status']);
+    expect(native.calls.first.arguments, {'hd': true});
+    expect(tester.widget<Switch>(toggle).value, isTrue);
+    native.push(capable(4, enabled: false));
+    await settlePhone(tester);
+    expect(find.text(appL10n.phonePreviewHd), findsNothing);
+  });
+
   testWidgets('a root risk confirmation cannot dispatch after status becomes unavailable', (tester) async {
     final native = FakePhoneNative(status: {...privilegedStatus(), 'statusRevision': 1});
     await pumpPhone(tester, const PhoneDndPage(), native: native);

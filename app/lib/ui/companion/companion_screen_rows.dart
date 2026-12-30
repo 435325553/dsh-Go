@@ -76,7 +76,15 @@ class _CompanionScreenRowState extends State<CompanionScreenRow> {
             'permission_required' => l10n.companionScreenLastPermission,
             _ => null,
           };
-          status = last == null || state['frequency'] == 'silent' ? watching : '$watching\n$last';
+          final observed = state['last_observed_at_ms'];
+          final lines = [watching];
+          if (observed is int && observed > 0) {
+            final at = DateTime.fromMillisecondsSinceEpoch(observed);
+            final date = MaterialLocalizations.of(context).formatShortDate(at);
+            lines.add(l10n.companionScreenLastRead('$date ${companionClockText(at)}'));
+          }
+          if (last != null && state['frequency'] != 'silent') lines.add(last);
+          status = lines.join('\n');
         }
         return SettingsTile(
           tinted: false,

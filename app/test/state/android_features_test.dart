@@ -90,6 +90,7 @@ const _rows = {
   'update-source',
   'web-compatibility',
   'permission-phone-confirm',
+  'notify-live-chip-status',
   'pet-outside-app',
   'pet-display-when',
   'pet-overlay-fade',

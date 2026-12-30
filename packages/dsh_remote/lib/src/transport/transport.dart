@@ -86,6 +86,8 @@ class RemoteDirectTiming {
     required this.budgetMs,
     this.offerAtEpochMs,
     this.answerAtEpochMs,
+    this.localHostCandidateAtEpochMs,
+    this.remoteHostCandidateAtEpochMs,
   });
 
   final int requestAtEpochMs;
@@ -95,6 +97,11 @@ class RemoteDirectTiming {
   final int? offerAtEpochMs;
   final int? answerAtEpochMs;
 
+  /// First host-type candidate seen in each direction. A host candidate
+  /// alone does not prove the peers share a subnet or can reach each other.
+  final int? localHostCandidateAtEpochMs;
+  final int? remoteHostCandidateAtEpochMs;
+
   Map<String, int> toJson() => {
     'requestAtEpochMs': requestAtEpochMs,
     'acceptedAtEpochMs': acceptedAtEpochMs,
@@ -102,6 +109,8 @@ class RemoteDirectTiming {
     'budgetMs': budgetMs,
     'offerAtEpochMs': ?offerAtEpochMs,
     'answerAtEpochMs': ?answerAtEpochMs,
+    'localHostCandidateAtEpochMs': ?localHostCandidateAtEpochMs,
+    'remoteHostCandidateAtEpochMs': ?remoteHostCandidateAtEpochMs,
   };
 }
 

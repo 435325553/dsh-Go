@@ -1,6 +1,6 @@
 {
   "notifyHideDetails": "Ocultar detalles del chat",
-  "notifyHideDetailsHint": "Las notificaciones y actividades en vivo solo muestran el estado. Abre el chat para ver los detalles y aprobar solicitudes.",
+  "notifyHideDetailsHint": "Las notificaciones, actividades en vivo y alertas de chat de la mascota solo muestran el estado. Abre el chat para ver detalles y aprobar solicitudes.",
   "searchKwNotifyHideDetails": "privacidad bloqueo notificación vista previa ocultar resumen aprobación",
   "liveThinking": "Pensando",
   "liveWorking": "Trabajando",
@@ -32,6 +32,10 @@
   "liveSettingsTitle": "Actividad en vivo",
   "liveSettingsSwitch": "Mostrar Actividad en vivo",
   "liveSettingsSubtitle": "Muestra el progreso en la barra de estado, la pantalla de bloqueo o la isla mientras DSH trabaja, espera tu confirmación o controla el teléfono",
+  "liveChipStatus": "Mostrar el estado en la cápsula",
+  "liveChipStatusHint": "Mientras se ejecuta un chat, la cápsula de la barra de estado muestra un estado breve en lugar del tiempo. La presentación depende del sistema.",
+  "searchKwLiveChipStatus": "barra de estado,cápsula,tiempo,isla,actividad en vivo",
+  "searchNeedsLiveUpdates": "Requiere permiso para actualizaciones en vivo en Android 16 o posterior",
   "liveSettingsFooter": "Se necesitan Live Updates de Android 16 o notificaciones de enfoque de HyperOS. La compatibilidad puede variar según el firmware incluso en el mismo modelo. El sistema decide dónde y cómo se muestran las actividades en vivo.",
   "liveUnsupported": "No compatible con este sistema",
   "liveBlockedTitle": "Actividad en vivo desactivada",

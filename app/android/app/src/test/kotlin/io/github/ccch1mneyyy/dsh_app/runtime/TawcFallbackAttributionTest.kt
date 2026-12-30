@@ -31,6 +31,28 @@ class TawcFallbackAttributionTest {
         assertFalse(SafePolicy.tawcStartExceptionFailed(noSpaceWrapped, tawc = true, launchAttempted = true))
     }
 
+    @Test fun anAppEnforcedTokenDeadlineAloneDoesNotDisableTawcrootForTheRuntime() {
+        for (code in listOf(137, 143, 0)) {
+            val exit = classify(listOf("ordinary plugin progress", "[dsh-app] start failed: no startup token received within 180s"), code = code)
+            assertEquals(FailureKind.KILLED, exit.kind)
+            assertFalse(SafePolicy.tawcLaunchFailed(exit, tawc = true, launchAttempted = true, startupTokenTimedOut = true))
+            assertFalse(CrashClassifier.classifyAfterTokenTimeout(true, exit))
+            assertTrue(SafePolicy.tawcLaunchFailed(exit, tawc = true, launchAttempted = true))
+        }
+    }
+
+    @Test fun aTokenDeadlineStillHonorsIndependentLauncherAndStartupEvidence() {
+        val exec = classify(listOf("/bin/sh: 1: exec: /usr/local/bin/dsh: Permission denied"), code = 137)
+        assertEquals(FailureKind.LAUNCH_FAILED, exec.kind)
+        assertTrue(SafePolicy.tawcLaunchFailed(exec, tawc = true, launchAttempted = true, startupTokenTimedOut = true))
+        val fatal = classify(listOf("dsh: fatal load failure: Error: initialization failed"), code = 143)
+        val full = classify(listOf("ENOSPC: no space"), code = 137)
+        for (failure in listOf(fatal, full)) {
+            assertTrue(CrashClassifier.classifyAfterTokenTimeout(true, failure))
+            assertFalse(SafePolicy.tawcLaunchFailed(failure, tawc = true, launchAttempted = true, startupTokenTimedOut = true))
+        }
+    }
+
     @Test fun earlyProcessFailuresFallBackExceptNoSpaceAndRecognizedDshFatals() {
         val seccompKill = classify(emptyList(), code = CrashClassifier.SIGSYS_EXIT)
         val execFailed = classify(listOf("/bin/sh: 1: exec: /usr/local/bin/dsh: Permission denied"), code = 126)

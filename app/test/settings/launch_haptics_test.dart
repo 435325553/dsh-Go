@@ -25,6 +25,30 @@ void main() {
     }
   });
 
+  testWidgets('tap strength can be tried on a coarse motor and respects the haptics switch', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    Feel.debugReset(fineMotor: false);
+    addTearDown(Feel.debugReset);
+    final client = DshClient.withCarrier(FakeSettingsHost());
+    addTearDown(client.close);
+    await pumpPage(tester, const InterfacePage(), overrides: engineOverrides(client));
+    final strength = find.byType(SettingsSegmentTile<TouchStrength>);
+    SettingsSegmentTile<TouchStrength> row() => tester.widget<SettingsSegmentTile<TouchStrength>>(strength);
+    await tester.scrollUntilVisible(strength, 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(strength), alignment: 0.5);
+    await tester.pump();
+    expect(row().selected, TouchStrength.standard);
+    await tester.tap(find.descendant(of: strength, matching: find.text('强')));
+    await flush(tester);
+    expect(row().selected, TouchStrength.strong);
+    final master = find.text('触感反馈');
+    await tester.ensureVisible(master);
+    await tester.tap(master);
+    await flush(tester);
+    expect(row().onChanged, isNull);
+    expect(row().selected, TouchStrength.strong);
+  });
+
   testWidgets('launch vibration works on coarse motors and keeps its choice under the master switch', (tester) async {
     SharedPreferences.setMockInitialValues({});
     Feel.debugReset(fineMotor: false);

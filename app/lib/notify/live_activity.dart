@@ -164,6 +164,7 @@ LiveActivity? liveActivityOf({
   bool showDone = true,
   bool showFailed = true,
   bool hideDetails = false,
+  bool showStatusChip = false,
   bool allowInboxCard = false,
   InboxWork inbox = (runs: 0, waits: 0, firstIsQuestion: null),
 }) {
@@ -275,7 +276,8 @@ LiveActivity? liveActivityOf({
     focusChip: hideDetails && kind == LiveKind.running ? l10n.liveFocusChipWorking : focusChip,
     publicText: publicText,
     mood: pet.state,
-    since: kind == LiveKind.running || kind == LiveKind.waiting ? started(target) : null,
+    // Android uses the short status when a running card has no chronometer.
+    since: kind == LiveKind.waiting || (kind == LiveKind.running && !showStatusChip) ? started(target) : null,
     target: target,
     eventId: eventId,
     requestId: requestId,
@@ -294,7 +296,14 @@ LiveActivity? liveActivityOf({
       PetStateName.sweeping => (l10n.liveSweeping, l10n.liveChipSweeping, l10n.liveFocusChipSweeping),
       _ => (l10n.liveThinking, l10n.liveChipThinking, l10n.liveFocusChipThinking),
     };
-    return make(LiveKind.running, target, counted(text), chip, focusChip, l10n.livePublicRunning);
+    return make(
+      LiveKind.running,
+      target,
+      counted(text),
+      showStatusChip ? focusChip : chip,
+      focusChip,
+      l10n.livePublicRunning,
+    );
   }
 
   switch (pet.state) {

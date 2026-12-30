@@ -424,6 +424,13 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
               value: prefs.live && liveSupported,
               onChanged: on && liveSupported ? (v) => unawaited(notifier.setLive(v)) : null,
             ),
+            if (!ohos && !ios && live?.canPromote == true)
+              SettingsSwitchTile(
+                spot: Spots.notifyLiveChipStatus,
+                subtitle: l10n.liveChipStatusHint,
+                value: prefs.liveChipStatus,
+                onChanged: on && prefs.live ? (v) => unawaited(notifier.setLiveChipStatus(v)) : null,
+              ),
           ],
         ),
         SettingsSection(

@@ -64,6 +64,40 @@ void main() {
     return l;
   }
 
+  test(
+    'closing releases every reader waiting for a transport before its timeout',
+    () async {
+      final l = link();
+      final reads = [l.transport, l.transport];
+      final released = Future.wait([
+        for (final read in reads) expectLater(read, throwsStateError),
+      ]);
+      await l.close();
+      await released.timeout(const Duration(seconds: 2));
+    },
+  );
+
+  test('closing a link cancels its in-flight transport handshake', () async {
+    final started = Completer<SshConnectParams>();
+    final l = SshHostLink(
+      config: sampleSsh,
+      loadSecrets: () async => const SshSecrets(),
+      transportFactory: (params, verify) async {
+        started.complete(params);
+        await params.cancelled;
+        throw const SshExecClosed();
+      },
+      retryFirstOpen: false,
+    );
+    links.add(l);
+    final opening = expectLater(l.open(), throwsA(isA<HostLinkError>()));
+    final params = await started.future;
+    await l.close();
+    expect(params.cancelled, isNotNull);
+    await opening.timeout(const Duration(seconds: 2));
+    expect(l.status.phase, HostLinkPhase.idle);
+  });
+
   test('a mux stuck reconnecting over live SSH restarts a dead DSH', () async {
     final l = link();
     final original = await l.open();

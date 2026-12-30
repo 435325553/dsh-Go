@@ -175,7 +175,7 @@ void main() {
     expect(find.text('问你：用哪个数据库？'), findsNothing);
   });
 
-  testWidgets('only the latest notification opens when taps share a discard prompt', (tester) async {
+  testWidgets('only the latest banner or notification opens when taps share a discard prompt', (tester) async {
     final draft = TextEditingController(text: 'draft');
     addTearDown(draft.dispose);
     final container = await pumpHome(
@@ -193,6 +193,11 @@ void main() {
     final sessionSub = container.listen(currentSessionProvider, (_, next) => sessions.add(next));
     addTearDown(hostSub.close);
     addTearDown(sessionSub.close);
+    source.emit(approval('e1', 's1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('修复登录按钮'));
+    await tester.pumpAndSettle();
+    expect(find.text('放弃'), findsOneWidget);
     channel.tapController.add(const NotifyTap(host: HostRef.ssh('older'), sessionId: 'older', kind: 'done'));
     await tester.pumpAndSettle();
     channel.tapController.add(const NotifyTap(host: HostRef.local, sessionId: 'latest', kind: 'done'));

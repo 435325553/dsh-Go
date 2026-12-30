@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../phone/adb_port.dart';
 import '../../phone/android_shell_channel.dart';
 import '../../state/phone_state.dart';
 import '../../state/root_state.dart';
@@ -22,6 +23,8 @@ String androidShellErrorText(L10n l10n, String code, {AndroidShellBackend? backe
   'notConnected' => l10n.androidShellErrorNotConnected,
   'shizukuMissing' => l10n.androidShellErrorShizukuMissing,
   'shizukuStopped' => l10n.androidShellErrorShizukuStopped,
+  'shizukuBindTimeout' => l10n.androidShellErrorShizukuBindTimeout,
+  'shizukuRequestFailed' => l10n.androidShellErrorShizukuRequestFailed,
   'permissionRequired' => l10n.androidShellErrorPermissionRequired,
   'adbNotPaired' => l10n.androidShellErrorAdbNotPaired,
   'connectFailed' when backend == AndroidShellBackend.adb => l10n.androidShellErrorConnectFailed,
@@ -97,7 +100,9 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
       _loading = false;
       final failure = _failure;
       if (failure == null || !status.supported) return;
-      if (failure.code == 'permissionRequired' && status.shizuku.granted) _failure = null;
+      if (status.shizuku.granted && (failure.code == 'permissionRequired' || failure.code == 'shizukuRequestFailed')) {
+        _failure = null;
+      }
       // A setup warning belongs to the channel that failed. Once the
       // native status owns that warning it also owns clearing it on recovery.
       if (failure.connection != null &&
@@ -173,7 +178,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
   });
 
   Future<void> _authorize() => _run(
-    () async => AndroidShellResult(await _channel.requestPermission(), errorCode: 'permissionRequired'),
+    () async => AndroidShellResult(await _channel.requestPermission(), errorCode: 'shizukuRequestFailed'),
     channelSetup: true,
   );
 
@@ -479,8 +484,8 @@ class _AdbInputDialogState extends State<_AdbInputDialog> {
 
   _AdbInput? _readInput() {
     final portText = _port.text.trim();
-    final port = int.tryParse(portText);
-    if (portText.isNotEmpty && (port == null || port < 1 || port > 65535)) return null;
+    final port = parseLocalAdbPort(portText);
+    if (portText.isNotEmpty && port == null) return null;
     if (widget.pairing && !RegExp(r'^[0-9]{6}$').hasMatch(_code.text)) return null;
     return _AdbInput(code: widget.pairing ? _code.text : null, port: port);
   }
@@ -515,10 +520,9 @@ class _AdbInputDialogState extends State<_AdbInputDialog> {
               controller: _port,
               autofocus: !widget.pairing,
               keyboardType: TextInputType.number,
-              maxLength: 5,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 labelText: widget.pairing ? l10n.androidShellPairPort : l10n.androidShellConnectPort,
+                hintText: l10n.phoneAdbPortInputHint,
               ),
               onChanged: (_) => setState(() {}),
             ),

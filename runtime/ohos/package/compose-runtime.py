@@ -377,8 +377,8 @@ def deletion_variants(repo: Path, prefix: Path, output: Path):
          '4b5adf850ebf0af2d5afd6b7f6a9b1ef54b3c9f8d2384fc558eedff1f3081a0b'),
         ('runtime/bridge/dsh-go-bridge/lib/session-deletion.js',
          'runtime/bridge/dsh-go-bridge/lib/session-deletion.js', 'session-deletion.js',
-         '093d30950ccf665df86946094efbc2d6b9c343bfbc148acb794469775ce1c52a',
-         'c22b494ba9168edb317b5cb2c9e2fba57d58b99d6abfb1650196b104cb967f33'),
+         '7c58ac83be5e0ad25bdfbaf65c395c6cc45719f6dfe1473b54ca381c182bb9de',
+         '8e73ba538a4849d8cdf026c8b661a3c5954d594d9d4c237d586585d94a7952a3'),
     ]
     patch = repo / 'runtime/ohos/package/session-deletion-ohos.diff'
     spec = importlib.util.spec_from_file_location('deletion_rtbuild', repo / 'runtime/lib/rtbuild.py')

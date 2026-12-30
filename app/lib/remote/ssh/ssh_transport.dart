@@ -653,7 +653,7 @@ class _ForwardChannel implements TunnelChannel {
   Stream<Uint8List> get stream => _channel.stream;
 
   @override
-  Future<void> write(List<int> bytes) async => _channel.sink.add(bytes);
+  Future<void> write(List<int> bytes) => _channel.sink.addStream(Stream.value(bytes));
 
   @override
   Future<void> end() => _channel.sink.close();

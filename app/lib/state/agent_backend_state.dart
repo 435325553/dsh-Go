@@ -85,7 +85,7 @@ class StartupAgentController extends Notifier<String?> {
       // When switching back to "follow last used", persist the currently active engine
       // so the next launch returns here instead of an older pre-override choice.
       if (clean == null && ref.mounted && seq == _seq && ref.read(activeHostProvider) == host) {
-        final active = ref.read(agentBackendChoiceProvider);
+        final active = ref.read(agentBackendChoiceProvider.notifier).lastUsed;
         final choiceKey = AgentBackendChoiceController.keyFor(host);
         if (active == null) {
           AgentBackendChoiceController._initialChoices.remove(choiceKey);
@@ -151,12 +151,18 @@ class AgentBackendChoiceController extends Notifier<String?> {
 
   final Set<String> _appliedStartupKeys = {};
   String _key = '';
-  // Two room jumps can pick the same backend before either preference write finishes.
-  int get selectionRevision => _seq;
+  // A visit borrows the engine for a room member. Late preferences may
+  // update the return target, never the conversation already on screen.
+  ({String? backend})? _beforeVisit;
+  String? get lastUsed => _beforeVisit == null ? state : _beforeVisit!.backend;
+  int get selectionRevision => _selectionRevision;
+  int _selectionRevision = 0;
   int _seq = 0;
 
   @override
   String? build() {
+    _beforeVisit = null;
+    _selectionRevision++;
     final host = ref.watch(activeHostProvider);
     final key = keyFor(host);
     final startupKey = StartupAgentController.keyFor(host);
@@ -200,24 +206,34 @@ class AgentBackendChoiceController extends Notifier<String?> {
         await _persistLastUsed(key, resolved);
       }
       if (ref.mounted && _key == key && _seq == seq) {
-        state = resolved;
+        if (_beforeVisit == null) {
+          state = resolved;
+        } else {
+          _beforeVisit = (backend: resolved);
+        }
       }
     } catch (_) {}
   }
 
-  Future<void> select(String? backendId) async {
+  Future<void> select(String? backendId, {bool temporary = false}) async {
+    _selectionRevision++;
+    if (temporary) {
+      _beforeVisit ??= (backend: state);
+      state = backendId;
+      return;
+    }
+    _beforeVisit = null;
     ++_seq;
     final key = _key;
     state = backendId;
-    if (backendId == null) {
-      _initialChoices.remove(key);
-    } else {
-      _initialChoices[key] = backendId;
-    }
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      backendId == null ? await prefs.remove(key) : await prefs.setString(key, backendId);
-    } catch (_) {}
+    await _persistLastUsed(key, backendId);
+  }
+
+  void endVisit(int revision) {
+    final previous = _beforeVisit;
+    if (!ref.mounted || previous == null || revision != _selectionRevision) return;
+    _beforeVisit = null;
+    state = previous.backend;
   }
 }
 

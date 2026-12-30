@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../phone/adb_port.dart';
 import '../../state/phone_state.dart';
 import '../common/app_dialog.dart';
 import '../common/brief_notice.dart';
@@ -306,7 +307,25 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
                   ),
                 ),
               ),
-              if (bg.previewEnabled) const PhoneBackgroundPreviewRows(allowLegacy: true),
+              if (bg.previewEnabled) ...[
+                if (bg.previewHd case final hd?)
+                  ListPageRow(
+                    leading: const SizedBox(),
+                    title: l10n.phonePreviewHd,
+                    subtitle: l10n.phonePreviewHdDescription,
+                    subtitleMaxLines: 4,
+                    trailing: Switch(
+                      value: hd,
+                      onChanged: feelToggle(
+                        !_ready || _busy
+                            ? null
+                            : (value) =>
+                                  unawaited(_run(() async => PhoneResult(await _phone.setBackgroundPreviewHd(value)))),
+                      ),
+                    ),
+                  ),
+                const PhoneBackgroundPreviewRows(allowLegacy: true),
+              ],
             ],
           ],
         ),
@@ -789,11 +808,6 @@ class _ConnectDialog extends StatefulWidget {
   State<_ConnectDialog> createState() => _ConnectDialogState();
 }
 
-int? _validPort(String text) {
-  final port = int.tryParse(text.trim());
-  return port != null && port >= 1 && port <= 65535 ? port : null;
-}
-
 class _ConnectDialogState extends State<_ConnectDialog> {
   final _port = TextEditingController();
 
@@ -818,9 +832,7 @@ class _ConnectDialogState extends State<_ConnectDialog> {
             controller: _port,
             autofocus: true,
             keyboardType: TextInputType.number,
-            maxLength: 5,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(labelText: l10n.phoneDndConnectPortLabel),
+            decoration: InputDecoration(labelText: l10n.phoneDndConnectPortLabel, hintText: l10n.phoneAdbPortInputHint),
             onChanged: (_) => setState(() {}),
           ),
         ],
@@ -828,10 +840,10 @@ class _ConnectDialogState extends State<_ConnectDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonCancel)),
         FilledButton(
-          onPressed: _validPort(_port.text) == null
+          onPressed: parseLocalAdbPort(_port.text) == null
               ? null
               : () {
-                  final port = _validPort(_port.text);
+                  final port = parseLocalAdbPort(_port.text);
                   if (port != null) Navigator.pop(context, port);
                 },
           child: Text(l10n.phoneDndConnect),
@@ -854,8 +866,8 @@ class _PairDialogState extends State<_PairDialog> {
   }
 
   (String, int?)? get _input {
-    final port = _validPort(_port.text);
-    if (_code.text.length != 6 || (_port.text.isNotEmpty && port == null)) return null;
+    final port = parseLocalAdbPort(_port.text);
+    if (_code.text.length != 6 || (_port.text.trim().isNotEmpty && port == null)) return null;
     return (_code.text, port);
   }
 
@@ -884,9 +896,11 @@ class _PairDialogState extends State<_PairDialog> {
           TextField(
             controller: _port,
             keyboardType: TextInputType.number,
-            maxLength: 5,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(labelText: l10n.phoneDndPortLabel, helperText: l10n.phoneDndPortHint),
+            decoration: InputDecoration(
+              labelText: l10n.phoneDndPortLabel,
+              helperText: l10n.phoneDndPortHint,
+              hintText: l10n.phoneAdbPortInputHint,
+            ),
             onChanged: (_) => setState(() {}),
           ),
           Text(l10n.phoneAdbMissingCodeHint),

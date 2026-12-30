@@ -122,6 +122,34 @@ void main() {
     expect(live.target, a);
   });
 
+  test('a status chip uses short words, with privacy and waiting behavior intact', () {
+    LiveActivity running({bool hide = false}) => liveActivityOf(
+      pet: _pet(PetStateName.thinking, target: a),
+      runs: [_run('a', title: '私密对话')],
+      pending: const [],
+      showStatusChip: true,
+      hideDetails: hide,
+    )!;
+    final status = running();
+    expect(status.toMap(), isNot(contains('sinceMs')));
+    expect(status.chip, status.focusChip);
+    expect(status.chip, '思考中');
+    expect(status.title, '私密对话');
+    final hidden = running(hide: true);
+    expect(hidden.title, isNot(status.title));
+    expect(hidden.chip, '干活中');
+    expect(hidden.text, hidden.publicText);
+
+    final approval = liveActivityOf(
+      pet: _pet(PetStateName.notification, target: a),
+      runs: [_run('a')],
+      pending: [const PetPending(host: _local, sessionId: 'a', key: 'e1')],
+      showStatusChip: true,
+    )!;
+    expect(approval.kind, LiveKind.waiting);
+    expect(approval.since, _t0);
+  });
+
   test('other conversations running are counted, across hosts', () {
     final live = liveActivityOf(
       pet: _pet(PetStateName.thinking, target: a),

@@ -232,6 +232,21 @@ class PhoneAndroidShellTest {
         }
     }
 
+    @Test fun aServiceBindTimeoutDoesNotClaimThatACommandTimedOutAfterLaunch() {
+        Fixture().use { f ->
+            f.result = PhoneAndroidShell.failure("shizukuBindTimeout") + ("backend" to "shizuku")
+            val out = f.call()
+            val result = Json.parse(out.text) as Map<*, *>
+            assertTrue(out.isError)
+            assertEquals("shizukuBindTimeout", result["errorCode"])
+            assertEquals(false, result["started"])
+            assertEquals(false, result["timedOut"])
+            assertEquals(false, result["cancelled"])
+            assertTrue(result["message"].toString().contains("用户服务"))
+            assertEquals(1, f.executorCalls)
+        }
+    }
+
     @Test fun unavailableConfirmationIsNotReportedAsAUserDenial() {
         for (available in listOf(false, true)) Fixture().use { f ->
             f.gateAvailable = available

@@ -358,6 +358,7 @@ void main() {
       iceLookupMs: 910,
       budgetMs: 8000,
       offerAtEpochMs: 1800000000960,
+      localHostCandidateAtEpochMs: 1800000000968,
     );
     link.emit(
       const HostLinkStatus(
@@ -378,6 +379,8 @@ void main() {
     final markdown = diagnosticsMarkdown(report);
     expect(markdown, contains('direct.offerAtEpochMs=1800000000960'));
     expect(markdown, contains('direct.iceLookupMs=910'));
+    expect(markdown, contains('direct.localHostCandidateAtEpochMs=1800000000968'));
+    expect(markdown, isNot(contains('direct.remoteHostCandidateAtEpochMs')));
     expect(markdown, isNot(contains('direct.answerAtEpochMs')));
   });
 

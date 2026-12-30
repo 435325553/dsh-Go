@@ -81,6 +81,7 @@ final liveActivityProvider = Provider<LiveActivity?>((ref) {
       target != null &&
       (pet.state == PetStateName.attention || pet.state == PetStateName.error) &&
       resultMuted(ref, target.host, target.sessionId);
+  final android = ref.watch(operatingSystemProvider) == 'android';
   return liveActivityOf(
     pet: pet,
     runs: signals.runs,
@@ -93,7 +94,8 @@ final liveActivityProvider = Provider<LiveActivity?>((ref) {
     inbox: _inboxWork(ref, signals, prefs),
     // The iOS and HarmonyOS channels require a routable session. Keep its
     // target and let the existing activity show the additional work.
-    allowInboxCard: ref.watch(operatingSystemProvider) == 'android',
+    allowInboxCard: android,
+    showStatusChip: android && prefs.liveChipStatus,
   );
 });
 

@@ -1379,5 +1379,15 @@
         "type": "String"
       }
     }
-  }
+  },
+  "remoteNetworkDirectDetails": "直连协商详情",
+  "remoteNetworkDirectExplain": "时间从发出连接请求算起。交换了本地网络候选地址，也可能因网络隔离等原因无法直连。",
+  "remoteNetworkAccepted": "请求获准",
+  "remoteNetworkOffer": "发出 Offer",
+  "remoteNetworkAnswer": "收到 Answer",
+  "remoteNetworkLocalCandidate": "发出本机 host 候选",
+  "remoteNetworkRemoteCandidate": "收到对端 host 候选",
+  "remoteNetworkNotObserved": "未观测到",
+  "remoteNetworkIceLookup": "获取 ICE 服务耗时",
+  "remoteNetworkDirectBudget": "直连超时设置"
 }

@@ -85,16 +85,21 @@ class _ChatAlertHostState extends ConsumerState<ChatAlertHost> {
     _taps = ref.read(notifyChannelProvider).taps.listen(_onTap);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _entry != null) return;
-      _entry = OverlayEntry(builder: (_) => AlertBannerLayer(onOpened: () => widget.onReveal?.call(true)));
+      _entry = OverlayEntry(
+        builder: (_) => AlertBannerLayer(confirmOpen: _confirmSelection, onOpened: () => widget.onReveal?.call(true)),
+      );
       Overlay.of(context, rootOverlay: true).insert(_entry!);
     });
   }
 
-  Future<void> _onTap(NotifyTap tap) async {
-    if (!mounted || tap.kind == 'test') return;
-    // Several taps may share one discard prompt. Only open the last selection.
+  // Banners and system taps can share one discard prompt. Only open the last selection.
+  Future<bool> _confirmSelection() async {
     final revision = ++_tapRevision;
-    if (!await DiscardGuard.confirmLeave(context) || !mounted || revision != _tapRevision) return;
+    return mounted && await DiscardGuard.confirmLeave(context) && mounted && revision == _tapRevision;
+  }
+
+  Future<void> _onTap(NotifyTap tap) async {
+    if (tap.kind == 'test' || !await _confirmSelection() || !mounted) return;
     widget.onReveal?.call(false);
     // A Bot or group chat notification opens that chat.
     if (openDsBotTap(context, tap)) return;
@@ -120,7 +125,9 @@ class _ChatAlertHostState extends ConsumerState<ChatAlertHost> {
 /// top, hides it after a few seconds or on an upward swipe, opens the
 /// conversation on tap.
 class AlertBannerLayer extends ConsumerStatefulWidget {
-  const AlertBannerLayer({super.key, this.onOpened});
+  const AlertBannerLayer({super.key, this.confirmOpen, this.onOpened});
+
+  final Future<bool> Function()? confirmOpen;
 
   /// After a tap has popped back to the chat and before it opens the conversation.
   final VoidCallback? onOpened;
@@ -159,7 +166,8 @@ class _AlertBannerLayerState extends ConsumerState<AlertBannerLayer> {
   }
 
   Future<void> _open(ChatAlert alert) async {
-    if (!await DiscardGuard.confirmLeave(context) || !mounted) return;
+    final confirmed = await (widget.confirmOpen?.call() ?? DiscardGuard.confirmLeave(context));
+    if (!confirmed || !mounted) return;
     Feel.tick();
     final alerts = ref.read(chatAlertsProvider.notifier);
     alerts.dismissBanner(alert);

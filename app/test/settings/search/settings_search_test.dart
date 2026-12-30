@@ -11,6 +11,8 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/ask_ai.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/live_activity_state.dart';
+import 'package:dsh_app/state/notify_state.dart' show LiveSystemStatus;
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/update_state.dart' show updateSourcesProvider;
 import 'package:dsh_app/tavern/tavern_preview.dart';
@@ -414,6 +416,19 @@ void main() {
       await _pumpSearch(tester, overrides: _overrides(host: const HostRef.ssh('lab')));
       await _type(tester, '个人偏好');
       expect(find.text('连接本机时可用'), findsOneWidget);
+    });
+
+    testWidgets('a user without notification promotion sees why the chip option is unavailable', (tester) async {
+      await _pumpSearch(
+        tester,
+        overrides: [
+          ..._overrides(),
+          operatingSystemProvider.overrideWithValue('android'),
+          liveSystemStatusProvider.overrideWith((ref) async => const LiveSystemStatus()),
+        ],
+      );
+      await _type(tester, '收起时显示状态');
+      expect(find.text(_zh.searchNeedsLiveUpdates), findsOneWidget);
     });
 
     testWidgets('nothing found: 问 AI with the question as typed, into a new chat', (tester) async {

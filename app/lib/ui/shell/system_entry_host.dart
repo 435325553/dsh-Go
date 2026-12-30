@@ -132,6 +132,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       ref.read(appLinksProvider).add(link.appLink);
       return;
     }
+    final agent = share.dropTarget == null ? ref.read(agentShareTargetProvider) : null;
     // A lone character card goes to 酒馆.
     if (share.files case [final file]
         when share.skipped.isEmpty && await isTavernCardFile(File(file.path), file.name)) {
@@ -155,6 +156,13 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     // as the next arrives, with no way to say one is still wanted: read it now.
     final os = ref.read(operatingSystemProvider);
     final deferred = os == 'ohos' || os == 'ios';
+    if (agent != null) {
+      return _placeAgentShare(
+        agent,
+        (held) => ComposeRequest.fromShare(share, heldBytes: held),
+        discard: deferred ? () => ComposeRequest.discardShare(share) : null,
+      );
+    }
     if (share.dropTarget == null && _chooseShareChat) {
       // Android's short-lived cache must be read even while a previous
       // destination picker is up. The actual draft budget is checked at merge.
@@ -185,6 +193,24 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     if (!mounted) return ComposeRequest.discardShare(share);
     final request = await ComposeRequest.fromShare(share, heldBytes: _heldDraftBytes);
     if (mounted) ref.read(composeInboxProvider.notifier).push(request);
+  }
+
+  /// Android's short-lived cache must be read before asking about edits.
+  /// Deferred inboxes can wait for the answer before bringing files into memory.
+  Future<void> _placeAgentShare(
+    AgentShareTarget target,
+    Future<ComposeRequest> Function(int held) read, {
+    VoidCallback? discard,
+  }) async {
+    bool current() => ref.read(agentShareTargetProvider) == target;
+    if (discard != null) await _showChat(current: current);
+    if (!mounted) return discard?.call();
+    final key = agentDraftKey(target.owner.host, target.backend, null);
+    final draft = ref.read(draftStoreProvider).drafts[key];
+    final request = await read(totalAttachmentBytes(draft?.attachments ?? const []));
+    if (!mounted) return;
+    if (discard == null && current()) await _showChat(current: current);
+    if (mounted) ref.read(agentShareInboxProvider(target).notifier).push(request);
   }
 
   bool get _chooseShareChat =>
@@ -343,6 +369,10 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
   /// A file opened with the app that no feature registered for.
   Future<bool> _onFile(Uri uri) async {
     if (uri.scheme != 'file') return false;
+    if (ref.read(agentShareTargetProvider) case final target?) {
+      await _placeAgentShare(target, (held) => ComposeRequest.fromFile(uri.toFilePath(), heldBytes: held));
+      return true;
+    }
     if (_chooseShareChat) {
       await _placeShare((held) => ComposeRequest.fromFile(uri.toFilePath(), heldBytes: held));
       return true;

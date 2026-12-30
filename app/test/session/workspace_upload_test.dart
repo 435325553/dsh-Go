@@ -22,12 +22,19 @@ class _RemoteClient extends DshClient {
   final sent = <(String sessionId, String name, int bytes)>[];
   Completer<void>? release;
   Object? error;
+  void Function(int)? report;
 
   @override
   bool get supportsWorkspaceUpload => uploads;
 
   @override
-  Future<WorkspaceUploadedFile> uploadWorkspaceFile(String sessionId, List<int> bytes, {required String name}) async {
+  Future<WorkspaceUploadedFile> uploadWorkspaceFile(
+    String sessionId,
+    List<int> bytes, {
+    required String name,
+    void Function(int receivedBytes)? onProgress,
+  }) async {
+    report = onProgress;
     sent.add((sessionId, name, bytes.length));
     await release?.future;
     if (error case final e?) throw e;
@@ -120,7 +127,14 @@ void main() {
     await tester.pump();
     expect(picker.calls, ['files'], reason: 'the file picker keeps originals; the gallery downscales');
     expect(find.text('正在传 1/2：a.txt'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value, isNull);
+    client.report!(2);
+    await tester.pump();
+    expect(find.text('正在传 1/2：66% · a.txt'), findsOneWidget);
+    expect(tester.widget<CircularProgressIndicator>(find.byType(CircularProgressIndicator)).value, 0.66);
+    client.report!(3);
+    await tester.pump();
+    expect(find.textContaining('已传到电脑'), findsNothing, reason: 'the host has not committed the file');
 
     client.release!.complete();
     await tester.pumpAndSettle();
@@ -149,6 +163,10 @@ void main() {
     await tester.pump();
     final container = ProviderScope.containerOf(tester.element(find.byType(WorkspaceUploadRow)));
     container.read(_active.notifier).use(HostConnection(client: second, isLocal: false));
+    await tester.pump();
+    first.report!(1);
+    await tester.pump();
+    expect(find.textContaining('one.txt'), findsNothing);
     first.release!.complete();
     await tester.pumpAndSettle();
     expect(first.sent.map((s) => s.$2), ['one.txt']);

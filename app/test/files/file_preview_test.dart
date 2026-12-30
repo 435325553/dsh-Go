@@ -308,7 +308,8 @@ void main() {
     expect(previewModeOf('site/index.HTML'), PreviewMode.web);
     expect(previewModeOf('saved.mhtml'), PreviewMode.text);
     expect(previewModeOf('r.pdf'), PreviewMode.pdf);
-    expect(previewModeOf('r.docx'), PreviewMode.unsupported);
+    expect(previewModeOf('r.docx'), PreviewMode.word);
+    expect(previewModeOf('r.doc'), PreviewMode.unsupported);
     expect(previewModeOf('r.docx', officeToPdf: true), PreviewMode.office);
     expect(previewModeOf('r.xls', officeToPdf: true), PreviewMode.office);
     expect(previewModeOf('r.xlsx'), PreviewMode.workbook);
@@ -323,7 +324,7 @@ void main() {
     expect(previewModeOf('voice.m4a'), PreviewMode.audio);
     expect(previewModeOf('song.mid'), PreviewMode.unsupported);
     Artifact linked(String path) => Artifact(path: path, origin: ArtifactOrigin.linked, turn: 1);
-    for (final path in ['site/index.html', 'logo.svg', 'a.zip', 'a.mp4', 'voice.mp3']) {
+    for (final path in ['site/index.html', 'logo.svg', 'a.zip', 'a.mp4', 'voice.mp3', 'report.DOCX']) {
       expect(artifactPreviewable(linked(path)), isTrue, reason: path);
     }
     for (final path in ['saved.mhtml', 'a.rar', 'song.mid']) {

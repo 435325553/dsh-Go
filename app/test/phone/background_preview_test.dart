@@ -287,13 +287,22 @@ void main() {
     expect(legacy.previewEnabled, isFalse);
   });
 
+  test('portrait and landscape detail previews cross the same bounded channel', () {
+    for (final (width, height) in [(540, 1200), (1200, 540), (360, 800)]) {
+      final frame = PhonePreviewFrame.parse({..._event('frame', 1), 'width': width, 'height': height});
+      expect(frame?.imageBytes, same(_png));
+      expect((frame!.width, frame.height), (width, height));
+    }
+  });
+
   test('frame parser bounds byte payload and geometry independently', () {
     expect(PhonePreviewFrame.parse(_event('frame', 1))?.imageBytes, same(_png));
     expect(PhonePreviewFrame.parse({..._event('frame', 1), 'imageBytes': Uint8List(128 * 1024)}), isNotNull);
     for (final fields in <Map<String, Object?>>[
       {'imageBytes': Uint8List(0)}, {'imageBytes': Uint8List(128 * 1024 + 1)},
       {'imageBytes': [1, 2, 3]}, {'imageBytes': null}, {'width': 0},
-      {'width': 801}, {'height': 801}, {'height': 1.5},
+      {'width': 1201}, {'height': 1201}, {'height': 1.5},
+      {'width': 541, 'height': 1200}, {'width': 1200, 'height': 541},
     ]) { expect(PhonePreviewFrame.parse({..._event('frame', 1), ...fields}), isNull); }
   });
 

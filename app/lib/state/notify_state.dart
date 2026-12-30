@@ -53,6 +53,7 @@ class NotifyPrefs {
     this.approval = true,
     this.question = true,
     this.live = true,
+    this.liveChipStatus = false,
     this.hideDetails = false,
     this.mutedResults = const {},
     this.loaded = false,
@@ -74,6 +75,7 @@ class NotifyPrefs {
 
   /// 实时活动: the status bar chip / island while DSH works (lib/notify/live_activity.dart).
   final bool live;
+  final bool liveChipStatus;
   final bool hideDetails;
   final Set<String> mutedResults;
   final bool loaded;
@@ -97,6 +99,7 @@ class NotifyPrefs {
     bool? approval,
     bool? question,
     bool? live,
+    bool? liveChipStatus,
     bool? hideDetails,
     Set<String>? mutedResults,
     bool? loaded,
@@ -107,6 +110,7 @@ class NotifyPrefs {
     approval: approval ?? this.approval,
     question: question ?? this.question,
     live: live ?? this.live,
+    liveChipStatus: liveChipStatus ?? this.liveChipStatus,
     hideDetails: hideDetails ?? this.hideDetails,
     mutedResults: mutedResults ?? this.mutedResults,
     loaded: loaded ?? this.loaded,
@@ -121,6 +125,7 @@ class NotifyPrefsController extends Notifier<NotifyPrefs> {
     approval: 'notify_approval',
     question: 'notify_question',
     live: 'notify_live',
+    liveChipStatus: 'notify_live_chip_status',
     hideDetails: 'notify_hide_details',
     mutedResults: 'notify_muted_results_v1',
   );
@@ -143,6 +148,7 @@ class NotifyPrefsController extends Notifier<NotifyPrefs> {
         approval: prefs.getBool(_keys.approval) ?? true,
         question: prefs.getBool(_keys.question) ?? true,
         live: prefs.getBool(_keys.live) ?? true,
+        liveChipStatus: prefs.getBool(_keys.liveChipStatus) ?? false,
         hideDetails: prefs.getBool(_keys.hideDetails) ?? false,
         mutedResults: Set.unmodifiable(prefs.getStringList(_keys.mutedResults) ?? const <String>[]),
         loaded: true,
@@ -172,6 +178,7 @@ class NotifyPrefsController extends Notifier<NotifyPrefs> {
   Future<void> setQuestion(bool v) => _save(_keys.question, v, (s) => s.copyWith(question: v));
   Future<void> setHideDetails(bool v) => _save(_keys.hideDetails, v, (s) => s.copyWith(hideDetails: v));
   Future<void> setLive(bool v) => _save(_keys.live, v, (s) => s.copyWith(live: v));
+  Future<void> setLiveChipStatus(bool v) => _save(_keys.liveChipStatus, v, (s) => s.copyWith(liveChipStatus: v));
 
   Future<void> setResultMuted(String key, bool muted) async {
     await _loaded;

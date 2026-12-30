@@ -877,5 +877,6 @@
   "companionBindSessionInUse": "이 대화는 이미 다른 컴패니언에 연결되어 있어요.",
   "companionBindSessionStale": "이 대화는 연결할 수 없어요. 분기 전의 원래 대화를 선택해 주세요.",
   "companionBindSessionFailed": "연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
-  "companionBlankFrame": "동반자가 보이지 않으면 설정에서 웹 화면 호환 모드를 전환하고 하우스에 다시 들어가세요."
+  "companionBlankFrame": "동반자가 보이지 않으면 설정에서 웹 화면 호환 모드를 전환하고 하우스에 다시 들어가세요.",
+  "companionScreenLastRead": "마지막 화면 읽기 {time}"
 }

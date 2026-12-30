@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart' show ThemeMode;
 
 import '../remote/ssh/ssh_host_config.dart';
+import '../themes/theme_pack.dart' show ThemeAssistantStyle;
 import 'settings_state.dart';
 
 /// Portable display and input choices. Never serialize the settings object,
@@ -12,6 +13,7 @@ class AppSettingsBackup {
     this.theme,
     this.textScale,
     this.avatarSize,
+    this.assistantStyle,
     this.foldAfterLines,
     this.liveProcessCount,
     this.flags,
@@ -21,6 +23,7 @@ class AppSettingsBackup {
   final ThemeMode theme;
   final double textScale;
   final double avatarSize;
+  final ThemeAssistantStyle? assistantStyle;
   final int? foldAfterLines;
   final int? liveProcessCount;
   final Map<String, bool> flags;
@@ -50,6 +53,7 @@ class AppSettingsBackup {
     'theme': settings.themeMode.name,
     'textScale': settings.chatTextScale,
     'avatarSize': settings.assistantAvatarSize,
+    'assistantStyle': settings.assistantStyle.name,
     'foldAfterLines': settings.foldAfterLines,
     'liveProcessCount': settings.liveProcessCount,
     'options': {for (final flag in _switches.entries) flag.key: flag.value.$1(settings)},
@@ -96,6 +100,8 @@ class AppSettingsBackup {
         if (value is! bool) throw const FormatException();
         flags[key] = value;
       }
+      final style = SettingsController.assistantStyles.asNameMap()[data['assistantStyle']];
+      if (data['assistantStyle'] != null && style == null) throw const FormatException();
       final lines = data['foldAfterLines'];
       if (lines != null && (lines is! int || !SettingsController.foldLineOptions.contains(lines))) {
         throw const FormatException();
@@ -106,6 +112,7 @@ class AppSettingsBackup {
         theme,
         scale.toDouble(),
         size.toDouble(),
+        style,
         lines as int?,
         count as int?,
         flags,
@@ -161,6 +168,9 @@ class AppSettingsBackup {
     if (!await settings.setThemeMode(theme)) return false;
     if (!await settings.setChatTextScale(textScale)) return false;
     if (!await settings.setAssistantAvatarSize(avatarSize)) return false;
+    if (assistantStyle case final style?) {
+      if (!await settings.setAssistantStyle(style)) return false;
+    }
     if (foldAfterLines case final lines?) {
       if (!await settings.setFoldAfterLines(lines)) return false;
     }

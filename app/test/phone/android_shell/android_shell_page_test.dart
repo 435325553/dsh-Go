@@ -293,17 +293,34 @@ void main() {
     expect(_switch(tester).value, isFalse);
   });
 
+  testWidgets('a failed permission dispatch is distinct from a pending grant and can be retried', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, reasonCode: 'permissionRequired')),
+    );
+    native.replies['androidShellRequestPermission'] = false;
+    await _tap(tester, 'android-shell-authorize');
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsOneWidget);
+
+    native.replies['androidShellRequestPermission'] = true;
+    await _tap(tester, 'android-shell-authorize');
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsNothing);
+    expect(find.byKey(const ValueKey('android-shell-authorize')), findsOneWidget);
+    expect(native.callsOf('androidShellRequestPermission'), hasLength(2));
+    expect(native.callsOf('androidShellConnect'), isEmpty);
+  });
+
   testWidgets('a failed Shizuku permission request cannot follow a switch to direct ADB', (tester) async {
     final stopped = shellStatus(enabled: true, reasonCode: 'shizukuStopped')
       ..['shizuku'] = {'installed': true, 'running': false, 'granted': false};
     final native = await _pump(tester, native: ShellNative(status: stopped));
     native.replies['androidShellRequestPermission'] = false;
     await _tap(tester, 'android-shell-authorize');
-    expect(find.text(appL10n.androidShellErrorPermissionRequired), findsOneWidget);
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsOneWidget);
 
     native.status = shellStatus(enabled: true, backend: 'adb', adbPaired: true, reasonCode: 'notConnected');
     await leaveAndResume(tester);
-    expect(find.text(appL10n.androidShellErrorPermissionRequired), findsNothing);
+    expect(find.text(appL10n.androidShellErrorShizukuRequestFailed), findsNothing);
     expect(native.callsOf('androidShellRequestPermission'), hasLength(1));
     expect(native.callsOf('androidShellConnect'), isEmpty);
   });
@@ -371,6 +388,26 @@ void main() {
     expect(native.callsOf('androidShellConnect'), hasLength(1));
   });
 
+  testWidgets('a Shizuku service timeout is distinct from command execution and clears on recovery', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'shizukuBindTimeout')),
+    );
+    expect(find.text(appL10n.androidShellErrorShizukuBindTimeout), findsOneWidget);
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'shizukuBindTimeout'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorShizukuBindTimeout), findsOneWidget);
+    expect(find.text(appL10n.androidShellErrorTimeout), findsNothing);
+    expect(find.text(appL10n.androidShellErrorConnectFailed), findsNothing);
+    expect(find.text(appL10n.androidShellErrorNotConnected), findsNothing);
+    native.status = shellStatus(enabled: true, ready: true, shizukuGranted: true, uid: 2000, reasonCode: null);
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorShizukuBindTimeout), findsNothing);
+    expect(find.text(appL10n.androidShellReady), findsOneWidget);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+    expect(native.callsOf('androidShellRequestPermission'), isEmpty);
+  });
+
   testWidgets('pending Shizuku cleanup is reported once, including after reopening settings', (tester) async {
     final native = await _pump(
       tester,
@@ -436,14 +473,14 @@ void main() {
     expect(codeWidget.enableSuggestions, isFalse);
     expect(codeWidget.enableIMEPersonalizedLearning, isFalse);
     await tester.enterText(codeField, '654321');
-    await tester.enterText(find.byKey(const ValueKey('android-shell-pair-port')), '37111');
+    await tester.enterText(find.byKey(const ValueKey('android-shell-pair-port')), '[2001:db8::10]:37111');
     await _tap(tester, 'android-shell-adb-submit');
     expect(native.callsOf('androidShellPair').single.arguments, {'code': '654321', 'port': 37111});
     await _tap(tester, 'android-shell-connect');
     final portField = find.byKey(const ValueKey('android-shell-connect-port'));
     expect(tester.widget<TextField>(portField).controller!.text, isEmpty);
     expect(find.byKey(const ValueKey('android-shell-pair-code')), findsNothing);
-    await tester.enterText(portField, '42123');
+    await tester.enterText(portField, '192.0.2.10:42123');
     await _tap(tester, 'android-shell-adb-submit');
     expect(native.callsOf('androidShellConnect').single.arguments, {'port': 42123});
     await openPhoneFold(tester, 'android-shell-details');
@@ -580,6 +617,7 @@ void main() {
         'notConnected',
         'shizukuMissing',
         'shizukuStopped',
+        'shizukuBindTimeout',
         'permissionRequired',
         'adbNotPaired',
         'connectFailed',

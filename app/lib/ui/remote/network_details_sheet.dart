@@ -1,3 +1,4 @@
+import 'package:dsh_remote/dsh_remote.dart' show RemoteDirectTiming;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -160,6 +161,7 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
                     label: l10n.remoteNetworkFallback,
                     value: _fallbackLabel(l10n, network!.fallbackReason!, ohos: ohos),
                   ),
+                if (network?.directTiming case final direct?) _DirectDetails(direct),
               ],
             ),
             if (relay)
@@ -197,6 +199,48 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DirectDetails extends StatelessWidget {
+  const _DirectDetails(this.timing);
+
+  final RemoteDirectTiming timing;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final start = timing.requestAtEpochMs;
+    Widget stage(String label, int? observed) => _NetworkValue(
+      label: label,
+      value: observed == null || observed < start
+          ? l10n.remoteNetworkNotObserved
+          : l10n.remoteNetworkMilliseconds(observed - start),
+    );
+
+    return ExpansionTile(
+      title: Text(l10n.remoteNetworkDirectDetails),
+      shape: const Border(),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Text(l10n.remoteNetworkDirectExplain, style: TextStyle(color: DshColors.of(context).textTertiary)),
+        ),
+        stage(l10n.remoteNetworkAccepted, timing.acceptedAtEpochMs),
+        stage(l10n.remoteNetworkOffer, timing.offerAtEpochMs),
+        stage(l10n.remoteNetworkLocalCandidate, timing.localHostCandidateAtEpochMs),
+        stage(l10n.remoteNetworkAnswer, timing.answerAtEpochMs),
+        stage(l10n.remoteNetworkRemoteCandidate, timing.remoteHostCandidateAtEpochMs),
+        _NetworkValue(
+          label: l10n.remoteNetworkIceLookup,
+          value: l10n.remoteNetworkMilliseconds(timing.iceLookupMs),
+        ),
+        _NetworkValue(
+          label: l10n.remoteNetworkDirectBudget,
+          value: l10n.remoteNetworkMilliseconds(timing.budgetMs),
+        ),
+      ],
     );
   }
 }

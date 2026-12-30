@@ -313,9 +313,9 @@ class PetOverlayChannel {
   }
 
   /// Sends [state] to the overlay; nothing happens without the native side.
-  Future<void> push(PetState state) async {
+  Future<void> push(PetState state, {bool hideDetails = false}) async {
     try {
-      await channel.invokeMethod<void>('push', state.toMap());
+      await channel.invokeMethod<void>('push', state.toMap(hideDetails: hideDetails));
     } on MissingPluginException {
       // Tests, desktop: no overlay.
     } on PlatformException {

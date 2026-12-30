@@ -239,6 +239,20 @@ class InterfacePage extends ConsumerWidget {
                       if (v) Feel.haptic(Haptic.on);
                     },
                   ),
+                  SettingsSegmentTile<TouchStrength>(
+                    spot: Spots.feelTouchStrength,
+                    subtitle: l10n.feelTouchStrengthHint,
+                    segments: [
+                      PillSegment(TouchStrength.light, l10n.feelTouchLight),
+                      PillSegment(TouchStrength.standard, l10n.feelTouchStandard),
+                      PillSegment(TouchStrength.strong, l10n.feelTouchStrong),
+                    ],
+                    selected: feel.touchStrength,
+                    onChanged: feel.haptics
+                        ? (value) => unawaited(Feel.set(feel.copyWith(touchStrength: value)))
+                        : null,
+                    onReselect: (_) => Feel.tap(),
+                  ),
                   // A rotor motor plays none of the faint, quick beats: say why the row is off.
                   ValueListenableBuilder<bool>(
                     valueListenable: Feel.fineMotor,

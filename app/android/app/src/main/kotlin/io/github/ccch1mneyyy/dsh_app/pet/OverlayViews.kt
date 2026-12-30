@@ -84,11 +84,11 @@ internal class BubbleView(context: Context, onTap: () -> Unit) : LinearLayout(co
     /** The room round the card for its shadow, on every side: the window is this much larger. */
     val shadePx: Int get() = bg.shade.toInt()
 
-    var showsReply = false
+    var bound: PetBubble? = null
         private set
 
     fun bind(b: PetBubble) {
-        showsReply = b.canReply
+        bound = b
         val hers = b.kind == "companion"
         if (hers != companion) {
             companion = hers

@@ -4386,6 +4386,13 @@ class L10nKo extends L10n {
   String get androidShellErrorConfirmationTimeout => '확인 대기 시간이 초과되어 명령이 실행되지 않았습니다. 여전히 필요한 경우 다시 요청하세요.';
 
   @override
+  String get androidShellErrorShizukuBindTimeout =>
+      'Shizuku에서 Android Shell 사용자 서비스를 시작하는 동안 시간이 초과되었습니다. Shizuku가 실행 중이고 권한이 허용된 상태에서도 반복되면 시스템 호환성 문제일 수 있습니다.';
+
+  @override
+  String get androidShellErrorShizukuRequestFailed => 'Shizuku에 권한 요청을 보내지 못했습니다. 서비스가 실행 중인지 확인한 후 다시 시도하세요.';
+
+  @override
   String get androidBackgroundProtectionTitle => '강화 백그라운드 보호';
 
   @override
@@ -11177,6 +11184,11 @@ class L10nKo extends L10n {
   String get companionBlankFrame => '동반자가 보이지 않으면 설정에서 웹 화면 호환 모드를 전환하고 하우스에 다시 들어가세요.';
 
   @override
+  String companionScreenLastRead(String time) {
+    return '마지막 화면 읽기 $time';
+  }
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '\'$room\' 방에서 결정을 기다리고 있어요: $question';
   }
@@ -15021,6 +15033,15 @@ class L10nKo extends L10n {
   String get featuresScheduleChatDeleted => '삭제된 채팅';
 
   @override
+  String get featuresScheduleChatFirstRun => '처음 실행할 때 대화 생성';
+
+  @override
+  String get featuresScheduleChatEachRun => '실행할 때마다 새 대화 생성';
+
+  @override
+  String get featuresScheduleMuteChatHint => '이 대화의 모든 작업에 적용돼요. 승인과 질문 알림 설정은 그대로 유지돼요.';
+
+  @override
   String get featuresScheduleEdit => '작업 편집';
 
   @override
@@ -15252,6 +15273,21 @@ class L10nKo extends L10n {
   String get feelHapticsHint => '누르거나 전환할 때 가볍게 진동해요. 완료, 확인 대기, 질문, 오류마다 각기 다른 리듬으로 알려줘요';
 
   @override
+  String get feelTouchStrength => '탭 진동 세기';
+
+  @override
+  String get feelTouchStrengthHint => '선택한 단계를 다시 눌러 확인해 보세요. 진동 세기는 기기에 따라 달라요.';
+
+  @override
+  String get feelTouchLight => '약하게';
+
+  @override
+  String get feelTouchStandard => '보통';
+
+  @override
+  String get feelTouchStrong => '강하게';
+
+  @override
   String get feelLaunchHaptics => '시작 시 진동';
 
   @override
@@ -15322,6 +15358,38 @@ class L10nKo extends L10n {
 
   @override
   String get fileUploadFailed => '컴퓨터로 전송하지 못했어요';
+
+  @override
+  String fileUploadPercent(int percent, String name) {
+    return '$percent% · $name';
+  }
+
+  @override
+  String get fileDisplayOptions => '정렬 및 표시';
+
+  @override
+  String get fileSortByName => '이름순';
+
+  @override
+  String get fileSortRecent => '최근 수정순';
+
+  @override
+  String get fileSortLargest => '크기가 큰 파일 먼저';
+
+  @override
+  String get fileShowHidden => '숨김 파일 및 폴더 표시';
+
+  @override
+  String get fileHiddenOnly => '이 폴더에는 숨김 항목만 있어요';
+
+  @override
+  String get fileWordText => '본문 미리보기';
+
+  @override
+  String get fileWordLayout => 'PDF 레이아웃 보기';
+
+  @override
+  String get fileWordTextNote => '본문 미리보기에서는 이미지와 원래 레이아웃이 생략됩니다.';
 
   @override
   String get fileSharingTitle => 'Ubuntu 디렉터리 공유';
@@ -17217,7 +17285,7 @@ class L10nKo extends L10n {
   String get hubBackupTitle => '앱 설정 백업 및 복원';
 
   @override
-  String get hubBackupInfo => '테마 모드, 채팅 글자 크기, 어시스턴트 아바타 크기, 입력 및 표시 설정을 내보냅니다. 대화, 키, 비밀번호는 포함하지 않습니다.';
+  String get hubBackupInfo => '테마 모드, 채팅 글자 크기, 어시스턴트 아바타 크기, 답변 스타일, 입력 및 표시 설정을 내보냅니다. 대화, 키, 비밀번호는 포함하지 않습니다.';
 
   @override
   String get hubBackupSsh => 'SSH 호스트 주소도 내보내기';
@@ -17348,6 +17416,24 @@ class L10nKo extends L10n {
 
   @override
   String get hubThemeLightDark => '라이트/다크';
+
+  @override
+  String get hubAssistantStyle => '어시스턴트 답변 스타일';
+
+  @override
+  String get hubAssistantStyleHint => '기본 테마의 답변 본문에만 적용됩니다. 테마 팩은 고유한 스타일을 유지합니다.';
+
+  @override
+  String get hubAssistantPlain => '기본';
+
+  @override
+  String get hubAssistantCard => '카드';
+
+  @override
+  String get hubAssistantLeftRule => '왼쪽 선';
+
+  @override
+  String get searchKwAssistantStyle => '답변,말풍선,테두리,카드,왼쪽 선,레이아웃';
 
   @override
   String get hubPermissionPhone => '휴대폰';
@@ -18523,7 +18609,7 @@ class L10nKo extends L10n {
   String get notifyHideDetails => '대화 내용 숨기기';
 
   @override
-  String get notifyHideDetailsHint => '알림과 실시간 활동에 상태만 표시해요. 세부 정보 확인과 승인은 대화에서 할 수 있어요.';
+  String get notifyHideDetailsHint => '알림, 실시간 현황, 데스크톱 펫의 대화 알림에는 상태만 표시해요. 세부 정보 확인과 승인은 대화에서 할 수 있어요.';
 
   @override
   String get searchKwNotifyHideDetails => '개인정보 잠금 화면 알림 미리보기 숨기기 요약 승인';
@@ -18619,6 +18705,18 @@ class L10nKo extends L10n {
 
   @override
   String get liveSettingsSubtitle => '작업 중이거나 확인을 기다리거나 휴대폰을 제어할 때 상태 표시줄, 잠금 화면, 다이내믹 아일랜드에 진행 상황을 표시해요';
+
+  @override
+  String get liveChipStatus => '접었을 때 상태 표시';
+
+  @override
+  String get liveChipStatusHint => '채팅 실행 중에는 상태 표시줄 칩에 경과 시간 대신 짧은 상태를 표시합니다. 시스템에 따라 다르게 보일 수 있습니다.';
+
+  @override
+  String get searchKwLiveChipStatus => '상태 표시줄,칩,타이머,아일랜드,실시간 활동';
+
+  @override
+  String get searchNeedsLiveUpdates => 'Android 16 이상에서 실시간 업데이트 권한이 필요합니다';
 
   @override
   String get liveSettingsFooter =>
@@ -22029,7 +22127,10 @@ class L10nKo extends L10n {
 
   @override
   String get phoneSystemIslandHint =>
-      'Android 16 실시간 업데이트 또는 HyperOS 포커스 알림을 지원하는 기기(샤오미, OPPO/OnePlus/realme, Honor, Pixel, 삼성 등)에서 플로팅 바 대신 시스템 아일랜드나 상태 표시줄 캡슐을 사용해요';
+      'Android 16 실시간 업데이트나 HyperOS 포커스 알림을 통해 시스템 아일랜드 또는 상태 표시줄 칩을 사용합니다. vivo OriginOS 등에서 표시 위치는 시스템이 결정합니다.';
+
+  @override
+  String get phoneCheckLiveSettings => '실시간 활동 설정 확인';
 
   @override
   String get phoneSystemIslandOff => '먼저 알림 설정에서 \'실시간 알림\'을 켜 주세요. 꺼져 있으면 계속 플로팅 바가 표시돼요.';
@@ -22662,6 +22763,19 @@ class L10nKo extends L10n {
 
   @override
   String get phoneSelfCheckProbeNoReceipt => '테스트 탭을 보냈지만 수신 확인이 오지 않았어요. 다시 탭하기 전에 실제 동작 결과를 확인하세요.';
+
+  @override
+  String get phonePreviewHd => '고화질 미리보기';
+
+  @override
+  String get phonePreviewHdDescription => '앱에서 최대 540 × 1200으로 표시합니다. 배터리 사용량이 늘 수 있습니다. 프레임이 너무 크면 화질을 낮춥니다.';
+
+  @override
+  String get phoneOperatorReviewProvider =>
+      '선택한 사용자 지정 모델을 사용할 수 없습니다. 이 기기에서 제공업체를 확인하세요. URL, 프로토콜 또는 헤더를 변경했다면 이 기기에서 API 키를 다시 입력하고 저장하세요.';
+
+  @override
+  String get phoneAdbPortInputHint => 'IP:포트 붙여넣기 시 포트만 사용';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -23351,7 +23465,7 @@ class L10nKo extends L10n {
   String get phoneUnlockOwnApp => 'DSH Go 자체';
 
   @override
-  String get phoneUnlockOwnAppHint => 'DSH Go 화면 읽기 및 열기';
+  String get phoneUnlockOwnAppHint => '읽기 전용. 탭, 스크롤, 입력 불가';
 
   @override
   String get phoneUnlockBusy => '작업이 진행 중이에요. 끝난 뒤에 켤 수 있어요.';
@@ -23426,7 +23540,7 @@ class L10nKo extends L10n {
   String get phoneUnlockSecretsRisk2 => '의도하지 않은 결제나 송금이 완료될 수 있어요';
 
   @override
-  String get phoneUnlockOwnAppCan1 => 'DSH Go 페이지 열기 (탭과 입력은 여전히 차단돼요)';
+  String get phoneUnlockOwnAppCan1 => 'DSH Go 화면을 열 수 있지만 탭, 스크롤, 입력은 할 수 없어요';
 
   @override
   String get phoneUnlockOwnAppCan2 => 'DSH Go 화면의 대화 내용과 설정 읽기';
@@ -27869,6 +27983,36 @@ class L10nKo extends L10n {
   String remoteWindowsJobHint(String command, String mode) {
     return 'Windows에서 명령 도구를 시작할 수 없습니다. 다른 사용자가 없는지 확인한 뒤 관리형 DSH를 중지하고 Windows 데스크톱 터미널에서 다음 명령을 실행해 보세요.\n$command\n터미널을 열어 둔 채 SSH 호스트 설정에서 ‘$mode’를 선택하고 시작 URL을 붙여넣은 다음 다시 시도하세요.';
   }
+
+  @override
+  String get remoteNetworkDirectDetails => '직접 연결 세부정보';
+
+  @override
+  String get remoteNetworkDirectExplain => '연결 요청 이후 경과 시간입니다. 로컬 주소를 교환해도 직접 연결되지 않을 수 있습니다.';
+
+  @override
+  String get remoteNetworkAccepted => '요청 수락';
+
+  @override
+  String get remoteNetworkOffer => 'Offer 전송';
+
+  @override
+  String get remoteNetworkAnswer => 'Answer 수신';
+
+  @override
+  String get remoteNetworkLocalCandidate => '로컬 host 후보 전송';
+
+  @override
+  String get remoteNetworkRemoteCandidate => '상대 host 후보 수신';
+
+  @override
+  String get remoteNetworkNotObserved => '관측되지 않음';
+
+  @override
+  String get remoteNetworkIceLookup => 'ICE 서버 조회 시간';
+
+  @override
+  String get remoteNetworkDirectBudget => '직접 연결 제한 시간';
 
   @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
@@ -32989,6 +33133,14 @@ class L10nKo extends L10n {
 
   @override
   String get stateChatCorrupt => '이 대화의 기록이 손상되었습니다. 원본을 보관하고 진단 자료를 내보낸 후 당분간 새 대화에서 계속하세요.';
+
+  @override
+  String stateChatSyncEta(String time) {
+    return '약 $time 남음';
+  }
+
+  @override
+  String get stateChatSyncRestartHint => '다시 시도하면 처음부터 다운로드합니다.';
 
   @override
   String get systemActionsTitle => '시스템 작업';

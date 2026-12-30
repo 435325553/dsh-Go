@@ -129,7 +129,7 @@ typedef RemoteSessionOpener = Future<RemoteHostSession> Function(RemoteFailure? 
 ///   `RATE_LIMITED`, ...) surface as `{ok: false}` [DshRemoteException]s.
 class RemoteTunnelCarrier extends DshCarrier
     with _WorkspaceDownload
-    implements WorkspaceUploadCarrier, InlineFileUploadCarrier, SessionListCarrier {
+    implements WorkspaceUploadProgressCarrier, InlineFileUploadCarrier, SessionListCarrier {
   RemoteTunnelCarrier({
     required this.hostId,
     required RemoteSessionOpener open,
@@ -676,7 +676,12 @@ class RemoteTunnelCarrier extends DshCarrier
   // Base contract: plugin 0.6.2. Optional DSHUP v1: ds-harness-remote c93c5288.
 
   @override
-  Future<WorkspaceUploadedFile> uploadWorkspaceFile(String sessionId, List<int> bytes, {required String name}) async {
+  Future<WorkspaceUploadedFile> uploadWorkspaceFile(
+    String sessionId,
+    List<int> bytes, {
+    required String name,
+    void Function(int receivedBytes)? onProgress,
+  }) async {
     final session = _session;
     if (!supportsWorkspaceUpload || session == null) {
       throw const DshRemoteException(
@@ -719,7 +724,7 @@ class RemoteTunnelCarrier extends DshCarrier
         throw const DshRemoteException('INVALID_MESSAGE', 'Invalid workspace upload open acknowledgement.');
       }
 
-      Future<void> sendChunk(int offset) async {
+      Future<int> sendChunk(int offset) async {
         final end = offset + chunkBytes < totalBytes ? offset + chunkBytes : totalBytes;
         final Uint8List chunk;
         if (bytes is Uint8List) {
@@ -741,16 +746,30 @@ class RemoteTunnelCarrier extends DshCarrier
         if (ack?['uploadId'] != uploadId || ack?['receivedBytes'] != end || ack?['receivedBytes'] is! int) {
           throw const DshRemoteException('INVALID_MESSAGE', 'Invalid workspace upload chunk acknowledgement.');
         }
+        return chunk.length;
       }
 
-      // Enqueue in file order on the same channel. All acknowledgements in
-      // a batch must match before any more writes or the final commit.
-      final window = binary ? 4 : 1;
-      for (var offset = 0; offset < totalBytes; offset += window * chunkBytes) {
-        await Future.wait([
-          for (var i = 0; i < window && offset + i * chunkBytes < totalBytes; i++) sendChunk(offset + i * chunkBytes),
-        ], eagerError: true);
+      // Claim offsets synchronously to keep wire order. Each binary slot can
+      // refill as soon as its own acknowledgement arrives, up to four in flight.
+      var next = 0, received = 0;
+      var failed = false;
+      Future<void> sendNext() async {
+        while (!failed && next < totalBytes) {
+          final offset = next;
+          next += chunkBytes;
+          try {
+            final accepted = await sendChunk(offset);
+            if (failed) return;
+            received += accepted;
+            onProgress?.call(received);
+          } catch (_) {
+            failed = true;
+            rethrow;
+          }
+        }
       }
+
+      await Future.wait([for (var i = 0; i < (binary ? 4 : 1); i++) sendNext()], eagerError: true);
       final result = asMap(await _workspaceUploadCall(session, 'workspace.upload.commit', scope));
       final finalName = result?['name'];
       if (finalName is! String ||

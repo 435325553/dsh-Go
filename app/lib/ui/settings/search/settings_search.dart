@@ -184,6 +184,7 @@ bool _hiddenOnDesktop(SettingSpot spot) {
       spot.id == Spots.webPhoneLayout.id ||
       spot.id == Spots.webCompatibility.id ||
       spot.id == Spots.feelHaptics.id ||
+      spot.id == Spots.feelTouchStrength.id ||
       spot.id == Spots.feelStreamHaptics.id ||
       spot.id == Spots.feelLaunchHaptics.id ||
       spot.id == Spots.quickPanel.id ||

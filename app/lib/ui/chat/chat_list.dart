@@ -1362,6 +1362,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       attachments: prompt.attachments.isEmpty ? null : SentAttachments.pending(prompt.attachments),
       pendingLabel: prompt.failed ? appL10n.chatFailedSubmission : label,
       pendingIcon: prompt.failed ? AppIcons.error : icon,
+      upload: prompt.upload,
       pendingActions: [
         if (prompt.failed && prompt.resendable) (appL10n.chatEditFailedSubmission, () => _editFailedSubmission(prompt)),
         if (prompt.failed) (appL10n.chatDiscardSubmission, () => _discardFailedSubmission(prompt)),
@@ -1770,7 +1771,10 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         }
       }
     }
-    final body = _rowContent(row);
+    var body = _rowContent(row);
+    if (row is ToolCallRow && _searchKey != null && row.key == _searchKey) {
+      body = LandingGlow(id: row.key, glow: _glow, child: body);
+    }
     if (turn == null) return body;
     // A row must not start the global sessions watcher just to supply an image base.
     final knownSessions = ref.exists(sessionsProvider) ? ref.read(sessionsProvider).value : null;
@@ -1926,7 +1930,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       ToolCallRow(:final item, :final card) => ToolRow(
         item: item,
         card: card,
-        expandByDefault: _expandDetails,
+        expandByDefault: _expandDetails || (_searchKey != null && item.key == _searchKey),
         onRespond: _respond,
         onAllowAll: _allowAll,
         autoAnswered: _autoAnswered,

@@ -58,6 +58,7 @@ import 'preview/page_server.dart';
 import 'preview/zip_listing.dart';
 
 part 'preview/rich_previews.dart';
+part 'preview/word_preview.dart';
 
 /// Lines per text page, and the most a preview holds.
 const previewPageLines = 500;
@@ -67,8 +68,8 @@ const previewMaxLines = 3000;
 const _tableWindow = 2 * 1024 * 1024;
 const _tableRows = 5000;
 
-/// XLSX parsed on the phone up to this size (the official preview's limit).
-const _workbookBytes = 16 * 1024 * 1024;
+/// Local OOXML previews use the workbook viewer’s file size budget.
+const _officePreviewBytes = 16 * 1024 * 1024;
 
 /// Remote images and PDFs are fetched for a preview up to these sizes.
 const _remoteImageBytes = 32 * 1024 * 1024;
@@ -92,6 +93,9 @@ String _extensionOf(String path) {
 enum PreviewMode {
   image,
   pdf,
+
+  /// Text, lists and tables read directly from DOCX.
+  word,
 
   /// Converted to PDF by the Host.
   office,
@@ -117,10 +121,11 @@ enum PreviewMode {
   unsupported,
 }
 
-/// [path]'s preview; Office documents need [officeToPdf] (the Host converts).
+/// [path]'s preview. DOCX can also be read locally without [officeToPdf].
 /// Unknown types try text: a binary file then says it can't be previewed.
 PreviewMode previewModeOf(String path, {bool officeToPdf = false}) {
   final ext = _extensionOf(path);
+  if (ext == 'docx' && !officeToPdf) return PreviewMode.word;
   if (ext == 'xlsx' || ext == 'xlsm') return PreviewMode.workbook;
   if (ext == 'csv' || ext == 'tsv') return PreviewMode.table;
   if (ext == 'zip') return PreviewMode.archive;
@@ -165,7 +170,7 @@ bool isTextLikePath(String path) {
   return languageForPath(path) != null;
 }
 
-/// App 里能直接预览的:位图、PDF、Markdown、文本与代码、CSV / TSV / XLSX、
+/// App 里能直接预览的:位图、PDF、Markdown、文本与代码、DOCX 正文、CSV / TSV / XLSX、
 /// 网页与 SVG、ZIP 的目录,安卓和鸿蒙上还有音频和视频;
 /// [officeToPdf](Host 能转换)时还有 Office 文档(转成 PDF 再看)。
 bool artifactPreviewable(Artifact artifact, {bool officeToPdf = false}) {
@@ -341,6 +346,10 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   /// XLSX this phone could not read: the Host's PDF of it instead.
   bool _asPdf = false;
 
+  /// Quick text on this phone. On a remote Host, keep the existing PDF
+  /// preview until the user asks to download the original for text.
+  bool? _wordText;
+
   /// A web page or SVG shown as its source rather than rendered.
   bool _source = false;
 
@@ -390,6 +399,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
       _gone = false;
       _asText = false;
       _asPdf = false;
+      _wordText = null;
       _source = false;
       _busy = false;
     });
@@ -531,9 +541,11 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     }
     final l10n = context.l10n;
     // Only Office files depend on the connection (can the Host convert?).
-    final office = isOfficePath(_artifact.path);
-    final convert = office && ref.watch(artifactFilesProvider).canConvertOffice;
+    final office = isOfficePath(_artifact.path) ? ref.watch(artifactFilesProvider) : null;
+    final convert = office?.canConvertOffice ?? false;
+    final wordToggle = _extensionOf(_artifact.path) == 'docx' && convert && (office?.canFetch ?? false);
     var mode = previewModeOf(_artifact.path, officeToPdf: convert);
+    if (wordToggle && (_wordText ?? office?.isLocal ?? false)) mode = PreviewMode.word;
     if (mode == PreviewMode.table && _asText) mode = PreviewMode.text;
     if (mode == PreviewMode.workbook && _asPdf) mode = PreviewMode.office;
 
@@ -583,6 +595,12 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     final rendered = mode == PreviewMode.web || mode == PreviewMode.svg;
     // Rendered or as source: one button flips between them.
     final actions = [
+      if (wordToggle)
+        GlassIconButton(
+          icon: mode == PreviewMode.word ? AppIcons.pdf : AppIcons.plainText,
+          tooltip: mode == PreviewMode.word ? l10n.fileWordLayout : l10n.fileWordText,
+          onPressed: () => setState(() => _wordText = mode != PreviewMode.word),
+        ),
       if (rendered)
         GlassIconButton(
           key: const ValueKey('preview-source'),
@@ -653,6 +671,12 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
           sessionId: widget.sessionId,
           artifact: _artifact,
           revision: _revision,
+          onOpen: _openElsewhere,
+        ),
+        PreviewMode.word => _WordPreview(
+          key: ValueKey((_artifact.path, _revision)),
+          sessionId: widget.sessionId,
+          artifact: _artifact,
           onOpen: _openElsewhere,
         ),
         PreviewMode.pdf || PreviewMode.office => _PdfPreview(
@@ -1359,14 +1383,14 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
       final source = ref.read(workspaceSourceProvider(widget.sessionId));
       final stat = await source?.stat(widget.artifact.path);
       _bytes = stat?.bytes;
-      if ((stat?.bytes ?? 0) > _workbookBytes) {
+      if ((stat?.bytes ?? 0) > _officePreviewBytes) {
         throw DshRemoteException('workspace-file/too-large', 'workbook', {});
       }
     }
     final file = await files.materialize(widget.sessionId, await _absolute(ref, widget.sessionId, widget.artifact));
     final size = await file.length();
     _bytes = size;
-    if (size > _workbookBytes) {
+    if (size > _officePreviewBytes) {
       throw DshRemoteException('workspace-file/too-large', 'workbook', {});
     }
     final bytes = await file.readAsBytes();

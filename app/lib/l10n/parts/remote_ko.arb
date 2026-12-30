@@ -640,5 +640,15 @@
   "remoteManagedRestarted": "원격 DSH를 다시 시작하고 연결했습니다.",
   "remoteManagedRestartFailed": "원격 DSH를 다시 시작하지 못했습니다. 원격 호스트에서 연결 상태를 확인하고 다시 시도하세요.",
   "remoteManagedRestartChanged": "호스트 또는 연결이 변경되어 다시 시작을 중단했습니다. 대상을 확인하고 다시 연결하세요.",
-  "remoteWindowsJobHint": "Windows에서 명령 도구를 시작할 수 없습니다. 다른 사용자가 없는지 확인한 뒤 관리형 DSH를 중지하고 Windows 데스크톱 터미널에서 다음 명령을 실행해 보세요.\n{command}\n터미널을 열어 둔 채 SSH 호스트 설정에서 ‘{mode}’를 선택하고 시작 URL을 붙여넣은 다음 다시 시도하세요."
+  "remoteWindowsJobHint": "Windows에서 명령 도구를 시작할 수 없습니다. 다른 사용자가 없는지 확인한 뒤 관리형 DSH를 중지하고 Windows 데스크톱 터미널에서 다음 명령을 실행해 보세요.\n{command}\n터미널을 열어 둔 채 SSH 호스트 설정에서 ‘{mode}’를 선택하고 시작 URL을 붙여넣은 다음 다시 시도하세요.",
+  "remoteNetworkDirectDetails": "직접 연결 세부정보",
+  "remoteNetworkDirectExplain": "연결 요청 이후 경과 시간입니다. 로컬 주소를 교환해도 직접 연결되지 않을 수 있습니다.",
+  "remoteNetworkAccepted": "요청 수락",
+  "remoteNetworkOffer": "Offer 전송",
+  "remoteNetworkAnswer": "Answer 수신",
+  "remoteNetworkLocalCandidate": "로컬 host 후보 전송",
+  "remoteNetworkRemoteCandidate": "상대 host 후보 수신",
+  "remoteNetworkNotObserved": "관측되지 않음",
+  "remoteNetworkIceLookup": "ICE 서버 조회 시간",
+  "remoteNetworkDirectBudget": "직접 연결 제한 시간"
 }

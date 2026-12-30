@@ -180,6 +180,7 @@ data class PetPush(
     /** Base window opacity, independent of the idle fade animation on the pet view. */
     val overlayAlpha: Float = 1f,
     val animateIdle: Boolean = false,
+    val hideDetails: Boolean = false,
 ) {
     /** Idle normally waits between actions. Sleep always keeps this quieter rhythm. */
     val calm: Boolean get() = state == SLEEPING || ((state == PetPack.IDLE || state == ROAM) && (!animateIdle || reduceMotion))
@@ -247,6 +248,7 @@ data class PetPush(
                 },
                 fade = m["fade"] != false,
                 animateIdle = m["animateIdle"] == true,
+                hideDetails = m["hideDetails"] == true,
                 alertSound = m["alertSound"] != false,
                 alertHaptics = m["alertHaptics"] != false,
                 overlayAlpha = ((m["overlayOpacity"] as? Number)?.toInt() ?: 100).coerceIn(5, 100) / 100f,
@@ -426,8 +428,9 @@ class OverlayMachine {
         val prev = last
         last = p
         if (prev?.active == true && !p.active) lastCallAt = now
-        // 安静模式 just turned on: a result held past Dart's time goes with the rest.
-        if (p.quiet) bubbles.dismiss()
+        // Only the matching bubble will be replaced by Dart's newly redacted copy.
+        val hiding = p.hideDetails && prev?.hideDetails != true
+        if (p.quiet || (hiding && bubbles.current(now)?.id != p.bubble?.id)) bubbles.dismiss()
         if (bubbles.set(p.bubble, inApp = appForeground, now = now)) {
             lastCallAt = now
             lastActiveAt = now

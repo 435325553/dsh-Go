@@ -130,7 +130,7 @@ class _DelayedBackendChoice extends AgentBackendChoiceController {
   String? build() => null;
 
   @override
-  Future<void> select(String? backendId) async {
+  Future<void> select(String? backendId, {bool temporary = false}) async {
     selected.add(backendId);
     await gate.future;
     state = backendId;

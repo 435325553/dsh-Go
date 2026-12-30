@@ -221,6 +221,7 @@ class ChatNotifier(private val app: Context) {
                 group = tag,
                 locked = locked,
                 attention = post.attention,
+                host = post.host,
                 sessionId = post.sessionId,
                 kind = post.kind,
                 context = app,

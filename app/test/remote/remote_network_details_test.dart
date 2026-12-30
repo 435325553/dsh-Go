@@ -13,6 +13,7 @@ import 'package:dsh_app/ui/remote/network_details_sheet.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:dsh_remote/dsh_remote.dart' show RemoteDirectTiming;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -420,6 +421,44 @@ void main() {
     await frames(tester);
     expect(find.text('IPv6'), findsNothing);
     expect(find.text('UDP'), findsNothing);
+  });
+
+  testWidgets('direct fallback details distinguish missing signals and disappear on reconnect', (tester) async {
+    final link = _InspectableLink(
+      const HostLinkStatus(
+        HostLinkPhase.connected,
+        path: RelayPath.relay,
+        network: RemoteNetworkStatus(
+          path: RelayPath.relay,
+          fallbackReason: 'directTimeout',
+          directTiming: RemoteDirectTiming(
+            requestAtEpochMs: 1800000000000,
+            acceptedAtEpochMs: 1800000000030,
+            offerAtEpochMs: 1800000000960,
+            localHostCandidateAtEpochMs: 1800000000968,
+            iceLookupMs: 910,
+            budgetMs: 8000,
+          ),
+        ),
+      ),
+    );
+    await pump(tester, link);
+    final details = find.text('直连协商详情');
+    expect(details, findsOneWidget);
+    expect(find.text('发出本机 host 候选'), findsNothing);
+    await tester.ensureVisible(details);
+    await tester.tap(details);
+    await frames(tester);
+    for (final ms in [30, 960, 968, 910, 8000]) {
+      expect(find.text(appL10n.remoteNetworkMilliseconds(ms)), findsOneWidget);
+    }
+    expect(find.text('未观测到'), findsNWidgets(2));
+    expect(find.textContaining('1800000'), findsNothing);
+    expect(link.inspections, 0);
+    link.emit(const HostLinkStatus(HostLinkPhase.reconnecting));
+    await frames(tester);
+    expect(details, findsNothing);
+    expect(find.text('未观测到'), findsNothing);
   });
 
   testWidgets('Relay never borrows IP metadata from a previous ICE path', (tester) async {

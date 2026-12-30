@@ -245,17 +245,17 @@ class PetBubble {
     );
   }
 
-  Map<String, Object?> toMap() => {
+  Map<String, Object?> toMap({bool hideDetails = false}) => {
     'id': id,
     'kind': kind.name,
-    'text': text,
-    'title': ?title,
+    'text': hideDetails ? verb : text,
+    if (!hideDetails) 'title': ?title,
     'count': count,
     'host': target.host.encode(),
     'sessionId': target.sessionId,
     'untilMs': until.millisecondsSinceEpoch,
-    if (count == 1 && preview != null) 'detail': preview,
-    if (count == 1 && ask != null) 'ask': ask!.toMap(kind),
+    if (!hideDetails && count == 1 && preview != null) 'detail': preview,
+    if (!hideDetails && count == 1 && ask != null) 'ask': ask!.toMap(kind),
   };
 
   @override
@@ -373,10 +373,11 @@ class PetState {
   final bool alertSound;
   final bool alertHaptics;
 
-  Map<String, Object?> toMap() => {
+  Map<String, Object?> toMap({bool hideDetails = false}) => {
     'state': state.name,
     'tier': tier,
-    if (bubble case final bubble?) 'bubble': bubble.toMap(),
+    if (hideDetails) 'hideDetails': true,
+    if (bubble case final bubble?) 'bubble': bubble.toMap(hideDetails: hideDetails),
     if (target case final target?) 'target': target.toMap(),
     'active': active,
     'foreground': foreground,

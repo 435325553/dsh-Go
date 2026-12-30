@@ -434,5 +434,14 @@
   "statePluginPackageEngine": "The host’s Node.js or pnpm version does not meet the requirements. Check the required versions in Details or choose a compatible plugin version.",
   "statePluginPackagePlatform": "This package does not support the host’s operating system or processor architecture. Choose a compatible version or another host.",
   "statePluginPackagePeers": "The host is missing a peer dependency or has an incompatible version. Check Details for the packages and versions required.",
-  "stateChatCorrupt": "This conversation’s history is damaged. Keep the original, export diagnostics, and use a new chat for now."
+  "stateChatCorrupt": "This conversation’s history is damaged. Keep the original, export diagnostics, and use a new chat for now.",
+  "stateChatSyncEta": "About {time} left",
+  "@stateChatSyncEta": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stateChatSyncRestartHint": "Retrying will start the download over."
 }

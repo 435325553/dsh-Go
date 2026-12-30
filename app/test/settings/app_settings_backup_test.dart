@@ -44,6 +44,7 @@ const _settings = AppSettings(
   hardwareEnterSends: true,
   chatTextScale: 1.125,
   assistantAvatarSize: 32,
+  assistantStyle: ThemeAssistantStyle.card,
   chatSuggestions: false,
   showMessageTimes: true,
   holdEmptyFieldToTalk: false,
@@ -115,12 +116,15 @@ void main() {
     final c = ProviderContainer.test();
     final settings = c.read(settingsProvider.notifier);
     await settings.setFoldAfterLines(8);
+    await settings.setAssistantStyle(ThemeAssistantStyle.leftRule);
     await settings.setLiveProcessCount(0);
     final data = jsonDecode(backup) as Map<String, dynamic>
+      ..remove('assistantStyle')
       ..remove('foldAfterLines')
       ..remove('liveProcessCount');
     await AppSettingsBackup.parse(jsonEncode(data)).apply(settings);
     expect(c.read(settingsProvider).foldAfterLines, 8);
+    expect(c.read(settingsProvider).assistantStyle, ThemeAssistantStyle.leftRule);
     expect(c.read(settingsProvider).liveProcessCount, 0);
   });
 
@@ -207,6 +211,7 @@ void main() {
       {'theme': 'unknown'},
       {'textScale': 7},
       {'avatarSize': -1},
+      {'assistantStyle': 'invalid'},
       {'foldAfterLines': -1},
       {'liveProcessCount': -1},
       {'liveProcessCount': 2.5},

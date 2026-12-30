@@ -33,6 +33,9 @@ enum SpotCondition {
   /// Only while 手机操控 is on.
   phoneControlOn,
 
+  /// Android can promote the notification into a status bar chip.
+  liveUpdates,
+
   /// Not in 网页模式 (the native chat takes the question).
   nativeUi,
 
@@ -63,6 +66,7 @@ enum SpotCondition {
   String label(L10n l10n) => switch (this) {
     localHost => l10n.searchNeedsLocal,
     phoneControlOn => l10n.searchNeedsPhoneControl,
+    liveUpdates => l10n.searchNeedsLiveUpdates,
     nativeUi => l10n.searchNeedsNativeUi,
     engineField => l10n.searchNeedsEngineField,
     openChat => l10n.searchNeedsChat,
@@ -969,6 +973,12 @@ abstract final class Spots {
     title: (l) => l.wallpaperTitle,
     keywords: (l) => l.searchKwWallpaper,
   );
+  static final assistantStyle = SettingSpot(
+    'assistant-style',
+    page: SettingsPageId.appearance,
+    title: (l) => l.hubAssistantStyle,
+    keywords: (l) => l.searchKwAssistantStyle,
+  );
 
   // 宠物.
   static final petSize = SettingSpot(
@@ -1133,6 +1143,12 @@ abstract final class Spots {
     'feel-haptics',
     page: SettingsPageId.interface,
     title: (l) => l.feelHaptics,
+    keywords: (l) => l.searchKwFeelHaptics,
+  );
+  static final feelTouchStrength = SettingSpot(
+    'feel-touch-strength',
+    page: SettingsPageId.interface,
+    title: (l) => l.feelTouchStrength,
     keywords: (l) => l.searchKwFeelHaptics,
   );
   static final feelStreamHaptics = SettingSpot(
@@ -1366,6 +1382,14 @@ abstract final class Spots {
     ohosTitle: (l) => l.harmonyLiveSwitch,
     keywords: (l) => l.searchKwNotifyLive,
     ohosKeywords: (l) => l.harmonyKwNotifyLive,
+  );
+  static final notifyLiveChipStatus = SettingSpot(
+    'notify-live-chip-status',
+    page: SettingsPageId.notifications,
+    title: (l) => l.liveChipStatus,
+    keywords: (l) => l.searchKwLiveChipStatus,
+    condition: SpotCondition.liveUpdates,
+    androidOnly: true,
   );
   static final notifySystem = SettingSpot(
     'notify-system',
@@ -1682,6 +1706,7 @@ final _rows = <SettingSpot>[
   Spots.iconShortcut,
   Spots.launchScreen,
   Spots.wallpaper,
+  Spots.assistantStyle,
   Spots.petSize,
   Spots.petQuiet,
   Spots.petOutsideApp,
@@ -1707,6 +1732,7 @@ final _rows = <SettingSpot>[
   Spots.detailPanelStart,
   Spots.chatSuggestions,
   Spots.feelHaptics,
+  Spots.feelTouchStrength,
   Spots.feelStreamHaptics,
   Spots.feelLaunchHaptics,
   Spots.feelSounds,
@@ -1741,6 +1767,7 @@ final _rows = <SettingSpot>[
   Spots.notifyQuestion,
   Spots.notifyHideDetails,
   Spots.notifyLive,
+  Spots.notifyLiveChipStatus,
   Spots.notifySystem,
   Spots.shareConfig,
   Spots.importConfig,

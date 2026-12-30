@@ -90,13 +90,13 @@ object SafePolicy {
         direct && failure.kind == FailureKind.LAUNCH_FAILED
 
     /**
-     * A tawcroot launch that exited before reporting ready should fall back to PRoot only when
-     * tawcroot actually started and the failure is not a full disk or a recognized DSH startup fatal.
+     * Before readiness, a launcher error or unexpected exit can justify a fallback. The app itself
+     * stops the child after a token deadline, so that exit alone says nothing about tawcroot.
      */
-    fun tawcLaunchFailed(failure: RunFailure, tawc: Boolean, launchAttempted: Boolean): Boolean =
-        tawc && launchAttempted &&
-            failure.kind != FailureKind.NO_SPACE &&
-            failure.kind != FailureKind.STARTUP_FAILED
+    fun tawcLaunchFailed(
+        failure: RunFailure, tawc: Boolean, launchAttempted: Boolean, startupTokenTimedOut: Boolean = false,
+    ): Boolean = tawc && launchAttempted &&
+        (failure.kind == FailureKind.LAUNCH_FAILED || (failure.kind == FailureKind.KILLED && !startupTokenTimedOut))
 
     /**
      * A synchronous exception during process setup should mark tawcroot as failed only once

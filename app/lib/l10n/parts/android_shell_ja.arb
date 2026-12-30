@@ -67,5 +67,7 @@
   "androidShellErrorStopped": "このラウンドは終了または一時停止しています。再度有効化してからお試しください。",
   "androidShellErrorStopFailed": "停止を確認できませんでした。状態を更新して再度停止してください。",
   "androidShellErrorUnknown": "操作結果を確認できませんでした。先に結果を確認し、送信済みコマンドを自動で再試行しないでください。",
-  "androidShellErrorConfirmationTimeout": "確認待ちがタイムアウトし、コマンドは実行されませんでした。必要な場合は再度リクエストしてください。"
+  "androidShellErrorConfirmationTimeout": "確認待ちがタイムアウトし、コマンドは実行されませんでした。必要な場合は再度リクエストしてください。",
+  "androidShellErrorShizukuBindTimeout": "Shizuku による Android Shell ユーザーサービスの起動待ちがタイムアウトしました。Shizuku が実行中で許可済みでも繰り返す場合、システムの互換性に問題がある可能性があります。",
+  "androidShellErrorShizukuRequestFailed": "Shizuku に許可リクエストを送信できませんでした。サービスが実行中か確認し、もう一度お試しください。"
 }

@@ -8,6 +8,7 @@ import '../companion/companion_mind.dart';
 import '../desktop/platform.dart';
 import '../performance/performance_state.dart';
 import '../secrets/secure_storage.dart';
+import '../themes/theme_pack.dart' show ThemeAssistantStyle;
 import 'provider_keys.dart';
 import 'read_list_epoch.dart';
 
@@ -43,6 +44,7 @@ class AppSettings {
     this.translateOnExpand = false,
     this.chatFollowWindow = false,
     this.assistantAvatarSize = AssistantAvatarSize.standard,
+    this.assistantStyle = ThemeAssistantStyle.plain,
     this.visualReplies = true,
     this.hiveAcross = true,
     this.hiveSeen = false,
@@ -122,6 +124,9 @@ class AppSettings {
   /// A local display preference, independent of the theme pack on disk.
   final double assistantAvatarSize;
 
+  /// Only the default theme uses this override. Packs supply their own reply style.
+  final ThemeAssistantStyle assistantStyle;
+
   /// Tell the local DSH it may answer with ```dsh-ui views (charts, cards,
   /// options): a section of the managed AGENTS.md, written at engine start.
   /// Off only drops the instructions; views that arrive are still drawn.
@@ -186,6 +191,7 @@ class AppSettings {
     bool? translateOnExpand,
     bool? chatFollowWindow,
     double? assistantAvatarSize,
+    ThemeAssistantStyle? assistantStyle,
     bool? visualReplies,
     bool? hiveAcross,
     bool? hiveSeen,
@@ -222,6 +228,7 @@ class AppSettings {
     translateOnExpand: translateOnExpand ?? this.translateOnExpand,
     chatFollowWindow: chatFollowWindow ?? this.chatFollowWindow,
     assistantAvatarSize: assistantAvatarSize ?? this.assistantAvatarSize,
+    assistantStyle: assistantStyle ?? this.assistantStyle,
     visualReplies: visualReplies ?? this.visualReplies,
     hiveAcross: hiveAcross ?? this.hiveAcross,
     hiveSeen: hiveSeen ?? this.hiveSeen,
@@ -278,6 +285,8 @@ class SettingsController extends Notifier<AppSettings> {
   static const _translateOnExpandKey = 'translate_on_expand';
   static const _chatFollowWindowKey = 'chat_follow_window';
   static const _assistantAvatarSizeKey = 'assistant_avatar_size';
+  static const _assistantStyleKey = 'assistant_reply_style';
+  static const assistantStyles = [ThemeAssistantStyle.plain, ThemeAssistantStyle.card, ThemeAssistantStyle.leftRule];
   static const _visualRepliesKey = 'visual_replies';
   static const _hiveAcrossKey = 'hive_across';
   static const _hiveSeenKey = 'hive_seen';
@@ -389,6 +398,7 @@ class SettingsController extends Notifier<AppSettings> {
       expandProcessDetails: prefs?.getBool(_expandDetailsKey) ?? false,
       translateOnExpand: prefs?.getBool(_translateOnExpandKey) ?? false,
       chatFollowWindow: prefs?.getBool(_chatFollowWindowKey) ?? false,
+      assistantStyle: assistantStyles.asNameMap()[prefs?.get(_assistantStyleKey)] ?? ThemeAssistantStyle.plain,
       assistantAvatarSize:
           avatarSize is double && avatarSize >= AssistantAvatarSize.min && avatarSize <= AssistantAvatarSize.max
           ? avatarSize
@@ -529,6 +539,13 @@ class SettingsController extends Notifier<AppSettings> {
     await _secure.write(key: _companionPickedKey, value: stored);
     if (typed) await _secure.write(key: _companionTypedKey, value: stored);
     state = state.copyWith(companionPicked: () => mind, companionTyped: typed ? mind : null);
+  }
+
+  Future<bool> setAssistantStyle(ThemeAssistantStyle style) async {
+    if (!state.loaded) await _loaded;
+    if (!ref.mounted) return false;
+    state = state.copyWith(assistantStyle: style);
+    return (await SharedPreferences.getInstance()).setString(_assistantStyleKey, style.name);
   }
 
   Future<bool> setAssistantAvatarSize(double size) async {

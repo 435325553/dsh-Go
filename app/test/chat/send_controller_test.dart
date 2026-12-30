@@ -7,7 +7,9 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/ui/chat/chat_list.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,6 +51,8 @@ class _FakeClient extends DshClient {
 
   bool uploadsAllowed = true;
   bool workspaceUploadsAllowed = false;
+  final uploadSteps = <({void Function(int)? progress, Completer<void> done})>[];
+  bool holdUploads = false;
   Object? receiptError;
   Completer<FileReceipt>? receiptResult;
   Object? uploadError;
@@ -68,8 +72,18 @@ class _FakeClient extends DshClient {
   bool get supportsWorkspaceUpload => workspaceUploadsAllowed;
 
   @override
-  Future<WorkspaceUploadedFile> uploadWorkspaceFile(String sessionId, List<int> bytes, {required String name}) async {
+  Future<WorkspaceUploadedFile> uploadWorkspaceFile(
+    String sessionId,
+    List<int> bytes, {
+    required String name,
+    void Function(int receivedBytes)? onProgress,
+  }) async {
     calls.add('workspace:$name');
+    if (holdUploads) {
+      final done = Completer<void>();
+      uploadSteps.add((progress: onProgress, done: done));
+      await done.future;
+    }
     if (uploadError case final error?) throw error;
     return WorkspaceUploadedFile(name: name, path: './$name', bytes: bytes.length);
   }
@@ -271,6 +285,52 @@ void main() {
       client.workspaceUploadsAllowed = true;
     });
 
+    testWidgets('workspace progress follows each confirmed file without republishing chat', (tester) async {
+      await inTestClock(tester);
+      try {
+        client
+          ..uploadsAllowed = false
+          ..workspaceUploadsAllowed = true
+          ..holdUploads = true;
+        final clip = DraftAttachment.sniff('clip.mp4', Uint8List(4));
+        final sent = chat().send('read this', attachments: [file, clip]);
+        await tester.pump();
+        final pending = state();
+        final harness = ChatHarness(session: 's1', states: {'s1': pending});
+        await tester.pumpWidget(
+          testApp(
+            const Scaffold(body: ChatList(sessionId: 's1', topInset: 0, bottomInset: 0)),
+            overrides: harness.overrides,
+          ),
+        );
+        await pumpFrames(tester, 3);
+
+        final notes = client.uploadSteps.single;
+        notes.progress?.call(1);
+        await tester.pump();
+        expect(find.textContaining('50% · notes.md'), findsOneWidget);
+        expect(state(), same(pending));
+
+        notes.done.complete();
+        await tester.pump();
+        expect(client.uploadSteps, hasLength(2));
+        final video = client.uploadSteps.last;
+        video.progress?.call(1);
+        await tester.pump();
+        expect(find.textContaining('25% · clip.mp4'), findsOneWidget);
+        expect(find.textContaining('50% · notes.md'), findsNothing);
+        expect(client.prompts, isEmpty);
+        video.done.complete();
+        await tester.pump();
+        expect(await sent, isTrue);
+        await tester.pump();
+        expect(find.textContaining('25% · clip.mp4'), findsNothing);
+        expect(client.prompts, hasLength(1));
+      } finally {
+        container.dispose();
+      }
+    });
+
     test('only an explicit missing receipt endpoint can fall back to a workspace path', () async {
       client.uploadsAllowed = true;
       client.receiptError = const DshRemoteException('gateway/invocation-unavailable', 'missing', {
@@ -324,6 +384,27 @@ void main() {
       expect(client.prompts.last.requestId, client.prompts.first.requestId);
       expect(client.calls.last, contains('"./notes.md"'));
       expect(client.calls.last, contains('"./cat.png"'));
+    });
+
+    test('progress coalesces repeated percentages and clears on failure', () async {
+      client
+        ..holdUploads = true
+        ..uploadError = const DshTransportException('lost');
+      final sent = chat().send('read this', attachments: [DraftAttachment.sniff('part.bin', Uint8List(1000))]);
+      await settle();
+      final upload = state().pending.single.upload!;
+      var changes = 0;
+      upload.addListener(() => changes++);
+      final step = client.uploadSteps.single;
+      step.progress!(101);
+      step.progress!(109);
+      expect(upload.value?.percent, 10);
+      expect(changes, 1);
+      step.done.complete();
+      expect(await sent, isFalse);
+      expect(upload.value, isNull);
+      expect(changes, 2);
+      expect(client.prompts, isEmpty);
     });
 
     test('Host upload refusal prevents the prompt and preserves its reason', () async {

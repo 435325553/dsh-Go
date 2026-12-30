@@ -672,11 +672,14 @@ class PhoneTaskSessions(
     private fun live(a: Admission) = a.epoch == epoch && a.task?.let { entries[Key(it.sessionId, it.runId)] === it && a.takeoverGeneration == it.takeoverGeneration } == true
     private fun blocked(task: Task) = task.sessionClosed || task.journalFailed || task.cancelling || task.retired != null || task.cleanupFailed || task.endRequested || task.sessionId != null && (task.stopped || task.sessionId in stoppedSessions)
     // The exact run owns its reason even if another run has since been manually stopped.
-    private fun stopMessage(task: Task?, sessionId: String?): String = when {
-        task?.stopped == true && task.stopSource != null ->
-            if (task.stopSource == PhoneTasks.StopSource.USER) PhoneTasks.STOPPED_MESSAGE else PhoneTasks.ENV_STOPPED_MESSAGE
-        sessionId in recoverableStoppedSessions -> PhoneTasks.ENV_STOPPED_MESSAGE
-        else -> PhoneTasks.STOPPED_MESSAGE
+    private fun stopMessage(task: Task?, sessionId: String?): String {
+        // Legacy calls have no session fence. Their current stop belongs to the PhoneTasks holder.
+        val source = if (task === legacy) legacy.tasks.snapshot().stopSource else task?.takeIf { it.stopped }?.stopSource
+        return when (source) {
+            PhoneTasks.StopSource.USER -> PhoneTasks.STOPPED_MESSAGE
+            PhoneTasks.StopSource.SCREEN_OFF, PhoneTasks.StopSource.ENVIRONMENT -> PhoneTasks.ENV_STOPPED_MESSAGE
+            null -> if (sessionId in recoverableStoppedSessions) PhoneTasks.ENV_STOPPED_MESSAGE else PhoneTasks.STOPPED_MESSAGE
+        }
     }
     private fun stopped(admission: Admission): ToolOutput {
         val reason = synchronized(lock) { stopMessage(admission.task, admission.task?.sessionId) }
@@ -771,7 +774,7 @@ class PhoneTaskSessions(
         }
         synchronized(lock) {
             if (remainingMs(a) <= 0) return deadlineOutput().text
-            if (!current()) return PhoneTasks.STOPPED_MESSAGE
+            if (!current()) return stopMessage(task, task.sessionId)
             if (needsBackgroundSlot(task, needed) && hasParkedScreen(task)) return PARKED_MESSAGE
             if ((task.heldApps + known).size > MAX_APPS_PER_SCOPE)
                 return "本任务最多可保留 16 个应用身份，请结束并清理本任务后再打开其他应用。" // l10n:keep agent resource result
@@ -791,7 +794,7 @@ class PhoneTaskSessions(
             synchronized(lock) {
                 while (true) {
                     if (remainingMs(a) <= 0) return deadlineOutput().text
-                    if (!current()) return PhoneTasks.STOPPED_MESSAGE
+                    if (!current()) return stopMessage(task, task.sessionId)
                     val limit = backgroundCapacity()
                     if (needsBackgroundSlot(task, needed) && limit == 0) return BACKGROUND_UNAVAILABLE
                     if (needsBackgroundSlot(task, needed) && hasParkedScreen(task)) return PARKED_MESSAGE

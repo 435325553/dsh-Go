@@ -8089,6 +8089,18 @@ abstract class L10n {
   /// **'等待确认超时，命令未执行。仍需执行时请重新发起请求。'**
   String get androidShellErrorConfirmationTimeout;
 
+  /// No description provided for @androidShellErrorShizukuBindTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待 Shizuku 启动 Android Shell 用户服务超时。若服务已运行且已授权，反复超时可能与系统兼容性有关。'**
+  String get androidShellErrorShizukuBindTimeout;
+
+  /// No description provided for @androidShellErrorShizukuRequestFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能向 Shizuku 发出授权请求。请确认服务正在运行后重试。'**
+  String get androidShellErrorShizukuRequestFailed;
+
   /// No description provided for @androidBackgroundProtectionTitle.
   ///
   /// In zh, this message translates to:
@@ -20573,6 +20585,12 @@ abstract class L10n {
   /// **'如果看不到伙伴，请在设置里切换「网页兼容显示」，再重新进入小屋。'**
   String get companionBlankFrame;
 
+  /// No description provided for @companionScreenLastRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次读取屏幕 {time}'**
+  String companionScreenLastRead(String time);
+
   /// No description provided for @companionHiveLineDecide.
   ///
   /// In zh, this message translates to:
@@ -27647,6 +27665,24 @@ abstract class L10n {
   /// **'对话已删除'**
   String get featuresScheduleChatDeleted;
 
+  /// No description provided for @featuresScheduleChatFirstRun.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次运行时创建对话'**
+  String get featuresScheduleChatFirstRun;
+
+  /// No description provided for @featuresScheduleChatEachRun.
+  ///
+  /// In zh, this message translates to:
+  /// **'每次运行都新建对话'**
+  String get featuresScheduleChatEachRun;
+
+  /// No description provided for @featuresScheduleMuteChatHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同一对话里的其他任务也会静音。确认和提问仍按原设置提醒。'**
+  String get featuresScheduleMuteChatHint;
+
   /// No description provided for @featuresScheduleEdit.
   ///
   /// In zh, this message translates to:
@@ -28013,6 +28049,36 @@ abstract class L10n {
   /// **'点按和切换时轻震；完成、等你确认、提问、出错各有自己的节奏'**
   String get feelHapticsHint;
 
+  /// No description provided for @feelTouchStrength.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击触感强度'**
+  String get feelTouchStrength;
+
+  /// No description provided for @feelTouchStrengthHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'再次点按已选档位可试震。实际强度取决于设备。'**
+  String get feelTouchStrengthHint;
+
+  /// No description provided for @feelTouchLight.
+  ///
+  /// In zh, this message translates to:
+  /// **'轻'**
+  String get feelTouchLight;
+
+  /// No description provided for @feelTouchStandard.
+  ///
+  /// In zh, this message translates to:
+  /// **'标准'**
+  String get feelTouchStandard;
+
+  /// No description provided for @feelTouchStrong.
+  ///
+  /// In zh, this message translates to:
+  /// **'强'**
+  String get feelTouchStrong;
+
   /// No description provided for @feelLaunchHaptics.
   ///
   /// In zh, this message translates to:
@@ -28144,6 +28210,66 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'没能传到电脑'**
   String get fileUploadFailed;
+
+  /// No description provided for @fileUploadPercent.
+  ///
+  /// In zh, this message translates to:
+  /// **'{percent}% · {name}'**
+  String fileUploadPercent(int percent, String name);
+
+  /// No description provided for @fileDisplayOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'排序与显示'**
+  String get fileDisplayOptions;
+
+  /// No description provided for @fileSortByName.
+  ///
+  /// In zh, this message translates to:
+  /// **'按名称'**
+  String get fileSortByName;
+
+  /// No description provided for @fileSortRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近修改优先'**
+  String get fileSortRecent;
+
+  /// No description provided for @fileSortLargest.
+  ///
+  /// In zh, this message translates to:
+  /// **'大文件优先'**
+  String get fileSortLargest;
+
+  /// No description provided for @fileShowHidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示隐藏文件和文件夹'**
+  String get fileShowHidden;
+
+  /// No description provided for @fileHiddenOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'此文件夹仅有隐藏项'**
+  String get fileHiddenOnly;
+
+  /// No description provided for @fileWordText.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览正文'**
+  String get fileWordText;
+
+  /// No description provided for @fileWordLayout.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看 PDF 版式'**
+  String get fileWordLayout;
+
+  /// No description provided for @fileWordTextNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'正文预览省略了图片和原版式。'**
+  String get fileWordTextNote;
 
   /// No description provided for @fileSharingTitle.
   ///
@@ -31472,7 +31598,7 @@ abstract class L10n {
   /// No description provided for @hubBackupInfo.
   ///
   /// In zh, this message translates to:
-  /// **'导出主题模式、对话字号、助手头像大小和输入显示偏好。文件不含聊天记录、密钥或密码。'**
+  /// **'导出主题模式、对话字号、助手头像大小、回复样式和输入显示偏好。文件不含聊天记录、密钥或密码。'**
   String get hubBackupInfo;
 
   /// No description provided for @hubBackupSsh.
@@ -31726,6 +31852,42 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'明暗'**
   String get hubThemeLightDark;
+
+  /// No description provided for @hubAssistantStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'助手回复样式'**
+  String get hubAssistantStyle;
+
+  /// No description provided for @hubAssistantStyleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅调整默认主题的助手正文。主题包沿用自己的样式。'**
+  String get hubAssistantStyleHint;
+
+  /// No description provided for @hubAssistantPlain.
+  ///
+  /// In zh, this message translates to:
+  /// **'无框'**
+  String get hubAssistantPlain;
+
+  /// No description provided for @hubAssistantCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片'**
+  String get hubAssistantCard;
+
+  /// No description provided for @hubAssistantLeftRule.
+  ///
+  /// In zh, this message translates to:
+  /// **'左竖线'**
+  String get hubAssistantLeftRule;
+
+  /// No description provided for @searchKwAssistantStyle.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复,对话气泡,边框,卡片,左引线,排版'**
+  String get searchKwAssistantStyle;
 
   /// No description provided for @hubPermissionPhone.
   ///
@@ -33956,7 +34118,7 @@ abstract class L10n {
   /// No description provided for @notifyHideDetailsHint.
   ///
   /// In zh, this message translates to:
-  /// **'系统通知与实时活动只显示状态。点开对话查看内容并确认。'**
+  /// **'对话通知、实时活动和桌宠的对话提醒只显示状态。打开对话查看详情并确认。'**
   String get notifyHideDetailsHint;
 
   /// No description provided for @searchKwNotifyHideDetails.
@@ -34144,6 +34306,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'干活、等你确认或操控手机时，把进度挂在状态栏、锁屏或灵动岛上'**
   String get liveSettingsSubtitle;
+
+  /// No description provided for @liveChipStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起时显示状态'**
+  String get liveChipStatus;
+
+  /// No description provided for @liveChipStatusHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'普通对话运行时，状态栏胶囊用简短状态代替计时。实际显示取决于系统。'**
+  String get liveChipStatusHint;
+
+  /// No description provided for @searchKwLiveChipStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态栏,胶囊,计时,灵动岛,流体云,实时活动'**
+  String get searchKwLiveChipStatus;
+
+  /// No description provided for @searchNeedsLiveUpdates.
+  ///
+  /// In zh, this message translates to:
+  /// **'需允许 Android 16 及以上的实时更新'**
+  String get searchNeedsLiveUpdates;
 
   /// No description provided for @liveSettingsFooter.
   ///
@@ -40526,8 +40712,14 @@ abstract class L10n {
   /// No description provided for @phoneSystemIslandHint.
   ///
   /// In zh, this message translates to:
-  /// **'在支持 Android 16 实时更新或 HyperOS 焦点通知的机型上（小米、OPPO/一加/realme、荣耀、Pixel、三星等），用系统灵动岛或状态栏胶囊替代悬浮条'**
+  /// **'支持 Android 16 实时更新或 HyperOS 焦点通知时，优先使用系统岛或状态栏胶囊。能否显示在 vivo 原子岛等位置由系统决定'**
   String get phoneSystemIslandHint;
+
+  /// No description provided for @phoneCheckLiveSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查实时活动设置'**
+  String get phoneCheckLiveSettings;
 
   /// No description provided for @phoneSystemIslandOff.
   ///
@@ -41518,6 +41710,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。'**
   String get phoneSelfCheckProbeNoReceipt;
+
+  /// No description provided for @phonePreviewHd.
+  ///
+  /// In zh, this message translates to:
+  /// **'高清预览'**
+  String get phonePreviewHd;
+
+  /// No description provided for @phonePreviewHdDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用内预览最高 540 × 1200，可能更耗电。画面过大时自动降低清晰度。'**
+  String get phonePreviewHdDescription;
+
+  /// No description provided for @phoneOperatorReviewProvider.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选自定义模型暂不可用。请核对本机渠道。改过地址、协议或请求头后，请在本机重新输入 API Key 并保存。'**
+  String get phoneOperatorReviewProvider;
+
+  /// No description provided for @phoneAdbPortInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'可粘贴 IP:端口，只取端口'**
+  String get phoneAdbPortInputHint;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -42728,7 +42944,7 @@ abstract class L10n {
   /// No description provided for @phoneUnlockOwnAppHint.
   ///
   /// In zh, this message translates to:
-  /// **'读取和打开 DSH Go 的界面'**
+  /// **'只读，不能点按、滚动或输入'**
   String get phoneUnlockOwnAppHint;
 
   /// No description provided for @phoneUnlockBusy.
@@ -42872,7 +43088,7 @@ abstract class L10n {
   /// No description provided for @phoneUnlockOwnAppCan1.
   ///
   /// In zh, this message translates to:
-  /// **'打开 DSH Go 的页面；点按和输入仍然不允许'**
+  /// **'可打开 DSH Go 的页面，不能点按、滚动或输入'**
   String get phoneUnlockOwnAppCan1;
 
   /// No description provided for @phoneUnlockOwnAppCan2.
@@ -50800,6 +51016,66 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'Windows 未能启动命令工具。可先确认无人使用并停止托管 DSH，再在 Windows 桌面终端运行\n{command}\n保持终端打开。在 SSH 主机设置中选择“{mode}”，粘贴启动链接后重试。'**
   String remoteWindowsJobHint(String command, String mode);
+
+  /// No description provided for @remoteNetworkDirectDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连协商详情'**
+  String get remoteNetworkDirectDetails;
+
+  /// No description provided for @remoteNetworkDirectExplain.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间从发出连接请求算起。交换了本地网络候选地址，也可能因网络隔离等原因无法直连。'**
+  String get remoteNetworkDirectExplain;
+
+  /// No description provided for @remoteNetworkAccepted.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求获准'**
+  String get remoteNetworkAccepted;
+
+  /// No description provided for @remoteNetworkOffer.
+  ///
+  /// In zh, this message translates to:
+  /// **'发出 Offer'**
+  String get remoteNetworkOffer;
+
+  /// No description provided for @remoteNetworkAnswer.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到 Answer'**
+  String get remoteNetworkAnswer;
+
+  /// No description provided for @remoteNetworkLocalCandidate.
+  ///
+  /// In zh, this message translates to:
+  /// **'发出本机 host 候选'**
+  String get remoteNetworkLocalCandidate;
+
+  /// No description provided for @remoteNetworkRemoteCandidate.
+  ///
+  /// In zh, this message translates to:
+  /// **'收到对端 host 候选'**
+  String get remoteNetworkRemoteCandidate;
+
+  /// No description provided for @remoteNetworkNotObserved.
+  ///
+  /// In zh, this message translates to:
+  /// **'未观测到'**
+  String get remoteNetworkNotObserved;
+
+  /// No description provided for @remoteNetworkIceLookup.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取 ICE 服务耗时'**
+  String get remoteNetworkIceLookup;
+
+  /// No description provided for @remoteNetworkDirectBudget.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连超时设置'**
+  String get remoteNetworkDirectBudget;
 
   /// No description provided for @remotePairEntry.
   ///
@@ -60202,6 +60478,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'这段对话的历史记录已损坏。请保留原记录并导出诊断包，暂时可在新对话中继续。'**
   String get stateChatCorrupt;
+
+  /// No description provided for @stateChatSyncEta.
+  ///
+  /// In zh, this message translates to:
+  /// **'约剩 {time}'**
+  String stateChatSyncEta(String time);
+
+  /// No description provided for @stateChatSyncRestartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试将从头下载。'**
+  String get stateChatSyncRestartHint;
 
   /// No description provided for @systemActionsTitle.
   ///

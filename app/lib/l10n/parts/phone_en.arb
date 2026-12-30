@@ -461,7 +461,8 @@
   "phoneGlowOnActionOnly": "Only during actions",
   "phoneGlowOnActionOnlyHint": "Off while thinking, paused or waiting for you",
   "phoneSystemIsland": "Show in the system island",
-  "phoneSystemIslandHint": "Uses the system island or status-bar chip instead of the floating bar on Android 16 Live Updates and HyperOS Focus devices (Xiaomi, OPPO/OnePlus/realme, Honor, Pixel, Samsung, etc.)",
+  "phoneSystemIslandHint": "Use the system island or status bar chip with Android 16 Live Updates or HyperOS Focus. The system decides where it appears, including on vivo OriginOS.",
+  "phoneCheckLiveSettings": "Check live activity settings",
   "phoneSystemIslandOff": "Enable “Live activity” in notification settings first; falls back to the floating bar until then",
   "phoneSystemIslandUnsupported": "This phone has no system island to use; the floating bar shows",
   "phoneDeveloperOptions": "Developer options",
@@ -757,5 +758,9 @@
   "phonePreviewCaptureFailed": "Couldn’t capture the background display. Check the task on your phone.",
   "phoneControlCheckNotifications": "Check phone control confirmation notifications",
   "phoneSelfCheckProbeSendFailed": "The test tap failed to send. An app may open on the background display even when taps fail.",
-  "phoneSelfCheckProbeNoReceipt": "The test tap was sent, but no receipt arrived. Check the result of the action before tapping again."
+  "phoneSelfCheckProbeNoReceipt": "The test tap was sent, but no receipt arrived. Check the result of the action before tapping again.",
+  "phonePreviewHd": "HD preview",
+  "phonePreviewHdDescription": "Show up to 540 × 1200 in the app. This may use more battery. Large frames switch to lower quality.",
+  "phoneOperatorReviewProvider": "The selected custom model is unavailable. Check the provider on this phone. If the URL, protocol, or headers changed, re-enter and save your API key here.",
+  "phoneAdbPortInputHint": "Paste IP:port to use just the port"
 }

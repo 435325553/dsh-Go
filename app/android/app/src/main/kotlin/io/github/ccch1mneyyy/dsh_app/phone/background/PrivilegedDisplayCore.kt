@@ -1687,7 +1687,9 @@ class PrivilegedDisplayCore internal constructor(
             else {
                 preview.configure(true)
                 if (isKeyguardLocked()) preview.protect()
-                else if (pendingReader == null && !readerAllocationUncertain) preview.begin(SystemClock.uptimeMillis())?.let { ticket ->
+                else if (pendingReader == null && !readerAllocationUncertain) preview.begin(
+                    SystemClock.uptimeMillis(), request.getBoolean(Proto.PREVIEW_HD),
+                )?.let { ticket ->
                     val worker = previewWorker.acquire()
                     if (worker == null) {
                         preview.finish(ticket)
@@ -1755,14 +1757,7 @@ class PrivilegedDisplayCore internal constructor(
                 if (image != null) try {
                     val plane = image.planes.singleOrNull() ?: throw Fault("screenshotFailed")
                     if (plane.pixelStride != 4 || plane.rowStride < width * 4) throw Fault("screenshotFailed")
-                    val pixels = ByteBuffer.allocate(width * height * 4)
-                    val source = plane.buffer.duplicate()
-                    for (row in 0 until height) {
-                        val start = row * plane.rowStride
-                        source.limit(start + width * 4); source.position(start)
-                        pixels.put(source)
-                    }
-                    pixels.flip()
+                    val pixels = previewRgba(plane.buffer, plane.rowStride, width, height)
                     bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
                     bitmap!!.copyPixelsFromBuffer(pixels)
                 } finally { image.close() }
@@ -1776,21 +1771,26 @@ class PrivilegedDisplayCore internal constructor(
             preview.consumed(ticket)
             val source = bitmap!!
             if (isMostlyBlack(source)) { preview.unavailable(ticket, "blackFrame"); return }
-            val scale = minOf(1f, 360f / minOf(source.width, source.height),
-                800f / maxOf(source.width, source.height))
-            val w = (source.width * scale).toInt().coerceAtLeast(1)
-            val h = (source.height * scale).toInt().coerceAtLeast(1)
+            val standard = PreviewSize.fit(source.width, source.height)
+            val sampled = if (ticket.hd) PreviewSize.fit(source.width, source.height, hd = true) else standard
+            val (w, h) = sampled
             val small = Bitmap.createScaledBitmap(source, w, h, true).also { thumbnail = it }
             val pixels = IntArray(w * h)
             small.getPixels(pixels, 0, w, 0, 0, w, h)
             if (!preview.changed(ticket, pixels, w, h)) return
-            val bytes = previewJpeg { quality, output ->
-                if (!small.compress(Bitmap.CompressFormat.JPEG, quality, output)) throw Fault("screenshotFailed")
+            val frame = previewFrame(sampled, standard, pixels) { size ->
+                val target = if (size == sampled) small else {
+                    if (small !== source) small.recycle()
+                    Bitmap.createScaledBitmap(source, size.width, size.height, true).also { thumbnail = it }
+                }
+                previewJpeg(hd = size != standard) { quality, output ->
+                    if (!target.compress(Bitmap.CompressFormat.JPEG, quality, output)) throw Fault("screenshotFailed")
+                }
             }
-            if (bytes == null) {
+            if (frame == null) {
                 preview.unavailable(ticket, "frameTooLarge"); return
             }
-            preview.publish(ticket, BackgroundPreviewState.Frame(w, h, pixels, bytes), SystemClock.uptimeMillis())
+            preview.publish(ticket, frame, SystemClock.uptimeMillis())
         } catch (_: Exception) {
             preview.unavailable(ticket, "captureFailed")
         } finally {

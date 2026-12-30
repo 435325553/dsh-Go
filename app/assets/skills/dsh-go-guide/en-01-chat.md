@@ -43,6 +43,9 @@ On Android and iOS, web links in native replies and web search sources open in a
 
 When you follow a directory link in a native chat, the file browser opens that folder if the host confirms it is a directory in the current workspace. This leaves other projects untouched.
 
+Tap **Sort and display** in the top right of the workspace file list to sort files by name, modification time or size. You can also hide files and folders whose names start with a dot. Folders stay first. Files without a modification time follow those with known dates when sorting by time.
+
+Open a `.docx` file to read its text, lists and tables. Text preview omits images and original layout. If your host supports conversion, tap the PDF icon to check the layout or the text icon to return to the text. Remote hosts with conversion support open the PDF first and download the original only when you switch to text. Sharing and saving always use the original file.
 
 To use a team for the first message, open a new chat on a DSH host that supports teams. Tap the plus button and choose **Create chat and set up team**. This creates the chat and keeps your draft. Turn on team mode, then return to the composer to send your message.
 
@@ -83,6 +86,8 @@ In an existing DSH chat on your phone, tap the plus button and turn on **Read re
 **Voice call** in the plus panel opens a call: speak and pause to send, and answers are read as they stream. Speaking while the AI talks interrupts it to listen (if speaker echo interrupts a reply, turn off **Interrupt by speaking** in call settings); tap the center orb to skip a reply. Controls at the bottom are **Mute**, **Hang up** and **Speaker** / **Earpiece**, and approval or question cards appear right on the call screen. The top-right button changes **Call background** (**Deep sea**, **My picture**, or your **Companion**). **Keep call in background** is on by default so calls stay live when switching apps or locking the screen (Android shows an ongoing call notification with mute and hang-up); turn it off in Settings or Call settings to end calls in the background.
 
 Calls need a service that accepts a recorded utterance. With **Voice model** or **Another cloud service**, calls use only your chosen service. If it is unavailable, check its settings or choose a different method. With **Automatic** or **System**, calls try DeepSeek first and then the engine’s voice model. The phone’s system dictation works in the composer.
+
+On Android, voice calls use the system audio settings permission to switch between the earpiece and speakerphone. Hanging up releases call mode. When using the earpiece, adjust the call volume with the volume keys during a call. Microphone access still requires separate permission.
 
 If an Android call misses your speech, turn on **Detect speech by volume** in call settings and start another call. This option is off by default. It uses volume and pauses to detect speech. Background noise can also reach the selected recognition service, so try it in a quiet place.
 

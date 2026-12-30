@@ -7,6 +7,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart' show appForegroundProvider;
 import 'package:dsh_app/ui/bots/bot_chat_page.dart';
+import 'package:dsh_app/ui/chat/run_info.dart' show formatSpan;
 import 'package:dsh_app/ui/chat/widgets/approval_card.dart';
 import 'package:dsh_app/ui/chat/widgets/auto_approve_pill.dart';
 import 'package:dsh_app/ui/chat/widgets/chat_sync_banner.dart';
@@ -117,8 +118,12 @@ class _Link implements MuxTransferLink {
   late void Function(String, MuxTransferProgress) onTransfer;
   late String follow;
   final cancelled = <String>[];
-  void progress(int chunks) =>
-      onTransfer(follow, (receivedBytes: chunks * 524288, totalBytes: 1048576, receivedChunks: chunks, totalChunks: 2));
+  void progress(int chunks, {int total = 2}) => onTransfer(follow, (
+    receivedBytes: chunks * 524288,
+    totalBytes: total * 524288,
+    receivedChunks: chunks,
+    totalChunks: total,
+  ));
   String? eventsId;
   bool closed = false;
 
@@ -245,13 +250,7 @@ void main() {
       final h = await _Harness.start(tester);
       final link = h.host.links.single;
       final call = syncEvent('tool/call', 1, 1);
-      (call['event'] as Map)['data'] = {
-        'turn': 1,
-        'step': 1,
-        'callId': 'job',
-        'name': 'bash',
-        'arguments': '{}',
-      };
+      (call['event'] as Map)['data'] = {'turn': 1, 'step': 1, 'callId': 'job', 'name': 'bash', 'arguments': '{}'};
       h.host.records.addAll([syncEvent('turn/start', 0, 1), call]);
       for (final record in h.host.records) {
         link.item(link.follow, record);
@@ -325,6 +324,51 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets('snapshot speed and ETA use received chunks from just the current attempt', (tester) async {
+    final h = await _Harness.start(tester);
+    final link = h.host.links.single;
+    h.host.hold = true;
+    final attempt = h.chat.resync();
+    await h.flush(tester);
+    link.progress(1, total: 4);
+    await h.flush(tester);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: UncontrolledProviderScope(
+            container: h.container,
+            child: const SizedBox(width: 320, child: ChatSyncBanner(sessionId: 's')),
+          ),
+        ),
+      ),
+    );
+    expect(find.textContaining('KB/s'), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    link.progress(2, total: 4);
+    await h.flush(tester);
+    expect(find.textContaining(appL10n.stateChatSyncReceiving(2, 4)), findsOneWidget);
+    expect(find.textContaining('256 KB/s'), findsOneWidget);
+    expect(find.textContaining(appL10n.stateChatSyncEta(formatSpan(const Duration(seconds: 4)))), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+    expect(await attempt, isFalse);
+    expect(find.textContaining('KB/s'), findsNothing);
+    expect(find.textContaining(appL10n.stateChatSyncRestartHint), findsOneWidget);
+    await tester.tap(find.text(appL10n.stateChatSyncRetry));
+    await h.flush(tester);
+    link.progress(1, total: 4);
+    await h.flush(tester);
+    expect(find.textContaining('KB/s'), findsNothing);
+    expect(find.textContaining(appL10n.stateChatSyncRestartHint), findsNothing);
+    link.progress(4, total: 4);
+    await h.flush(tester);
+    expect(find.textContaining(appL10n.stateChatSyncPreparing), findsOneWidget);
+    expect(find.textContaining('/s'), findsNothing);
+    link.snapshot(link.follow);
+    await h.flush(tester);
+    expect(h.state.controlReady, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('a chunked snapshot survives the UI deadline until explicitly cancelled', (tester) async {
     final h = await _Harness.start(tester);
@@ -660,11 +704,13 @@ void main() {
     final team = sampleTeam();
     ((team['bots'] as List)[1] as Map)['sessionId'] = 's';
     final connection = HostConnection(client: client, isLocal: true);
-    await tester.pumpWidget(goldenApp(
-      home: const BotChatPage(botId: 'b2'),
-      brightness: Brightness.light,
-      overrides: dsBotOverrides(FakeDsBotTransport(team: team), connection: connection),
-    ));
+    await tester.pumpWidget(
+      goldenApp(
+        home: const BotChatPage(botId: 'b2'),
+        brightness: Brightness.light,
+        overrides: dsBotOverrides(FakeDsBotTransport(team: team), connection: connection),
+      ),
+    );
     Future<void> settle() async {
       for (var i = 0; i < 8; i++) {
         await tester.pump(const Duration(milliseconds: 100));

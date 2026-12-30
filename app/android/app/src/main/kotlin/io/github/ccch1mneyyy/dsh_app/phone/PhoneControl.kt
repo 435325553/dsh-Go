@@ -1278,11 +1278,11 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     private fun backgroundStatus(snapshot: BackgroundControl.StatusSnapshot? = null): Map<String, Any?> = try {
         val map = snapshot?.map ?: background.status()
         map + mapOf(
-            "preview" to mapOf("v" to 1, "enabled" to preview.enabled),
+            "preview" to preview.status(),
             "parallelism" to background.parallelism().map(sessions.backgroundHeldSlots()),
         )
     } catch (e: Exception) {
-        linkedMapOf("mode" to "off", "ready" to false, "reason" to (e.message ?: AppStrings.get(app, R.string.phone_background_error)), "androidOk" to (Build.VERSION.SDK_INT >= 34), "preview" to mapOf("v" to 1, "enabled" to preview.enabled))
+        linkedMapOf("mode" to "off", "ready" to false, "reason" to (e.message ?: AppStrings.get(app, R.string.phone_background_error)), "androidOk" to (Build.VERSION.SDK_INT >= 34), "preview" to preview.status())
     }
 
     /** 自动恢复无障碍: whether it may work (the permission), the one-tap way to it, the command for the other. */

@@ -14,6 +14,7 @@ import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/widgets/message_stamp.dart';
+import 'package:dsh_app/ui/chat/widgets/tool_row.dart';
 import 'package:dsh_app/ui/features/feature_format.dart' show formatWhen;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -184,6 +185,61 @@ void main() {
         expect(answer, findsOneWidget);
         final glow = tester.widget<LandingGlow>(find.ancestor(of: answer, matching: find.byType(LandingGlow)));
         expect(glow.id, 'm1.$step');
+        expect(glow.glow.value, glow.id);
+      }
+    });
+
+    testWidgets('a tool-only search hit exposes the matching call in a folded run', (tester) async {
+      final transcript = ChatTranscript()..apply(TurnStartedEvent(0, _today, const {}, turn: 1));
+      for (var step = 1; step <= 5; step++) {
+        final call = ToolCallPart(id: 'call-$step', name: 'read', arguments: '{"path":"report-$step.txt"}');
+        transcript
+          ..apply(
+            AssistantMessageEvent(
+              step * 2 - 1,
+              _today,
+              const {},
+              turn: 1,
+              step: step,
+              message: Message(
+                id: 'reply-$step',
+                role: MessageRole.assistant,
+                parts: [if (step.isOdd) const ReasoningPart('private'), call],
+                source: const MessageSource('model', {}),
+              ),
+            ),
+          )
+          ..apply(
+            ToolCallEvent(
+              step * 2,
+              _today,
+              const {},
+              turn: 1,
+              step: step,
+              callId: call.id,
+              name: call.name,
+              arguments: call.arguments,
+            ),
+          );
+      }
+      transcript.apply(TurnEndedEvent(11, _today, const {}, turn: 1, reason: const TurnEndReason('completed')));
+      final container = await _pump(
+        tester,
+        const ChatState(loading: false),
+        overrides: [chatProvider('p1').overrideWith(() => _IndexedChat(transcript))],
+      );
+      container.read(currentSessionProvider.notifier).select('p1');
+      await pumpFrames(tester);
+      expect(find.byType(ToolRow).hitTestable(), findsNothing);
+      for (final step in [2, 3]) {
+        container
+            .read(chatRevealProvider.notifier)
+            .reveal('p1', searchSnippet: 'read {"path":"report-$step.txt"}', toTurn: true);
+        await pumpFrames(tester, 12);
+        final target = find.byType(ToolRow).hitTestable();
+        expect(target, findsOneWidget);
+        expect(tester.widget<ToolRow>(target).item.callId, 'call-$step');
+        final glow = tester.widget<LandingGlow>(find.ancestor(of: target, matching: find.byType(LandingGlow)));
         expect(glow.glow.value, glow.id);
       }
     });

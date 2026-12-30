@@ -100,6 +100,7 @@ object Proto {
     const val OP_PREVIEW = "preview"
     const val PREVIEW_VERSION = "previewVersion"
     const val PREVIEW_ENABLED = "previewEnabled"
+    const val PREVIEW_HD = "previewHd"
     const val PREVIEW_AFTER_SEQUENCE = "previewAfterSequence"
     const val PREVIEW_STATE = "previewState"
     const val PREVIEW_GENERATION = "previewGeneration"

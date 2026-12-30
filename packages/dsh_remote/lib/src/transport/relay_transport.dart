@@ -216,6 +216,9 @@ class RelayTransport implements LeaseAwareTransport {
   late int _acceptedAtEpochMs;
   int? _offerAtEpochMs;
   int? _answerAtEpochMs;
+  int? _localHostCandidateAtEpochMs;
+  int? _remoteHostCandidateAtEpochMs;
+
   ({int lookupMs, int budgetMs})? _directStart;
   List<String> _direct = const [];
   int? _webrtcFallbackMs;
@@ -284,6 +287,8 @@ class RelayTransport implements LeaseAwareTransport {
       budgetMs: start.budgetMs,
       offerAtEpochMs: _offerAtEpochMs,
       answerAtEpochMs: _answerAtEpochMs,
+      localHostCandidateAtEpochMs: _localHostCandidateAtEpochMs,
+      remoteHostCandidateAtEpochMs: _remoteHostCandidateAtEpochMs,
     );
   }
 
@@ -547,6 +552,9 @@ class RelayTransport implements LeaseAwareTransport {
       case 'signal.answer' || 'signal.ice' || 'transport.selected':
         if (p['connectionId'] == _connectionId && p['targetDeviceId'] == _deviceId) {
           if (frame.type == 'signal.answer') _answerAtEpochMs ??= DateTime.now().millisecondsSinceEpoch;
+          if (_directStart != null && _remoteHostCandidateAtEpochMs == null && _hasHostCandidate(p)) {
+            _remoteHostCandidateAtEpochMs = DateTime.now().millisecondsSinceEpoch;
+          }
           onSignal?.call(frame);
         }
       case 'ping':
@@ -897,11 +905,27 @@ class RelayTransport implements LeaseAwareTransport {
     });
   }
 
+  // Peers can send candidates in the SDP itself or in later ICE signals.
+  // Observe only the first host-type candidate, never the address or SDP.
+  static final _hostCandidate = RegExp(
+    r'^(?:a=)?candidate:[^\r\n]*[ \t]typ[ \t]+host(?=\s|$)',
+    caseSensitive: false,
+    multiLine: true,
+  );
+
+  static bool _hasHostCandidate(JsonMap payload) {
+    final value = payload['sdp'] ?? asMap(payload['candidate'])?['candidate'];
+    return value is String && _hostCandidate.hasMatch(value);
+  }
+
   /// Sends a WebRTC signaling frame ([type] `signal.offer`, `signal.ice` or
   /// `transport.selected`) for this connection to the Host.
   void sendSignal(String type, JsonMap payload) {
     _sendControl(type, {'connectionId': _requireConnection(), 'targetDeviceId': _hostDeviceId, ...payload});
     if (type == 'signal.offer') _offerAtEpochMs ??= DateTime.now().millisecondsSinceEpoch;
+    if (_directStart != null && _localHostCandidateAtEpochMs == null && _hasHostCandidate(payload)) {
+      _localHostCandidateAtEpochMs = DateTime.now().millisecondsSinceEpoch;
+    }
   }
 
   @override

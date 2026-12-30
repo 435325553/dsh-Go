@@ -2624,6 +2624,8 @@
   "androidShellErrorStopFailed": "未确认已停止，请刷新状态并重试停止。",
   "androidShellErrorUnknown": "未能确认操作结果。先核实结果；已派发的命令不要自动重试。",
   "androidShellErrorConfirmationTimeout": "等待确认超时，命令未执行。仍需执行时请重新发起请求。",
+  "androidShellErrorShizukuBindTimeout": "等待 Shizuku 启动 Android Shell 用户服务超时。若服务已运行且已授权，反复超时可能与系统兼容性有关。",
+  "androidShellErrorShizukuRequestFailed": "未能向 Shizuku 发出授权请求。请确认服务正在运行后重试。",
   "androidBackgroundProtectionTitle": "增强保活",
   "androidBackgroundProtectionAudioHint": "本机任务退到后台时播放静音音频保活，略增耗电。",
   "androidBackgroundProtectionLocationHint": "借粗略定位保活，略增耗电，不存也不发坐标。关闭只停定位，不撤回系统权限。",
@@ -6639,6 +6641,14 @@
   "companionBindSessionStale": "这段对话无法绑定。请选原始对话，分叉对话不能绑定。",
   "companionBindSessionFailed": "没绑上，稍后再试一次。",
   "companionBlankFrame": "如果看不到伙伴，请在设置里切换「网页兼容显示」，再重新进入小屋。",
+  "companionScreenLastRead": "上次读取屏幕 {time}",
+  "@companionScreenLastRead": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "companionHiveLineDecide": "「{room}」那边等你拿个主意：{question}",
   "@companionHiveLineDecide": {
     "placeholders": {
@@ -8901,6 +8911,9 @@
   "featuresScheduleRule": "规则",
   "featuresScheduleLinkedChat": "关联对话",
   "featuresScheduleChatDeleted": "对话已删除",
+  "featuresScheduleChatFirstRun": "首次运行时创建对话",
+  "featuresScheduleChatEachRun": "每次运行都新建对话",
+  "featuresScheduleMuteChatHint": "同一对话里的其他任务也会静音。确认和提问仍按原设置提醒。",
   "featuresScheduleEdit": "编辑任务",
   "featuresScheduleRunNow": "立即运行",
   "featuresScheduleHistory": "运行记录",
@@ -9169,6 +9182,11 @@
   "feelSection": "声音与触感",
   "feelHaptics": "触感反馈",
   "feelHapticsHint": "点按和切换时轻震；完成、等你确认、提问、出错各有自己的节奏",
+  "feelTouchStrength": "点击触感强度",
+  "feelTouchStrengthHint": "再次点按已选档位可试震。实际强度取决于设备。",
+  "feelTouchLight": "轻",
+  "feelTouchStandard": "标准",
+  "feelTouchStrong": "强",
   "feelLaunchHaptics": "开屏震动",
   "feelLaunchHapticsHint": "默认启动动画播放时轻震，不影响启动音",
   "searchKwFeelLaunchHaptics": "开屏,震动,振动,启动震动,启动振动,开屏动画,触感",
@@ -9211,6 +9229,26 @@
     }
   },
   "fileUploadFailed": "没能传到电脑",
+  "fileUploadPercent": "{percent}% · {name}",
+  "@fileUploadPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileDisplayOptions": "排序与显示",
+  "fileSortByName": "按名称",
+  "fileSortRecent": "最近修改优先",
+  "fileSortLargest": "大文件优先",
+  "fileShowHidden": "显示隐藏文件和文件夹",
+  "fileHiddenOnly": "此文件夹仅有隐藏项",
+  "fileWordText": "预览正文",
+  "fileWordLayout": "查看 PDF 版式",
+  "fileWordTextNote": "正文预览省略了图片和原版式。",
   "fileSharingTitle": "Ubuntu 目录共享",
   "fileSharingWorkspaceTitle": "开放工作区共享",
   "fileSharingWorkspaceHint": "允许外部文件管理器或其他应用读写 /root/workspace（支持引擎运行期并发访问）。",
@@ -10620,7 +10658,7 @@
   "hubRecentsPreview": "在最近任务中隐藏预览",
   "hubRecentsPreviewHint": "切换应用时隐藏本应用的缩略图，仍可在应用内正常截图。",
   "hubBackupTitle": "备份与恢复应用设置",
-  "hubBackupInfo": "导出主题模式、对话字号、助手头像大小和输入显示偏好。文件不含聊天记录、密钥或密码。",
+  "hubBackupInfo": "导出主题模式、对话字号、助手头像大小、回复样式和输入显示偏好。文件不含聊天记录、密钥或密码。",
   "hubBackupSsh": "导出时附带 SSH 主机地址",
   "hubBackupSshHint": "主机名、地址和用户名将以明文保存。不会导出信任记录或启动命令。",
   "hubBackupSave": "导出文件",
@@ -10677,6 +10715,12 @@
   },
   "hubEngineStartup": "启动",
   "hubThemeLightDark": "明暗",
+  "hubAssistantStyle": "助手回复样式",
+  "hubAssistantStyleHint": "仅调整默认主题的助手正文。主题包沿用自己的样式。",
+  "hubAssistantPlain": "无框",
+  "hubAssistantCard": "卡片",
+  "hubAssistantLeftRule": "左竖线",
+  "searchKwAssistantStyle": "回复,对话气泡,边框,卡片,左引线,排版",
   "hubPermissionPhone": "手机",
   "hubPermissionPhoneConfirm": "手机操控确认",
   "hubStartNewChat": "启动时打开新对话",
@@ -11190,7 +11234,7 @@
   "searchKwLinux": "Linux,终端,命令行,虚拟机,gh,GitHub CLI,python,pip,代理",
   "linuxCloseUnconfirmed": "上次未能确认 Linux 正常关闭，原有数据已保留。关闭开关可停止自动恢复。重新安装会清空 Linux 内所有数据。",
   "notifyHideDetails": "隐藏对话详情",
-  "notifyHideDetailsHint": "系统通知与实时活动只显示状态。点开对话查看内容并确认。",
+  "notifyHideDetailsHint": "对话通知、实时活动和桌宠的对话提醒只显示状态。打开对话查看详情并确认。",
   "searchKwNotifyHideDetails": "隐私 锁屏 通知 预览 隐藏 摘要 审批",
   "liveThinking": "正在思考",
   "liveWorking": "正在干活",
@@ -11229,6 +11273,10 @@
   "liveSettingsTitle": "实时活动",
   "liveSettingsSwitch": "显示实时活动",
   "liveSettingsSubtitle": "干活、等你确认或操控手机时，把进度挂在状态栏、锁屏或灵动岛上",
+  "liveChipStatus": "收起时显示状态",
+  "liveChipStatusHint": "普通对话运行时，状态栏胶囊用简短状态代替计时。实际显示取决于系统。",
+  "searchKwLiveChipStatus": "状态栏,胶囊,计时,灵动岛,流体云,实时活动",
+  "searchNeedsLiveUpdates": "需允许 Android 16 及以上的实时更新",
   "liveSettingsFooter": "需要系统提供 Android 16 实时更新（Live Updates）或 HyperOS 焦点通知。同一机型的不同系统版本也可能有差异，具体显示位置和样式由系统决定。",
   "liveUnsupported": "当前系统不支持实时活动",
   "liveBlockedTitle": "实时活动权限未开",
@@ -12958,7 +13006,8 @@
   "phoneGlowOnActionOnly": "仅在执行手机操作时亮起",
   "phoneGlowOnActionOnlyHint": "思考、暂停或等你确认时熄灭",
   "phoneSystemIsland": "用系统灵动岛显示",
-  "phoneSystemIslandHint": "在支持 Android 16 实时更新或 HyperOS 焦点通知的机型上（小米、OPPO/一加/realme、荣耀、Pixel、三星等），用系统灵动岛或状态栏胶囊替代悬浮条",
+  "phoneSystemIslandHint": "支持 Android 16 实时更新或 HyperOS 焦点通知时，优先使用系统岛或状态栏胶囊。能否显示在 vivo 原子岛等位置由系统决定",
+  "phoneCheckLiveSettings": "检查实时活动设置",
   "phoneSystemIslandOff": "需先在通知设置开启「实时活动」，未开启时仍显示悬浮条",
   "phoneSystemIslandUnsupported": "这台手机没有可用的系统灵动岛，用悬浮条",
   "phoneDeveloperOptions": "开发者选项",
@@ -13269,6 +13318,10 @@
   "phoneControlCheckNotifications": "请检查手机操控确认通知",
   "phoneSelfCheckProbeSendFailed": "发送测试触摸时失败。能在后台屏打开应用，不代表能在里面点按。",
   "phoneSelfCheckProbeNoReceipt": "发送测试触摸后，未收到接收确认。请先核对实际操作结果，避免重复点按。",
+  "phonePreviewHd": "高清预览",
+  "phonePreviewHdDescription": "应用内预览最高 540 × 1200，可能更耗电。画面过大时自动降低清晰度。",
+  "phoneOperatorReviewProvider": "所选自定义模型暂不可用。请核对本机渠道。改过地址、协议或请求头后，请在本机重新输入 API Key 并保存。",
+  "phoneAdbPortInputHint": "可粘贴 IP:端口，只取端口",
   "phoneTaskResultReady": "任务完成 · 查看结果",
   "phoneTaskEndedResult": "任务已结束 · 查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",
@@ -13729,7 +13782,7 @@
   "phoneUnlockSecrets": "密码和验证码",
   "phoneUnlockSecretsHint": "填写密码、验证码和支付密码",
   "phoneUnlockOwnApp": "DSH Go 自身",
-  "phoneUnlockOwnAppHint": "读取和打开 DSH Go 的界面",
+  "phoneUnlockOwnAppHint": "只读，不能点按、滚动或输入",
   "phoneUnlockBusy": "任务进行中，结束后才能开启",
   "phoneUnlockFootnote": "开启后的后果由你承担。建议只在需要时开启，用完关闭。",
   "phoneUnlockBanks": "银行、支付类 App",
@@ -13760,7 +13813,7 @@
   "phoneUnlockSecretsCan3": "操作记录里只显示 ••••，不记下填写的内容",
   "phoneUnlockSecretsRisk1": "恶意指令可能诱导 AI 把验证码填到别处，让他人登录你的账号",
   "phoneUnlockSecretsRisk2": "可能完成你并不想要的付款或转账",
-  "phoneUnlockOwnAppCan1": "打开 DSH Go 的页面；点按和输入仍然不允许",
+  "phoneUnlockOwnAppCan1": "可打开 DSH Go 的页面，不能点按、滚动或输入",
   "phoneUnlockOwnAppCan2": "读取 DSH Go 界面上的对话和设置",
   "phoneUnlockOwnAppRisk1": "这些界面里的文字可能夹带误导 AI 的指令",
   "phoneUnlockOwnAppRisk2": "这些界面上的内容会发给模型",
@@ -16811,6 +16864,16 @@
       }
     }
   },
+  "remoteNetworkDirectDetails": "直连协商详情",
+  "remoteNetworkDirectExplain": "时间从发出连接请求算起。交换了本地网络候选地址，也可能因网络隔离等原因无法直连。",
+  "remoteNetworkAccepted": "请求获准",
+  "remoteNetworkOffer": "发出 Offer",
+  "remoteNetworkAnswer": "收到 Answer",
+  "remoteNetworkLocalCandidate": "发出本机 host 候选",
+  "remoteNetworkRemoteCandidate": "收到对端 host 候选",
+  "remoteNetworkNotObserved": "未观测到",
+  "remoteNetworkIceLookup": "获取 ICE 服务耗时",
+  "remoteNetworkDirectBudget": "直连超时设置",
   "remotePairEntry": "扫码配对电脑",
   "remotePairTitle": "扫码配对电脑",
   "remotePairSubtitle": "免注册 Remote 账号，不传 DeepSeek 密码或登录凭据",
@@ -19763,6 +19826,15 @@
   "statePluginPackagePlatform": "这个软件包不支持当前主机的系统或处理器架构。请选择兼容的版本或换一台主机。",
   "statePluginPackagePeers": "主机缺少配套依赖，或版本不匹配。请在详情里查看缺少的软件包和所需版本。",
   "stateChatCorrupt": "这段对话的历史记录已损坏。请保留原记录并导出诊断包，暂时可在新对话中继续。",
+  "stateChatSyncEta": "约剩 {time}",
+  "@stateChatSyncEta": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stateChatSyncRestartHint": "重试将从头下载。",
   "systemActionsTitle": "系统操作",
   "systemActionsSubtitle": "让 AI 帮你打开应用和系统页面，随时可以关",
   "systemActionsReady": "已开启",

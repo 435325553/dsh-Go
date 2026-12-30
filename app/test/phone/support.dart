@@ -292,6 +292,16 @@ class FakePhoneNative {
         return onRetryInterruption?.call() ?? false;
       case 'testScreen':
         return screen;
+      case 'setBackgroundPreviewHd':
+        status = {
+          ...status,
+          'statusRevision': (status['statusRevision'] as int) + 1,
+          'background': {
+            ..._background,
+            'preview': {...(_background['preview'] as Map), 'hd': args['hd']},
+          },
+        };
+        return true;
       case 'setBackgroundViewport':
         final viewportResult = results[call.method] ?? {'ok': true};
         if (viewportResult['ok'] == true) {

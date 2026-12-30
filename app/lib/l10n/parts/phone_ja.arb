@@ -454,7 +454,8 @@
   "phoneGlowOnActionOnly": "操作中のみ点灯",
   "phoneGlowOnActionOnlyHint": "思考中、一時停止中、確認待ちのときは消灯します",
   "phoneSystemIsland": "システムのアイランドに表示",
-  "phoneSystemIslandHint": "Android 16 ライブアップデートや HyperOS フォーカス通知対応端末（Xiaomi、OPPO/OnePlus/realme、Honor、Pixel、Samsung など）で、フローティングバーの代わりにシステムのアイランドやステータスバーカプセルを使用します",
+  "phoneSystemIslandHint": "Android 16 ライブアップデートまたは HyperOS フォーカス通知で、システムのアイランドやチップを使います。vivo OriginOS などでの表示位置はシステムが決めます。",
+  "phoneCheckLiveSettings": "ライブアクティビティの設定を確認",
   "phoneSystemIslandOff": "通知設定で先に「ライブアクティビティ」をオンにしてください。オフの間はフローティングバーが表示されます",
   "phoneSystemIslandUnsupported": "この端末には利用できるシステムアイランドがないため、フローティングバーを使用します",
   "phoneDeveloperOptions": "開発者向けオプション",
@@ -619,5 +620,9 @@
   "phonePreviewCaptureFailed": "バックグラウンド画面を取得できません。端末でタスクの進行状況を確認してください。",
   "phoneControlCheckNotifications": "スマホ操作の確認通知を確認してください",
   "phoneSelfCheckProbeSendFailed": "テスト用のタップを送信できませんでした。バックグラウンド画面でアプリが開いても、タップできるとは限りません。",
-  "phoneSelfCheckProbeNoReceipt": "テスト用のタップを送信しましたが、受信を確認できませんでした。重複を避けるため、もう一度タップする前に操作結果を確認してください。"
+  "phoneSelfCheckProbeNoReceipt": "テスト用のタップを送信しましたが、受信を確認できませんでした。重複を避けるため、もう一度タップする前に操作結果を確認してください。",
+  "phonePreviewHd": "高画質プレビュー",
+  "phonePreviewHdDescription": "アプリ内で最大 540 × 1200 で表示します。電池の消費量が増えることがあります。大きすぎるフレームは画質を下げて表示します。",
+  "phoneOperatorReviewProvider": "選択中のカスタムモデルを利用できません。この端末のプロバイダーを確認してください。URL、プロトコル、ヘッダーの変更後はこの端末で API キーを再入力して保存してください。",
+  "phoneAdbPortInputHint": "IP:ポートを貼り付けるとポートのみ使用"
 }

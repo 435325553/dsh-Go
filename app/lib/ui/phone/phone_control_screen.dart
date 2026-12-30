@@ -28,6 +28,7 @@ import '../common/feature_tile.dart';
 import '../settings/background_guide_page.dart';
 import '../settings/index/spots.dart';
 import '../settings/index/spot_anchor.dart';
+import '../settings/notification_settings.dart';
 import '../common/list_page_row.dart';
 import '../common/status_chip.dart';
 import '../common/overview_card.dart';
@@ -645,7 +646,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             ].any((spot) => spot.id == targetSpot),
             children: [
               if (status.enabled) ...[
-                _floatingBar(),
+                _floatingBar(status.device.sdkInt),
                 gap,
                 ListPageCard(
                   children: [
@@ -947,13 +948,19 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
 
   Future<void> _setSystemIsland(bool on) => ref.read(phoneOverlayPrefsProvider.notifier).setSystemIsland(on);
 
+  Future<void> _checkLiveSettings() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const NotificationSettingsPage()));
+    if (mounted) ref.invalidate(phoneSystemIslandProvider);
+  }
+
   /// 悬浮条: 闲置时不透明度, 闲置时自动收起, 屏幕边缘光效, 用系统灵动岛显示, 完成后返回 dsh-go.
-  Widget _floatingBar() {
+  Widget _floatingBar(int? sdk) {
     final overlay = ref.watch(phoneOverlayPrefsProvider);
     final returnAfterDone = ref.watch(phoneReturnPrefProvider);
     // The switch works only where the phone has its own island; elsewhere the row says why not.
-    final island = ref.watch(phoneSystemIslandProvider).value ?? (vendor: false, shows: false);
-    final islandOn = island.vendor && overlay.systemIsland;
+    final island = ref.watch(phoneSystemIslandProvider).value;
+    final supported = island?.vendor == true;
+    final islandOn = supported && overlay.systemIsland;
     return ListPageCard(
       title: context.l10n.phoneFloatingBar,
       children: [
@@ -1003,19 +1010,25 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
           child: ListPageRow(
             icon: AppIcons.systemIsland,
             spot: Spots.phoneSystemIsland,
-            subtitle: !island.vendor
+            subtitle: island?.vendor == false
                 ? context.l10n.phoneSystemIslandUnsupported
-                : islandOn && !island.shows
+                : islandOn && island?.shows == false
                 ? context.l10n.phoneSystemIslandOff
                 : context.l10n.phoneSystemIslandHint,
             subtitleMaxLines: 3,
-            onTap: island.vendor ? () => unawaited(_setSystemIsland(!overlay.systemIsland)) : null,
+            onTap: supported ? () => unawaited(_setSystemIsland(!overlay.systemIsland)) : null,
             trailing: Switch.adaptive(
               value: islandOn,
-              onChanged: feelToggle(island.vendor ? (v) => unawaited(_setSystemIsland(v)) : null),
+              onChanged: feelToggle(supported ? (v) => unawaited(_setSystemIsland(v)) : null),
             ),
           ),
         ),
+        if (island?.shows == false && (supported ? islandOn : (sdk ?? 0) >= 36))
+          ListPageRow(
+            icon: AppIcons.notifications,
+            title: context.l10n.phoneCheckLiveSettings,
+            onTap: () => unawaited(_checkLiveSettings()),
+          ),
         MergeSemantics(
           child: ListPageRow(
             icon: AppIcons.returnToApp,

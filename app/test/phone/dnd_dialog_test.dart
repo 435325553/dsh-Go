@@ -48,6 +48,23 @@ void main() {
   for (final pair in [true, false]) {
     final method = pair ? 'adbPair' : 'adbConnect';
 
+    testWidgets('a pasted address supplies only the local $method port', (tester) async {
+      final native = FakePhoneNative(status: phoneStatus(paired: !pair));
+      await pumpPhone(tester, const PhoneDndPage(), native: native);
+      await _open(tester, pair: pair, paired: !pair);
+      final field = find.byType(TextField).last;
+      for (final invalid in ['123456', '192.0.2.1:', '[2001:db8::1]:65536']) {
+        await tester.enterText(field, invalid);
+        await tester.pump();
+        expect(tester.widget<FilledButton>(_submit(pair)).onPressed, isNull, reason: invalid);
+      }
+      await tester.enterText(field, pair ? '192.0.2.1:37245' : '[2001:db8::1]:42175');
+      await tester.pump();
+      await tester.tap(_submit(pair));
+      await tester.pumpAndSettle();
+      expect(native.callsOf(method).single.arguments, {if (pair) 'code': '482913', 'port': pair ? 37245 : 42175});
+    });
+
     testWidgets('a queued $method submit reads the current port', (tester) async {
       final native = FakePhoneNative(status: phoneStatus(paired: !pair));
       await pumpPhone(tester, const PhoneDndPage(), native: native);

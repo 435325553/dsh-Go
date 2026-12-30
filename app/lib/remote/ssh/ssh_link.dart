@@ -5,6 +5,7 @@ import 'package:dsh_client/dsh_client.dart';
 import '../../app_platform.dart';
 import '../../l10n/l10n.dart';
 import '../link_status.dart';
+import 'isolated_ssh_transport.dart';
 import 'local_forward.dart';
 import 'remote_bootstrap.dart';
 import 'ssh_host_config.dart';
@@ -77,7 +78,7 @@ class SshHostLink implements HostLink {
     this.keepAliveTimeout = const Duration(seconds: 10),
     this.tunnelProbeTimeout = const Duration(seconds: 10),
     this.retryFirstOpen = true,
-  }) : _transportFactory = transportFactory ?? DartSshTransport.connect,
+  }) : _transportFactory = transportFactory ?? IsolatedSshTransport.connect,
        _connectClient = connectClient ?? _defaultConnector,
        _backoff = backoff ?? Backoff() {
     _kickSub = kicks?.listen((_) => kick());
@@ -108,8 +109,9 @@ class SshHostLink implements HostLink {
   HostLinkStatus _status = HostLinkStatus.idle;
 
   SshTransport? _transport;
+  Completer<void>? _handshake;
   SshTransport? _foregroundProbe;
-  Completer<SshTransport> _ready = Completer<SshTransport>();
+  Completer<SshTransport>? _ready;
   LocalForwarder? _forwarder;
   RemoteDshEndpoint? _endpoint;
   DshClient? _client;
@@ -144,7 +146,10 @@ class SshHostLink implements HostLink {
   /// while for a reconnect.
   Future<SshTransport> get transport async {
     _checkOpen();
-    return _transport ?? await _ready.future.timeout(const Duration(seconds: 20));
+    final current = _transport;
+    if (current != null) return current;
+    final pending = _ready ??= Completer<SshTransport>();
+    return pending.future.timeout(const Duration(seconds: 20));
   }
 
   /// The local forward port (null before the first tunnel).
@@ -254,7 +259,7 @@ class SshHostLink implements HostLink {
       at(HostLinkStep.connect, detail: _config.address);
       secrets = await _loadSecrets();
       _checkOpen();
-      transport = await _transportFactory(SshConnectParams.of(_config, secrets), (key) async {
+      Future<bool> verify(PresentedHostKey key) async {
         if (_closed) return false;
         at(HostLinkStep.verifyHostKey, detail: '${key.shortType} ${key.fingerprint}');
         switch (checkHostKey(_config, key)) {
@@ -281,7 +286,16 @@ class SshHostLink implements HostLink {
             if (_closed) return false;
             return true;
         }
-      });
+      }
+
+      // Only cancel a connection still being opened. A managed stop borrows
+      // the installed transport after retiring the rest of this link.
+      final handshake = _handshake = Completer<void>();
+      try {
+        transport = await _transportFactory(SshConnectParams.of(_config, secrets, cancelled: handshake.future), verify);
+      } finally {
+        _handshake = null;
+      }
       if (_closed) {
         transport.close();
         throw StateError('link closed');
@@ -499,7 +513,8 @@ class SshHostLink implements HostLink {
 
   void _installTransport(SshTransport transport) {
     _transport = transport;
-    if (!_ready.isCompleted) _ready.complete(transport);
+    _ready?.complete(transport);
+    _ready = null;
     unawaited(
       transport.done.then((_) {
         if (!identical(_transport, transport)) return;
@@ -521,7 +536,6 @@ class SshHostLink implements HostLink {
   void _clearTransport(SshTransport transport) {
     if (!identical(_transport, transport)) return;
     _transport = null;
-    if (_ready.isCompleted) _ready = Completer<SshTransport>();
     transport.close();
   }
 
@@ -533,8 +547,7 @@ class SshHostLink implements HostLink {
 
   /// Channels for the forwarder: waits (bounded) for a live SSH connection.
   Future<TunnelChannel> _openChannel() async {
-    _checkOpen();
-    final transport = _transport ?? await _ready.future.timeout(const Duration(seconds: 20));
+    final transport = _transport ?? await this.transport;
     _checkOpen();
     final endpoint = _endpoint;
     if (endpoint == null) throw StateError('no remote endpoint yet');
@@ -765,6 +778,9 @@ class SshHostLink implements HostLink {
     if (_closed) return;
     _emit(HostLinkStatus.idle);
     _closed = true;
+    _handshake?.complete();
+    _ready?.completeError(StateError('link closed'));
+    _ready = null;
     _delay.cancel();
     await _kickSub?.cancel();
     await _muxSub?.cancel();
@@ -798,7 +814,7 @@ Future<PresentedHostKey> fetchHostKey(
     cancelled: cancelled,
   );
   try {
-    final transport = await (transportFactory ?? DartSshTransport.connect)(params, (key) {
+    final transport = await (transportFactory ?? IsolatedSshTransport.connect)(params, (key) {
       seen = key;
       return false;
     });

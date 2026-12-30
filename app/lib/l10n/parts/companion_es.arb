@@ -877,5 +877,6 @@
   "companionBindSessionInUse": "Esa conversación ya está vinculada a otro compañero.",
   "companionBindSessionStale": "No se puede vincular este chat. Elige la conversación original en lugar de una bifurcación.",
   "companionBindSessionFailed": "No se pudo vincular. Inténtalo de nuevo más tarde.",
-  "companionBlankFrame": "Si no ves a tu acompañante, cambia la opción Compatibilidad de vista web en Ajustes y vuelve a entrar en la sala."
+  "companionBlankFrame": "Si no ves a tu acompañante, cambia la opción Compatibilidad de vista web en Ajustes y vuelve a entrar en la sala.",
+  "companionScreenLastRead": "Última lectura de pantalla el {time}"
 }

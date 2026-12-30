@@ -1079,7 +1079,9 @@ class FakeRemoteHost {
   /// Candidates the Host received, by connection id, and offers in order.
   final Map<String, int> rtcCandidates = {};
   String rtcAnswerSdp = 'v=0 fake-answer';
-  final List<Map<String, Object?>> extraRtcCandidates = [];
+  final List<Map<String, Object?>> rtcAnswerCandidates = [
+    {'candidate': 'candidate:2 1 udp 2122260223 192.168.1.30 40000 typ host', 'sdpMid': '0'},
+  ];
   final List<String> rtcOffers = [];
 
   /// `harness.transport.describe` capabilities and optional extra metadata.
@@ -1248,12 +1250,7 @@ class FakeRemoteHost {
           'targetDeviceId': connection.clientId,
           'sdp': rtcAnswerSdp,
         });
-        _sendControl('signal.ice', {
-          'connectionId': connection.connectionId,
-          'targetDeviceId': connection.clientId,
-          'candidate': {'candidate': 'candidate:2 1 udp 2122260223 192.168.1.30 40000 typ host', 'sdpMid': '0'},
-        });
-        for (final candidate in extraRtcCandidates) {
+        for (final candidate in rtcAnswerCandidates) {
           _sendControl('signal.ice', {
             'connectionId': connection.connectionId,
             'targetDeviceId': connection.clientId,

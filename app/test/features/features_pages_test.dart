@@ -8,6 +8,7 @@ import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/features_state.dart';
 import 'package:dsh_app/state/schedule_editor_state.dart' show deviceTimeZoneProvider;
 import 'package:dsh_app/state/sessions_state.dart';
@@ -580,6 +581,69 @@ void main() {
         expect(find.byType(ScheduleDetailPage), change == 'none' ? findsNothing : findsOneWidget);
         if (change == 'revision') expect(find.text('任务刚被改过，返回后再试'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a schedule can mute just the linked conversation and restore its reminders', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final task = _tasks.first;
+      await _pump(tester, ScheduleDetailPage(task: task, now: _now));
+      final scope = ProviderScope.containerOf(tester.element(find.byType(ScheduleDetailPage)), listen: false);
+      final key = resultMuteKey(scope.read(activeHostProvider), task.sessionId!);
+      await _reveal(tester, find.text('静音结果通知'));
+      await tester.tap(find.text('静音结果通知'));
+      await pumpFrames(tester);
+      expect(scope.read(notifyPrefsProvider).mutedResults, {key});
+      expect(find.text('恢复结果通知'), findsOneWidget);
+      await tester.tap(find.text('恢复结果通知'));
+      await pumpFrames(tester);
+      expect(scope.read(notifyPrefsProvider).mutedResults, isEmpty);
+    });
+
+    for (final target in ['new', 'new_once']) {
+      testWidgets('an uncreated $target chat is not deleted and opens the actual delivery', (tester) async {
+        final task = ScheduleTask.fromJson({
+          'id': 'job',
+          'kind': 'daily',
+          'title': '日报',
+          'prompt': '整理日报',
+          'time': '09:00',
+          'target': {'kind': target},
+          'status': 'active',
+        })!;
+        var catalog = task;
+        carrier.handlers['schedule/run'] = (_) {
+          final reply = {
+            ...task.record,
+            'status': 'active',
+            if (target == 'new_once') 'target': {'kind': 'session', 'sessionId': 's2'},
+            'lastDelivery': {'targetSessionId': 's2'},
+          };
+          catalog = ScheduleTask.fromJson(reply)!;
+          return reply;
+        };
+        await _pump(
+          tester,
+          ScheduleDetailPage(task: task, now: _now),
+          overrides: [
+            ...live(),
+            schedulesProvider.overrideWith((ref) async => [catalog]),
+            scheduleHistoryProvider.overrideWith((ref, _) async => ScheduleHistory(runs: [])),
+            deviceTimeZoneProvider.overrideWith((ref) async => 'Asia/Shanghai'),
+          ],
+        );
+        expect(find.text('对话已删除'), findsNothing);
+        expect(find.text(target == 'new' ? '每次运行都新建对话' : '首次运行时创建对话'), findsOneWidget);
+        expect(find.text('静音结果通知'), findsNothing);
+        final scope = ProviderScope.containerOf(tester.element(find.byType(ScheduleDetailPage)), listen: false);
+        await _reveal(tester, find.text('立即运行'));
+        await tester.tap(find.text('立即运行'));
+        await pumpFrames(tester);
+        expect(find.text('静音结果通知'), target == 'new_once' ? findsOneWidget : findsNothing);
+        await tester.tap(find.byType(SnackBarAction));
+        await pumpFrames(tester);
+        expect(scope.read(currentSessionProvider), 's2');
+        expect(carrier.argsOf('schedule/run'), hasLength(1));
       });
     }
 

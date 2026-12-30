@@ -6,6 +6,8 @@ import 'package:dsh_app/state/cot_translation_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
+import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/themes/theme_pack.dart' show ThemeAssistantStyle;
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_model.dart' show dshUiPlainText;
 import 'package:dsh_app/ui/chat/widgets/attachments.dart' show AttachButton;
@@ -323,7 +325,11 @@ void main() {
 
     testWidgets('the row: copy, and branch when DSH allows; no rating', (tester) async {
       final platform = _platform(tester);
-      final harness = ChatHarness(session: 's1', states: {'s1': _conversation()});
+      final harness = ChatHarness(
+        session: 's1',
+        states: {'s1': _conversation()},
+        settings: const AppSettings(loaded: true, apiKey: testKey, assistantStyle: ThemeAssistantStyle.card),
+      );
       await _pump(tester, harness);
       // Not branchable (the fake reports nothing): copy only.
       expect(find.byTooltip('复制'), findsOneWidget);

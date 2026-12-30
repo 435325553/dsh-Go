@@ -4381,6 +4381,13 @@ class L10nJa extends L10n {
   String get androidShellErrorConfirmationTimeout => '確認待ちがタイムアウトし、コマンドは実行されませんでした。必要な場合は再度リクエストしてください。';
 
   @override
+  String get androidShellErrorShizukuBindTimeout =>
+      'Shizuku による Android Shell ユーザーサービスの起動待ちがタイムアウトしました。Shizuku が実行中で許可済みでも繰り返す場合、システムの互換性に問題がある可能性があります。';
+
+  @override
+  String get androidShellErrorShizukuRequestFailed => 'Shizuku に許可リクエストを送信できませんでした。サービスが実行中か確認し、もう一度お試しください。';
+
+  @override
   String get androidBackgroundProtectionTitle => 'バックグラウンド保護の強化';
 
   @override
@@ -11153,6 +11160,11 @@ class L10nJa extends L10n {
   String get companionBlankFrame => 'パートナーが見えない場合は、設定で「ウェブ表示の互換モード」を切り替え、ルームに入り直してください。';
 
   @override
+  String companionScreenLastRead(String time) {
+    return '前回の画面読み取り $time';
+  }
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '「$room」があなたの判断を待っているよ：$question';
   }
@@ -14996,6 +15008,15 @@ class L10nJa extends L10n {
   String get featuresScheduleChatDeleted => 'チャットは削除済み';
 
   @override
+  String get featuresScheduleChatFirstRun => '初回実行時に会話を作成';
+
+  @override
+  String get featuresScheduleChatEachRun => '実行ごとに新しい会話を作成';
+
+  @override
+  String get featuresScheduleMuteChatHint => 'この会話の全タスクに適用されます。承認と質問の通知設定は変わりません。';
+
+  @override
   String get featuresScheduleEdit => 'タスクを編集';
 
   @override
@@ -15227,6 +15248,21 @@ class L10nJa extends L10n {
   String get feelHapticsHint => 'タップや切り替え時に軽く振動します。完了・確認待ち・質問・エラーそれぞれに固有のリズムがあります';
 
   @override
+  String get feelTouchStrength => 'タップ時の振動の強さ';
+
+  @override
+  String get feelTouchStrengthHint => '選択中の強さをもう一度タップして試せます。感じ方は端末によって異なります。';
+
+  @override
+  String get feelTouchLight => '弱い';
+
+  @override
+  String get feelTouchStandard => '標準';
+
+  @override
+  String get feelTouchStrong => '強い';
+
+  @override
   String get feelLaunchHaptics => '起動時の振動';
 
   @override
@@ -15296,6 +15332,38 @@ class L10nJa extends L10n {
 
   @override
   String get fileUploadFailed => 'PCに送信できませんでした';
+
+  @override
+  String fileUploadPercent(int percent, String name) {
+    return '$percent% · $name';
+  }
+
+  @override
+  String get fileDisplayOptions => '並べ替えと表示';
+
+  @override
+  String get fileSortByName => '名前順';
+
+  @override
+  String get fileSortRecent => '更新日時の新しい順';
+
+  @override
+  String get fileSortLargest => 'サイズの大きい順';
+
+  @override
+  String get fileShowHidden => '隠しファイルとフォルダを表示';
+
+  @override
+  String get fileHiddenOnly => 'このフォルダには隠し項目だけがあります';
+
+  @override
+  String get fileWordText => '本文をプレビュー';
+
+  @override
+  String get fileWordLayout => 'PDF レイアウトを表示';
+
+  @override
+  String get fileWordTextNote => '本文プレビューでは画像と元のレイアウトが省略されます。';
 
   @override
   String get fileSharingTitle => 'Ubuntuフォルダ共有';
@@ -17191,7 +17259,7 @@ class L10nJa extends L10n {
   String get hubBackupTitle => 'アプリ設定のバックアップと復元';
 
   @override
-  String get hubBackupInfo => 'テーマモード、チャットの文字サイズ、アシスタントのアイコンの大きさ、入力と表示の設定を書き出します。会話、鍵、パスワードは含みません。';
+  String get hubBackupInfo => 'テーマモード、チャットの文字サイズ、アシスタントのアイコンの大きさ、返信スタイル、入力と表示の設定を書き出します。会話、鍵、パスワードは含みません。';
 
   @override
   String get hubBackupSsh => 'SSH の接続先も書き出す';
@@ -17322,6 +17390,24 @@ class L10nJa extends L10n {
 
   @override
   String get hubThemeLightDark => 'ライト / ダーク';
+
+  @override
+  String get hubAssistantStyle => 'アシスタントの返信スタイル';
+
+  @override
+  String get hubAssistantStyleHint => '既定テーマの返信本文だけに適用します。テーマパックでは独自のスタイルを使います。';
+
+  @override
+  String get hubAssistantPlain => '枠なし';
+
+  @override
+  String get hubAssistantCard => 'カード';
+
+  @override
+  String get hubAssistantLeftRule => '左縦線';
+
+  @override
+  String get searchKwAssistantStyle => '返信,吹き出し,枠線,カード,縦線,レイアウト';
 
   @override
   String get hubPermissionPhone => 'スマホ';
@@ -18495,7 +18581,7 @@ class L10nJa extends L10n {
   String get notifyHideDetails => '会話の詳細を非表示';
 
   @override
-  String get notifyHideDetailsHint => '通知とライブアクティビティには状態のみ表示します。詳細の確認と承認は会話を開いて行います。';
+  String get notifyHideDetailsHint => '通知、ライブアクティビティ、デスクトップペットの会話通知には状態のみ表示します。詳細の確認と承認は会話を開いて行います。';
 
   @override
   String get searchKwNotifyHideDetails => 'プライバシー ロック画面 通知 プレビュー 非表示 要約 承認';
@@ -18591,6 +18677,18 @@ class L10nJa extends L10n {
 
   @override
   String get liveSettingsSubtitle => '作業中・確認待ち・スマホ操作中に、進捗をステータスバーやロック画面、Dynamic Islandに表示します';
+
+  @override
+  String get liveChipStatus => '折りたたみ時に状態を表示';
+
+  @override
+  String get liveChipStatusHint => 'チャットの実行中は、ステータスバーのチップに経過時間の代わりに短い状態を表示します。表示はシステムによって異なります。';
+
+  @override
+  String get searchKwLiveChipStatus => 'ステータスバー,チップ,経過時間,アイランド,ライブアクティビティ';
+
+  @override
+  String get searchNeedsLiveUpdates => 'Android 16 以降でライブアップデートの許可が必要です';
 
   @override
   String get liveSettingsFooter =>
@@ -21994,7 +22092,10 @@ class L10nJa extends L10n {
 
   @override
   String get phoneSystemIslandHint =>
-      'Android 16 ライブアップデートや HyperOS フォーカス通知対応端末（Xiaomi、OPPO/OnePlus/realme、Honor、Pixel、Samsung など）で、フローティングバーの代わりにシステムのアイランドやステータスバーカプセルを使用します';
+      'Android 16 ライブアップデートまたは HyperOS フォーカス通知で、システムのアイランドやチップを使います。vivo OriginOS などでの表示位置はシステムが決めます。';
+
+  @override
+  String get phoneCheckLiveSettings => 'ライブアクティビティの設定を確認';
 
   @override
   String get phoneSystemIslandOff => '通知設定で先に「ライブアクティビティ」をオンにしてください。オフの間はフローティングバーが表示されます';
@@ -22627,6 +22728,19 @@ class L10nJa extends L10n {
 
   @override
   String get phoneSelfCheckProbeNoReceipt => 'テスト用のタップを送信しましたが、受信を確認できませんでした。重複を避けるため、もう一度タップする前に操作結果を確認してください。';
+
+  @override
+  String get phonePreviewHd => '高画質プレビュー';
+
+  @override
+  String get phonePreviewHdDescription => 'アプリ内で最大 540 × 1200 で表示します。電池の消費量が増えることがあります。大きすぎるフレームは画質を下げて表示します。';
+
+  @override
+  String get phoneOperatorReviewProvider =>
+      '選択中のカスタムモデルを利用できません。この端末のプロバイダーを確認してください。URL、プロトコル、ヘッダーの変更後はこの端末で API キーを再入力して保存してください。';
+
+  @override
+  String get phoneAdbPortInputHint => 'IP:ポートを貼り付けるとポートのみ使用';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -23311,7 +23425,7 @@ class L10nJa extends L10n {
   String get phoneUnlockOwnApp => 'DSH Go 自身';
 
   @override
-  String get phoneUnlockOwnAppHint => 'DSH Go の画面を読み取り・開く';
+  String get phoneUnlockOwnAppHint => '読み取り専用。タップ、スクロール、入力は不可';
 
   @override
   String get phoneUnlockBusy => 'タスク実行中は有効にできません。終了後にお試しください';
@@ -23386,7 +23500,7 @@ class L10nJa extends L10n {
   String get phoneUnlockSecretsRisk2 => '意図しない決済や送金が完了してしまう恐れがあります';
 
   @override
-  String get phoneUnlockOwnAppCan1 => 'DSH Go のページを開く（タップや入力は引き続き禁止）';
+  String get phoneUnlockOwnAppCan1 => 'DSH Go の画面を開けます。タップ、スクロール、入力はできません';
 
   @override
   String get phoneUnlockOwnAppCan2 => 'DSH Go 画面上のチャットや設定を読み取る';
@@ -27820,6 +27934,36 @@ class L10nJa extends L10n {
   String remoteWindowsJobHint(String command, String mode) {
     return 'Windows でコマンドツールを起動できませんでした。他の利用者がいないことを確認し、マネージド DSH を停止してから Windows のデスクトップ端末で次のコマンドを実行してみてください。\n$command\n端末を開いたまま、SSH ホストの設定で「$mode」を選び、起動 URL を貼り付けて再試行してください。';
   }
+
+  @override
+  String get remoteNetworkDirectDetails => '直接接続の詳細';
+
+  @override
+  String get remoteNetworkDirectExplain => '接続要求からの経過時間です。ローカルアドレスを交換しても直接接続できない場合があります。';
+
+  @override
+  String get remoteNetworkAccepted => '要求の受理';
+
+  @override
+  String get remoteNetworkOffer => 'Offer 送信';
+
+  @override
+  String get remoteNetworkAnswer => 'Answer 受信';
+
+  @override
+  String get remoteNetworkLocalCandidate => '自端末の host 候補を送信';
+
+  @override
+  String get remoteNetworkRemoteCandidate => '相手の host 候補を受信';
+
+  @override
+  String get remoteNetworkNotObserved => '未確認';
+
+  @override
+  String get remoteNetworkIceLookup => 'ICE サーバー取得時間';
+
+  @override
+  String get remoteNetworkDirectBudget => '直接接続のタイムアウト';
 
   @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';
@@ -32930,6 +33074,14 @@ class L10nJa extends L10n {
 
   @override
   String get stateChatCorrupt => 'この会話の履歴が破損しています。元の記録を保持して診断情報をエクスポートし、当面は新しい会話で続けてください。';
+
+  @override
+  String stateChatSyncEta(String time) {
+    return '残り約 $time';
+  }
+
+  @override
+  String get stateChatSyncRestartHint => '再試行すると最初からダウンロードします。';
 
   @override
   String get systemActionsTitle => 'システム操作';

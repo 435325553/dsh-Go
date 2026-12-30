@@ -56,6 +56,13 @@ void main() {
     await refresh(stopped, '看不到屏幕，点开授权');
     await refresh({...stopped, 'accessibility': true}, '看屏尚未启动，试试重新开启「她一直在」');
     const active = {'resident_active': true, 'accessibility': true};
+    final readAt = DateTime(2026, 2, 3, 8, 45);
+    final date = MaterialLocalizations.of(tester.element(find.byType(CompanionScreenRow))).formatShortDate(readAt);
+    final observed = {'last_observed_at_ms': readAt.millisecondsSinceEpoch};
+    await refresh({...active, ...observed}, '在看 · 正常\n上次读取屏幕 $date 08:45');
+    await refresh({...active, ...observed, 'frequency': 'silent'}, '在看 · 只看\n上次读取屏幕 $date 08:45');
+    await refresh({...observed, 'projection_active': true, 'usage_access': false}, '看不到屏幕，点开授权');
+    await refresh({...stopped, ...observed, 'accessibility': true}, '看屏尚未启动，试试重新开启「她一直在」');
     for (final entry in const {
       'no_model': '上次没有可用模型，请检查模型设置',
       'quota': '上次已达每小时开口上限，可稍后再试或调整上限',

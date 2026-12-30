@@ -295,7 +295,8 @@ List<ChatRow> deriveRows({
         }
         final talk = tools.sublist(i, end);
         // Looking who is here, with nobody spoken to, is an ordinary call.
-        if (talk.any((tool) => tool.name == 'peers_send' || tool.name == 'peers_wait')) {
+        if (talk.any((tool) => tool.name == 'peers_send' || tool.name == 'peers_wait') &&
+            (revealReply == null || !talk.any((tool) => tool.key == revealReply))) {
           flushRun();
           rows.add(
             PeerTalkRow(
@@ -308,7 +309,7 @@ List<ChatRow> deriveRows({
           continue;
         }
       }
-      if (hasToolCard(tool)) {
+      if (hasToolCard(tool) || (revealReply != null && tool.key == revealReply)) {
         flushRun();
         rows.add(ToolCallRow(tool));
       } else {
@@ -368,7 +369,7 @@ List<ChatRow> deriveRows({
             tool.status == ToolStatus.streaming ||
             tool.status == ToolStatus.awaitingApproval) {
           active = true;
-        } else {
+        } else if (tool.key != revealReply) {
           eligible.add(tool.key);
         }
       }
@@ -446,6 +447,8 @@ List<ChatRow> deriveRows({
         }
       }
       switch (row) {
+        case final ToolCallRow row when revealReply != null && row.key == revealReply:
+          kept.add(row);
         case final ToolCallRow row when hasToolCard(row.item):
           // 原生卡片是给人看的:工具行收进去,卡片留在外面。
           toolCalls++;

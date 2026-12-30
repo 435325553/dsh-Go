@@ -73,6 +73,12 @@ After a system force-stop, reopen DSH Go before it can recover. Repeated failure
 - **Self-ADB**: enable Wireless debugging in Android Developer options, open its pairing-code dialog, and enter the six-digit code and pairing port here (or use discovery). Connect after pairing. The connection port differs from the pairing port; leave it blank to discover a local endpoint. If your device does not offer a pairing code, you cannot use this pairing method. A connection port cannot replace the code. Pairing codes are not saved or logged. This feature does not contact other devices.
 - **Root** appears only when the local Root plugin is enabled and the channel is available. Select Root, review the risk notice, turn on Android Shell and tap **Connect the Root channel**. Your root manager may request authorization. Check that the connection reports UID 0. Disabling or removing the plugin makes this channel unavailable.
 
+Both Android Shell and **Non-disruptive mode** accept a port number or a pasted `IP:port` or `[IPv6]:port` in the local ADB port field. The app uses only the port and always connects to this phone. Use the pairing dialog’s port to pair and the port on the main Wireless debugging screen to connect.
+
+If the app cannot send a permission request, check that Shizuku is running, then request permission again. You still need to approve the prompt.
+
+Even after authorization, Android Shell waits for Shizuku to start its user service. A timeout at this stage means the command has not started. Check the failure reason in settings. Repeated timeouts can indicate a system compatibility issue.
+
 By default, each `android_shell` command opens a native confirmation card. Check the full command, channel and actual UID. **Allow once** approves only that command. **Allow this turn** also approves later commands on the same channel with the same UID until the turn ends. That approval does not cover a different channel, a different UID or a new turn. **Cancel** drops only the current command. Do not reword it or switch channels to bypass the decision.
 
 Screen control exemptions and **Always allow** do not apply to Shell. System, background display and accessibility recovery permissions do not authorize arbitrary commands. App rules cannot limit every Shell operation.
@@ -120,7 +126,7 @@ Expand **More settings** on the phone control page, then adjust it under **Float
 - **Idle opacity**: how far the ball fades after 3 seconds untouched, 30% to 100%, 70% by default. A touch brings it back; the capsule, the card and anything waiting for you stay solid.
 - **Screen edge glow**: on by default. Turn it off to remove the light. With **Only during actions** on, the light goes out while DSH thinks, pauses or waits for you.
 - **Collapse when idle**: off by default, so the bar folds only when you tap it. Turned on, the card closes after a few untouched seconds and the capsule then shrinks to a ball, opening by itself when you need to approve something.
-- **Show in the system island** is on by default. On vivo OriginOS and other systems, check **Live activity** under **Notifications** in the app. If the system offers a Live Updates permission page, you can set your preference before granting access. The floating bar stays in use until notifications are allowed and live activities are enabled and permitted. The system chooses how to display them.
+- **Show in the system island** is on by default. If the floating bar still appears on vivo OriginOS or another system, tap **Check live activity settings** to review notification channels and permissions. The app checks again when you return. If there is no shortcut, open **Notifications** in the app and check **Live activity**. If the system offers a Live Updates permission page, you can set your preference before granting access. The floating bar stays in use until notifications are allowed and live activities are enabled and permitted. The system chooses how to display them.
 - **Back to DSH Go when done**: on by default. When the reply ends and the app is in the background, it tries to bring you back to that chat. On Android, automatic return keeps an active voice call on screen. If the system blocks background windows, use the notification. See Confirmations and return below.
 
 Whatever the settings, the bar closes when the reply ends.
@@ -251,6 +257,8 @@ If the input test window is not ready, choose Input receiver check (B) in **Tech
 “Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display. If the background display status is unavailable, **Retry** only refreshes the status.
 
 Turn on **Live background preview** in **Non-disruptive mode**. On the Phone control page, tap the matching task number to preview its background display without switching tasks. The preview reports a nearly black frame, an oversized frame, or a capture failure separately. A black frame alone does not indicate a protected screen.
+
+Pinch to zoom if the text looks small. You can also turn on **HD preview** under **Live background preview**. This raises the in-app portrait limit from 360 × 800 to 540 × 1200. Landscape swaps the dimensions. HD may use more battery. Oversized frames fall back to standard quality. Both settings show up to 5 frames per second and leave the background display resolution unchanged.
 
 A list or search page may expose few readable controls on the background display, even when you can see it in the local preview. The preview cannot substitute for a tool screenshot. A protected screen clears the preview. Sensitive inputs or an incomplete control tree can also prevent a screenshot from being shared. Check the page on your phone and finish the step manually. If the target app leaves the background display, check which steps completed before submitting anything again.
 

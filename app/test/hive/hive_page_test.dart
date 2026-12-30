@@ -3,8 +3,14 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/desktop/platform.dart';
+import 'package:dsh_app/desktop/ui/desktop_layout_state.dart';
 import 'package:dsh_app/state/agent_backend_state.dart'
-    show AgentBackendChoiceController, StartupAgentController, agentBackendChoiceProvider, agentNewChatCwdProvider;
+    show
+        AgentBackendChoiceController,
+        StartupAgentController,
+        agentBackendChoiceProvider,
+        agentNewChatCwdProvider,
+        startupAgentProvider;
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/hive_front_state.dart';
 import 'package:dsh_app/state/hive_state.dart';
@@ -727,6 +733,44 @@ void main() {
     expect((await SharedPreferences.getInstance()).getString(key), 'codex');
   });
 
+  test('a late startup choice updates only the return target of the most recent room visit', () async {
+    const host = HostRef.computer('visiting');
+    final key = AgentBackendChoiceController.keyFor(host);
+    SharedPreferences.setMockInitialValues({StartupAgentController.keyFor(host): 'claude', key: 'gemini'});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(activeHostProvider.notifier).select(host);
+    final choice = container.read(agentBackendChoiceProvider.notifier);
+    await choice.select(null, temporary: true);
+    final first = choice.selectionRevision;
+    await choice.select('acp:dsh', temporary: true);
+    final second = choice.selectionRevision;
+    await Future<void>.delayed(Duration.zero);
+    choice.endVisit(first);
+    expect(container.read(agentBackendChoiceProvider), 'acp:dsh');
+    await container.read(startupAgentProvider.notifier).set(null);
+    expect((await SharedPreferences.getInstance()).getString(key), 'claude');
+    choice.endVisit(second);
+    expect(container.read(agentBackendChoiceProvider), 'claude');
+  });
+
+  test('leaving a room after switching computers cannot restore the previous host engine', () async {
+    const first = HostRef.computer('first'), second = HostRef.computer('second');
+    SharedPreferences.setMockInitialValues({AgentBackendChoiceController.keyFor(second): 'gemini'});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final hosts = container.read(activeHostProvider.notifier)..select(first);
+    final choice = container.read(agentBackendChoiceProvider.notifier);
+    await choice.select('claude');
+    await choice.select(null, temporary: true);
+    final visit = choice.selectionRevision;
+    hosts.select(second);
+    container.read(agentBackendChoiceProvider);
+    await Future<void>.delayed(Duration.zero);
+    choice.endVisit(visit);
+    expect(container.read(agentBackendChoiceProvider), 'gemini');
+  });
+
   testWidgets('the selected panel follows its conversation and draft when two DSH sessions reorder', (tester) async {
     final sources = hiveSample();
     await open(tester, const HivePage(), sources: sources);
@@ -817,6 +861,50 @@ void main() {
       await run(tester, 500);
       expect(find.byType(HiveOver), findsNothing);
     });
+  }
+
+  for (final desktop in [false, true]) {
+    for (final replace in [false, true]) {
+      testWidgets(
+        'a hive visit keeps the previous host engine unless explicitly changed (desktop: $desktop, replace: $replace)',
+        (tester) async {
+          debugDesktop = desktop;
+          addTearDown(() => debugDesktop = false);
+          const pc = HostRef.ssh('pc');
+          final key = AgentBackendChoiceController.keyFor(pc);
+          SharedPreferences.setMockInitialValues({key: 'claude'});
+          late WidgetRef ref;
+          await open(
+            tester,
+            Consumer(
+              builder: (context, value, _) {
+                ref = value;
+                return const Scaffold(body: Text('hive'));
+              },
+            ),
+          );
+          final model = HiveModel.of(hiveSample());
+          final cell = model.cells.values.singleWhere((c) => c.session == 'codex/1');
+          final navigator = Navigator.of(ref.context);
+          await openHiveSession(ref, navigator, model, cell, from: 'Hive');
+          final prefs = await SharedPreferences.getInstance();
+          expect(ref.read(activeHostProvider), pc);
+          expect(ref.read(agentBackendChoiceProvider), 'codex');
+          expect(prefs.getString(key), 'claude');
+          if (replace) await ref.read(agentBackendChoiceProvider.notifier).select('acp:dsh');
+          if (desktop) {
+            expect(ref.read(desktopSectionProvider), DesktopSection.chat);
+            ref.read(desktopSectionProvider.notifier).show(DesktopSection.hive);
+          } else {
+            navigator.pop();
+          }
+          await run(tester, 900);
+          expect(ref.read(agentBackendChoiceProvider), replace ? 'acp:dsh' : 'claude');
+          expect(prefs.getString(key), replace ? 'acp:dsh' : 'claude');
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+    }
   }
 
   testWidgets('two overlapping room jumps on the same host leave the last DSH conversation selected', (tester) async {

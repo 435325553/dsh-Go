@@ -410,5 +410,14 @@
   "statePluginPackageEngine": "ホストの Node.js または pnpm が要件を満たしていません。詳細で必要なバージョンを確認するか、互換性のあるプラグインを選んでください。",
   "statePluginPackagePlatform": "このパッケージはホストの OS または CPU アーキテクチャに対応していません。互換性のあるバージョンか別のホストを選んでください。",
   "statePluginPackagePeers": "ホストのピア依存関係が不足しているか、バージョンが一致しません。詳細で必要なパッケージとバージョンを確認してください。",
-  "stateChatCorrupt": "この会話の履歴が破損しています。元の記録を保持して診断情報をエクスポートし、当面は新しい会話で続けてください。"
+  "stateChatCorrupt": "この会話の履歴が破損しています。元の記録を保持して診断情報をエクスポートし、当面は新しい会話で続けてください。",
+  "stateChatSyncEta": "残り約 {time}",
+  "@stateChatSyncEta": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stateChatSyncRestartHint": "再試行すると最初からダウンロードします。"
 }

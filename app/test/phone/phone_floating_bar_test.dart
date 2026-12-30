@@ -11,6 +11,7 @@ import 'package:dsh_app/state/phone_overlay_prefs.dart';
 import 'package:dsh_app/state/phone_turn_end.dart';
 import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
+import 'package:dsh_app/ui/settings/notification_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,7 +135,29 @@ void main() {
       await _reveal(tester);
       expect(_switch(tester, _island).value, isFalse);
       expect(_switch(tester, _island).onChanged, isNull);
+      expect(find.text('检查实时活动设置'), findsNothing);
       expect(find.descendant(of: _row(_island), matching: find.text('这台手机没有可用的系统灵动岛，用悬浮条')), findsOneWidget);
+    });
+
+    testWidgets('Android 16+ can check live settings and retry island detection on return', (tester) async {
+      final native = FakePhoneNative(status: phoneStatus(device: const {'manufacturer': 'vivo', 'sdkInt': 37}));
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await openPhoneFold(tester, 'phone-more-options');
+      await _reveal(tester);
+      expect(_switch(tester, _island).onChanged, isNull);
+      await tester.tap(find.text('检查实时活动设置'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await settlePhone(tester);
+      expect(find.byType(NotificationSettingsPage), findsOneWidget);
+
+      native.systemIsland = {'vendor': true, 'shows': true};
+      Navigator.of(tester.element(find.byType(NotificationSettingsPage))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await settlePhone(tester);
+      expect(_switch(tester, _island).value, isTrue);
+      expect(find.text('检查实时活动设置'), findsNothing);
     });
 
     testWidgets('用系统灵动岛显示: on by default where there is one, the row turns it off natively', (tester) async {
@@ -156,6 +179,7 @@ void main() {
       await openPhoneFold(tester, 'phone-more-options');
       await _reveal(tester);
       expect(find.descendant(of: _row(_island), matching: find.textContaining('实时活动')), findsOneWidget);
+      expect(find.text('检查实时活动设置'), findsOneWidget);
     });
 
     testWidgets('屏幕边缘光效: on by default, the row turns it off on the native side', (tester) async {

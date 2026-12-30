@@ -177,5 +177,5 @@ Future<ScheduleTask> requestSchedule(
 
 /// 「立即运行」: uses the Host target-aware run API on 0.2.2; legacy Hosts
 /// retain the queued conversation prompt behavior.
-Future<void> runScheduleNow(DshClient client, ScheduleTask task, {String? timeZone}) =>
+Future<ScheduleTask?> runScheduleNow(DshClient client, ScheduleTask task, {String? timeZone}) =>
     client.runScheduledTask(task, timeZone: timeZone);

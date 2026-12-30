@@ -12,7 +12,7 @@
 
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -161,10 +161,27 @@ ValueChanged<bool>? feelToggle(ValueChanged<bool>? onChanged) => onChanged == nu
         onChanged(value);
       };
 
+enum TouchStrength {
+  light(.65),
+  standard(1),
+  strong(1.6);
+
+  const TouchStrength(this.scale);
+  final double scale;
+
+  List<Beat> beats(Haptic kind) {
+    // Keep launch, stream texture and notification patterns independent of tap feedback.
+    const touches = {Haptic.tick, Haptic.tap, Haptic.press, Haptic.on, Haptic.off, Haptic.send, Haptic.threshold};
+    if (this == standard || !touches.contains(kind)) return kind.beats;
+    return [for (final b in kind.beats) Beat.swell(b.at, b.swell, min(1.0, b.intensity * scale), b.sharpness)];
+  }
+}
+
 @immutable
 class FeelPrefs {
   const FeelPrefs({
     this.haptics = true,
+    this.touchStrength = TouchStrength.standard,
     this.streamHaptics = true,
     this.launchHaptics = true,
     this.sounds = true,
@@ -172,6 +189,7 @@ class FeelPrefs {
   });
 
   final bool haptics;
+  final TouchStrength touchStrength;
 
   /// The texture while a reply streams in: its words, paragraphs and tools (under [haptics]).
   final bool streamHaptics;
@@ -181,19 +199,27 @@ class FeelPrefs {
   /// The launch screen's sound (under [sounds]).
   final bool launchSound;
 
-  FeelPrefs copyWith({bool? haptics, bool? streamHaptics, bool? launchHaptics, bool? sounds, bool? launchSound}) =>
-      FeelPrefs(
-        haptics: haptics ?? this.haptics,
-        streamHaptics: streamHaptics ?? this.streamHaptics,
-        launchHaptics: launchHaptics ?? this.launchHaptics,
-        sounds: sounds ?? this.sounds,
-        launchSound: launchSound ?? this.launchSound,
-      );
+  FeelPrefs copyWith({
+    bool? haptics,
+    TouchStrength? touchStrength,
+    bool? streamHaptics,
+    bool? launchHaptics,
+    bool? sounds,
+    bool? launchSound,
+  }) => FeelPrefs(
+    haptics: haptics ?? this.haptics,
+    touchStrength: touchStrength ?? this.touchStrength,
+    streamHaptics: streamHaptics ?? this.streamHaptics,
+    launchHaptics: launchHaptics ?? this.launchHaptics,
+    sounds: sounds ?? this.sounds,
+    launchSound: launchSound ?? this.launchSound,
+  );
 }
 
 abstract final class Feel {
   static const _channel = MethodChannel('dsh/feel');
   static const _hapticsKey = 'feel.haptics';
+  static const _strengthKey = 'feel.touch_strength';
   static const _streamKey = 'feel.stream_haptics';
   static const _launchHapticsKey = 'feel.launch_haptics';
   static const _soundsKey = 'feel.sounds';
@@ -288,8 +314,10 @@ abstract final class Feel {
     _probeDone = false;
     try {
       final stored = await SharedPreferences.getInstance();
+      final strength = stored.getString(_strengthKey);
       prefs.value = FeelPrefs(
         haptics: stored.getBool(_hapticsKey) ?? true,
+        touchStrength: TouchStrength.values.where((s) => s.name == strength).firstOrNull ?? TouchStrength.standard,
         streamHaptics: stored.getBool(_streamKey) ?? true,
         launchHaptics: stored.getBool(_launchHapticsKey) ?? true,
         sounds: stored.getBool(_soundsKey) ?? true,
@@ -303,11 +331,7 @@ abstract final class Feel {
         _fineMotor.value = _nativeHaptics && (probe?['motor'] == 'composed' || probe?['motor'] == 'tuned');
         _probeDone = true;
         if (_nativeSounds) _watchPending();
-        if (_nativeHaptics) {
-          await _channel.invokeMethod<void>('patterns', {
-            for (final h in Haptic.values) h.name: [for (final b in h.beats) b.wire],
-          });
-        }
+        if (_nativeHaptics) await _sendPatterns();
       } on MissingPluginException {
         return;
       }
@@ -331,9 +355,15 @@ abstract final class Feel {
     await _loadRestSounds();
   }
 
+  static Future<void> _sendPatterns() => _channel.invokeMethod<void>('patterns', {
+    for (final h in Haptic.values) h.name: [for (final b in prefs.value.touchStrength.beats(h)) b.wire],
+  });
+
   static Future<void> set(FeelPrefs value) async {
     if (!value.haptics) _cancelTimedBeats();
+    final strengthChanged = value.touchStrength != prefs.value.touchStrength;
     prefs.value = value;
+    if (strengthChanged && _nativeHaptics) unawaited(_sendPatterns().catchError((Object _) {}));
     if (value.sounds) {
       _restDeferred = false;
       unawaited(_loadAllSounds());
@@ -341,6 +371,7 @@ abstract final class Feel {
     final stored = await SharedPreferences.getInstance();
     await Future.wait([
       stored.setBool(_hapticsKey, value.haptics),
+      stored.setString(_strengthKey, value.touchStrength.name),
       stored.setBool(_streamKey, value.streamHaptics),
       stored.setBool(_launchHapticsKey, value.launchHaptics),
       stored.setBool(_soundsKey, value.sounds),
@@ -446,7 +477,7 @@ abstract final class Feel {
       return;
     }
     final taps = [
-      for (final beat in kind.beats)
+      for (final beat in prefs.value.touchStrength.beats(kind))
         if (beat.swell == 0) beat,
     ];
     // A swell alone is nothing Flutter's own can play.
