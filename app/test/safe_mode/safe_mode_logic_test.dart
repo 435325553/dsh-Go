@@ -1,6 +1,7 @@
 // Safe mode, Dart side: parsing the native status, the failure card's decision table,
 // the repair prompt, and the platform-channel calls.
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/engine_control.dart';
@@ -176,6 +177,24 @@ void main() {
       expect(EngineStatusView.of(LocalRuntimeState(loaded: true, status: status)).label, m.title);
       final killed = RuntimeFailure(kind: FailureKind.killed, at: failedAt, exitCode: 137, upSeconds: 46);
       expect(FailureCardModel.of(killed, lkgUseful: true).title, '引擎被系统结束了');
+    });
+
+    test('#2331 exit 130 after readiness does not identify who stopped the engine', () {
+      final f = RuntimeFailure.fromMap({'kind': 'killed', 'exitCode': 130, 'at': 1, 'upSeconds': 13})!;
+      final card = FailureCardModel.of(f, lkgUseful: true);
+      expect(card.title, '引擎已退出，原因未确认');
+      expect(card.body, contains('退出码为 130'));
+      expect(card.primary, FailureAction.retry);
+      expect(card.secondary, contains(FailureAction.showLog));
+      expect(failureOneLiner(f), card.title);
+      final status = RuntimeStatus(phase: RuntimePhase.error, failure: f);
+      expect(EngineStatusView.of(LocalRuntimeState(loaded: true, status: status)).label, card.title);
+      final original = AppLocale.current;
+      addTearDown(() => AppLocale.use(original));
+      for (final locale in AppLocale.all) {
+        AppLocale.use(locale);
+        expect(FailureCardModel.of(f, lkgUseful: true).body, contains('130'));
+      }
     });
 
     test('a PRoot main process signal shows evidence without guessing who sent it', () {

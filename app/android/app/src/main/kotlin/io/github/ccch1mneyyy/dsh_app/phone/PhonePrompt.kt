@@ -226,6 +226,17 @@ class PromptTicket internal constructor(
         finish(PromptOutcome.STOPPED, "stale", expected = dialog)
     }
 
+    /** An accepted notification need not produce a heads-up card over the current Activity. */
+    internal fun presentWithoutOverlay(resumed: Boolean, dialog: () -> Boolean, notification: () -> Boolean) {
+        if (!live) return
+        val shown = if (resumed && content.kind == PromptKind.NATIVE_CONFIRM) {
+            dialog() || (live && notification())
+        } else {
+            notification() || (live && dialog())
+        }
+        if (!shown) unavailable()
+    }
+
     fun unavailable() = finish(PromptOutcome.UNAVAILABLE, "unavailable")
     fun stop(reason: String = "stale") = revoked.retire(reason)
     internal fun dismiss(p: PromptPresentation): Boolean =

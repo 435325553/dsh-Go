@@ -14,6 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _Speaker extends Fake implements CompanionSpeaker {
   final requests = <Completer<String?>>[];
+  int? status;
+
+  @override
+  int? lastCustomStatusFor(CompanionVoiceSettings settings) => status;
 
   @override
   Future<String?> preview(CompanionVoiceSettings next, String text) {
@@ -118,6 +122,24 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(saved().on, isFalse);
     expect(jsonDecode(storedKeys), {...keys, 'mimo': 'test-on-leave'});
+  });
+
+  testWidgets('a previous custom HTTP limit is shown on its own voice and cleared by a good preview', (tester) async {
+    await open(tester);
+    speaker.status = 429;
+    speaker.requests.single.complete('not-set-up');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('HTTP 429'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('voice-source-custom')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('HTTP 429'), findsOneWidget);
+    expect(find.textContaining('并发限制'), findsOneWidget);
+    await tester.tap(find.text('试听'));
+    await tester.pump();
+    speaker.requests.last.complete();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('HTTP 429'), findsNothing);
+    expect(find.text('能用，听到了吗？'), findsOneWidget);
   });
 
   testWidgets('changing source dismisses an ordinary preview and its late error', (tester) async {

@@ -307,7 +307,6 @@
     <string name="service_stop_phone">スマホ操作を停止</string>
     <string name="service_stop">エンジンを停止</string>
     <string name="service_package_checksum_failed">ランタイムの検証に失敗しました（SHA-256 不一致）。アプリを再インストールしてください</string>
-    <string name="service_storage_insufficient">空き容量が不足しています：約 %1$s MB 必要、空き %2$s MB</string>
     <string name="voice_call_channel">音声通話</string>
     <string name="voice_call_channel_description">バックグラウンドで音声通話中に表示される常駐通知</string>
     <string name="voice_call_title">音声通話</string>

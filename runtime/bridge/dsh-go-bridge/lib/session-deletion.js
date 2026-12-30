@@ -126,7 +126,11 @@ export function createSessionDeletion(ctx, { readBody, send, onSessionDeleted })
           unavailable: "Safe session deletion is unavailable.", failed: "Session deletion failed. Refresh the session list." };
         const io = STATUS[code] === 500 && error?.syscall && error.code ? ` (${error.syscall} ${error.code})` : "";
         ctx.logger?.warn?.(`session deletion: ${code}${io}`);
-        send(res, STATUS[code], errorBody(code, messages[code]));
+        const body = errorBody(code, messages[code]);
+        const blocker = error?.blocker;
+        if ((code === "session-related" && (blocker === "schedule" || blocker === "subagent"))
+          || (code === "session-active" && blocker === "goal")) body.error.details = { blocker };
+        send(res, STATUS[code], body);
       }
       return true;
     },

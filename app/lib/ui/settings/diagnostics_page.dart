@@ -27,7 +27,7 @@ import '../../state/slim_mode_state.dart';
 import '../common/risk_notice.dart';
 import '../common/list_page_row.dart';
 import '../engine/diagnostics_export_card.dart';
-import '../engine/engine_screen.dart' show shortRuntimeVersion;
+import '../engine/engine_screen.dart' show engineVersions;
 import '../engine/engine_status.dart';
 import '../shell/page_frame.dart';
 import '../phone/phone_control_screen.dart';
@@ -84,6 +84,7 @@ class DiagnosticsPage extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final conn = ref.watch(localConnectionProvider);
     final status = runtime.status;
+    final versions = engineVersions(status);
     final connection = switch (conn) {
       AsyncData(:final value) => value == null ? l10n.commonNotConnected : l10n.pluginsConnectedHost(value.label),
       AsyncError(:final error) => l10n.pluginsConnectionError(engineErrorReason(error) ?? l10n.commonEngineUnreachable),
@@ -121,15 +122,13 @@ class DiagnosticsPage extends ConsumerWidget {
           children: [
             InfoRow(label: l10n.commonStatus, value: EngineStatusView.of(runtime).label),
             InfoRow(label: l10n.pluginsArchitecture, value: status.abi ?? '—', mono: true),
-            InfoRow(label: l10n.pluginsBundledVersion, value: shortRuntimeVersion(status.bundledVersion), mono: true),
-            InfoRow(
-              label: l10n.pluginsInstalledVersion,
-              value: shortRuntimeVersion(status.installedVersion),
-              mono: true,
-            ),
+            InfoRow(label: l10n.pluginsBundledVersion, value: versions.bundled, mono: true),
+            InfoRow(label: l10n.pluginsInstalledVersion, value: versions.installed, mono: true),
             RuntimeLaunchFacts(status: status),
-            InfoRow(label: 'DSH', value: status.dshVersion ?? '—', mono: true),
-            InfoRow(label: 'Node.js', value: status.nodeVersion ?? '—', mono: true),
+            if (!versions.different) ...[
+              InfoRow(label: 'DSH', value: versions.dsh ?? '—', mono: true),
+              InfoRow(label: 'Node.js', value: versions.node ?? '—', mono: true),
+            ],
             if (status.error case final error?) InfoRow(label: l10n.pluginsErrorLabel, value: error, mono: true),
           ],
         ),

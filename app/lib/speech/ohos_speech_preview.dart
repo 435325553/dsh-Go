@@ -29,6 +29,8 @@ class OhosSpeechSpeaker implements CompanionSpeaker {
   @override
   String? lastError;
   @override
+  int? lastCustomStatusFor(CompanionVoiceSettings settings) => null;
+  @override
   Stream<CompanionVoiceEvent> get events => _events.stream;
   @override
   Stream<void> get stops => _phone.stops;

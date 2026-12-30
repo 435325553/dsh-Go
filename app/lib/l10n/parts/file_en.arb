@@ -16,5 +16,7 @@
   "fileHiddenOnly": "This folder contains only hidden items",
   "fileWordText": "Preview text",
   "fileWordLayout": "View PDF layout",
-  "fileWordTextNote": "Text preview omits images and original layout."
+  "fileWordTextNote": "Text preview omits images and original layout.",
+  "fileRecentlyViewed": "Recently viewed",
+  "fileClearRecentlyViewed": "Clear file history for this chat"
 }

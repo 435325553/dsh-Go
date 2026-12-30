@@ -45,7 +45,9 @@ gh auth status --hostname github.com
 
 ## Notes
 
-For HTTP proxy access from the local Android engine, set `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` as needed in the engine’s `/root/.dsh/.env`. Keep the other settings in that file. Use the `http://` or `https://` URL from your proxy provider and restart the local engine. The workspace `.env` cannot set these variables. This applies to requests using the engine’s proxy. The app’s marketplace, downloads and remote connections have separate network paths.
+On Android, open **Network proxy** on the local engine page. Enter a trusted `http://` or `https://` address without credentials. The address `127.0.0.1` refers to the phone. On the next normal start, local DSH and tools that inherit its settings use this proxy. Engine loopback connections stay direct. Safe mode skips this preference. The app’s marketplace, downloads and remote connections have separate network paths.
+
+For separate HTTP and HTTPS proxies, clear the field and set `HTTP_PROXY` and `HTTPS_PROXY` in `/root/.dsh/.env` as needed. Preserve the other settings. Existing `NO_PROXY` entries still apply. The workspace `.env` cannot set these variables. Restart the local engine after saving.
 
 - Commands run as the host's user and can read and write files there; the app doesn't ask you to confirm each command.
 - If a remote host disconnects, its terminal keeps running; reconnect and open the page to attach again.

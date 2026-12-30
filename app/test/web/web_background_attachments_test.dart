@@ -154,6 +154,51 @@ void main() {
     expect(platform.controller.reloads, 1);
     await unmountProbe(tester);
   });
+  testWidgets('a stale attachment count cannot override a newer foreground check', (tester) async {
+    final platform = await mountProbe(tester);
+    final first = Completer<Object>();
+    final web = platform.controller;
+    web.results = (_) => first.future;
+    await cycle(tester);
+    web.results = (_) => 1;
+    await cycle(tester);
+    first.complete(0);
+    await tester.pump();
+    expect(web.reloads, 0);
+    await unmountProbe(tester);
+  });
+
+  for (final rejected in [false, true]) {
+    testWidgets('a background reload offers retry without exposing the launch URL (rejected: $rejected)', (
+      tester,
+    ) async {
+      final platform = await mountProbe(tester);
+      final web = platform.controller;
+      for (var i = 0; i < 20 && web.loads.isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump();
+      }
+      expect(web.loads, [url]);
+      web.finish();
+      await tester.pump();
+      web.results = (_) => 0;
+      if (rejected) web.loadError = StateError('$url?token=private');
+      await cycle(tester);
+      expect(web.reloads, 1);
+      await tester.pump(const Duration(seconds: 13));
+      expect(find.text('重试'), findsOneWidget);
+      expect(find.textContaining('private'), findsNothing);
+      expect(find.textContaining(url.toString()), findsNothing);
+      if (!rejected) {
+        web.start();
+        web.finish();
+        await tester.pump();
+        expect(find.text('重试'), findsNothing);
+      }
+      await unmountProbe(tester);
+    });
+  }
+
   for (final leave in ['hide', 'dispose']) {
     testWidgets('iOS does not reload after $leave while attachment count is pending', (tester) async {
       final platform = await mountProbe(tester);

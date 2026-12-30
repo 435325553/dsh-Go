@@ -21,6 +21,7 @@ import '../../../state/read_list_identity.dart';
 import '../../../state/session_deletion_state.dart';
 import '../../../state/sessions_state.dart';
 import '../../../state/workspaces_state.dart';
+import '../../workspace/text_prompt.dart';
 import 'folder_sheets.dart';
 import 'folder_workspace_sheet.dart';
 import '../session_search_page.dart' show showSessionSearch;
@@ -129,6 +130,15 @@ Future<void> folderActionsFlow(
         ref.read(currentSessionProvider.notifier).select(null);
         ref.read(pendingSessionFolderProvider.notifier).select(folder.id);
         onNewChat?.call();
+      case FolderAction.titlePrefix:
+        final prefix = await showTextPrompt(
+          context,
+          title: context.l10n.shellTitlePrefix,
+          initial: folder.byTitle?.prefix ?? '',
+          caption: context.l10n.shellTitlePrefixHint,
+        );
+        if (!context.mounted || prefix == null || !owned()) return;
+        await ref.read(drawerViewProvider.notifier).setTitlePrefix(folder.id, prefix, isCurrent: owned);
       case FolderAction.linkWorkspace:
         final pick = await showFolderWorkspaceSheet(context, folder, ref.read(drawerViewProvider), registry.workspaces);
         if (!context.mounted || pick == null || !owned()) return;

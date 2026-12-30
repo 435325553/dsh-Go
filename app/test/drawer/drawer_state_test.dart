@@ -10,6 +10,7 @@ import 'package:dsh_app/state/agent_backend_state.dart' show activeAgentBackendP
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/read_list_identity.dart';
+import 'package:dsh_app/state/reply_versions_state.dart';
 import 'package:dsh_app/state/session_attention_state.dart';
 import 'package:dsh_app/state/session_created_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -374,6 +375,82 @@ void main() {
       expect(removed.last, isNull);
     });
 
+    test('a late title files once, respecting workspace rules, version groups and manual moves', () async {
+      SessionSummary row(String id, String title) =>
+          _s(id, _now).copyWith(projections: SessionProjections(1, {'title': title}));
+      final registry = _Registry(_workspace([]));
+      final sessions = _Sessions([
+        row('old', '[Task] earlier'),
+        row('later', ''),
+        row('manual', '[Task] human choice'),
+        row('other', 'My [Task]'),
+        row('case', '[task] test'),
+        row('parent', '[Task] versioned'),
+      ]);
+      final c = ProviderContainer.test(
+        overrides: [
+          readListIdentityProvider.overrideWithValue(null),
+          readListLiveConnectionProvider.overrideWithValue(null),
+          workspacesProvider.overrideWith(() => registry),
+          sessionsProvider.overrideWith(() => sessions),
+        ],
+      );
+      final view = c.read(drawerViewProvider.notifier);
+      final filed = (await view.createFolder('Other', sessionIds: ['manual', 'branch']))!;
+      final linked = (await view.createFolder('Linked'))!;
+      final folder = (await view.createFolder('Tasks'))!;
+      await c
+          .read(replyVersionsProvider.notifier)
+          .recordFork(
+            HostRef.local,
+            parentSessionId: 'parent',
+            parentPromptSeq: 1,
+            childSessionId: 'branch',
+            childPromptSeq: 2,
+          );
+      c.listen(drawerWorkspaceFilingProvider, (_, _) {});
+      await view.linkWorkspace(linked, _workspace([]));
+      await _settle();
+      await view.setTitlePrefix(folder, ' [Task] ');
+      await _settle();
+      DrawerFolder current() => c.read(drawerViewProvider).byId(folder)!;
+      expect(current().sessionIds, ['old']);
+      expect(c.read(drawerViewProvider).byId(filed)!.sessionIds, ['manual', 'branch']);
+
+      registry.send(_workspace(['new']));
+      sessions.set([row('later', '[Ta'), row('new', '[Task] new')]);
+      await _settle();
+      expect(current().sessionIds, ['old']);
+      expect(c.read(drawerViewProvider).byId(linked)!.sessionIds, ['new']);
+      sessions.set([row('later', '[Task]'), row('old', 'A new title')]);
+      await _settle();
+      expect(current().sessionIds, ['later', 'old']);
+      await view.moveSessions(['later', 'manual'], null);
+      await view.updateFolder(folder, name: 'Renamed');
+      sessions.set([row('later', '[Task] final'), row('manual', '[Task] moved')]);
+      await _settle();
+      expect(current().sessionIds, ['old']);
+      final restored = DrawerFolder.fromJson(jsonDecode(jsonEncode(current())))!;
+      expect(restored.byTitle!.prefix, '[Task]');
+      expect(restored.byTitle!.seen, containsAll(['manual', 'old', 'later', 'new', 'parent']));
+      await view.setTitlePrefix(folder, '');
+      expect(current().toJson(), isNot(contains('byTitle')));
+      expect(current().sessionIds, ['old']);
+    });
+
+    test('undoing folder removal cannot reclaim a reassigned title rule', () async {
+      final c = container();
+      final view = c.read(drawerViewProvider.notifier);
+      final folder = (await view.createFolder('First'))!;
+      final other = (await view.createFolder('Other'))!;
+      await view.setTitlePrefix(folder, 'Job ');
+      final removed = (await view.deleteFolder(folder))!;
+      await view.setTitlePrefix(other, 'Job');
+      await view.restoreFolder(removed.$1, removed.$2);
+      expect(c.read(drawerViewProvider).byId(folder)!.byTitle, isNull);
+      expect(c.read(drawerViewProvider).byId(other)!.byTitle!.prefix, 'Job');
+    });
+
     test('a linked folder waits for both lists and leaves existing and manually moved chats where they are', () async {
       final existing = _workspace(['a']);
       final registry = _Registry(existing);
@@ -437,6 +514,31 @@ void main() {
       expect(c.read(drawerViewProvider).byId(folder)!.autoFile, isNull);
       expect(c.read(drawerViewProvider).byId(other)!.autoFile?.id, 'ws');
       expect(c.read(drawerViewProvider).folderOf['new'], folder);
+    });
+
+    test('only confirmed deletion removes seen ids from both filing rules', () async {
+      const folder = DrawerFolder(
+        id: 'f',
+        name: 'Notes',
+        collapsed: true,
+        sessionIds: ['keep', 'move', 'delete'],
+        autoFile: (id: 'ws', seen: {'keep', 'move', 'delete'}),
+        byTitle: (prefix: 'Note', seen: {'keep', 'move', 'delete'}),
+      );
+      final c = container();
+      final view = c.read(drawerViewProvider.notifier);
+      await view.restoreFolder(folder, 0);
+      await view.moveSessions(['move'], null);
+      await view.forgetSessions({'delete'}, isCurrent: () => false);
+      expect(c.read(drawerViewProvider).byId('f')!.byTitle!.seen, folder.byTitle!.seen);
+      await view.forgetSessions({'delete'}, isCurrent: () => true);
+      final persisted = container();
+      await persisted.read(drawerViewProvider.notifier).ready();
+      final restored = persisted.read(drawerViewProvider).byId('f')!;
+      expect(restored.sessionIds, ['keep']);
+      expect(restored.autoFile!.seen, {'keep', 'move'});
+      expect(restored.byTitle!.seen, {'keep', 'move'});
+      expect(restored.collapsed, isTrue);
     });
 
     test('pin moves preserve hidden sections, persist per host and forget deleted ids', () async {

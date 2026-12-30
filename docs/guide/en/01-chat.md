@@ -37,6 +37,10 @@ To keep the entire image, select **Highlight area** in the crop editor and move 
 
 On Android or iPhone, copy an image, open the plus panel or long-press the message field, then tap **Paste image**. Review the attachment before sending. If your Android screenshot tool lets you copy an image, you can paste it while Photos is still updating.
 
+On Windows, copy an image file in File Explorer or a screenshot from a capture tool, click the message field, and press `Ctrl+V`. Review the attachment and add a message before sending. When the window is wide enough, use **Expand chat list** or **Collapse chat list** at the top left to show or hide the sidebar.
+
+For a local conversation on this PC, click a file link in a reply and open its file menu. Choose **Open** to view a document in its default app or **Open in file manager** to locate the original in File Explorer. Remote files and image snapshots from earlier turns have no local original to locate.
+
 On Android, choose DSH Go in “Open with” for a PDF, Word, Excel or PowerPoint file from another app. The app adds it to a new chat draft for you to review before sending.
 
 On Android and iOS, web links in native replies and web search sources open in a browser tab inside the app when available. Go back to return to the chat. If the tab cannot open, the app tries the external browser. Opening a link does not send the page to the model.
@@ -44,6 +48,8 @@ On Android and iOS, web links in native replies and web search sources open in a
 When you follow a directory link in a native chat, the file browser opens that folder if the host confirms it is a directory in the current workspace. This leaves other projects untouched.
 
 Tap **Sort and display** in the top right of the workspace file list to sort files by name, modification time or size. You can also hide files and folders whose names start with a dot. Folders stay first. Files without a modification time follow those with known dates when sorting by time.
+
+After opening a workspace file, look for **Recently viewed** in the root directory and in the + panel of this chat. Swipe to reopen a file. The clear button at the end removes the history for this chat. The current connection remembers the last five files and shows only paths for this chat and its current working directory. Disconnecting clears the list.
 
 Open a `.docx` file to read its text, lists and tables. Text preview omits images and original layout. If your host supports conversion, tap the PDF icon to check the layout or the text icon to return to the text. Remote hosts with conversion support open the PDF first and download the original only when you switch to text. Sharing and saving always use the original file.
 
@@ -84,6 +90,8 @@ In an existing DSH chat on your phone, tap the plus button and turn on **Read re
 
 <!-- nav: commonSettings,voiceSettingsTitle,speechVoiceTitle -->
 `Settings › Voice › Reading voice` · [Open](dshgo://open/voice-reading)
+
+If a **Custom HTTP** voice switches to the system voice during a long reading, return here to check the most recent failed request’s status code. For HTTP 429, check the service’s concurrency limit and remaining quota before trying a preview later. A successful preview clears the notice.
 
 **Voice call** in the plus panel opens a call: speak and pause to send, and answers are read as they stream. Speaking while the AI talks interrupts it to listen (if speaker echo interrupts a reply, turn off **Interrupt by speaking** in call settings); tap the center orb to skip a reply. Controls at the bottom are **Mute**, **Hang up** and **Speaker** / **Earpiece**, and approval or question cards appear right on the call screen. The top-right button changes **Call background** (**Deep sea**, **My picture**, or your **Companion**). **Keep call in background** is on by default so calls stay live when switching apps or locking the screen (Android shows an ongoing call notification with mute and hang-up); turn it off in Settings or Call settings to end calls in the background.
 
@@ -237,6 +245,7 @@ Swipe right on a chat to archive or delete it. Deletion requires confirmation. I
 - Long chats opened over Remote show download progress when the host sends the history in chunks. **Sync again** waits for an active download. **Cancel** stops the download and lets the host keep generating its reply. After cancellation, **Sync again** downloads the chat from the start.
 - Browsing an idle, nonempty chat from a headless command-line run defers command and execution-host discovery when the host explicitly reports no preset. The updated built-in engine also releases the writer after renaming such a chat, so the command line can resume it. Looking up slash commands, sending a message or renaming on an older host can still activate the agent.
 - Hold a folder, tap **Link workspace** and choose a workspace. Only new chats go into the folder. Chats already filed or moved out by hand stay where they are. Each workspace links to one folder. Changing the link or choosing **Don’t file automatically** leaves the folder’s existing chats in place.
+- Hold a folder, tap **File by title prefix** and enter the first characters of a title, for example the label a plugin adds to its chats. Existing and new unfiled chats move into the folder once their titles match. Matching is case-sensitive. Renaming a filed chat does not move it again. Save a blank prefix to turn the rule off and keep the chats already in the folder. Collapsed folders show the unread count and indicators for running chats and requests awaiting confirmation.
 - With Codex selected, hold a saved chat that is no longer open on the host and confirm **Archive**. Codex keeps the record in its archive. On older hosts you can still copy the session ID.
 - When you restore the desktop window from the tray or taskbar, a sleeping agent chat on screen refreshes its history, including messages from your other devices. This does not wake the agent or send a message.
 

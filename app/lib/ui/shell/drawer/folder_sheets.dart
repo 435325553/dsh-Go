@@ -425,7 +425,7 @@ Future<FolderPick?> showMoveToFolderSheet(
 
 // ── A folder's actions ───────────────────────────────────────────────────────
 
-enum FolderAction { newChat, linkWorkspace, edit, delete }
+enum FolderAction { newChat, linkWorkspace, titlePrefix, edit, delete }
 
 Future<FolderAction?> showFolderActionSheet(
   BuildContext context,
@@ -458,6 +458,12 @@ Future<FolderAction?> showFolderActionSheet(
                   meta: linkedWorkspace,
                   onTap: () => Navigator.of(sheet).pop(FolderAction.linkWorkspace),
                 ),
+              ListPageRow(
+                icon: AppIcons.search,
+                title: context.l10n.shellTitlePrefix,
+                meta: folder.byTitle?.prefix,
+                onTap: () => Navigator.of(sheet).pop(FolderAction.titlePrefix),
+              ),
               ListPageRow(
                 icon: AppIcons.edit,
                 title: context.l10n.commonEdit,

@@ -161,6 +161,10 @@ void main() {
   final reports = <String, String>{};
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    // Keep manual Android exports inside fake time when a test doesn't need
+    // a particular platform sample. Individual tests install their own reply.
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('dsh/diagnostics'), (_) async => null);
     written.clear();
     manualFlags.clear();
     reports.clear();
@@ -201,6 +205,52 @@ void main() {
       DiagnosticsPublisher.channel,
       null,
     );
+  });
+
+  testWidgets('#1526 only a manual Android ZIP captures the current window and insets in physical pixels', (
+    tester,
+  ) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..devicePixelRatio = 3.25
+      ..physicalSize = const Size(684, 970)
+      ..viewPadding = const FakeViewPadding(top: 60, bottom: 32)
+      ..viewInsets = const FakeViewPadding(bottom: 494);
+    final f = _Fixture(extra: [operatingSystemProvider.overrideWithValue('android')]);
+    final export = f.container.read(diagnosticsExporterProvider);
+    Map summary(DiagnosticsSnapshot snapshot) {
+      final entry = DiagnosticsBundle.entries(snapshot).singleWhere((e) => e.name == 'summary.json');
+      return jsonDecode(utf8.decode(entry.bytes)) as Map;
+    }
+
+    final small = await export.collect(systemImeAt);
+    tester.view
+      ..physicalSize = const Size(1216, 2688)
+      ..viewPadding = const FakeViewPadding(left: 4, top: 106, right: 7, bottom: 72)
+      ..resetViewInsets();
+    final restored = await export.collect(systemImeAt);
+    expect(summary(small)['flutterWindow'], {
+      'widthPx': 684,
+      'heightPx': 970,
+      'devicePixelRatio': 3.25,
+      'viewPaddingPx': {'left': 0, 'top': 60, 'right': 0, 'bottom': 32},
+      'viewInsetsPx': {'left': 0, 'top': 0, 'right': 0, 'bottom': 494},
+    });
+    expect(summary(restored)['flutterWindow'], {
+      'widthPx': 1216,
+      'heightPx': 2688,
+      'devicePixelRatio': 3.25,
+      'viewPaddingPx': {'left': 4, 'top': 106, 'right': 7, 'bottom': 72},
+      'viewInsetsPx': {'left': 0, 'top': 0, 'right': 0, 'bottom': 0},
+    });
+    expect(DiagnosticsBundle.summary(restored), isNot(contains('flutterWindow')));
+    expect(diagnosticsSections(restored)['summary'], isNot(contains('flutterWindow')));
+    expect(diagnosticsAnalysisFacts(restored), isNot(contains('flutterWindow')));
+    final ordinary = await f.container.read(Provider((ref) => collectDiagnostics(ref, systemImeAt)));
+    expect(summary(ordinary), isNot(contains('flutterWindow')));
+    final ios = _Fixture(extra: [operatingSystemProvider.overrideWithValue('ios')]);
+    final other = await ios.container.read(diagnosticsExporterProvider).collect(systemImeAt);
+    expect(summary(other), isNot(contains('flutterWindow')));
   });
 
   testWidgets('only manual Android ZIP export samples memory; the AI and automatic reports do not', (tester) async {

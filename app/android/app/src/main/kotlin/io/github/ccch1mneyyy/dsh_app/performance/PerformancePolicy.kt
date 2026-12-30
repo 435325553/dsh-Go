@@ -9,6 +9,7 @@ object PerformancePolicy {
     private const val PREFS = "FlutterSharedPreferences"
     private const val MODE = "flutter.performance.mode"
     private const val SLOW_CONNECT = "flutter.performance.slow_connect"
+    private const val ENGINE_PROXY = "flutter.engine.network_proxy"
     private const val AUTO_START = "flutter.auto_start_local"
 
     /** Facts were read on a worker. Re-read preferences at the decision, never store a derived default. */
@@ -19,13 +20,18 @@ object PerformancePolicy {
     }
 
     /** Pass the network preference to the local launcher without changing NODE_OPTIONS for child tools. */
-    fun applyEngineEnvironment(context: Context, env: MutableMap<String, String>, argv: List<String>, launchEnv: Map<String, String>) {
+    fun applyEngineEnvironment(
+        context: Context, env: MutableMap<String, String>, argv: List<String>,
+        launchEnv: Map<String, String>, safe: Boolean,
+    ) {
         val p = DevicePerformance.read(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val light = PerformanceRules.lightweight(p.tier, prefs.getString(MODE, null), hot(context))
         env.putAll(PerformanceRules.engineEnvironment(
             p, light, env, PerformanceRules.manifestEnvironment(argv, launchEnv),
             slowConnect = prefs.getBoolean(SLOW_CONNECT, false),
+            proxy = prefs.getString(ENGINE_PROXY, null),
+            safe = safe,
         ))
     }
 

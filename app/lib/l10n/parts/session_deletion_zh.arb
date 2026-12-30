@@ -54,5 +54,8 @@
   "shellDeleteFailed": "主机没确认删没删成，先刷新看看再决定。",
   "shellDeleteStorageFull": "主机存储空间不足。请清理空间后刷新对话列表，确认删除结果。",
   "shellDeleteStorageDenied": "主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。",
-  "shellDeleteOtherVersions": "同时删除同组的其他版本"
+  "shellDeleteOtherVersions": "同时删除同组的其他版本",
+  "shellDeleteSchedule": "请先移除关联的定时任务，再重试删除。",
+  "shellDeleteSubagent": "这是子代理对话，会随主对话一起删除。",
+  "shellDeleteGoal": "对话树中还有进行中的目标。请先结束目标，再重试删除。"
 }

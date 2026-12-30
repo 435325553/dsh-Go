@@ -249,6 +249,21 @@ class CompanionSpeaker {
   /// Why the last fetched sentence failed, for the settings page.
   String? lastError;
 
+  // A later prefetch can succeed while the user is still hearing the
+  // phone fallback. Keep the status only, until a good preview or a change.
+  int? _lastCustomStatus;
+
+  bool _sameCustom(CompanionVoiceSettings next) =>
+      next.source == CompanionVoiceSource.custom &&
+      _settings.source == next.source &&
+      next.customUrl == _settings.customUrl &&
+      next.customPost == _settings.customPost &&
+      next.customHeaders == _settings.customHeaders &&
+      next.customBody == _settings.customBody &&
+      next.customField == _settings.customField;
+
+  int? lastCustomStatusFor(CompanionVoiceSettings settings) => _sameCustom(settings) ? _lastCustomStatus : null;
+
   Stream<CompanionVoiceEvent> get events => _events.stream;
   /// A preview or another caller can stop a sentence before native playback knows its ID.
   Stream<void> get stops => _stops.stream;
@@ -257,11 +272,8 @@ class CompanionSpeaker {
   set settings(CompanionVoiceSettings next) {
     if (next.source != _settings.source ||
         (next.source == CompanionVoiceSource.preset && next.preset != _settings.preset) ||
-        (next.source == CompanionVoiceSource.custom &&
-            (next.customUrl != _settings.customUrl ||
-                next.customPost != _settings.customPost ||
-                next.customHeaders != _settings.customHeaders ||
-                next.customBody != _settings.customBody))) {
+        (next.source == CompanionVoiceSource.custom && !_sameCustom(next))) {
+      _lastCustomStatus = null;
       stop();
     }
     _settings = next;
@@ -356,9 +368,12 @@ class CompanionSpeaker {
       if (generation != _generation) return 'cancelled';
       final accepted = await _playClip(id, file);
       if (generation != _generation) return 'cancelled';
+      if (accepted) _lastCustomStatus = null;
       return accepted ? null : 'cannot play ${audio.ext}';
     } on CompanionVoiceError catch (error) {
-      return generation == _generation ? error.reason : 'cancelled';
+      if (generation != _generation) return 'cancelled';
+      if (next.source == CompanionVoiceSource.custom) _lastCustomStatus = error.httpStatus;
+      return error.reason;
     } finally {
       // A successful reply means the native player has opened the file.
       // An explicit stop retires the file even if opening it is still pending.
@@ -401,6 +416,7 @@ class CompanionSpeaker {
     } on CompanionVoiceError catch (error) {
       if (generation == _generation) {
         lastError = error.reason;
+        if (downloaded != null && error.httpStatus != null) _lastCustomStatus = error.httpStatus;
         final delay = error.retryAfter;
         if (downloaded != null && delay != null) {
           _customLimit = (delay: delay, timer: clock.stopwatch()..start());

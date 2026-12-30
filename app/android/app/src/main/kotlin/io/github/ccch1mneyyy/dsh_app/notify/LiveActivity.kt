@@ -445,7 +445,9 @@ object LiveActivity {
     fun islandSupport(context: Context): Map<String, Any?> {
         val ctx = attach(context)
         val canPost = canPromote(ctx)
-        val focusAllowed = XiaomiFocus.allowed(ctx)
+        // The settings page asks on entry and after a trip to system settings.
+        // A change there must not be hidden by the running task's one-minute cache.
+        val focusAllowed = XiaomiFocus.allowed(ctx, fresh = true)
         val (hasIsland, shows) = computeIslandSupport(
             vendor = VendorSettings.vendorOf(Build.MANUFACTURER, Build.BRAND),
             canPromote = canPost,

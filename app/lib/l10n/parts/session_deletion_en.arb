@@ -23,5 +23,8 @@
   "shellDeleteFailed": "Host couldn’t confirm deletion. Refresh before retrying.",
   "shellDeleteStorageFull": "Host storage is full. Free up space, then refresh the chat list to check whether the chat was deleted.",
   "shellDeleteStorageDenied": "Host storage is read-only or access was denied. Check write permissions, then refresh the chat list to verify the result.",
-  "shellDeleteOtherVersions": "Also delete the other versions in these groups"
+  "shellDeleteOtherVersions": "Also delete the other versions in these groups",
+  "shellDeleteSchedule": "Remove the linked scheduled tasks first, then try deleting again.",
+  "shellDeleteSubagent": "This is a subagent chat. It is deleted with its parent chat.",
+  "shellDeleteGoal": "This chat or a subagent still has an active goal. End the goal and try again."
 }

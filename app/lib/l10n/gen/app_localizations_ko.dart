@@ -11320,6 +11320,12 @@ class L10nKo extends L10n {
   String get companionScreenLastPhoneBusy => '지난번에는 휴대전화가 제어 중이어서 화면 확인을 건너뛰었어요';
 
   @override
+  String get companionVoiceLastHttpFailure => '최근 음성 요청 실패';
+
+  @override
+  String get companionVoiceLimitHint => '요청이 너무 많습니다. 잠시 후 다시 시도하거나 서비스의 동시 요청 한도와 남은 할당량을 확인하세요.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '\'$room\' 방에서 결정을 기다리고 있어요: $question';
   }
@@ -14025,7 +14031,9 @@ class L10nKo extends L10n {
   String get engineExitUnconfirmed => '엔진이 종료됐어요. 원인은 확인되지 않았어요';
 
   @override
-  String get engineExitUnconfirmedHint => '종료 코드 0만으로는 원인을 알 수 없어요. 다시 시도한 후 문제가 반복되면 진단에서 로그를 내보내세요.';
+  String engineExitUnconfirmedHint(int code) {
+    return '종료 코드 $code만으로는 원인을 알 수 없어요. 다시 시도한 후 문제가 반복되면 진단에서 로그를 내보내세요.';
+  }
 
   @override
   String get engineThreadStartFailed =>
@@ -14143,6 +14151,16 @@ class L10nKo extends L10n {
 
   @override
   String get engineSearchViewSettings => '검색 서비스 설정 보기';
+
+  @override
+  String get engineNetworkProxyHint => '로컬 엔진을 다음에 시작할 때 적용됩니다';
+
+  @override
+  String get engineNetworkProxyCaption =>
+      '로컬 DSH와 이 설정을 상속하는 도구의 HTTP 및 HTTPS 요청에 사용합니다. 사용자 이름과 비밀번호를 제외하고 신뢰하는 주소만 입력하세요. 비워 두면 기존 설정을 사용합니다.';
+
+  @override
+  String get engineNetworkProxyInvalid => '사용자 이름과 비밀번호가 없는 HTTP 또는 HTTPS 프록시 주소를 입력하세요';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -15563,6 +15581,12 @@ class L10nKo extends L10n {
 
   @override
   String get fileWordTextNote => '본문 미리보기에서는 이미지와 원래 레이아웃이 생략됩니다.';
+
+  @override
+  String get fileRecentlyViewed => '최근 본 파일';
+
+  @override
+  String get fileClearRecentlyViewed => '이 대화에서 본 파일 기록 지우기';
 
   @override
   String get fileSharingTitle => 'Ubuntu 디렉터리 공유';
@@ -28269,6 +28293,9 @@ class L10nKo extends L10n {
   String get remoteWorkspaceTree => '프로젝트 트리';
 
   @override
+  String get remoteNetworkWifiRetry => '호스트와 같은 Wi-Fi로 돌아오면 다시 연결을 눌러 직접 연결을 재시도할 수 있습니다. 현재 연결이 잠시 끊깁니다.';
+
+  @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
 
   @override
@@ -29185,6 +29212,9 @@ class L10nKo extends L10n {
   String get searchKwAgentChannels => '사용자 지정 채널,서드파티 채널,릴레이,집계 서비스,API 키,공식 로그인,OAuth,로컬 게이트웨이,채널 전환';
 
   @override
+  String get searchKwMoveDevice => '기기 변경,새 휴대폰,설정 이전';
+
+  @override
   String get selfUpdateTransport => '설치 경로';
 
   @override
@@ -29464,6 +29494,15 @@ class L10nKo extends L10n {
 
   @override
   String get shellDeleteOtherVersions => '같은 그룹의 다른 버전도 삭제';
+
+  @override
+  String get shellDeleteSchedule => '연결된 예약 작업을 먼저 삭제한 후 다시 시도하세요.';
+
+  @override
+  String get shellDeleteSubagent => '하위 에이전트 대화는 상위 대화를 삭제할 때 함께 삭제됩니다.';
+
+  @override
+  String get shellDeleteGoal => '이 대화 또는 하위 에이전트에 진행 중인 목표가 있습니다. 목표를 종료한 후 다시 시도하세요.';
 
   @override
   String get setupAppearanceTitle => '화면 스타일 선택';
@@ -30620,6 +30659,12 @@ class L10nKo extends L10n {
   @override
   String get shellAgentDeleteConfirm =>
       '호스트의 Claude 기록에서 이 대화와 하위 에이전트의 기록을 삭제합니다. 같은 호스트를 쓰는 모든 기기에 적용되며 여기에서는 되돌릴 수 없습니다.';
+
+  @override
+  String get shellTitlePrefix => '제목 접두사로 분류';
+
+  @override
+  String get shellTitlePrefixHint => '제목이 이 문구로 시작하는 미분류 대화를 자동으로 여기로 옮깁니다. 비워 두면 중지하며 기존 대화는 유지됩니다.';
 
   @override
   String get shellAgentInUseHint => '호스트에서 아직 이 대화를 사용 중입니다. 세션을 종료한 후 기록을 관리하세요.';

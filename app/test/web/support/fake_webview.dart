@@ -113,7 +113,10 @@ class FakeWebViewController extends PlatformWebViewController with WebPermission
   }
 
   @override
-  Future<void> reload() async => reloads++;
+  Future<void> reload() async {
+    reloads++;
+    if (loadError case final error?) throw error;
+  }
 
   @override
   Future<String?> currentUrl() async => loads.isEmpty ? null : loads.last.toString();

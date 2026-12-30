@@ -40,6 +40,7 @@ class _DeletionBackend implements SessionDeletionBackend {
   final hosts = <DshClient, DrawerHost>{};
   final calls = <({DshClient client, String id})>[];
   final failures = <String, String>{};
+  final blockers = <String, String>{};
   bool available = true;
   Object? supportError;
   Completer<bool>? supportReply;
@@ -59,7 +60,9 @@ class _DeletionBackend implements SessionDeletionBackend {
     final code = failures[sessionId];
     if (code == 'connection-lost') throw const DshClosedException('controlled fake transport loss');
     if (code == 'protocol-error') throw const DshProtocolException('controlled fake protocol error');
-    if (code != null) throw DshRemoteException(code, 'controlled fake rejection');
+    if (code != null) {
+      throw DshRemoteException(code, 'controlled fake rejection', {'blocker': ?blockers[sessionId]});
+    }
     final host = hosts[client]!;
     // Only a test fixture list is modified, not a file or real backend.
     host.sessions.removeWhere((row) => row['sessionId'] == sessionId);
@@ -693,6 +696,23 @@ void main() {
     expect(find.textContaining('主机存储只读或权限不足'), findsOneWidget);
     expect(find.textContaining('controlled fake rejection'), findsNothing);
     expect(backend.calls, hasLength(2));
+  });
+
+  testWidgets('blocked rows distinguish a schedule from a subagent and retain the host code', (tester) async {
+    final backend = _DeletionBackend()
+      ..failures['s1'] = 'session-related'
+      ..failures['s2'] = 'session-related'
+      ..blockers['s1'] = 'schedule'
+      ..blockers['s2'] = 'subagent';
+    final fixture = await _start(tester, backend: backend);
+    await _bulkConfirmation(tester, fixture.container);
+    await tester.tap(_confirm);
+    await _settle(tester);
+    expect(find.textContaining('A first\ns1\n请先移除关联的定时任务'), findsOneWidget);
+    expect(find.textContaining('A second\ns2\n这是子代理对话'), findsOneWidget);
+    expect(find.textContaining('(session-related)'), findsNWidgets(2));
+    expect(fixture.container.read(drawerSelectionProvider), {'s1', 's2'});
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('all failures retain rows and report each exact stable reason', (tester) async {

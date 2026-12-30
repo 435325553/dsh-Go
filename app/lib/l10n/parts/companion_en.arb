@@ -1479,5 +1479,7 @@
   "companionPhotoSources": "Photos. Hold to choose an image source",
   "companionScreenLastProtected": "The last screen was protected or unavailable to read",
   "companionScreenLastOcr": "No readable text last time. Check on-device text recognition",
-  "companionScreenLastPhoneBusy": "Skipped the last check while phone control was active"
+  "companionScreenLastPhoneBusy": "Skipped the last check while phone control was active",
+  "companionVoiceLastHttpFailure": "Last failed voice request",
+  "companionVoiceLimitHint": "Too many requests. Try again later or check the service’s concurrency limit and remaining quota."
 }

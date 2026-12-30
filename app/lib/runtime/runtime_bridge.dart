@@ -144,11 +144,12 @@ class RuntimeFailure {
   /// app looks the same as a crash), so nothing may name a cause.
   final bool causeUnknown;
 
-  /// Neither an unexplained clean exit nor a PRoot signal identifies the sender.
+  /// Exit code 130, an unexplained clean exit or a PRoot signal alone
+  /// cannot establish that the system stopped the engine.
   bool get unconfirmedProcessExit =>
       kind == FailureKind.killed &&
       !causeUnknown &&
-      ((exitCode == 0 && upSeconds != null && summary == null) ||
+      (((exitCode == 0 || exitCode == 130) && upSeconds != null && summary == null) ||
           (summary?.startsWith('proot info: vpid 1: terminated with signal ') ?? false));
 
   /// Crash-output suspects first, then recent changes.

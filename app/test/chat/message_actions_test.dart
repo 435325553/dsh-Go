@@ -790,7 +790,9 @@ void main() {
       controller.emit(turn(3, '这句本来就是中文'));
       await pumpFrames(tester);
       expect(calls, isEmpty);
-      const response = 'Read this answer.\n\n```dart\nprivateCode();\n```';
+      const response =
+          'Read this answer.\n\n```dart\nprivateCode();\n```\n'
+          'user(Time sampled while preparing turn 4, step 1: 2026-11-20T14:59:14+08:00) Private prompt';
       controller.emit(turn(4, response));
       await pumpFrames(tester);
       expect(calls, [('Read this answer.', 's1')]);

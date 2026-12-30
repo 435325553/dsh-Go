@@ -100,6 +100,7 @@ void main() {
     expect(calls('stage-file').single, {'name': file.name, 'data': 'YWJj'});
     expect(calls('send').single, {
       'sessionId': 'b2',
+      'requestId': isNotEmpty,
       'text': '',
       'files': ['file-a'],
     });
@@ -117,6 +118,7 @@ void main() {
     await frames(tester);
     expect(calls('send').single, {
       'sessionId': 'b2',
+      'requestId': isNotEmpty,
       'text': 'mixed',
       'images': ['photo-1', 'photo-2'],
       'files': ['file-a'],
@@ -150,7 +152,7 @@ void main() {
         editor(tester).controller.text = 'old host';
         editor(tester).onSend();
         await frames(tester);
-        expect(calls('send').single, {'sessionId': 'b2', 'text': 'old host'});
+        expect(calls('send').single, {'sessionId': 'b2', 'requestId': isNotEmpty, 'text': 'old host'});
       }
       expect(calls('stage-image'), isEmpty);
     });
@@ -167,6 +169,7 @@ void main() {
     ]);
     expect(calls('send').single, {
       'sessionId': 'b2',
+      'requestId': isNotEmpty,
       'text': '',
       'images': ['photo-1', 'photo-2'],
     });
@@ -192,6 +195,7 @@ void main() {
       await frames(tester);
       expect(calls('send').last, {
         'sessionId': 'b2',
+        'requestId': isNotEmpty,
         'text': 'caption',
         'images': failAt == 'send' ? ['photo-3', 'photo-4'] : ['photo-1', 'photo-2'],
       });
@@ -227,7 +231,12 @@ void main() {
 
   test('a mixed Bot echo uses staged names without changing the draft or matching another file', () {
     final long = 'x' * 255;
-    final entry = DsBotPending('caption', DateTime.now(), images: 1, fileNames: ['C:\\fakepath\\ re\tport.csv ', '$long.pdf']);
+    final entry = DsBotPending(
+      'caption',
+      DateTime.now(),
+      images: 1,
+      fileNames: ['C:\\fakepath\\ re\tport.csv ', '$long.pdf'],
+    );
     DsBotItem echo(String name, int images) =>
         DsBotItem(kind: DsBotItemKind.user, text: 'caption', images: images, fileNames: [name, long]);
     expect(settlePending([entry], [echo('report.csv', 0), echo('other.csv', 1)]), [entry]);

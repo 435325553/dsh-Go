@@ -783,5 +783,6 @@
   "remoteNetworkNotObserved": "Not observed",
   "remoteNetworkIceLookup": "ICE server lookup time",
   "remoteNetworkDirectBudget": "Direct connection timeout",
-  "remoteWorkspaceTree": "Project tree"
+  "remoteWorkspaceTree": "Project tree",
+  "remoteNetworkWifiRetry": "Back on the same Wi-Fi as the host? Tap Reconnect to try a direct connection again. This briefly interrupts the current connection."
 }

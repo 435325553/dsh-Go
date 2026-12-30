@@ -139,6 +139,22 @@ void main() {
       expect(find.descendant(of: _row(_island), matching: find.text('这台手机没有可用的系统灵动岛，用悬浮条')), findsOneWidget);
     });
 
+    testWidgets('#2086 recheck a changed focus grant immediately on resume without changing the preference', (
+      tester,
+    ) async {
+      final native = FakePhoneNative(status: phoneStatus())..systemIsland = {'vendor': true, 'shows': true};
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await openPhoneFold(tester, 'phone-more-options');
+      await _reveal(tester);
+      expect(find.text('检查实时活动设置'), findsNothing);
+      for (final allowed in [false, true]) {
+        native.systemIsland = {'vendor': true, 'shows': allowed};
+        await leaveAndResume(tester);
+        expect(_switch(tester, _island).value, isTrue);
+        expect(find.text('检查实时活动设置'), allowed ? findsNothing : findsOneWidget);
+      }
+    });
+
     testWidgets('Android 16+ can check live settings and retry island detection on return', (tester) async {
       final native = FakePhoneNative(status: phoneStatus(device: const {'manufacturer': 'vivo', 'sdkInt': 37}));
       await pumpPhone(tester, const PhoneControlScreen(), native: native);

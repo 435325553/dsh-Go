@@ -12330,6 +12330,13 @@ class L10nRu extends L10n {
   String get companionScreenLastPhoneBusy => 'Последняя проверка экрана пропущена из-за управления телефоном';
 
   @override
+  String get companionVoiceLastHttpFailure => 'Последний сбой запроса синтеза речи';
+
+  @override
+  String get companionVoiceLimitHint =>
+      'Слишком много запросов. Повторите попытку позже или проверьте лимит одновременных запросов и оставшуюся квоту сервиса.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return 'В «$room» ждут твоего решения: $question';
   }
@@ -15221,8 +15228,9 @@ class L10nRu extends L10n {
   String get engineExitUnconfirmed => 'Движок завершил работу по неизвестной причине';
 
   @override
-  String get engineExitUnconfirmedHint =>
-      'Код выхода 0 не указывает на причину. Повторите попытку. Если это повторится, экспортируйте журналы в разделе «Диагностика».';
+  String engineExitUnconfirmedHint(int code) {
+    return 'Код выхода $code не указывает на причину. Повторите попытку. Если это повторится, экспортируйте журналы в разделе «Диагностика».';
+  }
 
   @override
   String get engineThreadStartFailed =>
@@ -15349,6 +15357,16 @@ class L10nRu extends L10n {
 
   @override
   String get engineSearchViewSettings => 'Настройки службы поиска';
+
+  @override
+  String get engineNetworkProxyHint => 'Применяется при следующем запуске локального движка';
+
+  @override
+  String get engineNetworkProxyCaption =>
+      'Локальный DSH и инструменты, наследующие его настройки, используют этот прокси для HTTP и HTTPS. Введите адрес доверенного прокси без логина и пароля. Очистите поле, чтобы вернуть прежние настройки.';
+
+  @override
+  String get engineNetworkProxyInvalid => 'Введите адрес HTTP- или HTTPS-прокси без логина и пароля';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
@@ -16930,6 +16948,12 @@ class L10nRu extends L10n {
 
   @override
   String get fileWordTextNote => 'В текстовом режиме не отображаются изображения и исходная вёрстка.';
+
+  @override
+  String get fileRecentlyViewed => 'Недавно открытые';
+
+  @override
+  String get fileClearRecentlyViewed => 'Очистить историю просмотра файлов этого чата';
 
   @override
   String get fileSharingTitle => 'Общий доступ к папкам Ubuntu';
@@ -30696,6 +30720,10 @@ class L10nRu extends L10n {
   String get remoteWorkspaceTree => 'Дерево проектов';
 
   @override
+  String get remoteNetworkWifiRetry =>
+      'Когда вы вернётесь в сеть Wi-Fi хоста, нажмите «Переподключиться», чтобы повторить попытку прямого подключения. Текущее соединение ненадолго прервётся.';
+
+  @override
   String get remotePairEntry => 'Сопрячь компьютер по QR';
 
   @override
@@ -31640,6 +31668,9 @@ class L10nRu extends L10n {
       'свой канал,сторонний канал,ретранслятор,агрегатор,API-ключ,официальный вход,OAuth,локальный шлюз,сменить канал';
 
   @override
+  String get searchKwMoveDevice => 'новый телефон,перенос настроек,смена телефона';
+
+  @override
   String get selfUpdateTransport => 'Способ установки';
 
   @override
@@ -31968,6 +31999,15 @@ class L10nRu extends L10n {
 
   @override
   String get shellDeleteOtherVersions => 'Удалить также другие версии из тех же групп';
+
+  @override
+  String get shellDeleteSchedule => 'Сначала удалите связанные задачи по расписанию и повторите попытку.';
+
+  @override
+  String get shellDeleteSubagent => 'Это чат субагента. Он удаляется вместе с родительским чатом.';
+
+  @override
+  String get shellDeleteGoal => 'В этом чате или у субагента есть активная цель. Завершите её и повторите попытку.';
 
   @override
   String get setupAppearanceTitle => 'Выберите оформление';
@@ -33316,6 +33356,13 @@ class L10nRu extends L10n {
   @override
   String get shellAgentDeleteConfirm =>
       'Чат и записи его субагентов будут удалены из истории Claude на хосте. Изменение затронет все подключённые устройства. Отменить его здесь нельзя.';
+
+  @override
+  String get shellTitlePrefix => 'По началу заголовка';
+
+  @override
+  String get shellTitlePrefixHint =>
+      'Чаты вне папок с таким началом заголовка автоматически попадут сюда. Очистите поле, чтобы отключить правило. Чаты останутся в папке.';
 
   @override
   String get shellAgentInUseHint => 'Хост ещё использует этот чат. Завершите сеанс, чтобы управлять историей.';

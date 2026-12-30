@@ -866,6 +866,7 @@ class DsBotItem {
   const DsBotItem({
     required this.kind,
     this.id,
+    this.requestId,
     this.text = '',
     this.time,
     this.botId,
@@ -904,6 +905,7 @@ class DsBotItem {
         _ => DsBotItemKind.unknown,
       },
       id: asString(map['id']),
+      requestId: asString(map['requestId']),
       text: asString(map['text']) ?? '',
       time: asEpochMs(map['time']),
       botId: asString(map['botId']),
@@ -931,6 +933,9 @@ class DsBotItem {
   /// Stable within a group chat (`<seq>` or `<callId>:<index>`); a Bot's own
   /// chat has none.
   final String? id;
+
+  /// Present on user messages from hosts that echo caller-supplied IDs.
+  final String? requestId;
   final String text;
   final DateTime? time;
   final String? botId;
@@ -966,6 +971,9 @@ class DsBotItem {
   /// Same entry (dedupe of a page and the feed).
   bool sameAs(DsBotItem other) {
     if (id != null && other.id != null) return id == other.id;
+    if (kind == DsBotItemKind.user && other.kind == kind && requestId != null && other.requestId != null) {
+      return requestId == other.requestId;
+    }
     if (kind == DsBotItemKind.view && (callId != other.callId || pending != other.pending)) return false;
     if (kind != other.kind || time != other.time || text != other.text || images != other.images) return false;
     if (fileNames.length != other.fileNames.length) return false;
@@ -1496,14 +1504,19 @@ class DsBotApi {
     return id;
   }
 
+  /// Use one ID per user action so the feed can identify the matching echo.
+  static String newRequestId() => uuidV4();
+
   /// Sends [text] to a Bot (its id) or a group (its id).
   Future<void> send(
     String conversationId,
     String text, {
     List<String> images = const [],
     List<String> files = const [],
+    String? requestId,
   }) => call('send', {
     'sessionId': conversationId,
+    'requestId': ?requestId,
     'text': text,
     if (images.isNotEmpty) 'images': images,
     if (files.isNotEmpty) 'files': files,

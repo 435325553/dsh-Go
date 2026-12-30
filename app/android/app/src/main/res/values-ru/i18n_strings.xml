@@ -325,7 +325,6 @@
     <string name="service_stop_phone">Остановить управление</string>
     <string name="service_stop">Остановить движок</string>
     <string name="service_package_checksum_failed">Проверка среды выполнения не пройдена (несовпадение SHA-256). Переустановите приложение</string>
-    <string name="service_storage_insufficient">Недостаточно памяти: требуется около %1$s MB, доступно %2$s MB</string>
     <string name="voice_call_channel">Голосовой звонок</string>
     <string name="voice_call_channel_description">Постоянное уведомление во время фонового голосового звонка</string>
     <string name="voice_call_title">Голосовой звонок</string>

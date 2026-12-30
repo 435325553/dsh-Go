@@ -890,5 +890,7 @@
   "companionPhotoSources": "Fotos. Mantén pulsado para elegir el origen de la imagen",
   "companionScreenLastProtected": "La última pantalla estaba protegida o no se podía leer",
   "companionScreenLastOcr": "No se pudo leer texto la última vez. Revisa el reconocimiento de texto del dispositivo",
-  "companionScreenLastPhoneBusy": "Se omitió la última lectura porque el control del teléfono estaba activo"
+  "companionScreenLastPhoneBusy": "Se omitió la última lectura porque el control del teléfono estaba activo",
+  "companionVoiceLastHttpFailure": "Última solicitud de voz fallida",
+  "companionVoiceLimitHint": "Demasiadas solicitudes. Vuelve a intentarlo más tarde o revisa el límite de solicitudes simultáneas y la cuota restante del servicio."
 }

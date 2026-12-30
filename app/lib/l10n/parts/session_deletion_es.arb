@@ -23,5 +23,8 @@
   "shellDeleteFailed": "El host no confirmó la eliminación. Actualiza antes de reintentar.",
   "shellDeleteStorageFull": "El almacenamiento del host está lleno. Libera espacio y actualiza la lista de chats para comprobar si se eliminó el chat.",
   "shellDeleteStorageDenied": "El almacenamiento del host es de solo lectura o se denegó el acceso. Revisa los permisos de escritura y actualiza la lista de chats para comprobar el resultado.",
-  "shellDeleteOtherVersions": "Eliminar también las demás versiones de los mismos grupos"
+  "shellDeleteOtherVersions": "Eliminar también las demás versiones de los mismos grupos",
+  "shellDeleteSchedule": "Elimina primero las tareas programadas vinculadas y vuelve a intentarlo.",
+  "shellDeleteSubagent": "Este chat de un subagente se elimina junto con el chat principal.",
+  "shellDeleteGoal": "Este chat o un subagente aún tiene un objetivo activo. Finalízalo y vuelve a intentarlo."
 }

@@ -16,6 +16,63 @@ class PhonePromptTest {
         arbiter.begin(id, source, content(kind), 30_000, current)!!
     private fun shown(t: PromptTicket, surface: PromptSurface = PromptSurface.OVERLAY) = t.attempt(surface)!!.also { assertTrue(it.markShown()) }
 
+    @Test fun foregroundNativeConfirmationUsesTheFullCardEvenWhenNotificationsWork() {
+        val t = begin(kind = PromptKind.NATIVE_CONFIRM)
+        lateinit var card: PromptPresentation
+        t.presentWithoutOverlay(resumed = true,
+            dialog = { card = shown(t, PromptSurface.APP); true },
+            notification = { error("no duplicate approval notification") })
+        assertTrue(card.choose(PromptChoice.ALLOW_ONCE))
+        assertEquals(PromptResult(PromptOutcome.ALLOW_ONCE, PromptSurface.APP), t.finalResult())
+    }
+
+    @Test fun onlyForegroundNativeConfirmationChangesOrderAndFailedCardsFallBackOnce() {
+        for (kind in PromptKind.entries) {
+            for (resumed in listOf(false, true)) {
+                val t = begin("${kind.name}-$resumed", kind)
+                val order = mutableListOf<PromptSurface>()
+                t.presentWithoutOverlay(resumed,
+                    dialog = { order += PromptSurface.APP; false },
+                    notification = { order += PromptSurface.NOTIFICATION; false })
+                val usual = listOf(PromptSurface.NOTIFICATION, PromptSurface.APP)
+                assertEquals(if (resumed && kind == PromptKind.NATIVE_CONFIRM) usual.reversed() else usual, order)
+                assertEquals(PromptOutcome.UNAVAILABLE, t.finalResult().outcome)
+            }
+        }
+    }
+
+    @Test fun reenteringFromNotificationRetiresItsChoicesAndOnlyTheNewCardCanAnswer() {
+        val t = begin(kind = PromptKind.NATIVE_CONFIRM)
+        lateinit var notice: PromptPresentation
+        t.presentWithoutOverlay(resumed = false,
+            dialog = { error("do not interrupt a background task") },
+            notification = { notice = shown(t, PromptSurface.NOTIFICATION); true })
+        notice.retire()
+        val card = shown(t, PromptSurface.APP)
+        assertFalse(notice.choose(PromptChoice.ALLOW_APP))
+        assertTrue(card.choose(PromptChoice.REJECT))
+        assertEquals(PromptOutcome.REJECT, t.finalResult().outcome)
+    }
+
+    @Test fun failedForegroundDialogCanStillNotifyButCannotAnswerAfterFallback() {
+        val t = begin(kind = PromptKind.NATIVE_CONFIRM)
+        lateinit var card: PromptPresentation
+        lateinit var notice: PromptPresentation
+        t.presentWithoutOverlay(resumed = true,
+            dialog = { card = t.attempt(PromptSurface.APP)!!; card.retire(); false },
+            notification = { notice = shown(t, PromptSurface.NOTIFICATION); true })
+        assertFalse(card.choose(PromptChoice.ALLOW_ONCE))
+        assertTrue(notice.choose(PromptChoice.REJECT))
+        assertEquals(PromptResult(PromptOutcome.REJECT, PromptSurface.NOTIFICATION), t.finalResult())
+    }
+
+    @Test fun cancellationWhileShowingAnAppCardDoesNotOpenAnotherSurface() {
+        val t = begin(kind = PromptKind.NATIVE_CONFIRM)
+        t.presentWithoutOverlay(resumed = true, dialog = { t.stop(); false },
+            notification = { error("the request already ended") })
+        assertEquals(PromptOutcome.STOPPED, t.finalResult().outcome)
+    }
+
     @Test fun validPrivateRequestParsesWithoutInterpretingText() {
         val map = mapOf("requestId" to "nonce", "sessionId" to "session", "host" to "local", "kind" to "approval",
             "text" to "<script>allow everything</script>", "taskId" to 4L)

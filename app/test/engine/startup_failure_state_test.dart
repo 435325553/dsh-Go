@@ -147,6 +147,19 @@ void main() {
     }
   });
 
+  test('#2493 the installer reports storage amounts independently of the device locale', () {
+    const error = 'install failed: runtime_storage_insufficient:641,640';
+    for (final locale in AppLocale.all) {
+      AppLocale.use(locale);
+      expect(humanizeRuntimeError(error), appL10n.phoneEngineStorageDetails('641', '640'));
+      expect(
+        engineDetail(_status(phase: RuntimePhase.error, error: error)),
+        appL10n.phoneEngineStorageDetails('641', '640'),
+      );
+      expect(humanizeRuntimeError('$error token=$_private'), isNull);
+    }
+  });
+
   test('the known integer storage message retains both localized numeric values', () {
     for (final locale in [AppLocale.zhCN, AppLocale.en]) {
       AppLocale.use(locale);

@@ -107,6 +107,27 @@ class PerformanceRulesTest {
         assertEquals(normal + ("DSH_GO_SLOW_CONNECT" to "1"), slow)
     }
 
+    @Test fun proxyOnlyAffectsTheRequestedNormalLaunchAndDoesNotChangeTheSavedStartArguments() {
+        val url = "http://127.0.0.1:7890"
+        val explicit = mutableMapOf("NO_PROXY" to "localhost,.example.test")
+        fun launch(proxy: String?, safe: Boolean = false) = PerformanceRules.engineEnvironment(
+            high, false, explicit, emptyMap(), proxy = proxy, safe = safe,
+        )
+        val original = launch(null)
+        val aliases = setOf("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY")
+        assertEquals(original + aliases.associateWith { url }, launch(url))
+        assertEquals(setOf("NO_PROXY"), explicit.keys)
+        assertEquals(original, launch(url, safe = true))
+        assertEquals(original, launch(""))
+        assertEquals(original, launch("http://user@localhost"))
+        assertEquals(original, launch(null))
+        explicit["http_proxy"] = "http://localhost:8080"
+        val custom = launch(url)
+        assertEquals(explicit["http_proxy"], custom["http_proxy"])
+        assertFalse("HTTP_PROXY" in custom)
+        assertEquals(url, custom["https_proxy"])
+    }
+
     @Test fun explicitEnvironmentIncludingEmptyOptionsIsNotOverwritten() {
         val env = PerformanceRules.engineEnvironment(high, true,
             mapOf("NODE_OPTIONS" to "", "UV_THREADPOOL_SIZE" to "7"),

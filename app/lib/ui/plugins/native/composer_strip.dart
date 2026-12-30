@@ -266,18 +266,24 @@ final _stripLinesProvider = Provider.autoDispose.family<List<NativeStripLine>, D
   final backend = scope.backend;
   final strips = ref.watch(backend == null ? nativeStripsProvider : nativeStripsForBackendProvider(backend));
   final ready = <NativeStripLine>[];
-  for (final strip in strips.take(StripMetrics.live)) {
-    final state = ref.watch(
-      nativeSurfaceProvider(
-        NativeSurfaceKey(
-          package: strip.package,
-          surface: NativeSurface.composerStrip,
-          id: strip.id,
-          scope: scope,
-          live: strip.live,
+  var live = 0;
+  for (final strip in strips) {
+    // Static fallback labels cost no stream, even after all live slots fill.
+    var state = const NativeSurfaceState(loading: false);
+    if (strip.live && live < StripMetrics.live) {
+      live++;
+      state = ref.watch(
+        nativeSurfaceProvider(
+          NativeSurfaceKey(
+            package: strip.package,
+            surface: NativeSurface.composerStrip,
+            id: strip.id,
+            scope: scope,
+            live: true,
+          ),
         ),
-      ),
-    );
+      );
+    }
     final line = nativeStripLine(strip, state);
     if (line.text.isNotEmpty) ready.add(line);
   }

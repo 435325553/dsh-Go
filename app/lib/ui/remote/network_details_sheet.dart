@@ -86,6 +86,11 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
     final connected = status.isConnected;
     final network = connected && relay ? status.network : null;
     final path = connected && relay ? network?.path ?? status.path : null;
+    final canRetryDirect =
+        !ohos &&
+        (path == RelayPath.turn || path == RelayPath.relay) &&
+        (policy?.mode == RemoteTransportPreference.automatic || policy?.mode == RemoteTransportPreference.skipTurn) &&
+        network?.fallbackReason != 'webrtcUnavailable';
     final observedAt = network?.observedAt?.toLocal();
     final material = MaterialLocalizations.of(context);
     final observedLabel = observedAt == null
@@ -188,6 +193,11 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
                       label: Text(_measuring ? l10n.remoteNetworkMeasuring : l10n.remoteNetworkMeasure),
                     ),
                     if (connected) ...[
+                      if (canRetryDirect)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(l10n.remoteNetworkWifiRetry, style: TextStyle(color: colors.textTertiary)),
+                        ),
                       TextButton.icon(
                         onPressed: () => ref.read(hostLinkProvider(widget.host))?.retry(),
                         icon: const Icon(AppIcons.reconnecting, size: 18),
@@ -235,14 +245,8 @@ class _DirectDetails extends StatelessWidget {
         stage(l10n.remoteNetworkLocalCandidate, timing.localHostCandidateAtEpochMs),
         stage(l10n.remoteNetworkAnswer, timing.answerAtEpochMs),
         stage(l10n.remoteNetworkRemoteCandidate, timing.remoteHostCandidateAtEpochMs),
-        _NetworkValue(
-          label: l10n.remoteNetworkIceLookup,
-          value: l10n.remoteNetworkMilliseconds(timing.iceLookupMs),
-        ),
-        _NetworkValue(
-          label: l10n.remoteNetworkDirectBudget,
-          value: l10n.remoteNetworkMilliseconds(timing.budgetMs),
-        ),
+        _NetworkValue(label: l10n.remoteNetworkIceLookup, value: l10n.remoteNetworkMilliseconds(timing.iceLookupMs)),
+        _NetworkValue(label: l10n.remoteNetworkDirectBudget, value: l10n.remoteNetworkMilliseconds(timing.budgetMs)),
       ],
     );
   }

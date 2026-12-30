@@ -29,6 +29,14 @@ class InstallAlertTest {
         }
     }
 
+    @Test fun aCapturedIdentityWithUnreadableStatStillBlocksStartAndUpgrade() {
+        val cleanup = DshProcess.CleanupResult(complete = false, ownedRemaining = true, observedOwned = false)
+        assertTrue(cleanup.ownedRemaining)
+        assertFalse(cleanup.canPruneTemp)
+        val error = assertThrows(RuntimeUpgradeBlocked::class.java) { cleanup.requireStoppedForUpgrade() }
+        assertEquals("runtime_upgrade_blocked:observation_failed", error.message)
+    }
+
     @Test fun saysReadyOrStoppedToSomeoneWhoLeft() {
         assertEquals(InstallAlert.READY, InstallAlert.choose(ok = true, inForeground = false, notificationsEnabled = true))
         assertEquals(InstallAlert.FAILED, InstallAlert.choose(ok = false, inForeground = false, notificationsEnabled = true))

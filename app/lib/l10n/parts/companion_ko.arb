@@ -890,5 +890,7 @@
   "companionPhotoSources": "사진. 길게 눌러 이미지 출처 선택",
   "companionScreenLastProtected": "보호되었거나 읽을 수 없는 화면을 지난번에 건너뛰었어요",
   "companionScreenLastOcr": "지난번에 텍스트를 읽지 못했어요. 기기의 문자 인식을 확인하세요",
-  "companionScreenLastPhoneBusy": "지난번에는 휴대전화가 제어 중이어서 화면 확인을 건너뛰었어요"
+  "companionScreenLastPhoneBusy": "지난번에는 휴대전화가 제어 중이어서 화면 확인을 건너뛰었어요",
+  "companionVoiceLastHttpFailure": "최근 음성 요청 실패",
+  "companionVoiceLimitHint": "요청이 너무 많습니다. 잠시 후 다시 시도하거나 서비스의 동시 요청 한도와 남은 할당량을 확인하세요."
 }

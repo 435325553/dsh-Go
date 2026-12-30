@@ -8,6 +8,7 @@ import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart' show appForegroundProvider;
+import 'package:dsh_app/state/remote_transport.dart';
 import 'package:dsh_app/state/ssh_retention.dart';
 import 'package:dsh_app/ui/remote/network_details_sheet.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
@@ -348,6 +349,20 @@ void main() {
     expect((await SharedPreferences.getInstance()).getBool(RetainSshPreference.prefsKey), isTrue);
   });
 
+  for (final mode in RemoteTransportPreference.values) {
+    testWidgets('Wi-Fi reconnect advice follows the selected transport: ${mode.name}', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        ActiveHostController.prefsKey: _host.encode(),
+        RemoteTransportController.prefsKey: mode.name,
+      });
+      final link = _InspectableLink(const HostLinkStatus(HostLinkPhase.connected, path: RelayPath.relay));
+      await pump(tester, link, os: 'android');
+      final direct = mode == RemoteTransportPreference.automatic || mode == RemoteTransportPreference.skipTurn;
+      expect(find.textContaining('回到与主机相同的 Wi-Fi'), direct ? findsOneWidget : findsNothing);
+      expect(link.retries, 0);
+    });
+  }
+
   for (final path in [RelayPath.lan, RelayPath.p2p, RelayPath.turn, RelayPath.relay]) {
     testWidgets('connected host shows ${path.name} and opens network details', (tester) async {
       final link = _InspectableLink(HostLinkStatus(HostLinkPhase.connected, path: path));
@@ -520,6 +535,7 @@ void main() {
       expect(find.textContaining(zh.harmonyNetworkRelayOnly), findsOneWidget);
       expect(find.text(zh.harmonyNetworkFallbackRelayOnly), findsOneWidget);
       expect(find.textContaining('LAN → P2P'), findsNothing);
+      expect(find.textContaining('回到与主机相同的 Wi-Fi'), findsNothing);
       expect(find.text(zh.remoteNetworkFallbackWebrtcUnavailable), findsNothing);
     });
 
@@ -527,6 +543,7 @@ void main() {
       await pump(tester, relayOnly(), os: 'android');
       expect(find.textContaining(zh.remoteNetworkAutomatic), findsOneWidget);
       expect(find.text(zh.remoteNetworkFallbackWebrtcUnavailable), findsOneWidget);
+      expect(find.textContaining('回到与主机相同的 Wi-Fi'), findsNothing);
     });
   });
 

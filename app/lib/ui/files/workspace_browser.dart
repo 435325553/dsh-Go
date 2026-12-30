@@ -41,6 +41,7 @@ import '../theme/theme.dart';
 import '../workspace/directory_picker.dart' show askFolderName;
 import '../workspace/workspace_format.dart' as directory;
 import 'file_glyph.dart';
+import 'recent_workspace_files.dart';
 
 /// `14:20` today, `昨天 14:20`, `10月3日` this year, else `2025/1/3`.
 String fileTimeLabel(DateTime at, DateTime now) {
@@ -274,6 +275,10 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
 
   void _openFile(String rel, int? bytes) {
     final root = ref.read(workspaceRootProvider(widget.sessionId));
+    if (widget.backend == 'dsh') {
+      openWorkspaceVisit(context, ref, (sessionId: widget.sessionId, root: root, relative: rel), bytes: bytes);
+      return;
+    }
     Navigator.of(context)
         .push(FilePreviewPage.route(sessionId: widget.sessionId, path: workspaceHostPath(root, rel), bytes: bytes));
   }
@@ -361,6 +366,14 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
             ],
           ),
         ),
+        if (_rel.isEmpty && widget.backend == 'dsh')
+          SliverToBoxAdapter(
+            child: RecentWorkspaceFiles(
+              sessionId: sessionId,
+              showHidden: _showHidden,
+              onOpen: (visit) => openWorkspaceVisit(context, ref, visit),
+            ),
+          ),
         SliverFadeTransition(
           opacity: _swap,
           sliver: _FolderSliver(

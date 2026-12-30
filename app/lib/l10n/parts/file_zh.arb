@@ -46,5 +46,7 @@
   "fileHiddenOnly": "此文件夹仅有隐藏项",
   "fileWordText": "预览正文",
   "fileWordLayout": "查看 PDF 版式",
-  "fileWordTextNote": "正文预览省略了图片和原版式。"
+  "fileWordTextNote": "正文预览省略了图片和原版式。",
+  "fileRecentlyViewed": "最近查看",
+  "fileClearRecentlyViewed": "清除本对话的文件浏览记录"
 }

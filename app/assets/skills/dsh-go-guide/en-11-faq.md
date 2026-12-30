@@ -23,6 +23,8 @@ When the current chat is still loaded, a manual ZIP export adds its latest turn 
 
 On Android, tap **Refresh** under **App process memory** to take another sample. PSS counts a proportional share of shared memory, while RSS counts it in full. Don’t add the two. Both exclude the separate engine and child processes. Manual ZIP exports take a fresh sample and store available measurements in KiB under `appProcessMemory` in `summary.json`.
 
+If the Android layout stays offset after leaving a floating window, manually export a ZIP while the issue is still visible. Mention the window mode and whether the keyboard is open. When available, `flutterWindow` in `summary.json` records the current window size, pixel ratio, safe area and obscured insets on all four sides. Sizes are in physical pixels. It contains no screen content or history of window changes.
+
 On Android, **App storage** adds the app size to app data. Cache is already included in app data. These figures stay on the page and out of diagnostics exports. To clear the cache, tap **Open app info** and choose the system cache option. Back up before clearing app data, which deletes local content.
 
 ### Computer Use is waiting on a remote computer

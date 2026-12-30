@@ -1725,7 +1725,9 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     final character = message.role == TavernRole.character;
     final marked = ref.read(tavernBookmarksProvider(widget.chatId).notifier).has(message.nodeId);
     final readId = 'tavern:${message.nodeId}';
-    final reading = ref.read(readAloudProvider).id == readId;
+    final playback = ref.read(readAloudProvider);
+    final reading = playback.id == readId;
+    final paused = playback.phase == ReadAloudPhase.paused;
     final action = await showAppSheet<_MessageAction>(
       context,
       // As tall as its rows: eight of them pass the default cap on a phone.
@@ -1749,6 +1751,12 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
               children: [
                 row(_MessageAction.copy, AppIcons.copy, l10n.commonCopy),
                 row(_MessageAction.selectText, AppIcons.selectText, l10n.chatSelectText),
+                if (character && reading && playback.canPause)
+                  row(
+                    _MessageAction.pauseReading,
+                    paused ? AppIcons.play : AppIcons.pause,
+                    paused ? l10n.speechReadAloudResume : l10n.speechReadAloudPause,
+                  ),
                 if (character)
                   row(
                     _MessageAction.readAloud,
@@ -1788,6 +1796,9 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
       case _MessageAction.selectText:
         final text = await _shownWords(message);
         if (mounted) await showSelectTextSheet(context, text.isEmpty ? message.text : text);
+      case _MessageAction.pauseReading:
+        // A menu opened for a previous play must not toggle a restarted line.
+        if (identical(ref.read(readAloudProvider), playback)) _readAloud.togglePause(readId);
       case _MessageAction.readAloud:
         if (reading) {
           // Honor the stop action that was shown, even if playback has moved.
@@ -1801,7 +1812,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
         try {
           final text = await _shownWords(message);
           if (!mounted || ask != _readAsk) return;
-          readAloudReply(context, readId, text);
+          readAloudReply(context, readId, text, pausable: true);
         } finally {
           if (_readAsk == ask) _readAsk = null;
         }
@@ -2635,6 +2646,7 @@ class _ComposerKey extends StatelessWidget {
 enum _MessageAction {
   copy,
   selectText,
+  pauseReading,
   readAloud,
   edit,
   editReasoning,

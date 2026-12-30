@@ -59,7 +59,7 @@ Story and stage sit on top; the composer sits below. Long-press Send for **Send 
 
 ## Replies, branches and message actions
 
-Long-press a message and choose **Select text**. Press and hold a word, then drag the handles to select a sentence. If the system or an installed app offers translation, choose it from the selection menu. To listen to a character’s reply, long-press it and choose **Read aloud**. Use **Stop reading** in the same menu to stop playback.
+Long-press a message and choose **Select text**. Press and hold a word, then drag the handles to select a sentence. If the system or an installed app offers translation, choose it from the selection menu. To listen to a character’s reply, long-press it and choose **Read aloud**. Choose **Stop reading** in the same menu to stop playback. For voices that support pausing, choose **Pause reading after the current segment**, then **Resume reading** when you’re ready.
 
 Press and hold a character’s reply and choose **Edit reasoning** to change or clear the reasoning for the current alternative. Its message and the other alternatives stay as they were. With an empty composer you can also ask the character to continue.
 

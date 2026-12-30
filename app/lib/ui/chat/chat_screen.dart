@@ -71,6 +71,7 @@ import '../../state/settings_state.dart';
 import '../../state/slim_mode_state.dart';
 import '../../state/usage_state.dart';
 import '../../state/voice_state.dart';
+import '../../state/workspace_state.dart' show recentWorkspaceFilesProvider;
 import '../../state/workspaces_state.dart' show selectedWorkspaceProvider, workspaceTitle;
 import '../../usage/usage_stats.dart';
 import '../common/brief_notice.dart';
@@ -82,6 +83,7 @@ import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
 import '../features/all_features_page.dart';
 import '../features/session_export_page.dart';
+import '../files/recent_workspace_files.dart' show openWorkspaceVisit;
 import '../onboarding/local_install.dart';
 import '../pets/pet_perch.dart';
 import '../pets/pet_stage.dart';
@@ -1440,6 +1442,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             call: !isDesktop && ref.read(voiceEntriesProvider).call,
             autoRead: !isDesktop && sessionId != null && widget.back == null ? _autoRead != null : null,
           );
+      if (choice is RecentFileChoice) {
+        if (mounted &&
+            ownsDraft() &&
+            sessionId != null &&
+            sessionId == ref.read(currentSessionProvider) &&
+            ref.read(recentWorkspaceFilesProvider(sessionId)).contains(choice.file)) {
+          openWorkspaceVisit(context, ref, choice.file);
+        }
+        return;
+      }
       if (choice is SlashChoice) {
         if (ownsDraft() && canInsert()) {
           _input.value = TextEditingValue(

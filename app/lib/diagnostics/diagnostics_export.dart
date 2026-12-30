@@ -113,7 +113,7 @@ final diagnosticsExporterProvider = Provider<DiagnosticsExporter>(
       ref,
       at,
       includeSystemIme: true,
-      includeAppProcessMemory: true,
+      includeAndroidWindowAndMemory: true,
       includeLatestTurn: true,
       includeWorkshop: true,
     ),

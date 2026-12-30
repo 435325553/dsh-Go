@@ -735,6 +735,8 @@
   "shellAgentHiddenHere": "本机已隐藏",
   "shellAgentUnhide": "恢复显示",
   "shellAgentDeleteConfirm": "将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。",
+  "shellTitlePrefix": "按标题前缀收纳",
+  "shellTitlePrefixHint": "标题以此开头的未分组对话会自动移到这里。留空停用，已收纳的对话会保留。",
   "shellAgentInUseHint": "主机仍在使用这条对话。结束会话后再管理历史记录。",
   "shellAgentCurrentHint": "先切换到其他对话，再管理这条历史记录。",
   "shellAgentLocalOnlyHint": "主机未提供归档或删除功能。在本机隐藏会保留主机上的记录。"

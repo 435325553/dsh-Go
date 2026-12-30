@@ -16,5 +16,7 @@
   "fileHiddenOnly": "このフォルダには隠し項目だけがあります",
   "fileWordText": "本文をプレビュー",
   "fileWordLayout": "PDF レイアウトを表示",
-  "fileWordTextNote": "本文プレビューでは画像と元のレイアウトが省略されます。"
+  "fileWordTextNote": "本文プレビューでは画像と元のレイアウトが省略されます。",
+  "fileRecentlyViewed": "最近見たファイル",
+  "fileClearRecentlyViewed": "このチャットのファイル閲覧履歴を消去"
 }

@@ -86,6 +86,7 @@ const _rows = {
   'remote-cellular-relay',
   'slow-connect',
   'engine-ubuntu-tools',
+  'engine-network-proxy',
   'stop-on-task-removal',
   'update-source',
   'web-compatibility',
@@ -266,6 +267,13 @@ void main() {
       for (final term in [_zh.performanceKeepScreenOn, _en.performanceKeepScreenOn]) {
         expect(ids(term, android: true), contains('keep-screen-on'));
         expect(ids(term, android: false), isNot(contains('keep-screen-on')));
+      }
+    });
+
+    test('local engine proxy is searchable only on Android', () {
+      for (final term in [_zh.linuxProxyTitle, _en.linuxProxyTitle, 'HTTPS_PROXY']) {
+        expect(ids(term, android: true), contains('engine-network-proxy'));
+        expect(ids(term, android: false), isNot(contains('engine-network-proxy')));
       }
     });
 

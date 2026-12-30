@@ -661,6 +661,7 @@ class _WebViewPageState extends State<WebViewPage> {
   bool _replayedLogin = false;
   ({String detail, bool loginRejected})? _error;
   DateTime? _hiddenAt;
+  int _resumeCheck = 0;
   Brightness? _bgFor;
   WebPageInsets? _insets;
   WebPageInsets? _appliedInsets;
@@ -699,6 +700,7 @@ class _WebViewPageState extends State<WebViewPage> {
   }
 
   void _beginNavigation() {
+    _resumeCheck++;
     _pluginStalled = false;
     _loading = true;
     _bridgeReady = false;
@@ -876,12 +878,16 @@ class _WebViewPageState extends State<WebViewPage> {
     await _load(controller);
   }
 
-  Future<void> _load(WebViewController controller) async {
+  Future<void> _load(WebViewController controller, {bool reload = false}) async {
     // Keep the previous error until this page actually starts, but let
     // a silent retry offer a fresh controller too.
     if (widget.dshWeb && !_loading) _set(_beginNavigation);
     try {
-      await controller.loadRequest(widget.url);
+      if (reload) {
+        await controller.reload();
+      } else {
+        await controller.loadRequest(widget.url);
+      }
     } catch (_) {
       // Platform rejection precedes onPageStarted, so no resource error
       // will arrive. The exception may include the complete launch URL.
@@ -1204,6 +1210,7 @@ class _WebViewPageState extends State<WebViewPage> {
   }
 
   void _onHide() {
+    _resumeCheck++;
     _hiddenAt = DateTime.now();
     _appHidden = true;
     _syncPause();
@@ -1217,6 +1224,7 @@ class _WebViewPageState extends State<WebViewPage> {
     _hiddenAt = null;
     if (after == null || hidden == null || _gone || DateTime.now().difference(hidden) <= after) return;
     final controller = _controller;
+    final check = _resumeCheck;
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS && widget.dshWeb) {
       try {
         final count = await controller
@@ -1231,9 +1239,10 @@ class _WebViewPageState extends State<WebViewPage> {
         // Missing bridge, timeout or WebView error: keep the recovery reload.
       }
     }
-    // Asking JavaScript yields: the person may leave or background us again.
-    if (!mounted || _gone || _hiddenAt != null || !identical(controller, _controller)) return;
-    await controller.reload();
+    // The next foreground check or a new navigation takes precedence, even
+    // when this page and controller survived both background trips.
+    if (!mounted || _gone || check != _resumeCheck) return;
+    await _load(controller, reload: true);
   }
 
   @override
@@ -1621,7 +1630,7 @@ class _WebViewPageState extends State<WebViewPage> {
                 GlassIconButton(
                   icon: AppIcons.refresh,
                   tooltip: context.l10n.webRefresh,
-                  onPressed: () => _gone ? _reopen() : unawaited(_controller.reload()),
+                  onPressed: () => _gone ? _reopen() : unawaited(_load(_controller, reload: true)),
                 ),
                 const SizedBox(width: 8),
                 GlassIconButton(

@@ -1518,5 +1518,7 @@
   "companionPhotoSources": "相册，长按选择图片来源",
   "companionScreenLastProtected": "上次跳过了受保护或不适合读取的画面",
   "companionScreenLastOcr": "上次未读到可用文字，请检查本机文字识别",
-  "companionScreenLastPhoneBusy": "上次正在操控手机，已跳过看屏"
+  "companionScreenLastPhoneBusy": "上次正在操控手机，已跳过看屏",
+  "companionVoiceLastHttpFailure": "最近一次语音请求失败",
+  "companionVoiceLimitHint": "请求过多，请稍后再试，或检查服务的并发限制和剩余额度。"
 }

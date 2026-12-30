@@ -20837,6 +20837,18 @@ abstract class L10n {
   /// **'上次正在操控手机，已跳过看屏'**
   String get companionScreenLastPhoneBusy;
 
+  /// No description provided for @companionVoiceLastHttpFailure.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近一次语音请求失败'**
+  String get companionVoiceLastHttpFailure;
+
+  /// No description provided for @companionVoiceLimitHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求过多，请稍后再试，或检查服务的并发限制和剩余额度。'**
+  String get companionVoiceLimitHint;
+
   /// No description provided for @companionHiveLineDecide.
   ///
   /// In zh, this message translates to:
@@ -25814,8 +25826,8 @@ abstract class L10n {
   /// No description provided for @engineExitUnconfirmedHint.
   ///
   /// In zh, this message translates to:
-  /// **'退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。'**
-  String get engineExitUnconfirmedHint;
+  /// **'退出码为 {code}，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。'**
+  String engineExitUnconfirmedHint(int code);
 
   /// No description provided for @engineThreadStartFailed.
   ///
@@ -26032,6 +26044,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'查看搜索服务设置'**
   String get engineSearchViewSettings;
+
+  /// No description provided for @engineNetworkProxyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次启动本机引擎时生效'**
+  String get engineNetworkProxyHint;
+
+  /// No description provided for @engineNetworkProxyCaption.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机 DSH 的 HTTP 和 HTTPS 请求将使用这个代理。继承这些设置的工具也会使用它。请只填写信任的地址，不要包含账号密码。清空后沿用原有配置。'**
+  String get engineNetworkProxyCaption;
+
+  /// No description provided for @engineNetworkProxyInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入不含账号密码的 HTTP 或 HTTPS 代理地址'**
+  String get engineNetworkProxyInvalid;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -28600,6 +28630,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'正文预览省略了图片和原版式。'**
   String get fileWordTextNote;
+
+  /// No description provided for @fileRecentlyViewed.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近查看'**
+  String get fileRecentlyViewed;
+
+  /// No description provided for @fileClearRecentlyViewed.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除本对话的文件浏览记录'**
+  String get fileClearRecentlyViewed;
 
   /// No description provided for @fileSharingTitle.
   ///
@@ -51563,6 +51605,12 @@ abstract class L10n {
   /// **'项目树'**
   String get remoteWorkspaceTree;
 
+  /// No description provided for @remoteNetworkWifiRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。'**
+  String get remoteNetworkWifiRetry;
+
   /// No description provided for @remotePairEntry.
   ///
   /// In zh, this message translates to:
@@ -53303,6 +53351,12 @@ abstract class L10n {
   /// **'自定义渠道,第三方渠道,第三方中转,中转站,聚合站,API Key,官方登录,OAuth,本地网关,切换渠道'**
   String get searchKwAgentChannels;
 
+  /// No description provided for @searchKwMoveDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'换机,换手机,新手机,迁移设备'**
+  String get searchKwMoveDevice;
+
   /// No description provided for @selfUpdateTransport.
   ///
   /// In zh, this message translates to:
@@ -53794,6 +53848,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'同时删除同组的其他版本'**
   String get shellDeleteOtherVersions;
+
+  /// No description provided for @shellDeleteSchedule.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先移除关联的定时任务，再重试删除。'**
+  String get shellDeleteSchedule;
+
+  /// No description provided for @shellDeleteSubagent.
+  ///
+  /// In zh, this message translates to:
+  /// **'这是子代理对话，会随主对话一起删除。'**
+  String get shellDeleteSubagent;
+
+  /// No description provided for @shellDeleteGoal.
+  ///
+  /// In zh, this message translates to:
+  /// **'对话树中还有进行中的目标。请先结束目标，再重试删除。'**
+  String get shellDeleteGoal;
 
   /// No description provided for @setupAppearanceTitle.
   ///
@@ -55870,6 +55942,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。'**
   String get shellAgentDeleteConfirm;
+
+  /// No description provided for @shellTitlePrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'按标题前缀收纳'**
+  String get shellTitlePrefix;
+
+  /// No description provided for @shellTitlePrefixHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题以此开头的未分组对话会自动移到这里。留空停用，已收纳的对话会保留。'**
+  String get shellTitlePrefixHint;
 
   /// No description provided for @shellAgentInUseHint.
   ///

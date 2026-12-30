@@ -565,13 +565,14 @@ class SpeakerOut implements SpeechOut {
   SpeakerOut(this._speaker, {this.onPlaying, this.call = false, this.pause, this.system = false}) {
     _sub = _speaker.events.listen(_heard);
     pause?._onPause = (resume) => unawaited(resume.then((_) => _release()));
-    if (pause != null) _stops = _speaker.stops.listen((_) => _close(const SpeechOutDone()));
+    // A replacement can retire even an unfetched line without a native receipt.
+    _stops = _speaker.stops.listen((_) => _silenced());
   }
 
   final CompanionSpeaker _speaker;
   final ReadingPause? pause;
   final bool system;
-  StreamSubscription<void>? _stops;
+  late final StreamSubscription<void> _stops;
   final bool call;
 
   /// Told when a line starts and when the last one ends (a call listens
@@ -583,6 +584,7 @@ class SpeakerOut implements SpeechOut {
   final _open = <String>{};
   final _lineText = <String, String>{};
   final _saidLines = <String>[];
+  String _progress = '';
 
   /// Pieces not handed to the speaker yet: it fetches each line as soon as it
   /// is queued, so only a few go ahead of the one playing.
@@ -651,7 +653,9 @@ class SpeakerOut implements SpeechOut {
         _animate(event.loudness);
       case CompanionVoiceEventType.done || CompanionVoiceEventType.stopped || CompanionVoiceEventType.error:
         if (event.type == CompanionVoiceEventType.error) _failed++;
-        if (event.type == CompanionVoiceEventType.done) _saidLines.add(_lineText[event.id] ?? '');
+        final text = _lineText.remove(event.id);
+        if (event.type == CompanionVoiceEventType.done && text != null) _saidLines.add(text);
+        _progress = '';
         _open.remove(event.id);
         _release();
         if (_open.isEmpty) {
@@ -662,7 +666,13 @@ class SpeakerOut implements SpeechOut {
           }
         }
       case CompanionVoiceEventType.range:
-        // The phone's voice: a rough level while it speaks.
+        // A native range begins at the *next* word. Only its prefix is
+        // evidence of playback for call captions and loudspeaker echo.
+        final start = event.start;
+        final text = _lineText[event.id];
+        if (text != null && start != null && start > _progress.length && start <= text.length) {
+          _progress = text.substring(0, start);
+        }
         if (!_events.isClosed) _events.add(SpeechOutLevel(0.4 + Random().nextDouble() * 0.4));
       case CompanionVoiceEventType.fallback:
         break;
@@ -682,9 +692,8 @@ class SpeakerOut implements SpeechOut {
     });
   }
 
-  /// Whole lines, as each finishes (the phone's voice tells no finer progress).
   @override
-  String get heard => _joined(_saidLines);
+  String get heard => _joined(_progress.isEmpty ? _saidLines : _saidLines.followedBy([_progress]));
 
   /// The phone's voice keeps its volume; the call's echo canceller copes.
   @override
@@ -697,10 +706,16 @@ class SpeakerOut implements SpeechOut {
   void stop() {
     if (_ended) return;
     if (_open.isNotEmpty) _speaker.stop();
+    _silenced();
+  }
+
+  void _silenced() {
+    if (_ended) return;
     _open.clear();
     _held.clear();
-    onPlaying?.call(false);
+    _lineText.clear();
     _close(const SpeechOutDone());
+    onPlaying?.call(false);
   }
 
   void _close(SpeechOutEvent last) {
@@ -709,7 +724,7 @@ class SpeakerOut implements SpeechOut {
     _ended = true;
     _levels?.cancel();
     pause?._close();
-    unawaited(_stops?.cancel());
+    unawaited(_stops.cancel());
     if (!_events.isClosed) {
       _events.add(last);
       unawaited(_events.close());

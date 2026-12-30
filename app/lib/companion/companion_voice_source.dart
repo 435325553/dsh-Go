@@ -587,7 +587,18 @@ Duration? _retryAfter(String? header) {
 }
 
 class CompanionVoiceError implements Exception {
-  const CompanionVoiceError(this.reason, {this.retryAfter});
+  const CompanionVoiceError(this.reason, {this.retryAfter, this.httpStatus});
+
+  factory CompanionVoiceError.http(http.Response response, {bool audioLink = false}) {
+    final status = response.statusCode;
+    return CompanionVoiceError(
+      'HTTP $status${audioLink ? ' for the audio link' : ''}',
+      httpStatus: status,
+      retryAfter: status == 429 ? _retryAfter(response.headers['retry-after']) : null,
+    );
+  }
+
+  final int? httpStatus;
 
   /// Short and technical: `HTTP 401 …`, `timeout`, `not audio`, `no field data.audio`.
   final String reason;
@@ -671,17 +682,11 @@ Future<CompanionVoiceAudio> fetchCompanionVoice(
       final service = settings.preset.startsWith('doubao') ? 'Doubao' : settings.presetInfo.name;
       throw CompanionVoiceError('$service request failed');
     }
+    if (settings.source == CompanionVoiceSource.custom) throw const CompanionVoiceError('request failed');
     throw CompanionVoiceError(error.toString().split('\n').first);
   }
-  if (response.statusCode != 200) {
-    final note = utf8.decode(response.bodyBytes.take(160).toList(), allowMalformed: true).replaceAll('\n', ' ').trim();
-    throw CompanionVoiceError(
-      'HTTP ${response.statusCode}${note.isEmpty ? '' : ' $note'}',
-      retryAfter: response.statusCode == 429 && settings.source == CompanionVoiceSource.custom
-          ? _retryAfter(response.headers['retry-after'])
-          : null,
-    );
-  }
+  // A service can echo the request, including credentials, in its error body.
+  if (response.statusCode != 200) throw CompanionVoiceError.http(response);
   var bytes = response.bodyBytes;
   final field = settings.source == CompanionVoiceSource.custom ? settings.customField.trim() : '';
   if (field.isNotEmpty) bytes = await _fromJson(bytes, field, client, timeout);
@@ -867,13 +872,18 @@ Future<Uint8List> _fromJson(Uint8List body, String path, http.Client client, Dur
   if (node.startsWith('http://') || node.startsWith('https://')) {
     final url = Uri.tryParse(node);
     if (url == null || url.host.isEmpty) throw const CompanionVoiceError('invalid audio link');
+    final http.Response audio;
     try {
-      final audio = await client.get(url).timeout(timeout);
-      if (audio.statusCode != 200) throw CompanionVoiceError('HTTP ${audio.statusCode} for the audio link');
-      return audio.bodyBytes;
+      audio = await client.get(url).timeout(timeout);
     } on TimeoutException {
       throw const CompanionVoiceError('timeout');
+    } on CompanionVoiceError {
+      rethrow;
+    } on Object {
+      throw const CompanionVoiceError('audio link request failed');
     }
+    if (audio.statusCode != 200) throw CompanionVoiceError.http(audio, audioLink: true);
+    return audio.bodyBytes;
   }
   final data = node.contains(',') && node.startsWith('data:') ? node.substring(node.indexOf(',') + 1) : node;
   try {

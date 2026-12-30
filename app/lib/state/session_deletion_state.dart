@@ -145,11 +145,17 @@ SessionDeletionOwner? captureSessionDeletionOwner(WidgetRef ref) =>
     SessionDeletionOwner.capture(ProviderScope.containerOf(ref.context, listen: false));
 
 class SessionDeletionResult {
-  const SessionDeletionResult({this.deleted = const [], this.failures = const {}, this.retired = false});
+  const SessionDeletionResult({
+    this.deleted = const [],
+    this.failures = const {},
+    this.blockers = const {},
+    this.retired = false,
+  });
   final List<String> deleted;
 
   /// Session id -> stable, localizable reason; never raw Host messages/paths.
   final Map<String, String> failures;
+  final Map<String, String> blockers;
   final bool retired;
 }
 
@@ -169,6 +175,7 @@ class SessionDeletionController extends Notifier<bool> {
     if (ids.isEmpty) return const SessionDeletionResult();
     final deleted = <String>[];
     final failures = <String, String>{};
+    final blockers = <String, String>{};
     final backend = ref.read(sessionDeletionBackendProvider);
     final client = owner.connection.client;
     final identity = ref.read(readListIdentityProvider);
@@ -227,6 +234,9 @@ class SessionDeletionController extends Notifier<bool> {
           if (!deleted.contains(id)) {
             final code = _failureCode(error);
             failures[id] = code;
+            if (error case DshRemoteException(details: {'blocker': final String blocker})) {
+              blockers[id] = blocker;
+            }
             if (code == 'connection-lost' || code == 'protocol-error') {
               // The server may have committed before its reply was lost. Stop
               // the batch; further deletes require another explicit intent.
@@ -245,6 +255,7 @@ class SessionDeletionController extends Notifier<bool> {
       return SessionDeletionResult(
         deleted: List.unmodifiable(deleted),
         failures: Map.unmodifiable(failures),
+        blockers: Map.unmodifiable(blockers),
         retired: !owned(),
       );
     } finally {

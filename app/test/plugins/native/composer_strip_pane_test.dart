@@ -13,6 +13,7 @@ import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
 import 'package:dsh_app/ui/plugins/native/composer_strip.dart';
 import 'package:dsh_app/ui/plugins/native/native_panel.dart';
 import 'package:dsh_app/ui/session/conversation_panel.dart';
+import 'package:dsh_app/ui/shell/drawer/drawer_destination.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -39,7 +40,11 @@ void main() {
   final panel = find.byType(ConversationPanel);
   final lines = find.descendant(of: panel, matching: find.byType(ComposerStrip));
 
-  Future<(ChatHarness, ValueNotifier<String>)> open(WidgetTester t, FakeBridge bridge) async {
+  Future<(ChatHarness, ValueNotifier<String>)> open(
+    WidgetTester t,
+    FakeBridge bridge, {
+    ValueChanged<DrawerDestination>? onOpen,
+  }) async {
     final session = ValueNotifier('s1');
     addTearDown(session.dispose);
     final harness = ChatHarness(
@@ -56,7 +61,7 @@ void main() {
               builder: (context, ref, _) => Column(
                 children: [
                   Expanded(
-                    child: ConversationPanel(sessionId: id, onOpen: (_) {}),
+                    child: ConversationPanel(sessionId: id, onOpen: onOpen ?? (_) {}),
                   ),
                   ComposerStripSlot(sessionId: id, visible: !ref.watch(chatProvider(id)).running),
                 ],
@@ -198,6 +203,77 @@ void main() {
     await pumpFrames(t, 9);
     expect(find.byType(ComposerStripSlot), findsNothing);
     expect(bridge.sockets.where((socket) => socket.subOf('balance') != null), isEmpty);
+  });
+
+  testWidgets('a short empty plugin pane can scroll to its action', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 254));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final opened = <DrawerDestination>[];
+    await open(t, FakeBridge(contributions([])), onOpen: opened.add);
+    final button = find.byKey(const ValueKey('pane-find-plugins'));
+    await t.ensureVisible(button);
+    await pumpFrames(t);
+    await t.tap(button);
+    expect(opened, [DrawerDestination.plugins]);
+  });
+
+  testWidgets('static status lines do not consume a live slot or disappear after the fourth plugin', (t) async {
+    await t.binding.setSurfaceSize(const Size(420, 254));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final bridge = FakeBridge(
+      contributions([
+        plugin(
+          'first',
+          strip: [
+            {'id': 'intro', 'text': 'Start', 'live': false},
+          ],
+        ),
+        for (var i = 1; i <= 5; i++)
+          plugin(
+            'live$i',
+            strip: [
+              {'id': 'line$i', 'text': 'Fallback $i', 'live': true},
+            ],
+          ),
+        plugin(
+          'last',
+          strip: [
+            {'id': 'end', 'text': 'End', 'live': false},
+          ],
+        ),
+      ]),
+    );
+    await open(t, bridge);
+    expect(bridge.socket.sent.where((m) => m['t'] == 'sub').map((m) => m['id']), ['line1', 'line2', 'line3', 'line4']);
+    push(bridge, 'line4', 'Fourth live balance');
+    await pumpFrames(t);
+    Iterable<String> labels() => t.widgetList<ComposerStrip>(lines).map((s) => s.text);
+    expect(labels().first, 'Start');
+    final pane = find.byType(ComposerStripPane);
+    await t.drag(pane, const Offset(0, -220));
+    await pumpFrames(t, 24);
+    expect(labels(), containsAllInOrder(['Fourth live balance', 'Fallback 5', 'End']));
+    expect(t.getBottomRight(lines.last).dy, lessThanOrEqualTo(t.getBottomRight(pane).dy));
+    expect(bridge.socket.sent.where((m) => m['t'] == 'sub'), hasLength(4));
+
+    final scope = ProviderScope.containerOf(t.element(panel), listen: false);
+    final retired = bridge.socket.subOf('line1')!['sub'];
+    bridge.raw = contributions([
+      for (var i = 2; i <= 5; i++)
+        plugin(
+          'live$i',
+          strip: [
+            {'id': 'line$i', 'text': 'Fallback $i', 'live': true},
+          ],
+        ),
+    ]);
+    scope.invalidate(nativeRawContributionsProvider);
+    await pumpFrames(t, 16);
+    expect(bridge.socket.sent.where((m) => m['t'] == 'unsub' && m['sub'] == retired), hasLength(1));
+    expect(bridge.socket.sent.where((m) => m['t'] == 'sub' && m['id'] == 'line5'), hasLength(1));
+    push(bridge, 'line5', 'New live balance');
+    await pumpFrames(t);
+    expect(t.widgetList<ComposerStrip>(lines).last.text, 'New live balance');
   });
 
   testWidgets('during a reply, the plugins pane reuses the composer feed and its tap within that session', (t) async {

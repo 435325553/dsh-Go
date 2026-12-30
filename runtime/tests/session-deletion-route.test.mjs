@@ -307,6 +307,20 @@ test('engine refusals map to stable codes without leaking host details', async (
   }
 });
 
+test('deletion reports known blockers without exposing host details', async () => {
+  for (const [code, blocker, accepted] of [
+    ['session-related', 'subagent', true], ['session-related', 'schedule', true],
+    ['session-active', 'goal', true], ['session-active', '/private/path', false],
+    ['failed', 'schedule', false], ['session-related', 'goal', false],
+  ]) {
+    const fail = Object.assign(new Error('secret'), { code, blocker });
+    const { last } = await harness({ fail }).request('POST', DEL, { body: '{"sessionId":"s1"}' });
+    assert.equal(last[1].error.code, code);
+    assert.deepEqual(last[1].error.details, accepted ? { blocker } : undefined);
+    assert.doesNotMatch(JSON.stringify(last), /secret|private/);
+  }
+});
+
 test('the capability probe awaits the seam instead of reporting a pending promise', async () => {
   const h = harness();
   // A missing await would answer supported: true even for a missing seam, or

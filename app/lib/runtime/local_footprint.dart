@@ -39,7 +39,7 @@ class LocalFootprint {
   /// about 1 MB. A real turn's tool processes come on top.
   static const engineMemoryMb = 300;
 
-  /// What the installer insists on (`RuntimeInstaller.checkFreeSpace`:
+  /// What the installer insists on (`requiredRuntimeInstallSpace`:
   /// unpacked size + 15%).
   int? get requiredStorageMb => unpackedMb == null ? null : (unpackedMb! * 115 + 99) ~/ 100;
 

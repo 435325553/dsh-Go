@@ -1098,7 +1098,8 @@ void main() {
       await tester.scrollUntilVisible(find.text('试听'), 300, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.text('试听'));
       await room.settle();
-      expect(find.text('没成功：HTTP 503 controlled voice failure'), findsOneWidget);
+      expect(find.text('没成功：HTTP 503'), findsOneWidget);
+      expect(find.textContaining('controlled voice failure'), findsNothing);
       speechReply.complete(unavailable());
       await room.settle();
       await tester.tap(find.byTooltip('返回'));

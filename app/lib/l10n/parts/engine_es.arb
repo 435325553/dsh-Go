@@ -385,7 +385,7 @@
   "engineUbuntuTools": "Instalar herramientas habituales de Ubuntu",
   "engineUbuntuToolsHint": "Se abrirá una terminal con el comando para instalar curl, unzip, zstd, jq, less y file. Pulsa Intro para iniciar la descarga y la instalación.",
   "engineExitUnconfirmed": "El motor se cerró por un motivo desconocido",
-  "engineExitUnconfirmedHint": "El código de salida 0 no indica la causa. Inténtalo de nuevo. Si se repite, exporta los registros desde Diagnóstico.",
+  "engineExitUnconfirmedHint": "El código de salida {code} no indica la causa. Inténtalo de nuevo. Si se repite, exporta los registros desde Diagnóstico.",
   "engineThreadStartFailed": "Node no pudo crear un hilo de inicio. Cierra las aplicaciones y terminales que no uses y vuelve a intentarlo. Si el error persiste, exporta el diagnóstico.",
   "engineAccountAppearance": "Foto y apodo locales",
   "engineAccountAppearanceHint": "Solo se muestra en este dispositivo. Tu cuenta de DeepSeek no cambia. Borra el apodo para recuperar el nombre original.",
@@ -421,5 +421,8 @@
   "engineProviderRetryInvalid": "Introduce 0 o un número entero positivo",
   "engineModelOffValue": "Valor al desactivar el razonamiento",
   "engineModelOffHint": "Deja el campo vacío para usar el valor predeterminado del protocolo. Bórralo si la API compatible con OpenAI rechaza off en reasoning_effort.",
-  "engineSearchViewSettings": "Ver ajustes del servicio de búsqueda"
+  "engineSearchViewSettings": "Ver ajustes del servicio de búsqueda",
+  "engineNetworkProxyHint": "Se aplica la próxima vez que se inicie el motor local",
+  "engineNetworkProxyCaption": "DSH local y las herramientas que heredan su configuración usan este proxy para HTTP y HTTPS. Introduce una dirección de confianza sin usuario ni contraseña. Deja el campo vacío para recuperar la configuración anterior.",
+  "engineNetworkProxyInvalid": "Introduce una dirección de proxy HTTP o HTTPS sin credenciales"
 }

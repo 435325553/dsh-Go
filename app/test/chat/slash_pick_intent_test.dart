@@ -101,6 +101,10 @@ void main() {
     expect(scope.exists(hostCommandsProvider(null)), isTrue);
     expect(find.text(appL10n.activitySlashSkillsAfterCreate), findsOneWidget);
     expect(harness.sessions.creates, 0);
+    await enter(tester, '/code-review');
+    expect(find.text(appL10n.activitySlashSkillsAfterCreate), findsOneWidget);
+    expect(find.text(appL10n.activitySlashNoMatch), findsNothing);
+    expect(harness.sessions.creates, 0);
     await enter(tester, '/code-review Review this change');
     await tester.tap(find.byIcon(AppIcons.send));
     await pumpFrames(tester, 8);

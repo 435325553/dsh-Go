@@ -5,6 +5,8 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/terminal_state.dart';
 import 'package:dsh_app/state/update_state.dart';
+import 'package:dsh_app/ui/common/page_hero.dart';
+import 'package:dsh_app/ui/engine/engine_proxy.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/engine/log_view.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
@@ -133,6 +135,93 @@ void main() {
     expect(runtime.stops, 0);
   });
 
+  test('#1740 a proxy can be local, IPv6 or HTTPS, but cannot carry credentials or a URL path', () {
+    for (final url in ['', 'http://127.0.0.1:7890', 'http://[::1]:8080/', 'https://proxy.test', 'HTTPS://代理.测试:443']) {
+      expect(validEngineProxy(url), isTrue, reason: url);
+    }
+    for (final url in [
+      'https://user:pass@proxy.test',
+      'http://user@host',
+      'http://host/path',
+      'http://host/path/..',
+      'http://user%40host',
+      'http://host\x00',
+      'https://host:${'9' * 60}',
+      'https://host?token=value',
+      'https://host#frag',
+      'http://localhost:65536',
+      'http://localhost:0',
+      'http://bad host',
+      'http://a\\b',
+      'socks://localhost',
+    ]) {
+      expect(validEngineProxy(url), isFalse, reason: url);
+    }
+  });
+
+  testWidgets('#1740 saving, reopening and clearing a proxy only changes the next local launch', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    const key = 'engine.network_proxy';
+    const proxy = 'http://127.0.0.1:7890';
+    final runtime = _Runtime(const LocalRuntimeState(loaded: true, status: runningStatus));
+    usePhoneSurface(tester);
+    tester.view.physicalSize = const Size(360 * 2, 640 * 2);
+    await tester.pumpWidget(
+      goldenApp(
+        home: const EngineScreen(),
+        brightness: Brightness.light,
+        overrides: [
+          operatingSystemProvider.overrideWithValue('android'),
+          localRuntimeProvider.overrideWith(() => runtime),
+          localRuntimeLogsProvider.overrideWith(() => _Logs()),
+          activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
+          hostTerminalsProvider.overrideWith((_) async => false),
+          runtimeBridgeProvider.overrideWithValue(FakeBridge()),
+          settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tile = find.byType(EngineProxyTile);
+    Future<void> edit() async {
+      await tester.scrollUntilVisible(tile, 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> submit(String value) async {
+      await tester.enterText(find.byType(TextField), value);
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+    }
+
+    await edit();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 316 * 2);
+    await tester.pumpAndSettle();
+    await submit('http://user@host');
+    expect(tester.takeException(), isNull);
+    expect(tester.getBottomRight(find.text('保存')).dy, lessThanOrEqualTo(640 - 316));
+    expect(find.byType(TextField), findsOneWidget);
+    expect(prefs.containsKey(key), isFalse);
+    await submit('  $proxy  ');
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await prefs.reload();
+    expect(prefs.getString(key), proxy);
+    expect(find.text(proxy), findsNothing);
+    await edit();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, proxy);
+    await submit('');
+    await prefs.reload();
+    expect(prefs.containsKey(key), isFalse);
+    expect(runtime.starts, isEmpty);
+    expect(runtime.stops, 0);
+  });
+
   for (final os in ['android', 'ios']) {
     testWidgets('stop on task removal is Android only ($os)', (tester) async {
       usePhoneSurface(tester);
@@ -154,6 +243,9 @@ void main() {
       await tester.pumpAndSettle();
       final row = find.text('划掉任务时停止本机引擎');
       expect(row, os == 'android' ? findsOneWidget : findsNothing);
+      await tester.scrollUntilVisible(find.text('诊断'), 300, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(EngineProxyTile), os == 'android' ? findsOneWidget : findsNothing);
     });
   }
 
@@ -184,18 +276,21 @@ void main() {
     testWidgets('runtime versions and update check use the app update capability ($checkable)', (tester) async {
       final updates = _Updates(available: checkable);
       usePhoneSurface(tester);
-      const status = RuntimeStatus(
+      final status = RuntimeStatus(
         phase: RuntimePhase.installed,
-        installedVersion: 'r12-dsh0.2.2-rc.1-node24.22.1-abcdef123456',
-        bundledVersion: 'r17-dsh0.3.0-rc.2-node24.22.3-123456abcdef',
+        installedVersion: checkable
+            ? 'r12-dsh0.2.2-rc.1-node24.22.1-ubuntu24.04.5-abcdef123456'
+            : 'r12-dsh0.2.2-rc.1-node24.22.1-abcdef123456',
+        bundledVersion: 'r17-dsh0.3.0-rc.2-node24.22.3-ubuntu24.04.5-123456abcdef',
         dshVersion: '0.3.0-rc.2',
+        nodeVersion: '24.22.3',
       );
       await tester.pumpWidget(
         goldenApp(
           home: const EngineScreen(),
           brightness: Brightness.light,
           overrides: [
-            localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: status))),
+            localRuntimeProvider.overrideWith(() => FakeRuntime(LocalRuntimeState(loaded: true, status: status))),
             appUpdateProvider.overrideWith(() => updates),
             runtimeBridgeProvider.overrideWithValue(FakeBridge()),
             settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
@@ -203,10 +298,11 @@ void main() {
         ),
       );
       await tester.pump();
+      expect(tester.widget<PageHero>(find.byType(PageHero)).stats, [('v0.2.2-rc.1', 'DSH'), ('v24.22.1', 'Node.js')]);
       await tester.scrollUntilVisible(find.text('应用内置版本'), 300, scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
-      expect(find.text('r12 · abcdef12'), findsOneWidget);
-      expect(find.text('r17 · 123456ab'), findsOneWidget);
+      expect(find.text('r12 · abcdef12\nDSH 0.2.2-rc.1\nNode.js 24.22.1'), findsOneWidget);
+      expect(find.text('r17 · 123456ab\nDSH 0.3.0-rc.2\nNode.js 24.22.3'), findsOneWidget);
       expect(find.text('自动检查更新'), findsNothing);
       expect(updates.checks, 0);
       final check = find.text('检查更新');

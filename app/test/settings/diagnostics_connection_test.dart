@@ -1,3 +1,4 @@
+import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -10,6 +11,33 @@ import 'package:flutter_test/flutter_test.dart';
 import '../shell/golden_harness.dart';
 
 void main() {
+  testWidgets('#2080 an opaque old runtime is not presented as the newly bundled DSH', (tester) async {
+    await tester.runAsync(loadGoldenFonts);
+    usePhoneSurface(tester);
+    const status = RuntimeStatus(
+      phase: RuntimePhase.installed,
+      installedVersion: 'ohos-older',
+      bundledVersion: 'ohos-newer',
+      dshVersion: '0.3.0-rc.2',
+      nodeVersion: '24.22.3',
+    );
+    await tester.pumpWidget(
+      goldenApp(
+        brightness: Brightness.light,
+        home: const DiagnosticsPage(),
+        overrides: [
+          localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true, status: status))),
+          localRuntimeLogsProvider.overrideWithBuild((ref, notifier) => sampleLogs),
+          settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
+        ],
+      ),
+    );
+    await tester.pump();
+    expect(find.text('ohos-older'), findsOneWidget);
+    expect(find.text('ohos-newer\nDSH 0.3.0-rc.2\nNode.js 24.22.3'), findsOneWidget);
+    expect(find.text('0.3.0-rc.2'), findsNothing);
+  });
+
   testWidgets('a running engine with a failed client offers a connection-only retry without showing raw errors', (
     tester,
   ) async {

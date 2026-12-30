@@ -5,6 +5,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RuntimeManifestTest {
+    @Test fun spaceChecksCompareExactBytesAndReportDistinctRoundedMegabytes() {
+        val mib = 1024L * 1024
+        checkRuntimeInstallSpace(640 * mib, 640 * mib)
+        checkRuntimeInstallSpace(640 * mib + 1, 640 * mib + 1)
+        val short = assertThrows(IllegalStateException::class.java) {
+            checkRuntimeInstallSpace(640 * mib + 1, 640 * mib)
+        }
+        assertEquals("runtime_storage_insufficient:641,640", short.message)
+        val full = assertThrows(IllegalStateException::class.java) {
+            checkRuntimeInstallSpace(640 * mib, 0)
+        }
+        assertEquals("runtime_storage_insufficient:640,0", full.message)
+    }
+
     @Test fun checksumFailureIdentifiesOnlyTheLayerAndReadSize() {
         val bytes = ByteArray(131_077) { it.toByte() }
         val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

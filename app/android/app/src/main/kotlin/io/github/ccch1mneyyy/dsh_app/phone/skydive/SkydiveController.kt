@@ -1139,10 +1139,8 @@ class SkydiveController(
                 iceGatherTimeoutMs = ICE_GATHER_TIMEOUT_MS,
                 voiceEnabled = params.voiceEnabled,
                 voicePlayback = !speakerMuted,
+                startMuted = micMuted,
             )
-            if (params.voiceEnabled && micMuted) {
-                webrtc.setMicMuted(true)
-            }
             if (session.stopping.get()) {
                 throw IllegalStateException("session_stopped")
             }

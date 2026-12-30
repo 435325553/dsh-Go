@@ -96,6 +96,12 @@ void main() {
       expect(index.search('First').single.synonym, 'First');
     });
 
+    test('changing phones finds both portable settings and configuration sharing', () {
+      for (final query in ['换机', '迁移设备', 'new phone', 'transfer settings']) {
+        expect(_ids(query), containsAll(['app-settings-backup', 'share-config', 'import-config']), reason: query);
+      }
+    });
+
     test('the share destination preference is discoverable on mobile only', () {
       const query = '接收分享时选择对话';
       expect(_search(query).first.spot, Spots.chooseShareChat);

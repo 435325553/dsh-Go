@@ -203,12 +203,16 @@ class DrawerConversationList extends ConsumerWidget {
             add(key, (_) => DrawerEyebrow(l10n.shellFolders, key: key));
           }
           final headerKey = ValueKey('folder-${folder.id}');
+          final summarize = !readOnly && folder.collapsed;
           add(
             headerKey,
             (_) => DrawerFolderHeader(
               key: headerKey,
               folder: folder,
               count: items.length,
+              pending: summarize && items.any((s) => pending.containsKey(s.sessionId)),
+              running: summarize && items.any((s) => s.running && !pending.containsKey(s.sessionId)),
+              unread: summarize ? items.where((s) => unread.contains(s.sessionId)).length : 0,
               onTap: () {
                 Feel.tick();
                 if (!folder.collapsed) selectionNotifier.deselect(items);

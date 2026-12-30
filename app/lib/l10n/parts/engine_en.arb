@@ -392,7 +392,7 @@
   "engineUbuntuTools": "Install common Ubuntu tools",
   "engineUbuntuToolsHint": "A new terminal opens with an install command for curl, unzip, zstd, jq, less and file. Press Enter to download and install.",
   "engineExitUnconfirmed": "Engine exited for an unknown reason",
-  "engineExitUnconfirmedHint": "Exit code 0 does not identify the cause. Try again. If it keeps happening, export the logs from Diagnostics.",
+  "engineExitUnconfirmedHint": "Exit code {code} does not identify the cause. Try again. If it keeps happening, export the logs from Diagnostics.",
   "engineThreadStartFailed": "Node could not start a required thread. Close unused apps and terminals, then retry. Export diagnostics if the failure persists.",
   "engineAccountAppearance": "Local profile picture and nickname",
   "engineAccountAppearanceHint": "Only shown on this device. Your DeepSeek account stays unchanged. Clear the nickname to restore the original name.",
@@ -428,5 +428,8 @@
   "engineProviderRetryInvalid": "Enter zero or a positive whole number",
   "engineModelOffValue": "Value when reasoning is off",
   "engineModelOffHint": "Leave blank for the protocol default. Clear this field if your OpenAI-compatible endpoint rejects off for reasoning_effort.",
-  "engineSearchViewSettings": "View search service settings"
+  "engineSearchViewSettings": "View search service settings",
+  "engineNetworkProxyHint": "Applies the next time the local engine starts",
+  "engineNetworkProxyCaption": "Local DSH and tools that inherit its settings use this proxy for HTTP and HTTPS. Enter a trusted address without a username or password. Clear it to restore your existing configuration.",
+  "engineNetworkProxyInvalid": "Enter an HTTP or HTTPS proxy address without credentials"
 }

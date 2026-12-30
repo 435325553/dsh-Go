@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaRecorder
 import org.webrtc.ContextUtils
 import org.webrtc.PeerConnectionFactory
+import org.webrtc.audio.AudioDeviceModule
 import org.webrtc.audio.JavaAudioDeviceModule
 import java.nio.ByteBuffer
 import java.util.concurrent.locks.LockSupport
@@ -117,10 +118,21 @@ object SilentAudioDeviceFactory {
             .setAudioTrackErrorCallback(trackErrorCallback)
             .createAudioDeviceModule()
 
-        // Keep real AudioRecord active so mic input flows (and mute still sends 20ms silence keepalive).
-        adm.setMicrophoneMute(startMuted)
-        adm.setSpeakerMute(!voicePlayback)
+        configureVoiceDevice(adm, startMuted, voicePlayback)
         return adm
+    }
+
+    // Restore mute before negotiation, including on reconnect. Muting keeps
+    // AudioRecord active for the required 20ms silence packets.
+    internal fun configureVoiceDevice(adm: AudioDeviceModule, startMuted: Boolean, voicePlayback: Boolean) {
+        try {
+            adm.setMicrophoneMute(startMuted)
+            adm.setSpeakerMute(!voicePlayback)
+        } catch (failure: Throwable) {
+            // The session does not own the device until this factory returns.
+            adm.release()
+            throw failure
+        }
     }
 
     private class SilentPacingAudioBufferCallback : JavaAudioDeviceModule.AudioBufferCallback {

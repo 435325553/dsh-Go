@@ -250,7 +250,7 @@ void main() {
           await _send(tester);
       }
       const tagged =
-          '<thinking>隐藏推理</thinking>\n新回复。\n'
+          '<thinking>隐藏推理</thinking>\n新回复。\n```dart\nprivateCode();\n```\n'
           'user\nCurrent runtime context. This snapshot supersedes earlier runtime-context snapshots.\n'
           'Current working directory: "/private"';
       chats['s1']!.emit(_completed(text: scenario == 'fresh' ? tagged : '新回复。'));

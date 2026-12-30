@@ -23,5 +23,8 @@
   "shellDeleteFailed": "ホストから削除結果を確認できませんでした。一覧を更新してから判断してください。",
   "shellDeleteStorageFull": "ホストの空き容量が不足しています。空き容量を確保してからチャット一覧を更新し、削除結果を確認してください。",
   "shellDeleteStorageDenied": "ホストのストレージが読み取り専用か、アクセスが拒否されました。書き込み権限を確認してからチャット一覧を更新し、削除結果を確認してください。",
-  "shellDeleteOtherVersions": "同じグループの他のバージョンも削除"
+  "shellDeleteOtherVersions": "同じグループの他のバージョンも削除",
+  "shellDeleteSchedule": "関連する定期タスクを削除してから、もう一度削除してください。",
+  "shellDeleteSubagent": "これはサブエージェントの会話です。親の会話と一緒に削除されます。",
+  "shellDeleteGoal": "この会話またはサブエージェントに進行中の目標があります。目標を終了してからもう一度お試しください。"
 }

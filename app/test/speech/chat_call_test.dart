@@ -119,49 +119,74 @@ void main() {
     }
   });
 
-  testWidgets('a queued call reads the whole matching turn even when a snapshot already has the next one', (
-    tester,
-  ) async {
-    final container = ProviderContainer(
-      overrides: [
-        activeHostProvider.overrideWith(FakeCallHost.new),
-        callSettingsProvider.overrideWith(_NoBargeIn.new),
-        chatProvider.overrideWith2(_QueuedChat.new),
-      ],
-    );
+  testWidgets('paging in older history during a call never reads it aloud without an echo', (tester) async {
+    final harness = ChatHarness(session: 'one', extra: [activeHostProvider.overrideWith(FakeCallHost.new)]);
+    final container = ProviderContainer(overrides: harness.overrides);
     addTearDown(container.dispose);
-    final chat = container.read(chatProvider('one').notifier) as _QueuedChat;
     final conversation = ChatCallConversation(container, () async => 'one');
     addTearDown(conversation.dispose);
     final replies = <CallReply>[];
     final subscription = conversation.replies.listen(replies.add);
     addTearDown(subscription.cancel);
-    expect(await conversation.send('帮我查一下'), isTrue);
-    final now = DateTime(2026);
-    UserChatItem user(int seq, String id) =>
-        UserChatItem(seq: seq, time: now, text: id, images: const [], files: const [], requestId: id);
-    chat.emit(
-      ChatState(
-        running: true,
-        turns: [
-          TurnTrace(turn: 1, startSeq: 1, start: now, endSeq: 6, end: now, spans: const []),
-          TurnTrace(turn: 2, startSeq: 7, start: now, spans: const []),
-        ],
-        items: [
-          user(2, 'voice-id'),
-          const AssistantChatItem(id: 'a3', seq: 3, text: '我查一下', reasoning: ''),
-          user(4, 'same-turn-steer'),
-          const AssistantChatItem(id: 'a5', seq: 5, text: '查到了', reasoning: ''),
-          user(8, 'other-id'),
-          const AssistantChatItem(id: 'a9', seq: 9, text: '下一轮', reasoning: ''),
-          const AssistantChatItem(id: 'draft', streaming: true, text: '还在写', reasoning: ''),
-        ],
-      ),
-    );
+    final chat = container.read(chatProvider('one').notifier) as FakeChatController;
+    const previous = AssistantChatItem(id: 'a6', seq: 6, text: '上次的回复', reasoning: '');
+    chat.emit(const ChatState(loading: false, items: [previous]));
+    expect(await conversation.send('继续'), isTrue);
+    const backfill = AssistantChatItem(id: 'a2', seq: 2, text: '更早的私密内容', reasoning: '');
+    chat.emit(const ChatState(running: true, items: [backfill, previous]));
     await tester.pump();
-    expect(replies.map((reply) => reply.text).toSet(), {'我查一下\n查到了'});
+    expect(replies, isEmpty);
+    const answer = AssistantChatItem(id: 'a9', seq: 9, text: '新的回答', reasoning: '');
+    chat.emit(const ChatState(items: [backfill, previous, answer]));
+    await tester.pump();
+    expect(replies.map((reply) => reply.text).toSet(), {'新的回答'});
     expect(replies.last.done, isTrue);
   });
+
+  for (final queued in [false, true]) {
+    testWidgets('a call reads only its own turn after reconnect (queued: $queued)', (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          activeHostProvider.overrideWith(FakeCallHost.new),
+          callSettingsProvider.overrideWith(_NoBargeIn.new),
+          chatProvider.overrideWith2(_QueuedChat.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final chat = container.read(chatProvider('one').notifier) as _QueuedChat;
+      if (!queued) chat.emit(const ChatState(loading: false));
+      final conversation = ChatCallConversation(container, () async => 'one');
+      addTearDown(conversation.dispose);
+      final replies = <CallReply>[];
+      final subscription = conversation.replies.listen(replies.add);
+      addTearDown(subscription.cancel);
+      expect(await conversation.send('帮我查一下'), isTrue);
+      final now = DateTime(2026);
+      UserChatItem user(int seq, String id) =>
+          UserChatItem(seq: seq, time: now, text: id, images: const [], files: const [], requestId: id);
+      chat.emit(
+        ChatState(
+          running: true,
+          turns: [
+            TurnTrace(turn: 1, startSeq: 1, start: now, endSeq: 6, end: now, spans: const []),
+            TurnTrace(turn: 2, startSeq: 7, start: now, spans: const []),
+          ],
+          items: [
+            user(2, 'voice-id'),
+            const AssistantChatItem(id: 'a3', seq: 3, text: '我查一下', reasoning: ''),
+            user(4, 'same-turn-steer'),
+            const AssistantChatItem(id: 'a5', seq: 5, text: '查到了', reasoning: ''),
+            user(8, 'other-id'),
+            const AssistantChatItem(id: 'a9', seq: 9, text: '下一轮', reasoning: ''),
+            const AssistantChatItem(id: 'draft', streaming: true, text: '还在写', reasoning: ''),
+          ],
+        ),
+      );
+      await tester.pump();
+      expect(replies.map((reply) => reply.text).toSet(), {'我查一下\n查到了'});
+      expect(replies.last.done, isTrue);
+    });
+  }
 
   testWidgets('speech under an approval card stays a chat message', (tester) async {
     const question = UserQuestionRequest(

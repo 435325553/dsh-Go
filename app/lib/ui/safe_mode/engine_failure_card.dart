@@ -111,7 +111,7 @@ class FailureCardModel {
           body: !f.unconfirmedProcessExit
               ? appL10n.phoneFailureKilledHint
               : f.summary == null
-              ? appL10n.engineExitUnconfirmedHint
+              ? appL10n.engineExitUnconfirmedHint(f.exitCode)
               : appL10n.engineExitSignalHint,
           detail: f.unconfirmedProcessExit ? f.summary : null,
           primary: FailureAction.retry,

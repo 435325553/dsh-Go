@@ -85,6 +85,41 @@ final workspaceRootProvider = Provider.autoDispose.family<String?, String>((ref,
 
 String _trimSlash(String path) => path.length > 1 && path.endsWith('/') ? path.substring(0, path.length - 1) : path;
 
+/// Paths only. Reopening always reads through the current workspace source,
+/// including if a file was changed or removed while the chat was open.
+typedef WorkspaceVisit = ({String sessionId, String? root, String relative});
+
+final workspaceVisitsProvider = NotifierProvider<WorkspaceVisits, List<WorkspaceVisit>>(WorkspaceVisits.new);
+
+class WorkspaceVisits extends Notifier<List<WorkspaceVisit>> {
+  @override
+  List<WorkspaceVisit> build() {
+    ref.watch(activeConnectionProvider.select((active) => active.asData?.value?.client));
+    return const [];
+  }
+
+  void opened(WorkspaceVisit visit) {
+    state = [visit, ...state.where((v) => v != visit).take(4)];
+  }
+
+  void clear(String sessionId) {
+    state = [
+      for (final v in state)
+        if (v.sessionId != sessionId) v,
+    ];
+  }
+}
+
+final recentWorkspaceFilesProvider = Provider.autoDispose.family<List<WorkspaceVisit>, String>((ref, sessionId) {
+  final visits = ref.watch(workspaceVisitsProvider);
+  if (visits.isEmpty) return const [];
+  final root = ref.watch(workspaceRootProvider(sessionId));
+  return [
+    for (final v in visits)
+      if (v.sessionId == sessionId && v.root == root) v,
+  ];
+});
+
 // ── Paths ───────────────────────────────────────────────────────────────────
 
 /// What the Host is asked for: [rel] under [root], or [rel] itself (relative

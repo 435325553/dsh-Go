@@ -34,6 +34,7 @@ import '../theme/theme.dart';
 import '../update/update_tiles.dart';
 import '../terminal/terminal_page.dart';
 import '../web/local_web_screen.dart';
+import 'engine_proxy.dart';
 import 'engine_status.dart';
 import 'engine_capabilities.dart';
 import 'file_sharing_settings.dart';
@@ -49,6 +50,35 @@ String shortRuntimeVersion(String? v) {
   if (v == null || v.isEmpty) return '—';
   final m = RegExp(r'^(r\d+)-.*-([0-9a-f]{8,})$').firstMatch(v);
   return m == null ? v : '${m.group(1)} · ${m.group(2)!.substring(0, 8)}';
+}
+
+// runtime/build-runtime.sh writes this identifier to rootfs.version. Older
+// builds omit the Ubuntu segment. Other platforms use opaque identifiers.
+final _androidComponents = RegExp(
+  r'^r\d+-dsh(\d+\.\d+\.\d+(?:-[\w.-]+)?)-node(\d+\.\d+\.\d+)(?:-ubuntu[\d.]+)?-[0-9a-f]{8,}$',
+);
+
+/// The native DSH and Node fields describe the bundle, even if an upgrade
+/// could not run. Only attribute them to the installation when it matches.
+({bool different, String installed, String bundled, String? dsh, String? node}) engineVersions(RuntimeStatus status) {
+  final installed = status.installedVersion;
+  final bundled = status.bundledVersion;
+  final different = installed != null && bundled != null && installed != bundled;
+  final previous = different ? _androidComponents.firstMatch(installed) : null;
+  final dsh = different ? previous?.group(1) : status.dshVersion;
+  final node = different ? previous?.group(2) : status.nodeVersion;
+  String label(String? id, String? dsh, String? node) => [
+    shortRuntimeVersion(id),
+    if (different && dsh != null) 'DSH $dsh',
+    if (different && node != null) 'Node.js $node',
+  ].join('\n');
+  return (
+    different: different,
+    installed: label(installed, dsh, node),
+    bundled: label(bundled, status.dshVersion, status.nodeVersion),
+    dsh: dsh,
+    node: node,
+  );
 }
 
 /// One line under the engine's name: what it is doing right now.
@@ -97,10 +127,7 @@ class EngineScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final state = ref.watch(localRuntimeProvider);
     final status = state.status;
-    final differentBuilds =
-        status.installedVersion != null &&
-        status.bundledVersion != null &&
-        status.bundledVersion != status.installedVersion;
+    final versions = engineVersions(status);
     final guest = ref.watch(androidSystemFeaturesProvider);
     final view = EngineStatusView.of(state);
     final settings = ref.watch(settingsProvider);
@@ -144,8 +171,8 @@ class EngineScreen extends ConsumerWidget {
         // Leading letters keep the figures whole (a bare number would be read
         // as "number + unit").
         stats: [
-          (status.dshVersion == null ? '—' : 'v${status.dshVersion}', 'DSH'),
-          (status.nodeVersion == null ? '—' : 'v${status.nodeVersion}', 'Node.js'),
+          (versions.dsh == null ? '—' : 'v${versions.dsh}', 'DSH'),
+          (versions.node == null ? '—' : 'v${versions.node}', 'Node.js'),
         ],
       ),
       slivers: [
@@ -247,6 +274,7 @@ class EngineScreen extends ConsumerWidget {
                       : l10n.harmonyEngineBackgroundHint,
                   onTap: () => _push(context, const BackgroundGuidePage()),
                 ),
+                if (!status.remoteOnly && ref.watch(operatingSystemProvider) == 'android') const EngineProxyTile(),
                 if (status.phase == RuntimePhase.running &&
                     ref.watch(operatingSystemProvider) == 'android' &&
                     ref.watch(activeHostProvider).isLocal &&
@@ -277,16 +305,12 @@ class EngineScreen extends ConsumerWidget {
               title: l10n.phoneEngineRuntime,
               children: [
                 InfoRow(
-                  label: differentBuilds ? l10n.pluginsInstalledVersion : l10n.commonVersion,
-                  value: shortRuntimeVersion(status.installedVersion ?? status.bundledVersion),
+                  label: versions.different ? l10n.pluginsInstalledVersion : l10n.commonVersion,
+                  value: status.installedVersion == null ? versions.bundled : versions.installed,
                   mono: true,
                 ),
-                if (differentBuilds)
-                  InfoRow(
-                    label: l10n.phoneEngineBundledVersion,
-                    value: shortRuntimeVersion(status.bundledVersion),
-                    mono: true,
-                  ),
+                if (versions.different)
+                  InfoRow(label: l10n.phoneEngineBundledVersion, value: versions.bundled, mono: true),
                 InfoRow(label: l10n.phoneEngineArchitecture, value: status.abi ?? '—', mono: true),
                 ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
                 if (ref.watch(appUpdateProvider.select((s) => s.checkable)))

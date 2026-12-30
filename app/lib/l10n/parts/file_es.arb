@@ -16,5 +16,7 @@
   "fileHiddenOnly": "Esta carpeta solo contiene elementos ocultos",
   "fileWordText": "Vista de texto",
   "fileWordLayout": "Ver diseño en PDF",
-  "fileWordTextNote": "La vista de texto omite las imágenes y el diseño original."
+  "fileWordTextNote": "La vista de texto omite las imágenes y el diseño original.",
+  "fileRecentlyViewed": "Vistos recientemente",
+  "fileClearRecentlyViewed": "Borrar el historial de archivos de este chat"
 }

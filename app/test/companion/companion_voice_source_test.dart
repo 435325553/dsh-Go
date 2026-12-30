@@ -635,6 +635,58 @@ void main() {
       customPost: false,
     );
 
+    test('replacing an unfetched call line closes its output without stopping the next line', () async {
+      final request = Completer<http.Response>();
+      var count = 0;
+      final client = MockClient((_) => ++count == 1 ? request.future : Future.value(http.Response.bytes(_wav(), 200)));
+      final speaker = CompanionSpeaker(CompanionVoice(), () => client, () async => folder);
+      addTearDown(speaker.dispose);
+      await speaker.ready(custom);
+      final playing = <bool>[];
+      final out = SpeakerOut(speaker, call: true, onPlaying: playing.add);
+      final events = out.events.toList();
+      out
+        ..add('上一句。')
+        ..finish();
+      await until(() => count == 1);
+      speaker.speak('new', '下一句。', flush: true);
+      expect(out.ended, isTrue);
+      request.complete(http.Response.bytes(_wav(), 200));
+      await until(() => calls.any((call) => call.method == 'play'));
+      expect((calls.singleWhere((call) => call.method == 'play').arguments as Map)['id'], 'new');
+      await native('done', 'new');
+      expect(await events, [isA<SpeechOutDone>()]);
+      expect(playing, [false]);
+      expect(out.heard, isEmpty);
+    });
+
+    test('phone range reports only words played before the current one, even on an external stop', () async {
+      final speaker = CompanionSpeaker(CompanionVoice(), () => throw StateError('unexpected HTTP'), () async => folder);
+      addTearDown(speaker.dispose);
+      await speaker.ready(const CompanionVoiceSettings());
+      final playing = <bool>[];
+      final out = SpeakerOut(speaker, system: true, call: true, onPlaying: playing.add);
+      final events = out.events.toList();
+      out
+        ..add('现在开始检查错误日志。')
+        ..finish();
+      await until(() => calls.any((call) => call.method == 'speak'));
+      final id = (calls.singleWhere((call) => call.method == 'speak').arguments as Map)['id'] as String;
+      await native('start', id);
+      await native('range', id, start: 0, end: 2);
+      await pumpEventQueue();
+      expect(out.heard, isEmpty);
+      await native('range', id, start: 8, end: 10);
+      await pumpEventQueue();
+      expect(out.heard, '现在开始检查错误');
+      speaker.stop();
+      out.stop();
+      await native('done', id);
+      expect((await events).whereType<SpeechOutDone>(), hasLength(1));
+      expect(out.heard, '现在开始检查错误');
+      expect(playing, [true, false]);
+    });
+
     test('pausing a reply finishes only the current system line and stopping discards the rest', () async {
       final speaker = CompanionSpeaker(CompanionVoice(), () => throw StateError('unexpected HTTP'), () async => folder);
       addTearDown(speaker.dispose);
@@ -704,6 +756,40 @@ void main() {
       });
     }
 
+    test('HTTP failures keep only a code for the same service until a successful preview', () async {
+      var status = 403;
+      final client = MockClient(
+        (_) async => status == 200 ? http.Response.bytes(_wav(), 200) : http.Response('private response body', status),
+      );
+      final speaker = CompanionSpeaker(CompanionVoice(), () => client, () async => folder);
+      addTearDown(speaker.dispose);
+      expect(await speaker.preview(custom, 'first'), 'HTTP 403');
+      expect(speaker.lastCustomStatusFor(custom), 403);
+      speaker.stop();
+      expect(speaker.lastCustomStatusFor(custom), 403);
+      status = 200;
+      expect(await speaker.preview(custom, 'second'), isNull);
+      expect(speaker.lastCustomStatusFor(custom), isNull);
+    });
+
+    test('an audio link can signal a retry delay without disclosing its address', () async {
+      final client = MockClient((request) async {
+        if (request.url.host == 'tts.example') {
+          return http.Response('{"url":"https://clip.example/secret"}', 200);
+        }
+        return http.Response('private response body', 429, headers: {'retry-after': '3'});
+      });
+      await expectLater(
+        fetchCompanionVoice(custom.copyWith(customField: 'url'), 'first', client),
+        throwsA(
+          isA<CompanionVoiceError>()
+              .having((e) => e.reason, 'reason', 'HTTP 429 for the audio link')
+              .having((e) => e.httpStatus, 'status', 429)
+              .having((e) => e.retryAfter, 'delay', const Duration(seconds: 3)),
+        ),
+      );
+    });
+
     CompanionSpeaker limited(List<String> requests, String retryAfter, {bool recovers = false}) {
       final client = MockClient((request) async {
         requests.add(request.url.queryParameters['text']!);
@@ -733,6 +819,11 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1));
         expect(requests, ['first', 'second', 'third']);
         expect(speaker.lastError, isNull);
+        expect(speaker.lastCustomStatusFor(custom), 429);
+        expect(speaker.lastCustomStatusFor(custom.copyWith(customField: 'voice.url')), isNull);
+        expect(speaker.lastCustomStatusFor(custom.copyWith(customHeaders: 'X-Speaker: other')), isNull);
+        speaker.settings = const CompanionVoiceSettings();
+        expect(speaker.lastCustomStatusFor(custom), isNull);
         speaker.stop();
         await tester.pump();
       });

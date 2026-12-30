@@ -126,8 +126,20 @@ object PerformanceRules {
         explicit: Map<String, String>,
         manifestDefaults: Map<String, String>,
         slowConnect: Boolean = false,
+        proxy: String? = null,
+        safe: Boolean = false,
     ): Map<String, String> = LinkedHashMap(explicit).apply {
         if (slowConnect) putIfAbsent("DSH_GO_SLOW_CONNECT", "1")
+        // DSH resolves lowercase first, including .env values. Set both spellings
+        // for this launch, preserving explicit overrides and the user's NO_PROXY.
+        if (!safe && !proxy.isNullOrEmpty() && '@' !in proxy) {
+            for (key in listOf("http_proxy", "https_proxy")) {
+                val upper = key.uppercase()
+                if (key in this || upper in this) continue
+                put(key, proxy)
+                put(upper, proxy)
+            }
+        }
         if (!containsKey("NODE_OPTIONS")) {
             val original = manifestDefaults["NODE_OPTIONS"].orEmpty()
             put("NODE_OPTIONS", if (HEAP_LIMIT.containsMatchIn(original)) original else {

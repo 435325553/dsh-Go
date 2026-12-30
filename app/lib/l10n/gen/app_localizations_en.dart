@@ -11841,6 +11841,13 @@ class L10nEn extends L10n {
   String get companionScreenLastPhoneBusy => 'Skipped the last check while phone control was active';
 
   @override
+  String get companionVoiceLastHttpFailure => 'Last failed voice request';
+
+  @override
+  String get companionVoiceLimitHint =>
+      'Too many requests. Try again later or check the service’s concurrency limit and remaining quota.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '“$room” needs you to decide: $question';
   }
@@ -14639,8 +14646,9 @@ class L10nEn extends L10n {
   String get engineExitUnconfirmed => 'Engine exited for an unknown reason';
 
   @override
-  String get engineExitUnconfirmedHint =>
-      'Exit code 0 does not identify the cause. Try again. If it keeps happening, export the logs from Diagnostics.';
+  String engineExitUnconfirmedHint(int code) {
+    return 'Exit code $code does not identify the cause. Try again. If it keeps happening, export the logs from Diagnostics.';
+  }
 
   @override
   String get engineThreadStartFailed =>
@@ -14767,6 +14775,16 @@ class L10nEn extends L10n {
 
   @override
   String get engineSearchViewSettings => 'View search service settings';
+
+  @override
+  String get engineNetworkProxyHint => 'Applies the next time the local engine starts';
+
+  @override
+  String get engineNetworkProxyCaption =>
+      'Local DSH and tools that inherit its settings use this proxy for HTTP and HTTPS. Enter a trusted address without a username or password. Clear it to restore your existing configuration.';
+
+  @override
+  String get engineNetworkProxyInvalid => 'Enter an HTTP or HTTPS proxy address without credentials';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -16254,6 +16272,12 @@ class L10nEn extends L10n {
 
   @override
   String get fileWordTextNote => 'Text preview omits images and original layout.';
+
+  @override
+  String get fileRecentlyViewed => 'Recently viewed';
+
+  @override
+  String get fileClearRecentlyViewed => 'Clear file history for this chat';
 
   @override
   String get fileSharingTitle => 'Ubuntu directory sharing';
@@ -29524,6 +29548,10 @@ class L10nEn extends L10n {
   String get remoteWorkspaceTree => 'Project tree';
 
   @override
+  String get remoteNetworkWifiRetry =>
+      'Back on the same Wi-Fi as the host? Tap Reconnect to try a direct connection again. This briefly interrupts the current connection.';
+
+  @override
   String get remotePairEntry => 'Pair a computer by scanning';
 
   @override
@@ -30464,6 +30492,9 @@ class L10nEn extends L10n {
       'custom channel,third-party channel,relay,aggregator,API key,official sign-in,OAuth,local gateway,switch channel';
 
   @override
+  String get searchKwMoveDevice => 'new phone,transfer settings,device migration,change phones';
+
+  @override
   String get selfUpdateTransport => 'Installation route';
 
   @override
@@ -30774,6 +30805,15 @@ class L10nEn extends L10n {
 
   @override
   String get shellDeleteOtherVersions => 'Also delete the other versions in these groups';
+
+  @override
+  String get shellDeleteSchedule => 'Remove the linked scheduled tasks first, then try deleting again.';
+
+  @override
+  String get shellDeleteSubagent => 'This is a subagent chat. It is deleted with its parent chat.';
+
+  @override
+  String get shellDeleteGoal => 'This chat or a subagent still has an active goal. End the goal and try again.';
 
   @override
   String get setupAppearanceTitle => 'Choose a look';
@@ -32039,6 +32079,13 @@ class L10nEn extends L10n {
   @override
   String get shellAgentDeleteConfirm =>
       'This deletes the conversation and its subagent transcripts from Claude history on the host. It affects every device using that host and can’t be undone here.';
+
+  @override
+  String get shellTitlePrefix => 'File by title prefix';
+
+  @override
+  String get shellTitlePrefixHint =>
+      'Unfiled chats whose titles start with this text move here automatically. Leave it blank to stop. Chats already here stay put.';
 
   @override
   String get shellAgentInUseHint => 'The host is still using this chat. End the session before managing its history.';

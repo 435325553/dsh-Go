@@ -17,7 +17,9 @@
 
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show ViewPadding;
 
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../phone/phone_channel.dart';
@@ -52,6 +54,7 @@ class DiagnosticsSnapshot {
     required this.settings,
     this.native = const NativeDiagnostics(),
     this.appProcessMemory = const {},
+    this.flutterWindow,
     this.phone = const PhoneStatus.notReady(),
     this.iosLink,
     this.connection = const {},
@@ -70,6 +73,7 @@ class DiagnosticsSnapshot {
   final AppSettings settings;
   final NativeDiagnostics native;
   final Map<String, int> appProcessMemory;
+  final Map<String, Object>? flutterWindow;
 
   /// A current local status sample; notReady means no observation, not disabled.
   final PhoneStatus phone;
@@ -230,6 +234,7 @@ abstract final class DiagnosticsBundle {
       jsonFile('summary.json', {
         ...summary(s),
         if (s.appProcessMemory.isNotEmpty) 'appProcessMemory': s.appProcessMemory,
+        'flutterWindow': ?s.flutterWindow,
       }),
       jsonFile('settings.json', settingsSummary(s.settings)),
       if (s.systemIme case final evidence?) jsonFile('system-ime.json', evidence.toJson()),
@@ -329,13 +334,33 @@ Map<String, Object?>? _observedWorkshop(Ref ref) {
   };
 }
 
+// Android display metrics alone cannot show whether the app still has the
+// previous floating window's geometry. Copy values now, before export yields.
+Map<String, Object>? _flutterWindow() {
+  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+  if (view == null) return null;
+  Map<String, double> edges(ViewPadding padding) => {
+    'left': padding.left,
+    'top': padding.top,
+    'right': padding.right,
+    'bottom': padding.bottom,
+  };
+  return {
+    'widthPx': view.physicalSize.width,
+    'heightPx': view.physicalSize.height,
+    'devicePixelRatio': view.devicePixelRatio,
+    'viewPaddingPx': edges(view.viewPadding),
+    'viewInsetsPx': edges(view.viewInsets),
+  };
+}
+
 /// Reads a [DiagnosticsSnapshot] from the app's state and Android. Every
 /// source is optional: a part that can't be read is left out.
 Future<DiagnosticsSnapshot> collectDiagnostics(
   Ref ref,
   DateTime at, {
   bool includeSystemIme = false,
-  bool includeAppProcessMemory = false,
+  bool includeAndroidWindowAndMemory = false,
   bool includeLatestTurn = false,
   bool includeWorkshop = false,
 }) async {
@@ -357,9 +382,9 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     }
   }
 
-  final memory = includeAppProcessMemory && ref.read(operatingSystemProvider) == 'android'
-      ? await attempt(channel.appProcessMemory, const <String, int>{})
-      : const <String, int>{};
+  final androidExport = includeAndroidWindowAndMemory && ref.read(operatingSystemProvider) == 'android';
+  final window = androidExport ? _flutterWindow() : null;
+  final memory = androidExport ? await attempt(channel.appProcessMemory, const <String, int>{}) : const <String, int>{};
   final native = await attempt(channel.info, const NativeDiagnostics());
   final ios = native.device['platform'] == 'ios';
   final protection = ios ? await attempt(bridge.backgroundProtection, null) : null;
@@ -384,6 +409,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     iosLink: _observedIosLink(ref),
     native: native,
     appProcessMemory: memory,
+    flutterWindow: window,
     phone: phone,
     connection: ref.read(connectionDiagnosticsProvider).snapshot,
     latestTurn: latestTurn,

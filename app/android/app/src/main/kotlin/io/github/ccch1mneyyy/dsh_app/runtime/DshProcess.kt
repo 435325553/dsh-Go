@@ -247,7 +247,7 @@ class DshProcess(
         if (directFallbackReason == DirectLaunch.FAILED) listener.onLog("[dsh-app] direct fallback: direct launch failed before with this runtime; turn Direct on again to retry", "system")
         if (directFallbackReason == TawcrootLaunch.FAILED) listener.onLog("[dsh-app] tawcroot fallback: tawcroot failed to start before with this runtime; turn tawcroot on again to retry", "system")
         listener.onLog("[dsh-app] launch method: ${if (tawc) "tawcroot" else if (direct) "direct-glibc" else "proot"}${if ((directEngine || tawcEngine) && safe) " (safe recovery)" else ""}", "system")
-        listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redact(it) }}", "system")
+        listener.onLog("[dsh-app] launching ${builder.command().joinToString(" ") { redactLaunchArgument(it) }}", "system")
         // stop() came in while this was being prepared: don't launch at all.
         if (stopping) {
             listener.onExit(this, 0, true)
@@ -511,9 +511,15 @@ class DshProcess(
     /** Reap a captured process tree before releasing #17 ownership to another launch. */
     @Synchronized fun killStrays(): Boolean = reapStrays().complete
 
-    internal data class CleanupResult(val complete: Boolean, val ownedRemaining: Boolean, val canPruneTemp: Boolean = false) {
+    internal data class CleanupResult(
+        val complete: Boolean,
+        val ownedRemaining: Boolean,
+        val canPruneTemp: Boolean = false,
+        // A retained identity still blocks startup, but only a live match proves it is running.
+        private val observedOwned: Boolean = ownedRemaining,
+    ) {
         fun requireStoppedForUpgrade() {
-            if (!complete) throw RuntimeUpgradeBlocked(if (ownedRemaining) "running" else "observation_failed")
+            if (!complete) throw RuntimeUpgradeBlocked(if (observedOwned) "running" else "observation_failed")
         }
     }
 
@@ -551,17 +557,10 @@ class DshProcess(
                     "${snapshot.uncertain.size} process observation(s) unavailable" +
                     (if (snapshot.uncertain.isNotEmpty()) "; first missing: ${snapshot.missingSummary}" else "") +
                     if (snapshot.enumerationFailed) "; /proc enumeration unavailable" else "", "system")
-                return CleanupResult(false, ownedRemaining)
+                return CleanupResult(false, ownedRemaining, observedOwned = owned.isNotEmpty())
             }
             Thread.sleep(25)
         }
-    }
-
-    private fun redact(arg: String): String {
-        val eq = arg.indexOf('=')
-        if (eq <= 0) return arg
-        val key = arg.substring(0, eq)
-        return if (SECRET_KEY.containsMatchIn(key)) "$key=***" else arg
     }
 
     companion object {
@@ -578,7 +577,15 @@ class DshProcess(
 
         private val TOKEN_URL = Regex("""https?://[^\s'"]*[?&#]token=[A-Za-z0-9._~%-]+""")
         private val TOKEN_PARAM = Regex("""[?&#]token=([A-Za-z0-9._~%-]+)""")
-        private val SECRET_KEY = Regex("(?i)(key|token|secret|password)")
+        private val SECRET_KEY = Regex("(?i)(key|token|secret|password|_proxy$)")
+
+        // PRoot puts guest environment variables on argv, including the local proxy address.
+        internal fun redactLaunchArgument(arg: String): String {
+            val eq = arg.indexOf('=')
+            if (eq <= 0) return arg
+            val key = arg.substring(0, eq)
+            return if (SECRET_KEY.containsMatchIn(key)) "$key=***" else arg
+        }
 
         fun canConnect(port: Int): Boolean = try {
             Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 500); true }

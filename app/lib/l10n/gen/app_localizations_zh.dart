@@ -11256,6 +11256,12 @@ class L10nZh extends L10n {
   String get companionScreenLastPhoneBusy => '上次正在操控手机，已跳过看屏';
 
   @override
+  String get companionVoiceLastHttpFailure => '最近一次语音请求失败';
+
+  @override
+  String get companionVoiceLimitHint => '请求过多，请稍后再试，或检查服务的并发限制和剩余额度。';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '「$room」那边等你拿个主意：$question';
   }
@@ -13946,7 +13952,9 @@ class L10nZh extends L10n {
   String get engineExitUnconfirmed => '引擎已退出，原因未确认';
 
   @override
-  String get engineExitUnconfirmedHint => '退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。';
+  String engineExitUnconfirmedHint(int code) {
+    return '退出码为 $code，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。';
+  }
 
   @override
   String get engineThreadStartFailed => 'Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。';
@@ -14057,6 +14065,16 @@ class L10nZh extends L10n {
 
   @override
   String get engineSearchViewSettings => '查看搜索服务设置';
+
+  @override
+  String get engineNetworkProxyHint => '下次启动本机引擎时生效';
+
+  @override
+  String get engineNetworkProxyCaption =>
+      '本机 DSH 的 HTTP 和 HTTPS 请求将使用这个代理。继承这些设置的工具也会使用它。请只填写信任的地址，不要包含账号密码。清空后沿用原有配置。';
+
+  @override
+  String get engineNetworkProxyInvalid => '请输入不含账号密码的 HTTP 或 HTTPS 代理地址';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -15475,6 +15493,12 @@ class L10nZh extends L10n {
 
   @override
   String get fileWordTextNote => '正文预览省略了图片和原版式。';
+
+  @override
+  String get fileRecentlyViewed => '最近查看';
+
+  @override
+  String get fileClearRecentlyViewed => '清除本对话的文件浏览记录';
 
   @override
   String get fileSharingTitle => 'Ubuntu 目录共享';
@@ -28102,6 +28126,9 @@ class L10nZh extends L10n {
   String get remoteWorkspaceTree => '项目树';
 
   @override
+  String get remoteNetworkWifiRetry => '回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。';
+
+  @override
   String get remotePairEntry => '扫码配对电脑';
 
   @override
@@ -29002,6 +29029,9 @@ class L10nZh extends L10n {
   String get searchKwAgentChannels => '自定义渠道,第三方渠道,第三方中转,中转站,聚合站,API Key,官方登录,OAuth,本地网关,切换渠道';
 
   @override
+  String get searchKwMoveDevice => '换机,换手机,新手机,迁移设备';
+
+  @override
   String get selfUpdateTransport => '安装路线';
 
   @override
@@ -29274,6 +29304,15 @@ class L10nZh extends L10n {
 
   @override
   String get shellDeleteOtherVersions => '同时删除同组的其他版本';
+
+  @override
+  String get shellDeleteSchedule => '请先移除关联的定时任务，再重试删除。';
+
+  @override
+  String get shellDeleteSubagent => '这是子代理对话，会随主对话一起删除。';
+
+  @override
+  String get shellDeleteGoal => '对话树中还有进行中的目标。请先结束目标，再重试删除。';
 
   @override
   String get setupAppearanceTitle => '选择外观';
@@ -30423,6 +30462,12 @@ class L10nZh extends L10n {
 
   @override
   String get shellAgentDeleteConfirm => '将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。';
+
+  @override
+  String get shellTitlePrefix => '按标题前缀收纳';
+
+  @override
+  String get shellTitlePrefixHint => '标题以此开头的未分组对话会自动移到这里。留空停用，已收纳的对话会保留。';
 
   @override
   String get shellAgentInUseHint => '主机仍在使用这条对话。结束会话后再管理历史记录。';

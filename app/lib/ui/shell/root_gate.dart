@@ -471,7 +471,7 @@ class _RootGateState extends ConsumerState<RootGate> {
       );
       final system = ref.watch(operatingSystemProvider);
       child = _Splash(
-        harmony: system == 'ohos',
+        system: system,
         retryStatus: !runtimeLoaded && (system == 'android' || system == 'ohos')
             ? () => unawaited(ref.read(localRuntimeProvider.notifier).refreshStatus())
             : null,
@@ -550,9 +550,10 @@ class _RootGateState extends ConsumerState<RootGate> {
 /// Shown for the few hundred ms before settings and runtime status arrive. Same
 /// colour as the Android launch window; the mark fades in only if loading is slow.
 class _Splash extends ConsumerStatefulWidget {
-  const _Splash({required this.harmony, this.retryStatus});
+  const _Splash({required this.system, this.retryStatus});
 
-  final bool harmony;
+  final String system;
+  bool get harmony => system == 'ohos';
   final VoidCallback? retryStatus;
 
   @override
@@ -571,9 +572,9 @@ class _SplashState extends ConsumerState<_Splash> {
     _timer = Timer(const Duration(milliseconds: 400), () {
       if (mounted) setState(() => _visible = true);
     });
-    if (widget.harmony || widget.retryStatus != null) {
+    // Settings can still be pending when the first engine status arrives.
+    if (widget.harmony || widget.system == 'android') {
       _statusWait = Timer(StartupTrace.deadline, () {
-        if (!widget.harmony && widget.retryStatus == null) return;
         setState(() => _slow = true);
         // Reveal the manual action or wait message without bypassing setup.
         LaunchController.active.value?.ready();
@@ -604,7 +605,7 @@ class _SplashState extends ConsumerState<_Splash> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const BrandMark(size: 64, tile: true),
-                  if (resetting || (_slow && widget.harmony && widget.retryStatus == null))
+                  if (resetting || (_slow && widget.retryStatus == null))
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                       child: Text(

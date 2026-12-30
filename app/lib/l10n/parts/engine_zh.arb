@@ -737,7 +737,14 @@
   "engineUbuntuTools": "安装常用 Ubuntu 工具",
   "engineUbuntuToolsHint": "在新终端预填 curl、unzip、zstd、jq、less、file 的安装命令。按回车后联网安装。",
   "engineExitUnconfirmed": "引擎已退出，原因未确认",
-  "engineExitUnconfirmedHint": "退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
+  "engineExitUnconfirmedHint": "退出码为 {code}，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
+  "@engineExitUnconfirmedHint": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
   "engineThreadStartFailed": "Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。",
   "engineAccountAppearance": "本机头像与昵称",
   "engineAccountAppearanceHint": "仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。",
@@ -789,5 +796,8 @@
   "engineProviderRetryInvalid": "请输入 0 或正整数",
   "engineModelOffValue": "不思考时的参数值",
   "engineModelOffHint": "留空使用协议默认值。OpenAI 兼容接口若拒绝 reasoning_effort 为 off，清空此项即可。",
-  "engineSearchViewSettings": "查看搜索服务设置"
+  "engineSearchViewSettings": "查看搜索服务设置",
+  "engineNetworkProxyHint": "下次启动本机引擎时生效",
+  "engineNetworkProxyCaption": "本机 DSH 的 HTTP 和 HTTPS 请求将使用这个代理。继承这些设置的工具也会使用它。请只填写信任的地址，不要包含账号密码。清空后沿用原有配置。",
+  "engineNetworkProxyInvalid": "请输入不含账号密码的 HTTP 或 HTTPS 代理地址"
 }

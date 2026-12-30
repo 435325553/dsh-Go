@@ -324,7 +324,6 @@
     <string name="service_stop_phone">Stop phone control</string>
     <string name="service_stop">Stop engine</string>
     <string name="service_package_checksum_failed">Runtime verification failed (SHA-256 mismatch). Reinstall the app</string>
-    <string name="service_storage_insufficient">Not enough storage: about %1$s MB needed, %2$s MB available</string>
     <!-- voice call -->
     <string name="voice_call_channel">Voice call</string>
     <string name="voice_call_channel_description">Ongoing notification while a voice call runs in the background</string>

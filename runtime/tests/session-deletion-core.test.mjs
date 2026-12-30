@@ -200,12 +200,12 @@ test('a live agent, a subagent target and reminder rows are refused', async () =
     corpus.splice(corpus.findIndex((entry) => entry.id === 's1'), 1, next);
   };
   setHeader(HEADER('s1', { origin: 'subagent', parentSession: 'p' }));
-  await assert.rejects(seam.delete('s1', hooks()), (e) => e.code === 'session-related');
+  await assert.rejects(seam.delete('s1', hooks()), { code: 'session-related', blocker: 'subagent' });
   setHeader(HEADER('s1', { delegationDepth: 2 }));
-  await assert.rejects(seam.delete('s1', hooks()), (e) => e.code === 'session-related');
+  await assert.rejects(seam.delete('s1', hooks()), { code: 'session-related', blocker: 'subagent' });
   setHeader(HEADER('s1'));
   taskRows = true;
-  await assert.rejects(seam.delete('s1', hooks()), (e) => e.code === 'session-related');
+  await assert.rejects(seam.delete('s1', hooks()), { code: 'session-related', blocker: 'schedule' });
   assert.equal(seam.deleted('s1'), false);
   assert.deepEqual(cleanups, []);
   assert.deepEqual(disposals, []);
@@ -293,7 +293,7 @@ for (const held of ['s1', 'c1']) {
 test('a stored active goal refuses the whole tree before any log is deleted', async () => {
   await addSession('c1', { origin: 'subagent', parentSession: 's1' });
   storedEvents = (id) => id === 's1' ? [{ type: 'goal/change', data: { goal: { phase: 'active' } } }] : [];
-  await assert.rejects(seam.delete('s1', hooks()), { code: 'session-active' });
+  await assert.rejects(seam.delete('s1', hooks()), { code: 'session-active', blocker: 'goal' });
   for (const id of ['s1', 'c1']) {
     assert.equal(seam.deleted(id), false, id);
     assert.deepEqual(await readdir(directory(id)), ['session.jsonl'], id);

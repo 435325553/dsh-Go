@@ -307,7 +307,6 @@
     <string name="service_stop_phone">휴대폰 제어 중지</string>
     <string name="service_stop">엔진 중지</string>
     <string name="service_package_checksum_failed">런타임 검증에 실패했습니다(SHA-256 불일치). 앱을 다시 설치하세요</string>
-    <string name="service_storage_insufficient">저장 공간 부족: 약 %1$s MB 필요, %2$s MB 사용 가능</string>
     <string name="voice_call_channel">음성 통화</string>
     <string name="voice_call_channel_description">백그라운드 음성 통화 중 표시되는 상시 알림</string>
     <string name="voice_call_title">음성 통화</string>

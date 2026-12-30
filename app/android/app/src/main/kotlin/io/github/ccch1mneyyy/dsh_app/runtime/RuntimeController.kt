@@ -829,7 +829,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 env["TZ"] = java.util.TimeZone.getDefault().id
                 env.putAll(pendingEnv)
                 workspaceRecovery.applyEnvironment(env)
-                PerformancePolicy.applyEngineEnvironment(app, env, manifest.launchArgv, manifest.launchEnv)
+                PerformancePolicy.applyEngineEnvironment(app, env, manifest.launchArgv, manifest.launchEnv, safe)
                 if (safe) {
                     SafeMode.prepare(installer.rootfs, briefing())
                     env.putAll(SafeMode.GUEST_ENV)

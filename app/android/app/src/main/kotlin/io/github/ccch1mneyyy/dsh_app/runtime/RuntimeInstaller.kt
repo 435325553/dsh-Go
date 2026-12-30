@@ -1,7 +1,5 @@
 package io.github.ccch1mneyyy.dsh_app.runtime
 
-import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
-import io.github.ccch1mneyyy.dsh_app.R
 import android.content.Context
 import android.content.res.AssetManager
 import java.io.EOFException
@@ -79,7 +77,7 @@ class RuntimeInstaller(
         if (resumeRootfsInstall(baseDir, manifest.runtimeVersion, manifest.abi, manifest.raw,
                 keepDir, dropKept, sync)) return
         val archives = manifest.archivesForInstall(Files.exists(rootfs.toPath(), java.nio.file.LinkOption.NOFOLLOW_LINKS))
-        checkFreeSpace(archives)
+        checkRuntimeInstallSpace(requiredRuntimeInstallSpace(archives), context.filesDir.usableSpace)
         staging.mkdirs()
 
         val assetLengths = archives.map { assetLength("${RuntimeManifest.ASSET_DIR}/${it.asset}") }
@@ -148,15 +146,6 @@ class RuntimeInstaller(
         }
     }
 
-    private fun checkFreeSpace(archives: List<RuntimeArchive>) {
-        val need = requiredRuntimeInstallSpace(archives)
-        val free = context.filesDir.usableSpace
-        if (free < need) {
-            val mb = { b: Long -> b / (1024 * 1024) }
-            throw IllegalStateException(AppStrings.get(context, R.string.service_storage_insufficient, mb(need), mb(free)))
-        }
-    }
-
     /** Deletes the runtime; [keep] (paths under the rootfs) waits in runtime-keep for the next install. */
     fun reset(keep: List<String>) {
         // tawcroot's store goes with the runtime: kept files it linked must become real files first.
@@ -178,6 +167,14 @@ class RuntimeInstaller(
         context.assets.openFd(path).use { it.length }
     } catch (_: Exception) {
         -1L // compressed asset; fall back to the manifest
+    }
+}
+
+/** Compare bytes. Report whole MiB to Flutter, which owns the current display language. */
+internal fun checkRuntimeInstallSpace(needed: Long, free: Long) {
+    check(free >= needed) {
+        val mib = 1024L * 1024
+        "runtime_storage_insufficient:${(needed + mib - 1) / mib},${free / mib}"
     }
 }
 

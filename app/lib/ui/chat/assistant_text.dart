@@ -42,31 +42,60 @@ class AssistantText {
   // Some replies echo a complete DSH time annotation after a role boundary,
   // or a runtime snapshot including the working directory. This is still
   // model-authored text: offer the original, never rewrite the transcript.
-  static final _timedRole = RegExp(
-    r'(^|\n|[。！？.!?…\p{So}]\s+)user\s*\(Time sampled while preparing turn \d+, step \d+: '
-    r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d(?:\[[^\]\r\n]+\])?\)(?=\s|$)',
+  static const _snapshotHeader = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
+
+  // Walk role boundaries in display order. A quote or code example can itself
+  // contain a literal role, and must not hide a real echo further down.
+  static final _contextToken = RegExp(
+    r'^ {0,3}(?<fence>`{3,}|~{3,})(?<info>[^\r\n]*)'
+    r'|^(?: {0,3}>| {4}|\t)[^\r\n]*|\\[\\`]'
+    r'|(?<ticks>`+)|(?<paragraph>\r?\n[ \t]*\r?\n)'
+    r'|(?<prefix>^|(?:[。！？.!?…]|\p{So}[\uFE0E\uFE0F]?\p{Emoji_Modifier}?)[^\S\r\n]+)'
+    r'user\s*\(Time sampled while preparing turn \d+, step \d+: '
+    r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d(?:\[[^\]\r\n]+\])?\)(?=\s|$)'
+    r'|(?<snapshot>^user\r?\n'
+    '${RegExp.escape(_snapshotHeader)})',
+    multiLine: true,
     unicode: true,
   );
 
-  static const _snapshotHeader = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
-  static final _snapshotRole = RegExp(r'^user\r?\n' + RegExp.escape(_snapshotHeader), multiLine: true);
-
   static int? _contextStart(String text) {
     const cwd = '\nCurrent working directory: "';
-    if ((text.startsWith(_snapshotHeader) || text.startsWith('<system-reminder>\n$_snapshotHeader')) &&
-        text.contains(cwd)) {
+    final snapshot = text.contains(_snapshotHeader);
+    if (!snapshot && !text.contains('Time sampled while preparing turn ')) return null;
+    final directory = snapshot ? text.lastIndexOf(cwd) : -1;
+    if (directory != -1 &&
+        (text.startsWith(_snapshotHeader) ||
+            text.startsWith('<system-reminder>\n$_snapshotHeader') ||
+            text.startsWith('<system-reminder>\r\n$_snapshotHeader'))) {
       return 0;
     }
-    if (text.contains('~~~') || text.contains('`')) return null;
-    if (text.contains(_snapshotHeader)) {
-      final role = _snapshotRole.firstMatch(text);
-      if (role != null && text.contains(cwd, role.end)) return role.start;
+    String? fence;
+    var ticks = 0;
+    for (final match in _contextToken.allMatches(text)) {
+      if (match.namedGroup('fence') case final run?) {
+        if (fence == null) {
+          fence = run;
+          ticks = 0;
+        } else if (run.startsWith(fence) && match.namedGroup('info')!.trim().isEmpty) {
+          fence = null;
+        }
+        continue;
+      }
+      if (fence != null) continue;
+      if (match.namedGroup('ticks') case final span?) {
+        if (ticks == 0) {
+          ticks = span.length;
+        } else if (ticks == span.length) {
+          ticks = 0;
+        }
+        continue;
+      }
+      if (match.namedGroup('paragraph') != null) ticks = 0;
+      if (ticks != 0) continue;
+      if (match.namedGroup('prefix') case final prefix?) return match.start + prefix.length;
+      if (directory >= match.end && match.namedGroup('snapshot') != null) return match.start;
     }
-    if (!text.contains('Time sampled while preparing turn ')) return null;
-    final match = _timedRole.firstMatch(text);
-    if (match == null) return null;
-    final start = match.start + match[1]!.length;
-    final line = text.substring(text.lastIndexOf('\n', start) + 1, start);
-    return line.trimLeft().startsWith('>') ? null : start;
+    return null;
   }
 }

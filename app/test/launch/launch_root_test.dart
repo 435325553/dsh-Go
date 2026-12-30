@@ -154,6 +154,55 @@ void main() {
     });
   }
 
+  for (final statusAvailable in [false, true]) {
+    testWidgets('#2305 Android reveals a slow settings read after the animation (initial status: $statusAvailable)', (
+      tester,
+    ) async {
+      usePhone(tester);
+      final settings = _PendingSettings();
+      const installed = LocalRuntimeState(
+        loaded: true,
+        status: RuntimeStatus(phase: RuntimePhase.installed, bundledVersion: 'r1', installedVersion: 'r1'),
+      );
+      final runtime = RecordingRuntime(statusAvailable ? installed : const LocalRuntimeState());
+      final launch = LaunchController(
+        snapshot: snapshotFor(sdk: 30, systemSplash: false, coldEngine: true),
+        channel: FakeLaunchChannel(),
+      );
+      LaunchController.active.value = launch;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            operatingSystemProvider.overrideWithValue('android'),
+            localConnectionProvider.overrideWith(FakeConnection.new),
+            onboardingPrefsProvider.overrideWith(FakeOnboardingPrefs.new),
+            localRuntimeProvider.overrideWith(() => runtime),
+            settingsProvider.overrideWith(() => settings),
+          ],
+          child: const DshApp(
+            home: RootGate(home: Scaffold(body: Text('home'))),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      if (!statusAvailable) runtime.emit(installed);
+      await tester.pump();
+      expect(find.textContaining('正在读取本机设置'), findsNothing);
+      launch.motionDone();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(LaunchController.active.value, isNull);
+      expect(find.textContaining('正在读取本机设置'), findsOneWidget);
+      expect(find.byKey(const ValueKey('launch-refresh-status')), findsNothing);
+      expect(find.text('home'), findsNothing);
+      settings.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+      expect(find.textContaining('正在读取本机设置'), findsNothing);
+      expect(runtime.starts, isEmpty);
+    });
+  }
+
   testWidgets('HarmonyOS finishing a reset keeps the progress message without offering a reread', (tester) async {
     usePhone(tester);
     final runtime = RecordingRuntime(

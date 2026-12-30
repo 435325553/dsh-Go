@@ -90,7 +90,7 @@ By default, each `android_shell` command opens a native confirmation card. Check
 
 Screen control exemptions and **Always allow** do not apply to Shell. System, background display and accessibility recovery permissions do not authorize arbitrary commands. App rules cannot limit every Shell operation.
 
-If the confirmation prompt is unavailable or times out, the command does not run. Return to the app and check notification access and the phone control status before making a new request.
+If the floating card is unavailable while you are using DSH Go, look for a confirmation dialog in the app. If the app is in the background or the dialog cannot open, check your phone’s notifications. If the confirmation prompt is unavailable or times out, the command does not run. Return to the app and check notification access and the phone control status before making a new request.
 
 The default command deadline is 30 seconds, with a 60-second maximum. Commands are limited to 2048 UTF-8 bytes, with a shared 64 KiB text-output cap and explicit truncation. Results include the actual exit code, stdout, stderr and timeout/cancellation status. Output goes to the current model: do not run commands that print secrets, login state or other content you do not want sent. Interactive terminals, binary transfer and persistent background jobs are not supported. Ubuntu paths, working directories and environment are not inherited.
 

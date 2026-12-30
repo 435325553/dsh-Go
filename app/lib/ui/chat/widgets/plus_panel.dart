@@ -40,6 +40,7 @@ import '../../../state/features_state.dart';
 import '../../../state/phone_state.dart';
 import '../../../state/session_modes.dart';
 import '../../../state/system_actions_state.dart';
+import '../../../state/workspace_state.dart' show WorkspaceVisit, workspaceVisitsProvider;
 import '../../common/app_sheet.dart';
 import '../../common/gallery_retry.dart';
 import '../../common/list_page_row.dart';
@@ -48,6 +49,7 @@ import '../../common/sheet_navigator.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../features/feature_format.dart';
 import '../../features/permission_page.dart' show confirmPermissionWrite, writePermissionDefault;
+import '../../files/recent_workspace_files.dart' show RecentWorkspaceFiles;
 import '../../phone/phone_control_screen.dart' show PhoneConfirmModeText;
 import '../../phone/system_actions_page.dart';
 import '../../session/conversation_overview.dart' show PanelContextRow;
@@ -142,6 +144,11 @@ final class CallChoice extends PlusChoice {
 /// 「上下文」: what fills this conversation's context.
 final class ContextChoice extends PlusChoice {
   const ContextChoice();
+}
+
+final class RecentFileChoice extends PlusChoice {
+  const RecentFileChoice(this.file);
+  final WorkspaceVisit file;
 }
 
 final class BranchCurrentChoice extends PlusChoice {
@@ -355,6 +362,11 @@ class _PlusRoot extends ConsumerWidget {
                 ],
               ],
             ),
+          ),
+        if (dsh && sessionId != null && ref.exists(workspaceVisitsProvider))
+          RecentWorkspaceFiles(
+            sessionId: sessionId,
+            onOpen: (visit) => Navigator.pop(context, RecentFileChoice(visit)),
           ),
         if (sessionId != null || contextUse.fraction != null || team) ...[
           const SizedBox(height: 16),

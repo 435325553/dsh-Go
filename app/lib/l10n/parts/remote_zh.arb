@@ -1390,5 +1390,6 @@
   "remoteNetworkNotObserved": "未观测到",
   "remoteNetworkIceLookup": "获取 ICE 服务耗时",
   "remoteNetworkDirectBudget": "直连超时设置",
-  "remoteWorkspaceTree": "项目树"
+  "remoteWorkspaceTree": "项目树",
+  "remoteNetworkWifiRetry": "回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。"
 }

@@ -301,9 +301,7 @@ Future<MarketCatalog> fetchCommunityMarket(
   Object? failure;
   for (final url in source.urls) {
     try {
-      final tag = cached != null && (cached.mirrorUrl == null || cached.mirrorUrl == url.toString())
-          ? cached.etag
-          : null;
+      final tag = cached?.mirrorUrl == url.toString() ? cached?.etag : null;
       var file = await get(url, etag: tag);
       String text;
       MarketCatalog catalog;
@@ -329,7 +327,7 @@ Future<MarketCatalog> fetchCommunityMarket(
       await cache?.write(source.id, (text: text, etag: file.etag, mirrorUrl: url.toString(), at: clock()));
       return catalog;
     } on Object catch (error) {
-      failure = error;
+      if (failure == null || _notPublished(failure)) failure = error;
     }
   }
   if (cached != null) {
@@ -361,7 +359,7 @@ final communityMarketFetcherProvider = Provider<CommunityMarketFetcher>((ref) {
         try {
           return MarketCatalog(await indexFetcher(url));
         } on Object catch (error) {
-          failure = error;
+          if (failure == null || _notPublished(failure)) failure = error;
         }
       }
       throw failure!;

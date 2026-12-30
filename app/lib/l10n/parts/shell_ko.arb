@@ -334,6 +334,8 @@
   "shellAgentHiddenHere": "이 기기에서 숨긴 대화",
   "shellAgentUnhide": "다시 표시",
   "shellAgentDeleteConfirm": "호스트의 Claude 기록에서 이 대화와 하위 에이전트의 기록을 삭제합니다. 같은 호스트를 쓰는 모든 기기에 적용되며 여기에서는 되돌릴 수 없습니다.",
+  "shellTitlePrefix": "제목 접두사로 분류",
+  "shellTitlePrefixHint": "제목이 이 문구로 시작하는 미분류 대화를 자동으로 여기로 옮깁니다. 비워 두면 중지하며 기존 대화는 유지됩니다.",
   "shellAgentInUseHint": "호스트에서 아직 이 대화를 사용 중입니다. 세션을 종료한 후 기록을 관리하세요.",
   "shellAgentCurrentHint": "이 기록을 관리하려면 다른 대화로 전환하세요.",
   "shellAgentLocalOnlyHint": "호스트에서 보관이나 삭제를 지원하지 않습니다. 이 기기에서 숨겨도 호스트의 기록은 유지됩니다."

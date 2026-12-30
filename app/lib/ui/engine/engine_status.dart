@@ -107,10 +107,11 @@ String? humanizeRuntimeError(String? raw) {
   }
   // l10n:keep native engine error prefix
   if (text == '存储空间不足') return appL10n.commonStorageFull;
-  // RuntimeInstaller supplies integer MB values. Unknown exception text must
-  // not be echoed just because it begins like this known native message.
-  // l10n:keep native engine error format
-  final sizes = RegExp(r'^存储空间不足：需要约 ([0-9]+) MB，当前可用 ([0-9]+) MB$').firstMatch(text);
+  // Only the two integer values can reach the UI. Older Android builds sent Chinese prose.
+  final sizes =
+      RegExp(r'^runtime_storage_insufficient:([0-9]+),([0-9]+)$').firstMatch(text) ??
+      // l10n:keep legacy native engine error format
+      RegExp(r'^存储空间不足：需要约 ([0-9]+) MB，当前可用 ([0-9]+) MB$').firstMatch(text);
   if (sizes != null) return appL10n.phoneEngineStorageDetails(sizes.group(1)!, sizes.group(2)!);
   // l10n:keep native engine checksum error marker
   if (text.startsWith('运行时包校验失败')) return appL10n.phoneEngineRuntimeCorrupt;

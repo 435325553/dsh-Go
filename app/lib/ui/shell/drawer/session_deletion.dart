@@ -237,6 +237,7 @@ Future<void> deleteSessionsFlow(
   unawaited(navigator.push(progress));
   List<String> deleted;
   Map<String, String> failures;
+  Map<String, String> blockers = const {};
   try {
     final result = await ref
         .read(sessionDeletionProvider.notifier)
@@ -244,6 +245,7 @@ Future<void> deleteSessionsFlow(
     if (!context.mounted || result.retired || !owner.isCurrent(ref)) return;
     deleted = result.deleted;
     failures = result.failures;
+    blockers = result.blockers;
   } catch (_) {
     if (!context.mounted || !owner.isCurrent(ref)) return;
     deleted = const [];
@@ -292,7 +294,7 @@ Future<void> deleteSessionsFlow(
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  '${titles[entry.key] ?? entry.key}\n${entry.key}\n${sessionDeletionFailureText(context, entry.value)} (${entry.value})',
+                  '${titles[entry.key] ?? entry.key}\n${entry.key}\n${sessionDeletionFailureText(context, entry.value, blockers[entry.key])} (${entry.value})',
                 ),
               ),
           ],
@@ -355,7 +357,10 @@ class _DeletionReceiptTextState extends State<_DeletionReceiptText> {
   Widget build(BuildContext context) => Text(widget.text);
 }
 
-String sessionDeletionFailureText(BuildContext context, String code) => switch (code) {
+String sessionDeletionFailureText(BuildContext context, String code, [String? blocker]) => switch (code) {
+  'session-related' when blocker == 'schedule' => context.l10n.shellDeleteSchedule,
+  'session-related' when blocker == 'subagent' => context.l10n.shellDeleteSubagent,
+  'session-active' when blocker == 'goal' => context.l10n.shellDeleteGoal,
   'session-active' => context.l10n.shellDeleteRunning,
   'session-related' => context.l10n.shellDeleteRelated,
   'writer-held' => context.l10n.shellDeleteWriterHeld,

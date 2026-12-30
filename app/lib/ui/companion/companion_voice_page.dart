@@ -294,10 +294,23 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     if (enable && why == null) await _save(next);
   }
 
+  String? _lastHttpFailure(CompanionVoiceSettings settings) {
+    final provider = widget.shared ? speechSpeakerProvider : companionSpeakerProvider;
+    if (!ref.exists(provider)) return null;
+    final voice = _speaking(settings);
+    if (voice.source != CompanionVoiceSource.custom) return null;
+    final status = ref.read(provider).lastCustomStatusFor(voice);
+    if (status == null) return null;
+    final l10n = context.l10n;
+    return 'HTTP $status · ${status == 429 ? l10n.companionVoiceLimitHint : l10n.companionVoiceLastHttpFailure}';
+  }
+
   String _why(String reason) {
     final l10n = context.l10n;
     return switch (reason) {
       'no-phone-voice' => l10n.companionVoiceUnavailable,
+      'request failed' || 'audio link request failed' => l10n.speechNetwork,
+      'HTTP 429' || 'HTTP 429 for the audio link' => '$reason · ${l10n.companionVoiceLimitHint}',
       'not-set-up' => l10n.companionVoiceNotSetUp,
       'no-deepseek' => ref.read(accountProvider).signedIn ? l10n.speechAccountUnusable : l10n.speechNoCredential,
       _ when reason.startsWith('deepseek ') => switch (reason.split(' ')[1]) {
@@ -370,14 +383,18 @@ class _CompanionVoicePageState extends ConsumerState<CompanionVoicePage> {
     final voiceId = _presetVoice.text.trim().isEmpty ? s.defaultPresetVoice : _presetVoice.text.trim();
     if (s.cloneSample.isNotEmpty && _recordingFor != s.cloneSample) unawaited(_describe(s.cloneSample));
     final busy = _preview == '';
+    final failureStyle = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error);
     final status = switch (_preview) {
-      null => null,
+      null => switch (_lastHttpFailure(s)) {
+        null => null,
+        final message => Text(message, style: failureStyle),
+      },
       '' => Text(l10n.companionVoicePreviewing, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
       'ok' => Text(
         l10n.companionVoicePreviewOk,
         style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
       ),
-      final reason => Text(_why(reason), style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),
+      final reason => Text(_why(reason), style: failureStyle),
     };
 
     return AppPage.list(

@@ -237,7 +237,7 @@ class SlashPalette extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                l10n.activitySlashNoMatch,
+                newChat ? l10n.activitySlashSkillsAfterCreate : l10n.activitySlashNoMatch,
                 style: theme.textTheme.bodySmall?.copyWith(color: dsh.textTertiary),
               ),
             ),

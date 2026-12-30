@@ -112,6 +112,45 @@ void main() {
       expect(second.read(communityMarketSourceProvider).id, CommunityMarketSourceId.dshfind);
     });
 
+    test('community mirrors never revalidate an old cache entry with unknown origin', () async {
+      final root = Directory.systemTemp.createTempSync('market_old_copy_');
+      addTearDown(() => root.deleteSync(recursive: true));
+      final cache = FileCommunityMarketCache(rootDir: () async => root);
+      final source = CommunityMarketSource.dshMarketPro;
+      final index = jsonEncode(_proSampleIndex());
+      await cache.write(source.id, (text: index, etag: '"old"', mirrorUrl: null, at: DateTime.utc(2026)));
+      final tags = <String?>[];
+      await fetchCommunityMarket(
+        source,
+        cache: cache,
+        refresh: true,
+        get: (url, {etag}) async {
+          tags.add(etag);
+          if (url == source.canonicalUrl) throw const MarketFetchException('offline');
+          return (text: index, etag: '"new"');
+        },
+      );
+      expect(tags, [null, null]);
+      final copy = (await cache.read(source.id))!;
+      expect(copy.mirrorUrl, source.urls[1].toString());
+      expect(copy.etag, '"new"');
+    });
+
+    test('community mirrors keep the first network error when a later mirror returns 404', () async {
+      const tls = MarketFetchException('TLS');
+      const missing = MarketFetchException('not found', statusCode: 404);
+      final source = CommunityMarketSource.dshMarketPro;
+      for (final first in [0, 1, -1]) {
+        await expectLater(
+          fetchCommunityMarket(
+            source,
+            get: (url, {etag}) async => throw (source.urls.indexOf(url) == first ? tls : missing),
+          ),
+          throwsA(same(first < 0 ? missing : tls)),
+        );
+      }
+    });
+
     test('mirror chain falls back in order and uses FileCommunityMarketCache with ETag 304 and offline fallback', () async {
       final tempDir = await Directory.systemTemp.createTemp('dsh-market-cache-test-');
       addTearDown(() => tempDir.delete(recursive: true));

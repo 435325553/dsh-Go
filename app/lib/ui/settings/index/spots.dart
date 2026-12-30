@@ -1417,7 +1417,7 @@ abstract final class Spots {
     'app-settings-backup',
     page: SettingsPageId.privacy,
     title: (l) => l.hubBackupTitle,
-    keywords: (l) => '${l.hubBackupOpen},${l.hubBackupSave},${l.hubBackupSsh},JSON',
+    keywords: (l) => '${l.hubBackupOpen},${l.hubBackupSave},${l.hubBackupSsh},JSON,${l.searchKwMoveDevice}',
   );
 
   static final recentsTask = SettingSpot(
@@ -1440,13 +1440,13 @@ abstract final class Spots {
     'share-config',
     page: SettingsPageId.privacy,
     title: (l) => l.hubSettingsShareConfig,
-    keywords: (l) => l.searchKwShareConfig,
+    keywords: (l) => '${l.searchKwShareConfig},${l.searchKwMoveDevice}',
   );
   static final importConfig = SettingSpot(
     'import-config',
     page: SettingsPageId.privacy,
     title: (l) => l.pluginsImportProfile,
-    keywords: (l) => '${l.pluginsImportProfile},dshgo',
+    keywords: (l) => '${l.pluginsImportProfile},dshgo,${l.searchKwMoveDevice}',
   );
   static final usageStats = SettingSpot(
     'usage-stats',
@@ -1519,6 +1519,13 @@ abstract final class Spots {
     page: SettingsPageId.engine,
     title: (l) => l.fileSharingOpenFilesTitle,
     keywords: (l) => l.searchKwOpenDocumentsUi,
+    androidOnly: true,
+  );
+  static final engineNetworkProxy = SettingSpot(
+    'engine-network-proxy',
+    page: SettingsPageId.engine,
+    title: (l) => l.linuxProxyTitle,
+    keywords: (l) => 'HTTP_PROXY,HTTPS_PROXY,proxy',
     androidOnly: true,
   );
   static final engineUbuntuTools = SettingSpot(
@@ -1800,6 +1807,7 @@ final _rows = <SettingSpot>[
   Spots.workspaceShare,
   Spots.rootMaintenance,
   Spots.openDocumentsUi,
+  Spots.engineNetworkProxy,
   Spots.engineUbuntuTools,
   Spots.engineReset,
   Spots.engineUninstall,

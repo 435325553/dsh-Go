@@ -41,6 +41,8 @@ The first time you open the app, choose how to use it:
 
 You can add DSH to this phone anytime: tap **Install runtime** on the engine page, or tap **This phone** when switching hosts. It starts once installed.
 
+If Android reports insufficient storage during installation, compare the required and available space in the message. If the bundled runtime fails its SHA-256 check or cannot be unpacked, download a fresh package from the official releases page and install it over the current app. Keep your data by avoiding an uninstall or runtime reset.
+
 ## This phone's engine
 
 <!-- nav: commonSettings,hubSettingsEngine -->
@@ -49,6 +51,7 @@ You can add DSH to this phone anytime: tap **Install runtime** on the engine pag
 The Android engine listens on `127.0.0.1` on the phone. It normally uses port 3080 and may choose another port if it is busy. A browser on a computer still needs to sign in after port forwarding with `adb forward`. A 401 response is expected without authentication. Keep launch URLs containing credentials out of logs and issue reports. To use DSH from both devices, you can run it on your computer and add it as a remote host on the phone.
 
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
+- On Android, **Network proxy** accepts an HTTP or HTTPS proxy address without credentials. It takes effect on the next normal local engine start. Clear the field to restore your previous configuration. See [Terminal](16-terminal.md).
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Start in Safe mode** or viewing logs.
 - **Start when DSH Go opens**: on by default. As long as DSH is installed on this phone, opening the app starts it, even while you use a remote host. Turn it off if you don't need that.
 - **Stop the local engine when swiped away** (Android) is off by default. When enabled, removing DSH Go from Recents stops the local engine and interrupts local tasks. Switching apps and locking the screen do not trigger this setting. Some phones close the process on their own. Use Home to leave a task running.
@@ -77,7 +80,7 @@ If a host restarted while chats were running, an **After the restart** banner ap
 
 ## Updates and installed tools
 
-Local DSH updates with the app. See the runtime version on the engine page. Supported platforms also show **Check for updates** there. Installed and bundled versions are listed separately when they differ. To use a different DSH version, manage it on your computer and connect over SSH with **Existing DSH**.
+Local DSH updates with the app. See the runtime version on the engine page. Supported platforms also show **Check for updates** there. Installed and bundled versions are listed separately when they differ. On Android, compare the DSH and Node.js versions in those two rows. If the installed component versions are unknown, the header shows “—”. To use a different DSH version, manage it on your computer and connect over SSH with **Existing DSH**.
 
 When the Android update feed lists a runtime, the update sheet shows its full version for your APK. Compare it with the bundled version in Diagnostics before downloading. The app pins the engine at build time and does not automatically follow npm releases.
 

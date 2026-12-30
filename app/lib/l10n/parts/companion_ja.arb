@@ -890,5 +890,7 @@
   "companionPhotoSources": "写真。長押しで画像の選択元を変更",
   "companionScreenLastProtected": "前回は保護中または読み取り対象外の画面をスキップしました",
   "companionScreenLastOcr": "前回は文字を読み取れませんでした。端末の文字認識を確認してください",
-  "companionScreenLastPhoneBusy": "前回はスマホ操作中のため画面の読み取りをスキップしました"
+  "companionScreenLastPhoneBusy": "前回はスマホ操作中のため画面の読み取りをスキップしました",
+  "companionVoiceLastHttpFailure": "直近の音声リクエストの失敗",
+  "companionVoiceLimitHint": "リクエストが多すぎます。しばらくしてから再試行するか、サービスの同時リクエスト数の上限と残りの利用枠を確認してください。"
 }

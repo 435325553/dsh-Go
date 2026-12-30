@@ -27,10 +27,16 @@ class DrawerFolderHeader extends StatelessWidget {
     required this.count,
     required this.onTap,
     required this.onLongPress,
+    this.pending = false,
+    this.running = false,
+    this.unread = 0,
   });
 
   final DrawerFolder folder;
   final int count;
+  final bool pending;
+  final bool running;
+  final int unread;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
@@ -45,7 +51,23 @@ class DrawerFolderHeader extends StatelessWidget {
     final l10n = context.l10n;
     return _GroupHeader(
       name: folder.name,
-      label: count == 0 ? l10n.shellFolderLabel(folder.name) : l10n.shellFolderChatCount(folder.name, count),
+      label: [
+        count == 0 ? l10n.shellFolderLabel(folder.name) : l10n.shellFolderChatCount(folder.name, count),
+        if (pending) l10n.shellPending,
+        if (running) l10n.shellCurrentlyRunning,
+        if (unread > 0) l10n.shellUnreadCount(unread),
+      ].join(' · '),
+      status: pending || running || unread > 0
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                if (pending) Icon(AppIcons.toConfirm, size: 16, color: DshColors.of(context).warning),
+                if (running) Icon(AppIcons.running, size: 16, color: Theme.of(context).colorScheme.primary),
+                if (unread > 0) Badge.count(count: unread),
+              ],
+            )
+          : null,
       icon: (size) => FolderMarkGlyph.of(folder, size: size),
       count: count,
       open: !folder.collapsed,
@@ -161,10 +183,12 @@ class _GroupHeader extends ConsumerWidget {
     required this.open,
     required this.onTap,
     this.onLongPress,
+    this.status,
   });
 
   final String name;
   final String label;
+  final Widget? status;
   final Widget Function(double size) icon;
   final int count;
   final bool open;
@@ -220,6 +244,7 @@ class _GroupHeader extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (status case final markers?) ...[const SizedBox(width: 8), markers],
                     if (count > 0) ...[
                       const SizedBox(width: 8),
                       Text(

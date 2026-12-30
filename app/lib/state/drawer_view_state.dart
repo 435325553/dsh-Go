@@ -46,6 +46,7 @@ class DrawerFolder {
     this.collapsed = false,
     this.sessionIds = const [],
     this.autoFile,
+    this.byTitle,
   });
 
   static DrawerFolder? fromJson(Object? json) {
@@ -63,6 +64,13 @@ class DrawerFolder {
       emoji: emoji is String && emoji.isNotEmpty ? emoji : null,
       collapsed: json['collapsed'] == true,
       sessionIds: ids is List ? ids.whereType<String>().toList() : const [],
+      byTitle: switch (json['byTitle']) {
+        {'prefix': String prefix, 'seen': List<Object?> seen} when prefix.trim().isNotEmpty => (
+          prefix: prefix.trim(),
+          seen: seen.whereType<String>().toSet(),
+        ),
+        _ => null,
+      },
       autoFile: switch (json['autoFile']) {
         {'workspace': String id, 'seen': List<Object?> seen} => (id: id, seen: seen.whereType<String>().toSet()),
         _ => null,
@@ -85,6 +93,9 @@ class DrawerFolder {
   /// Workspace membership at link time plus every chat already considered.
   final ({String id, Set<String> seen})? autoFile;
 
+  /// Check existing and future titles once. Moving a match out overrides the rule.
+  final ({String prefix, Set<String> seen})? byTitle;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
@@ -92,8 +103,24 @@ class DrawerFolder {
     'emoji': ?emoji,
     if (collapsed) 'collapsed': true,
     'sessions': sessionIds,
+    if (byTitle case final rule?) 'byTitle': {'prefix': rule.prefix, 'seen': rule.seen.toList()},
     if (autoFile case final rule?) 'autoFile': {'workspace': rule.id, 'seen': rule.seen.toList()},
   };
+
+  /// Removing a chat from a folder leaves its filing history alone. A
+  /// permanent deletion should also forget the id in both rules.
+  DrawerFolder _forgetDeleted(Set<String> ids) {
+    final workspace = autoFile;
+    final title = byTitle;
+    return copyWith(
+      sessionIds: [
+        for (final id in sessionIds)
+          if (!ids.contains(id)) id,
+      ],
+      autoFile: workspace == null ? null : () => (id: workspace.id, seen: workspace.seen.difference(ids)),
+      byTitle: title == null ? null : () => (prefix: title.prefix, seen: title.seen.difference(ids)),
+    );
+  }
 
   DrawerFolder copyWith({
     String? name,
@@ -102,6 +129,7 @@ class DrawerFolder {
     bool? collapsed,
     List<String>? sessionIds,
     ({String id, Set<String> seen})? Function()? autoFile,
+    ({String prefix, Set<String> seen})? Function()? byTitle,
   }) => DrawerFolder(
     id: id,
     name: name ?? this.name,
@@ -110,6 +138,7 @@ class DrawerFolder {
     collapsed: collapsed ?? this.collapsed,
     sessionIds: sessionIds ?? this.sessionIds,
     autoFile: autoFile == null ? this.autoFile : autoFile(),
+    byTitle: byTitle == null ? this.byTitle : byTitle(),
   );
 }
 
@@ -320,7 +349,9 @@ class DrawerViewController extends Notifier<DrawerView> {
     if (view.byId(folder.id) != null) return view;
     final taken = view.folderOf;
     final reassigned = folder.autoFile != null && view.folders.any((f) => f.autoFile?.id == folder.autoFile?.id);
+    final prefixTaken = folder.byTitle != null && view.folders.any((f) => f.byTitle?.prefix == folder.byTitle?.prefix);
     final restored = folder.copyWith(
+      byTitle: prefixTaken ? () => null : null,
       autoFile: reassigned ? () => null : null,
       sessionIds: [
         for (final id in folder.sessionIds)
@@ -424,7 +455,7 @@ class DrawerViewController extends Notifier<DrawerView> {
   /// folder; unlike a guessed empty inventory this is authoritative.
   Future<void> forgetSessions(Set<String> ids, {required bool Function() isCurrent}) => _update(
     (view) => view.copyWith(
-      folders: [for (final folder in view.folders) _without(folder, ids)],
+      folders: [for (final folder in view.folders) folder._forgetDeleted(ids)],
       pinOrder: view.pinOrder.where((id) => !ids.contains(id)).toList(),
     ),
     isCurrent: isCurrent,

@@ -11992,6 +11992,13 @@ class L10nEs extends L10n {
   String get companionScreenLastPhoneBusy => 'Se omitió la última lectura porque el control del teléfono estaba activo';
 
   @override
+  String get companionVoiceLastHttpFailure => 'Última solicitud de voz fallida';
+
+  @override
+  String get companionVoiceLimitHint =>
+      'Demasiadas solicitudes. Vuelve a intentarlo más tarde o revisa el límite de solicitudes simultáneas y la cuota restante del servicio.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return 'En «$room» esperan tu decisión: $question';
   }
@@ -14808,8 +14815,9 @@ class L10nEs extends L10n {
   String get engineExitUnconfirmed => 'El motor se cerró por un motivo desconocido';
 
   @override
-  String get engineExitUnconfirmedHint =>
-      'El código de salida 0 no indica la causa. Inténtalo de nuevo. Si se repite, exporta los registros desde Diagnóstico.';
+  String engineExitUnconfirmedHint(int code) {
+    return 'El código de salida $code no indica la causa. Inténtalo de nuevo. Si se repite, exporta los registros desde Diagnóstico.';
+  }
 
   @override
   String get engineThreadStartFailed =>
@@ -14936,6 +14944,16 @@ class L10nEs extends L10n {
 
   @override
   String get engineSearchViewSettings => 'Ver ajustes del servicio de búsqueda';
+
+  @override
+  String get engineNetworkProxyHint => 'Se aplica la próxima vez que se inicie el motor local';
+
+  @override
+  String get engineNetworkProxyCaption =>
+      'DSH local y las herramientas que heredan su configuración usan este proxy para HTTP y HTTPS. Introduce una dirección de confianza sin usuario ni contraseña. Deja el campo vacío para recuperar la configuración anterior.';
+
+  @override
+  String get engineNetworkProxyInvalid => 'Introduce una dirección de proxy HTTP o HTTPS sin credenciales';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -16430,6 +16448,12 @@ class L10nEs extends L10n {
 
   @override
   String get fileWordTextNote => 'La vista de texto omite las imágenes y el diseño original.';
+
+  @override
+  String get fileRecentlyViewed => 'Vistos recientemente';
+
+  @override
+  String get fileClearRecentlyViewed => 'Borrar el historial de archivos de este chat';
 
   @override
   String get fileSharingTitle => 'Carpetas compartidas de Ubuntu';
@@ -29907,6 +29931,10 @@ class L10nEs extends L10n {
   String get remoteWorkspaceTree => 'Árbol de proyectos';
 
   @override
+  String get remoteNetworkWifiRetry =>
+      'Cuando vuelvas a la misma red Wi-Fi que el equipo, toca Reconectar para volver a intentar la conexión directa. La conexión actual se interrumpirá brevemente.';
+
+  @override
   String get remotePairEntry => 'Emparejar equipo con QR';
 
   @override
@@ -30862,6 +30890,9 @@ class L10nEs extends L10n {
       'canal personalizado,canal de terceros,retransmisor,agregador,clave API,inicio de sesión oficial,OAuth,puerta de enlace local,cambiar canal';
 
   @override
+  String get searchKwMoveDevice => 'cambiar de móvil,teléfono nuevo,transferir ajustes';
+
+  @override
   String get selfUpdateTransport => 'Vía de instalación';
 
   @override
@@ -31176,6 +31207,16 @@ class L10nEs extends L10n {
 
   @override
   String get shellDeleteOtherVersions => 'Eliminar también las demás versiones de los mismos grupos';
+
+  @override
+  String get shellDeleteSchedule => 'Elimina primero las tareas programadas vinculadas y vuelve a intentarlo.';
+
+  @override
+  String get shellDeleteSubagent => 'Este chat de un subagente se elimina junto con el chat principal.';
+
+  @override
+  String get shellDeleteGoal =>
+      'Este chat o un subagente aún tiene un objetivo activo. Finalízalo y vuelve a intentarlo.';
 
   @override
   String get setupAppearanceTitle => 'Elige la apariencia';
@@ -32455,6 +32496,13 @@ class L10nEs extends L10n {
   @override
   String get shellAgentDeleteConfirm =>
       'Se eliminarán del historial de Claude en el host esta conversación y los registros de sus subagentes. Afectará a todos los dispositivos que usan ese host. No podrás deshacerlo aquí.';
+
+  @override
+  String get shellTitlePrefix => 'Agrupar por inicio del título';
+
+  @override
+  String get shellTitlePrefixHint =>
+      'Los chats sin carpeta cuyo título empiece por este texto se moverán aquí. Déjalo en blanco para detener la regla. Los chats ya guardados se quedarán aquí.';
 
   @override
   String get shellAgentInUseHint => 'El host sigue usando este chat. Finaliza la sesión para gestionar su historial.';

@@ -8,6 +8,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const failure = (code, message = code) => Object.assign(new Error(message), { code });
+const blocked = (code, blocker) => Object.assign(failure(code), { blocker });
 const key = (id) => createHash('sha256').update(id).digest('hex');
 
 export function createDeletionSeam(storage, { acquire, parseGeneration, notFound }) {
@@ -234,7 +235,7 @@ export function createDeletionSeam(storage, { acquire, parseGeneration, notFound
         }
         if (!retry) {
           const target = headers.get(id);
-          if (target !== undefined && isSubagent(target)) throw failure('session-related');
+          if (target !== undefined && isSubagent(target)) throw blocked('session-related', 'subagent');
           // Subagent sessions belong to the chat that started them: deleting the chat
           // removes the whole tree instead of refusing forever. The fence above already
           // stops new members from being admitted while the tree is collected.
@@ -261,7 +262,7 @@ export function createDeletionSeam(storage, { acquire, parseGeneration, notFound
           const writer = storage.tracker.writers.get(node);
           if (writer) draining.set(node, writer);
         }
-        for (const node of surviving) if (await hooks.inspectTasks?.(node)) throw failure('session-related');
+        for (const node of surviving) if (await hooks.inspectTasks?.(node)) throw blocked('session-related', 'schedule');
         for (const node of surviving) await hooks.validate?.(node, { cascade: node !== id });
         // Save the verified tree before the first child can disappear from list().
         // A failure keeps it for an explicit retry; full cleanup removes it below.
@@ -283,9 +284,9 @@ export function createDeletionSeam(storage, { acquire, parseGeneration, notFound
               if (metadata === undefined) throw failure('failed');
               if (parentSession === undefined ? isSubagent(metadata.header)
                 : metadata.header.origin !== 'subagent' || metadata.header.parentSession !== parentSession) throw failure('session-related');
-              if (await hooks.inspectTasks?.(id)) throw failure('session-related');
+              if (await hooks.inspectTasks?.(id)) throw blocked('session-related', 'schedule');
               const goal = (await storage.requireStoredLog(id)).events.filter((event) => event.type === 'goal/change').at(-1)?.data?.goal;
-              if (goal?.phase === 'active') throw failure('session-active');
+              if (goal?.phase === 'active') throw blocked('session-active', 'goal');
             }
             entry.files = await logFiles(dir);
           }

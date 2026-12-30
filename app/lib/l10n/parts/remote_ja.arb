@@ -651,5 +651,6 @@
   "remoteNetworkNotObserved": "未確認",
   "remoteNetworkIceLookup": "ICE サーバー取得時間",
   "remoteNetworkDirectBudget": "直接接続のタイムアウト",
-  "remoteWorkspaceTree": "プロジェクトツリー"
+  "remoteWorkspaceTree": "プロジェクトツリー",
+  "remoteNetworkWifiRetry": "ホストと同じ Wi-Fi に戻ったら、「再接続」で直接接続を再試行できます。現在の接続は一時的に中断します。"
 }

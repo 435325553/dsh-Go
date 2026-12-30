@@ -6697,6 +6697,8 @@
   "companionScreenLastProtected": "上次跳过了受保护或不适合读取的画面",
   "companionScreenLastOcr": "上次未读到可用文字，请检查本机文字识别",
   "companionScreenLastPhoneBusy": "上次正在操控手机，已跳过看屏",
+  "companionVoiceLastHttpFailure": "最近一次语音请求失败",
+  "companionVoiceLimitHint": "请求过多，请稍后再试，或检查服务的并发限制和剩余额度。",
   "companionHiveLineDecide": "「{room}」那边等你拿个主意：{question}",
   "@companionHiveLineDecide": {
     "placeholders": {
@@ -8274,7 +8276,14 @@
   "engineUbuntuTools": "安装常用 Ubuntu 工具",
   "engineUbuntuToolsHint": "在新终端预填 curl、unzip、zstd、jq、less、file 的安装命令。按回车后联网安装。",
   "engineExitUnconfirmed": "引擎已退出，原因未确认",
-  "engineExitUnconfirmedHint": "退出码为 0，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
+  "engineExitUnconfirmedHint": "退出码为 {code}，无法据此判断原因。请重试，若反复出现，可从「诊断」导出日志。",
+  "@engineExitUnconfirmedHint": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
   "engineThreadStartFailed": "Node 无法创建启动线程。请关闭闲置应用和终端后重试。若仍然失败，请导出诊断。",
   "engineAccountAppearance": "本机头像与昵称",
   "engineAccountAppearanceHint": "仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。",
@@ -8327,6 +8336,9 @@
   "engineModelOffValue": "不思考时的参数值",
   "engineModelOffHint": "留空使用协议默认值。OpenAI 兼容接口若拒绝 reasoning_effort 为 off，清空此项即可。",
   "engineSearchViewSettings": "查看搜索服务设置",
+  "engineNetworkProxyHint": "下次启动本机引擎时生效",
+  "engineNetworkProxyCaption": "本机 DSH 的 HTTP 和 HTTPS 请求将使用这个代理。继承这些设置的工具也会使用它。请只填写信任的地址，不要包含账号密码。清空后沿用原有配置。",
+  "engineNetworkProxyInvalid": "请输入不含账号密码的 HTTP 或 HTTPS 代理地址",
   "featuresCordisSubtitle": "动态插件 · 引擎重启后清空",
   "featuresCordisUnavailable": "这个连接看不到 Cordis",
   "featuresCordisRemoteUnavailable": "经 DSH Remote 中转时不可用",
@@ -9311,6 +9323,8 @@
   "fileWordText": "预览正文",
   "fileWordLayout": "查看 PDF 版式",
   "fileWordTextNote": "正文预览省略了图片和原版式。",
+  "fileRecentlyViewed": "最近查看",
+  "fileClearRecentlyViewed": "清除本对话的文件浏览记录",
   "fileSharingTitle": "Ubuntu 目录共享",
   "fileSharingWorkspaceTitle": "开放工作区共享",
   "fileSharingWorkspaceHint": "允许外部文件管理器或其他应用读写 /root/workspace（支持引擎运行期并发访问）。",
@@ -16962,6 +16976,7 @@
   "remoteNetworkIceLookup": "获取 ICE 服务耗时",
   "remoteNetworkDirectBudget": "直连超时设置",
   "remoteWorkspaceTree": "项目树",
+  "remoteNetworkWifiRetry": "回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。",
   "remotePairEntry": "扫码配对电脑",
   "remotePairTitle": "扫码配对电脑",
   "remotePairSubtitle": "免注册 Remote 账号，不传 DeepSeek 密码或登录凭据",
@@ -17357,6 +17372,7 @@
   "searchKwSlimMode": "精简,简洁,收起,隐藏,功能太多,臃肿,伙伴,小屋,酒馆,桌宠,宠物,鲸屿,社区,论坛",
   "searchKwAgents": "Agent,Claude,Codex,Antigravity,agy,外部 Agent,登录 Agent,权限模式,跳过权限",
   "searchKwAgentChannels": "自定义渠道,第三方渠道,第三方中转,中转站,聚合站,API Key,官方登录,OAuth,本地网关,切换渠道",
+  "searchKwMoveDevice": "换机,换手机,新手机,迁移设备",
   "selfUpdateTransport": "安装路线",
   "selfUpdateSystem": "正常安装（默认）",
   "selfUpdateShizuku": "Shizuku",
@@ -17546,6 +17562,9 @@
   "shellDeleteStorageFull": "主机存储空间不足。请清理空间后刷新对话列表，确认删除结果。",
   "shellDeleteStorageDenied": "主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。",
   "shellDeleteOtherVersions": "同时删除同组的其他版本",
+  "shellDeleteSchedule": "请先移除关联的定时任务，再重试删除。",
+  "shellDeleteSubagent": "这是子代理对话，会随主对话一起删除。",
+  "shellDeleteGoal": "对话树中还有进行中的目标。请先结束目标，再重试删除。",
   "setupAppearanceTitle": "选择外观",
   "setupAppearanceMessage": "随时可以在设置里更改",
   "setupLightMode": "轻量模式",
@@ -18307,6 +18326,8 @@
   "shellAgentHiddenHere": "本机已隐藏",
   "shellAgentUnhide": "恢复显示",
   "shellAgentDeleteConfirm": "将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。",
+  "shellTitlePrefix": "按标题前缀收纳",
+  "shellTitlePrefixHint": "标题以此开头的未分组对话会自动移到这里。留空停用，已收纳的对话会保留。",
   "shellAgentInUseHint": "主机仍在使用这条对话。结束会话后再管理历史记录。",
   "shellAgentCurrentHint": "先切换到其他对话，再管理这条历史记录。",
   "shellAgentLocalOnlyHint": "主机未提供归档或删除功能。在本机隐藏会保留主机上的记录。",

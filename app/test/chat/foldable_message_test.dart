@@ -129,8 +129,60 @@ void main() {
   const snapshot = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
   const contextBlock = '$snapshot\n\n[记忆库]\nCurrent working directory: "/work".\nPrivate working note.';
 
+  test('#1652 keep code and quotes before the first real echo, even when a later snapshot is present', () {
+    const code = '````text\r\n```\r\n$clock 示例\r\n````';
+    for (final answer in [
+      '先运行 `pwd`。',
+      r'A literal \` mark `in text`.',
+      'Literal ` character.\n\nDone.',
+      'Try the following:\r\n$code',
+      'A quote follows:\n> Example. $clock quoted\nDone.',
+      '    Example. $clock sample\nDone.',
+      'Example: ``snippet. $clock quoted``\nDone.',
+      '~~~\nuser\n$contextBlock\n~~~',
+    ]) {
+      final raw = '$answer\n$clock 私有内容 `示例`\nuser\n$contextBlock';
+      expect(AssistantText(raw).automaticBody, answer);
+      expect(AssistantText(raw).original, raw);
+      expect(AssistantText('$answer\r\nuser\r\n$contextBlock').body, answer);
+    }
+  });
+
+  test('#1652 complete annotations after emoji modifiers and CRLF snapshots stay out of automatic actions', () {
+    for (final end in ['❤️', '✌️', '👌🏼', '👍🏿']) {
+      final answer = '完成 $end';
+      final raw = '$answer $clock private';
+      expect(AssistantText(raw).automaticBody, answer);
+      expect(AssistantText(raw).original, raw);
+      expect(AssistantText('$answer user input').hasContext, isFalse);
+    }
+    final raw = '<system-reminder>\r\n${contextBlock.replaceAll('\n', '\r\n')}';
+    expect(AssistantText(raw).automaticBody, isEmpty);
+    expect(AssistantText(raw).original, raw);
+  });
+
+  test('#1652 streamed annotations only fold when complete, and never inside examples', () {
+    const answer = 'A complete `answer`.';
+    for (var end = 1; end < clock.length; end++) {
+      final partial = '$answer ${clock.substring(0, end)}';
+      expect(AssistantText(partial, streaming: true).hasContext, isFalse);
+    }
+    expect(AssistantText('$answer $clock', streaming: true).body, answer);
+    expect(AssistantText('$answer $clock 后来的内容', streaming: true).body, answer);
+    for (final example in [
+      'An example: `see. $clock only`',
+      '> Quoted. $clock input',
+      '    Indented. $clock input',
+      '~~~markdown\n$clock input',
+      '````text\n```\n$clock\n````',
+      'A code span. `\n$clock\n`',
+    ]) {
+      expect(AssistantText(example, streaming: true).body, example);
+    }
+  });
+
   testWidgets('an echoed timed role after the reply can be shown, copied and collapsed', (tester) async {
-    const answer = '三点五十。🐟💙';
+    const answer = '时间是 `三点五十`。🐟💙';
     const raw = '$answer $clock 睡了吗';
     final item = assistant(1, raw);
     await show(tester, AssistantMessage(item: item, showActions: true));
