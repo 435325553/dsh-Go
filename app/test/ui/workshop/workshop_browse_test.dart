@@ -200,6 +200,7 @@ Future<(FixedCatalog, FixedInstall)> pump(
   bool accepts = true,
   double width = 390,
   double scale = 1,
+  Locale locale = const Locale('zh', 'CN'),
   bool settle = true,
   MarketStatsSnapshot stats = MarketStatsSnapshot.empty,
   List<Override> overrides = const [],
@@ -220,7 +221,7 @@ Future<(FixedCatalog, FixedInstall)> pump(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: withTestFonts(buildLightTheme()),
-        locale: const Locale('zh', 'CN'),
+        locale: locale,
         supportedLocales: L10n.supportedLocales,
         localizationsDelegates: L10n.localizationsDelegates,
         builder: (context, child) => MediaQuery(
@@ -280,7 +281,7 @@ void main() {
     expectNoCodes(tester);
   });
 
-  for (final (width, scale) in [(376.0, 1.0), (320.0, 1.5)]) {
+  for (final (width, scale) in [(376.0, 1.0), (320.0, 1.5), (320.0, 2.0), (280.0, 1.5)]) {
     testWidgets('default and most installed cards stay aligned at $width and $scale×', (tester) async {
       final cat = entry(category: 'animal', zh: '夜色下捧着一杯热可可的小猫');
       final fox = entry(id: 'fox', zh: '花园的晚霞', kind: 'theme');
@@ -316,6 +317,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('default and most installed cards keep translated categories inside the preview', (tester) async {
+    await pump(
+      tester,
+      catalog([WorkshopItemState(entry: entry(kind: 'theme', category: 'minimal'))]),
+      locale: const Locale('ru'),
+      width: 320,
+      scale: 2,
+    );
+    final card = find.byType(WorkshopGridCard);
+    final label = find.descendant(of: card, matching: find.text('Минимализм'));
+    expect(tester.getRect(label).left, greaterThanOrEqualTo(tester.getRect(card).left));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('kind chips and search narrow the list; nothing left says so', (tester) async {
     final (controller, _) = await pump(

@@ -18,6 +18,7 @@ import 'attachments.dart';
 import 'chat_error_text.dart';
 import 'connection_state.dart';
 import 'direct_hosts_state.dart';
+import 'draft_store.dart';
 import 'hosts_state.dart';
 import 'models_state.dart';
 import 'notify_state.dart' show appForegroundProvider, callChatProvider, chatAlertsProvider, petRoomTaskEnded;
@@ -330,6 +331,7 @@ class ChatState {
     this.error,
     this.errorDetail,
     this.writerHeldRequestId,
+    this.rejectedModelRequestId,
     this.syncError,
     this.defaultModelSaveFailed = false,
     this.notice,
@@ -380,6 +382,9 @@ class ChatState {
 
   /// Only an explicit writer refusal on a direct send can offer a draft retry.
   final String? writerHeldRequestId;
+
+  /// Direct model refusal, before there is a turn with a retry/switch action.
+  final String? rejectedModelRequestId;
 
   /// The current history follow failure, separate from action errors.
   final String? syncError;
@@ -458,6 +463,7 @@ class ChatState {
     String? error,
     String? errorDetail,
     String? writerHeldRequestId,
+    String? rejectedModelRequestId,
     bool clearError = false,
     String? syncError,
     bool clearSyncError = false,
@@ -491,6 +497,7 @@ class ChatState {
     // A new error brings its own detail, or none.
     errorDetail: clearError ? null : (error != null ? errorDetail : this.errorDetail),
     writerHeldRequestId: clearError ? null : (error != null ? writerHeldRequestId : this.writerHeldRequestId),
+    rejectedModelRequestId: clearError ? null : (error != null ? rejectedModelRequestId : this.rejectedModelRequestId),
     syncError: clearSyncError ? null : (syncError ?? this.syncError),
     defaultModelSaveFailed: defaultModelSaveFailed ?? this.defaultModelSaveFailed,
     notice: clearNotice ? null : (notice ?? this.notice),
@@ -1187,12 +1194,18 @@ class ChatController extends Notifier<ChatState> {
             _watchEnd = WatchOptions.isTransientError(e) ? _WatchEnd.retryable : _WatchEnd.stopped;
             _markSyncing();
             if (!_syncReady.isCompleted) _syncReady.complete(false);
-            // Deleted elsewhere: back to a new chat, nothing to report.
             if (e is DshRemoteException && e.code == 'session/not-found') {
-              if (ref.read(currentSessionProvider) == sessionId) {
+              if (ref.read(currentSessionProvider) != sessionId) return;
+              // create can succeed before the first follow fails. The first
+              // message has already moved out of the shared new-chat slot.
+              final unsent =
+                  _followSnapshot == null &&
+                  ref.exists(draftStoreProvider) &&
+                  ref.read(draftStoreProvider).drafts.containsKey(ref.read(chatDraftOwnerProvider).keyFor(sessionId));
+              if (!unsent) {
                 ref.read(currentSessionProvider.notifier).select(null);
+                return;
               }
-              return;
             }
             appErrorLog.record(AppErrorSource.session, e, stack);
             final message = chatErrorText(e, action: appL10n.stateChatSyncInterrupted);
@@ -1606,6 +1619,7 @@ class ChatController extends Notifier<ChatState> {
       error: freshSnapshot ? null : state.error,
       errorDetail: freshSnapshot ? null : state.errorDetail,
       writerHeldRequestId: freshSnapshot ? null : state.writerHeldRequestId,
+      rejectedModelRequestId: freshSnapshot ? null : state.rejectedModelRequestId,
       syncError: freshSnapshot ? null : state.syncError,
       defaultModelSaveFailed: _defaultModelSaveFailed,
       notice: freshSnapshot ? null : state.notice,
@@ -1938,6 +1952,10 @@ class ChatController extends Notifier<ChatState> {
         error: failure.text,
         errorDetail: failure.detail,
         writerHeldRequestId: e is DshRemoteException && e.code == 'session/writer-held' ? requestId : null,
+        rejectedModelRequestId: switch (e) {
+          DshRemoteException(code: 'session/model-unavailable' || 'session/provider-models-unavailable') => requestId,
+          _ => null,
+        },
       );
       if (ref.exists(chatAlertsProvider)) {
         ref
@@ -2977,6 +2995,7 @@ class ChatController extends Notifier<ChatState> {
     final generation = client.mux.generation;
     final attempt = Object();
     _modelChange = attempt;
+    final refused = state.rejectedModelRequestId;
     // Model selection is valid before the first follow snapshot. Its owner
     // is the build/client/mux and latest choice, not the send/stop sync gate.
     bool current() =>
@@ -3005,7 +3024,11 @@ class ChatController extends Notifier<ChatState> {
         case ModelDefaultSaveStatus.unknown || null:
           break;
       }
-      state = state.copyWith(model: result.selected, defaultModelSaveFailed: _defaultModelSaveFailed);
+      state = state.copyWith(
+        model: result.selected,
+        defaultModelSaveFailed: _defaultModelSaveFailed,
+        clearError: refused != null && state.rejectedModelRequestId == refused,
+      );
       // Old hosts do not acknowledge persistence; a fresh catalog is still
       // useful, but is never presented as proof that the default was saved.
       ref.invalidate(modelCatalogProvider);

@@ -32,7 +32,8 @@ import 'state/talk_days_state.dart' show talkDaysProvider;
 import 'state/tile_style_state.dart';
 import 'state/visit_days_state.dart' show visitDaysProvider;
 import 'themes/plugin_theme_mapper.dart' show isPluginThemeId;
-import 'ui/chat/dsh_ui/dsh_ui_model.dart' show DshUiAppAccent;
+import 'ui/chat/dsh_ui/dsh_ui_model.dart' show DshUiAppAccent, clearDshUiParseCache;
+import 'ui/chat/render/code_block.dart' show clearCodeHighlightCache;
 import 'ui/chat/run_info.dart' show runActivityProvider;
 import 'ui/common/keyboard_motion.dart';
 import 'ui/common/side_insets.dart';
@@ -137,12 +138,14 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
     unawaited(channel.refreshChannels());
   }
 
-  /// Decoded pet sheets nobody pins and cached avatar stills go, as Flutter's
-  /// own image cache does.
+  /// Drop reproducible rendering data. Active cards and displayed spans
+  /// still own their state, and plugin results need no fresh requests.
   @override
   void didHaveMemoryPressure() {
     PetSheets.instance.trim();
     BotAvatar.clearStillCache();
+    clearCodeHighlightCache();
+    clearDshUiParseCache();
   }
 
   /// The system's remove-animations setting changed while the app was open: page

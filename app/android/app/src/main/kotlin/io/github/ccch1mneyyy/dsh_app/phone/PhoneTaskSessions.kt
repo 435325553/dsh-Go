@@ -617,6 +617,7 @@ class PhoneTaskSessions(
                 }
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
+            if (admission.expiredAt?.let { it >= deadlineMs(admission) } == true) return deadlineOutput(admission)
             return stopped(admission)
         } finally {
             // Core closes dispatched calls; admission failures still own the same prepared skill.
@@ -679,7 +680,9 @@ class PhoneTaskSessions(
         if (task?.retired != null) return PhoneTasks.ENV_STOPPED_MESSAGE
         if (task?.endRequested == true || task?.sessionClosed == true) return PhoneTasks.RUN_ENDED_MESSAGE
         if (task?.cleanupFailed == true) return CLEANUP_MESSAGE
-        return recoverableStoppedSessions[sessionId]?.message ?: PhoneTasks.STOPPED_MESSAGE
+        recoverableStoppedSessions[sessionId]?.let { return it.message }
+        // A queued caller can be interrupted without stopping its task or fencing the session.
+        return if (sessionId in stoppedSessions) PhoneTasks.STOPPED_MESSAGE else PhoneTasks.INTERRUPTED_MESSAGE
     }
     private fun stopped(admission: Admission): ToolOutput {
         val reason = synchronized(lock) { stopMessage(admission.task, admission.task?.sessionId) }

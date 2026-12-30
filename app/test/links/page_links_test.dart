@@ -24,6 +24,7 @@ void main() {
   group('pageLinkId', () {
     test('accepts exactly dshgo://open/<known page>', () {
       expect(pageLinkId(Uri.parse('dshgo://open/engine')), 'engine');
+      expect(pageLinkId(Uri.parse('dshgo://open/companion')), 'companion');
       expect(pageLinkId(Uri.parse('dshgo://open/engine/')), 'engine');
       expect(pageLinkId(Uri.parse('DSHGO://OPEN/phone')), 'phone');
       expect(pageLinkId(Uri.parse('dshgo://open/appearance')), 'appearance');

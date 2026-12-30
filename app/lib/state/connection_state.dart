@@ -105,11 +105,14 @@ class LocalConnectionController extends AsyncNotifier<HostConnection?> {
       final mux = state.value?.client.mux;
       if (state.hasError && !state.isLoading) {
         r.invalidateSelf();
-      } else if (mux != null && mux.state == DshConnectionState.reconnecting && mux.waitingToRetry) {
-        // Back on screen (after a phone task, say) while the link waits out a
-        // backoff of up to 10 s: try now, on the same client, so the chat and
-        // her room just catch up instead of sitting on 「重新连接中」.
-        mux.reconnect();
+      } else if (mux != null &&
+          (mux.state == DshConnectionState.reconnecting || mux.state == DshConnectionState.unauthorized)) {
+        // The native engine can restart while the app is away. A missed event
+        // leaves the old client retrying a stale port or holding a rejected token.
+        unawaited(r.read(localRuntimeProvider.notifier).refreshStatus());
+        // Skip a pending backoff, but never retry a rejected credential. A new
+        // endpoint from the status query replaces this client via the watch below.
+        if (mux.state == DshConnectionState.reconnecting && mux.waitingToRetry) mux.reconnect();
       }
     });
     r.onDispose(() => unawaited(kicks.cancel()));

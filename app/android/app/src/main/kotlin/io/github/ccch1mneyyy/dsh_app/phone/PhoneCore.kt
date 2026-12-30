@@ -3153,7 +3153,7 @@ class PhoneCore(
         val source = state.stopSource.takeIf { owner?.active == true && state.id == owner.taskId && state.lifecycle == owner.lifecycle + 1 }
         return when (source) {
             PhoneTasks.StopSource.USER -> stoppedOut(summary)
-            null -> Out("本次手机调用被中断。请先核对回执和当前状态，不要自动重试。", // l10n:keep agent interruption result
+            null -> Out(PhoneTasks.INTERRUPTED_MESSAGE + "。",
                 error = true, summary = summary, decision = "interrupted")
             else -> Out(source.message + "。", error = true, summary = summary, decision = "interrupted")
         }

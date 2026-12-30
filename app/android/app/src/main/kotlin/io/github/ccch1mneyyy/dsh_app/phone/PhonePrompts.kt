@@ -178,7 +178,7 @@ class PhonePrompts(
                 main.postDelayed(this, minOf(250, ticket.remainingMs).coerceAtLeast(1))
             }
         }
-        ticket.onFinished {
+        ticket.onDismiss {
             onMain {
                 main.removeCallbacks(tick)
                 if (display?.first === ticket) clearDisplay()

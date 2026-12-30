@@ -180,7 +180,11 @@ class WatchOptions {
       error is DshTransportException ||
       error is DshProtocolException ||
       error is DshHttpException && (error.statusCode >= 500 || error.statusCode == 408 || error.statusCode == 429) ||
-      error is DshRemoteException && (error.code == 'gateway/internal' || error.details['retryable'] == true);
+      error is DshRemoteException &&
+          (error.code == 'gateway/internal' ||
+              error.details['retryable'] == true ||
+              // The gateway can outlive the service that implements session/follow.
+              error.code == 'gateway/service-unavailable' && error.details['retryable'] != false);
 }
 
 class FileReceipt {

@@ -572,6 +572,8 @@ class SpeakerOut implements SpeechOut {
   final CompanionSpeaker _speaker;
   final ReadingPause? pause;
   final bool system;
+  String get _requestedVoice => system ? 'system' : 'cloud';
+  String? _fallbackLine;
   late final StreamSubscription<void> _stops;
   final bool call;
 
@@ -635,7 +637,9 @@ class SpeakerOut implements SpeechOut {
       _open.add(id);
       _lineText[id] = text;
       _said++;
-      if (_said == 1) unawaited(const DiagnosticsChannel().recordVoiceStage('synthesis_requested'));
+      if (_said == 1) {
+        unawaited(const DiagnosticsChannel().recordVoiceStage('synthesis_requested', backend: _requestedVoice));
+      }
       _speaker.speak(id, text, call: call, beforePlay: pause?._waitForResume);
     }
   }
@@ -645,7 +649,8 @@ class SpeakerOut implements SpeechOut {
     switch (event.type) {
       case CompanionVoiceEventType.start:
         if (!_started) {
-          unawaited(const DiagnosticsChannel().recordVoiceStage('playback_started'));
+          final playing = event.id == _fallbackLine ? 'system' : _requestedVoice;
+          unawaited(const DiagnosticsChannel().recordVoiceStage('playback_started', backend: playing));
           _started = true;
           if (!_events.isClosed) _events.add(const SpeechOutStarted());
         }
@@ -675,7 +680,9 @@ class SpeakerOut implements SpeechOut {
         }
         if (!_events.isClosed) _events.add(SpeechOutLevel(0.4 + Random().nextDouble() * 0.4));
       case CompanionVoiceEventType.fallback:
-        break;
+        // A rejected fallback has no playback start. Keep the line association
+        // so a later online clip is not reported as the phone's own voice.
+        if (!_started) _fallbackLine = event.id;
     }
   }
 
@@ -720,7 +727,9 @@ class SpeakerOut implements SpeechOut {
 
   void _close(SpeechOutEvent last) {
     if (_ended) return;
-    if (last is SpeechOutFailed) unawaited(const DiagnosticsChannel().recordVoiceStage('failed'));
+    if (last is SpeechOutFailed) {
+      unawaited(const DiagnosticsChannel().recordVoiceStage('failed', backend: _requestedVoice));
+    }
     _ended = true;
     _levels?.cancel();
     pause?._close();

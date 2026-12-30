@@ -16,6 +16,40 @@ class PhonePromptTest {
         arbiter.begin(id, source, content(kind), 30_000, current)!!
     private fun shown(t: PromptTicket, surface: PromptSurface = PromptSurface.OVERLAY) = t.attempt(surface)!!.also { assertTrue(it.markShown()) }
 
+    @Test fun nativeActionWaitsForItsCardToCloseBeforeCheckingTheTargetAgain() {
+        awaitDismissal(notice = false)
+    }
+
+    @Test fun nativeActionWaitsForItsNoticeToCloseBeforeCheckingTheTargetAgain() {
+        awaitDismissal(notice = true)
+    }
+
+    private fun awaitDismissal(notice: Boolean) {
+        val ticket = begin(kind = PromptKind.NATIVE_CONFIRM)
+        val closing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val close: () -> Unit = {
+            closing.countDown()
+            release.await(5, TimeUnit.SECONDS)
+        }
+        val card = shown(ticket)
+        if (notice) card.showNotice { close } else ticket.onDismiss(close)
+        val threads = Executors.newFixedThreadPool(2)
+        try {
+            val allowed = threads.submit<Boolean> { card.choose(PromptChoice.ALLOW_ONCE) }
+            assertTrue(closing.await(5, TimeUnit.SECONDS))
+            val action = threads.submit<PromptResult> { ticket.await() }
+            assertThrows(java.util.concurrent.TimeoutException::class.java) { action.get(500, TimeUnit.MILLISECONDS) }
+            release.countDown()
+            assertTrue(allowed.get(5, TimeUnit.SECONDS))
+            assertEquals(PromptOutcome.ALLOW_ONCE, action.get(5, TimeUnit.SECONDS).outcome)
+            assertFalse(card.live)
+        } finally {
+            release.countDown()
+            threads.shutdownNow()
+        }
+    }
+
     @Test fun foregroundNativeConfirmationUsesTheFullCardEvenWhenNotificationsWork() {
         val t = begin(kind = PromptKind.NATIVE_CONFIRM)
         lateinit var card: PromptPresentation

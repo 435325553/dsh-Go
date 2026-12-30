@@ -83,8 +83,10 @@ class _SystemChannel extends DiagnosticsChannel {
 }
 
 class _Phone extends PhoneChannel {
+  PhoneStatus current = const PhoneStatus.notReady();
+
   @override
-  Future<PhoneStatus> status() async => const PhoneStatus.notReady();
+  Future<PhoneStatus> status() async => current;
 }
 
 class _Voice extends VoiceSettingsController {
@@ -165,6 +167,7 @@ void main() {
     // a particular platform sample. Individual tests install their own reply.
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(const MethodChannel('dsh/diagnostics'), (_) async => null);
+    messenger.setMockMethodCallHandler(const MethodChannel('dsh/phone'), (_) async => null);
     written.clear();
     manualFlags.clear();
     reports.clear();
@@ -251,6 +254,101 @@ void main() {
     final ios = _Fixture(extra: [operatingSystemProvider.overrideWithValue('ios')]);
     final other = await ios.container.read(diagnosticsExporterProvider).collect(systemImeAt);
     expect(summary(other), isNot(contains('flutterWindow')));
+  });
+
+  testWidgets('manual Android ZIP counts only known current stop sources, without task identifiers', (tester) async {
+    final f = _Fixture(extra: [operatingSystemProvider.overrideWithValue('android')]);
+    final channel = f.container.read(phoneChannelProvider) as _Phone;
+    const tasks = [
+      {'id': 1, 'sessionId': 'privateSession', 'stopped': true, 'stopSource': 'SCREEN_OFF'},
+      {'id': 2, 'stopped': true, 'stopSource': 'SCREEN_OFF'},
+      {'id': 3, 'stopped': true, 'stopSource': 'USER'},
+      {'id': 4, 'stopped': true, 'stopSource': 'ACCESSIBILITY'},
+      {'id': 5, 'stopped': true, 'stopSource': 'ENVIRONMENT'},
+      {'id': 6, 'stopped': true, 'stopSource': 'privateReason'},
+      {'id': 7, 'stopped': false, 'stopSource': 'USER'},
+    ];
+    channel.current = PhoneStatus.fromMap({'taskProtocol': 1, 'tasks': tasks});
+    final exporter = f.container.read(diagnosticsExporterProvider);
+    final snapshot = await exporter.collect(systemImeAt);
+    final entry = DiagnosticsBundle.entries(snapshot).singleWhere((e) => e.name == 'summary.json');
+    final body = utf8.decode(entry.bytes);
+    expect(body, isNot(contains('privateSession')));
+    expect(body, isNot(contains('privateReason')));
+    expect((jsonDecode(body) as Map)['androidTaskStops'], {
+      'SCREEN_OFF': 2,
+      'USER': 1,
+      'ACCESSIBILITY': 1,
+      'ENVIRONMENT': 1,
+    });
+    expect(diagnosticsSections(snapshot)['summary'], isNot(contains('androidTaskStops')));
+    expect(diagnosticsAnalysisFacts(snapshot), isNot(contains('androidTaskStops')));
+    final ordinary = await f.container.read(Provider((ref) => collectDiagnostics(ref, systemImeAt)));
+    channel.current = PhoneStatus.fromMap({'tasks': tasks});
+    final legacy = await exporter.collect(systemImeAt);
+    for (final other in [ordinary, legacy]) {
+      final summary = DiagnosticsBundle.entries(other).singleWhere((e) => e.name == 'summary.json');
+      expect(jsonDecode(utf8.decode(summary.bytes)), isNot(contains('androidTaskStops')));
+    }
+  });
+
+  testWidgets('manual Android ZIP reports only the selected shell channel and known status codes', (tester) async {
+    const phone = MethodChannel('dsh/phone');
+    final methods = <String>[];
+    final reply = <String, Object?>{
+      'v': 1,
+      'enabled': true,
+      'backend': 'shizuku',
+      'ready': false,
+      'reasonCode': 'shizukuBindTimeout',
+      'uid': 2000,
+      'shizuku': {'installed': true, 'running': true, 'granted': true},
+      'adb': {'paired': true, 'connected': false},
+      'root': {'available': true},
+      'command': 'private command',
+      'stdout': 'private output',
+      'port': 4321,
+    };
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(phone, (call) async {
+      methods.add(call.method);
+      return reply;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(phone, null));
+    final f = _Fixture(extra: [operatingSystemProvider.overrideWithValue('android')]);
+    await f.publisher.publish(includeSystemIme: true);
+    await f.container.read(Provider((ref) => collectDiagnostics(ref, systemImeAt)));
+    final ios = _Fixture(extra: [operatingSystemProvider.overrideWithValue('ios')]);
+    await ios.container.read(diagnosticsExporterProvider).collect(systemImeAt);
+    expect(methods, isEmpty);
+
+    final exporter = f.container.read(diagnosticsExporterProvider);
+    Future<Object?> read() async {
+      final sample = await exporter.collect(systemImeAt);
+      expect(diagnosticsSections(sample)['summary'], isNot(contains('androidShell')));
+      expect(diagnosticsAnalysisFacts(sample), isNot(contains('androidShell')));
+      final summary = DiagnosticsBundle.entries(sample).singleWhere((e) => e.name == 'summary.json');
+      final json = jsonDecode(utf8.decode(summary.bytes)) as Map;
+      return json['androidShell'];
+    }
+
+    expect(await read(), {
+      'enabled': true,
+      'backend': 'shizuku',
+      'ready': false,
+      'reason': 'shizukuBindTimeout',
+      'installed': true,
+      'running': true,
+      'granted': true,
+    });
+    reply.addAll({'backend': 'adb', 'reasonCode': 'privateDeviceName'});
+    expect(await read(), {'enabled': true, 'backend': 'adb', 'ready': false, 'paired': true});
+    reply.addAll({'backend': 'root', 'ready': true, 'reasonCode': null});
+    expect(await read(), {'enabled': true, 'backend': 'root', 'ready': true, 'available': true});
+    reply['enabled'] = false;
+    expect(await read(), {'enabled': false});
+    reply['v'] = 0;
+    expect(await read(), isNull);
+    expect(methods, List.filled(5, 'androidShellStatus'));
   });
 
   testWidgets('only manual Android ZIP export samples memory; the AI and automatic reports do not', (tester) async {

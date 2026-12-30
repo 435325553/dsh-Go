@@ -198,6 +198,35 @@ class PhoneTaskSessionsTest {
     private fun journalTokens(): List<Any?> = journalBytes?.let { bytes ->
         ((Json.parse(bytes) as Map<*, *>)["records"] as List<*>).map { (it as Map<*, *>)["token"] } } ?: emptyList()
 
+    @Test fun interruptedSecondCallDoesNotClaimThePersonStoppedTheWholeTurn() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val calls = AtomicLong()
+        lookup = {
+            calls.incrementAndGet()
+            entered.countDown()
+            check(release.await(5, TimeUnit.SECONDS))
+        }
+        val first = pool.submit<ToolOutput> { invoke("A") }
+        try {
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            val queued = admit("A")
+            val second = pool.submit<ToolOutput> {
+                Thread.currentThread().interrupt()
+                try { sessions.run(queued, PhoneToolCatalog.APPS, emptyMap()) }
+                finally { Thread.interrupted() }
+            }.get(5, TimeUnit.SECONDS)
+            assertTrue(second.isError)
+            assertFalse(second.text, second.text.contains(PhoneTasks.STOPPED_MESSAGE))
+            assertTrue(second.text, second.text.contains("中断"))
+            assertEquals(1L, calls.get())
+            assertFalse(task("A").tasks.isStopped())
+        } finally { release.countDown() }
+        assertFalse(first.get(5, TimeUnit.SECONDS).isError)
+        assertFalse(invoke("A").isError)
+        assertEquals(2L, calls.get())
+    }
+
     @Test fun interruptingTheCallerDuringAnAppQueryDoesNotReportAUserStopOrRetryTheQuery() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
@@ -259,7 +288,9 @@ class PhoneTaskSessionsTest {
         assertTrue(notices.isNotEmpty())
         assertTrue(notices.none { it.stopped })
         assertTrue(sessions.snapshot().none { it["stopped"] == true })
-        assertTrue(sessions.run(queued, PhoneToolCatalog.APPS, emptyMap()).isError)
+        val refused = sessions.run(queued, PhoneToolCatalog.APPS, emptyMap())
+        assertTrue(refused.isError)
+        assertFalse(refused.text, refused.text.contains(PhoneTasks.STOPPED_MESSAGE))
         assertEquals(0L, legacy.snapshot().id)
         assertFalse(invoke(null).isError) // No 30-second delay for a genuinely new admission.
     }
@@ -272,7 +303,9 @@ class PhoneTaskSessionsTest {
         assertTrue(record.tasks.snapshot().lifecycle > before.lifecycle)
         assertFalse(record.tasks.isStopped())
         assertFalse(record.stopped)
-        assertTrue(sessions.run(queued, PhoneToolCatalog.APPS, emptyMap()).isError)
+        val refused = sessions.run(queued, PhoneToolCatalog.APPS, emptyMap())
+        assertTrue(refused.isError)
+        assertFalse(refused.text, refused.text.contains(PhoneTasks.STOPPED_MESSAGE))
         assertEquals(0L, record.tasks.snapshot().id)
         assertFalse(invoke("A").isError)
         assertFalse(invoke("A", "2").isError)

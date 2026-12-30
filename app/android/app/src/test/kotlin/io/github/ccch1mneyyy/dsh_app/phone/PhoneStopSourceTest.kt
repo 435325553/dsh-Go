@@ -48,7 +48,8 @@ class PhoneStopSourceTest {
             assertTrue(tasks.snapshot().stopped)
             time += 15
             assertFalse(tasks.snapshot().stopped)
-            assertTrue(tasks.begin(queued) is PhoneTasks.Begin.Refused)
+            val stale = tasks.begin(queued) as PhoneTasks.Begin.Refused
+            assertEquals(PhoneTasks.INTERRUPTED_MESSAGE, stale.message)
             assertFalse(tasks.snapshot().active)
         }
     }

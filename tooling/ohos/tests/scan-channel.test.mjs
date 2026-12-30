@@ -1,4 +1,4 @@
-// dsh/app.scanQrCode: the actual AppLinksPlugin.ets and HmsKits.ets after TypeScript
+// dsh/app.scanQrCode and dsh/links: the actual AppLinksPlugin.ets and HmsKits.ets after TypeScript
 // erasure. Scan Kit, canIUse and Flutter's channel are doubles: this pins the
 // options, the cancel code and the error codes, not the system scan page or HMS.
 import assert from 'node:assert/strict';
@@ -19,12 +19,14 @@ const appLinks = compile('AppLinksPlugin');
 const hmsKits = compile('HmsKits');
 const CANCELED = 1000500002;
 
-function fixture({ syscap = true, supportsDefault, kit = 'present', start = () => Promise.resolve({ originalValue: 'code' }), foreground = true } = {}) {
-  const channels = [], scans = [], capabilities = [];
+function fixture({ syscap = true, supportsDefault, kit = 'present', start = () => Promise.resolve({ originalValue: 'code' }), foreground = true, launchWant = {} } = {}) {
+  const channels = [], scans = [], capabilities = [], links = [];
   class Channel {
     constructor(_messenger, name) { this.name = name; channels.push(this); }
     setMethodCallHandler(handler) { this.handler = handler; }
-    invokeMethod() {}
+    invokeMethod(method, event) {
+      if (this.name === 'dsh/links' && method === 'link') links.push(event.get('uri'));
+    }
   }
   const scanKit = {
     scanBarcode: { startScanForResult: (context, options) => { scans.push({ context, options }); return start(); } },
@@ -51,15 +53,42 @@ function fixture({ syscap = true, supportsDefault, kit = 'present', start = () =
   const Plugin = module.exports.default;
   const plugin = new Plugin();
   plugin.onAttachedToEngine({ getBinaryMessenger: () => ({}) });
-  const ability = { launchWant: {}, context: { name: 'ui-ability-context' } };
-  plugin.onAttachedToAbility({ getAbility: () => ability, addOnNewWantListener() {}, removeOnNewWantListener() {} });
+  const ability = { launchWant, context: { name: 'ui-ability-context' } };
+  const binding = { getAbility: () => ability, addOnNewWantListener() {}, removeOnNewWantListener() {} };
+  plugin.onAttachedToAbility(binding);
   if (foreground) Plugin.onForeground(ability);
   const call = () => new Promise(done => channels.filter(c => c.name === 'dsh/app').at(-1).handler.onMethodCall(
     { method: 'scanQrCode', argument: () => undefined },
     { success: value => done({ value }), error: (code, message) => done({ error: code, message }), notImplemented: () => done({ missing: true }) },
   ));
-  return { call, scans, capabilities, Plugin, plugin, ability };
+  const ready = () => channels.find(c => c.name === 'dsh/links').handler.onMethodCall(
+    { method: 'ready' }, { success() {} },
+  );
+  return { call, scans, capabilities, Plugin, plugin, ability, links, ready, binding };
 }
+
+test('the companion card opens once after a cold start even if the ability reattaches', () => {
+  const uri = 'dshgo://open/companion';
+  const f = fixture({ launchWant: { uri } });
+  f.plugin.onAttachedToAbility(f.binding);
+  assert.deepEqual(f.links, []);
+  f.ready();
+  f.plugin.onAttachedToAbility(f.binding);
+  assert.deepEqual(f.links, [uri]);
+});
+
+test('a warm card launch without an action does not expand other deep links', () => {
+  const uri = 'dshgo://open/companion';
+  const f = fixture();
+  f.ready();
+  f.plugin.onNewWant({ uri, action: '' });
+  f.plugin.onNewWant({ uri, action: 'ohos.want.action.sendData' });
+  f.plugin.onNewWant({ uri: uri + '?next=other' });
+  f.plugin.onNewWant({ uri: 'dshgo://open/settings' });
+  f.plugin.onNewWant({ uri: 'https://example.org' });
+  f.plugin.onNewWant({ uri: 'dshgo://open/settings', action: 'ohos.want.action.viewData' });
+  assert.deepEqual(f.links, [uri, 'dshgo://open/settings']);
+});
 
 test('a scan opens the QR-only system page with its album on the foreground ability and returns the text', async () => {
   const f = fixture({ start: () => Promise.resolve({ scanType: 11, originalValue: 'https://dsh.r2049.cn/pair#v1.abc' }) });

@@ -175,7 +175,7 @@ class PhoneTasks(
                 if (!stale && stopSource == StopSource.USER) stoppedUntil = now + stopHoldMs
                 return Begin.Refused(stopSource?.message ?: ENV_STOPPED_MESSAGE)
             }
-            if (stale) return Begin.Refused(STOPPED_MESSAGE)
+            if (stale) return Begin.Refused(INTERRUPTED_MESSAGE)
             interrupted = false
             // This call is in flight already, so only the pause and the clock count here.
             if (active && !paused && now - lastCallAt > idleMs) endLocked()
@@ -701,6 +701,9 @@ class PhoneTasks(
         /** This one action was cancelled; the rest of the turn is unaffected. */
         // l10n:keep agent cancel protocol
         const val CANCELLED_MESSAGE = "这一条手机动作已取消，没有执行；本轮其他手机操作不受影响"
+
+        // l10n:keep agent interruption result
+        const val INTERRUPTED_MESSAGE = "本次手机调用被中断。请先核对回执和当前状态，不要自动重试"
 
         // l10n:keep agent environment-stop protocol
         const val ENV_STOPPED_MESSAGE = "运行环境变化中断了手机操控，本轮不再执行手机动作；恢复后下一轮会重新向你确认"

@@ -128,7 +128,9 @@ In a new chat, type `/` or open Skills from All features to preview skills recen
 
 To insert a skill while writing, type `/` after a space, line break or Chinese character and pick a skill. The composer keeps the text around the cursor and adds any needed spaces. Only skills appear here, and the text goes out as a regular message.
 
-On the local engine, tap **Import skills** (+) at the top of **Skills**. Choose a `SKILL.md` with a `name` field in the front matter or a `.dshgo` profile that includes skills. This imports only skills. Review the files and any replacements before confirming. A single `SKILL.md` leaves out companion scripts and references. Use a profile that includes them if needed.
+On the local engine, tap **Import skills** (+) at the top of **Skills**. Choose a `SKILL.md` with a `name` field in the front matter or a `.dshgo` profile that includes skills. This imports only skills. Review the files and any replacements before confirming.
+
+Replacing a skill backs up its folder in `/root/.dsh/backups/` and replaces the entire local copy under `/root/.dsh/skills/`. Importing only `SKILL.md` drops any companion scripts and references. Use a profile that includes them if needed. When customizing an app-provided skill, remove the comment starting with `# dsh-go:managed` from its front matter to keep the engine from updating your copy on startup.
 
 In an existing chat, open **Skills** from **All features** and tap **Refresh skills** to read the current host’s list again. Open a skill to copy its path. If the host supplies a path and allows access, tap **View SKILL.md** to preview the full instructions. Cached previews in a new chat do not open files.
 

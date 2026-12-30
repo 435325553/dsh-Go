@@ -24,6 +24,7 @@ import '../speech/call/call_backdrop.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import 'microphone_check.dart';
 import 'remote_speech_settings.dart';
 import 'settings_widgets.dart';
 
@@ -317,9 +318,10 @@ class _VoiceSettingsPageState extends ConsumerState<VoiceSettingsPage> {
               onChanged: (on) => unawaited(calls.edit((saved) => saved.copyWith(background: on))),
             ),
             const CallIdleTile(),
-            if (ref.watch(operatingSystemProvider) == 'android') const CallVolumeGateTile(),
+            if (os == 'android') const CallVolumeGateTile(),
           ],
         ),
+        if (os == 'android') const MicrophoneCheckSection(),
       ],
     );
   }

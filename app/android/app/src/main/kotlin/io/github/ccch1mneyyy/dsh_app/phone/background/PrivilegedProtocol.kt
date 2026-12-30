@@ -302,6 +302,20 @@ object Proto {
 
 /** Stable reason codes → one short Chinese sentence for the model (after Phase's set). */
 object Reasons {
+    /** Task rows describe displays, not process liveness or the state of a page. */
+    internal fun placementNote(pkg: String?, placement: String?): String {
+        if (pkg == null) return ""
+        return when (placement) {
+            // l10n:keep agent target identity
+            "leftDisplay" -> "；任务列表显示 $pkg 在其他屏幕上，可能是主屏"
+            // l10n:keep agent target identity
+            "behind" -> "；$pkg 仍在这个后台屏的任务列表中，当前不在最前面"
+            // l10n:keep agent target identity
+            "closed" -> "；当前任务列表无法确认 $pkg 在哪个屏幕上或原页面是否保留"
+            else -> ""
+        }
+    }
+
     fun of(code: String?, detail: String?, textAccepted: Boolean = false, actionAttempted: Boolean? = null): String {
         // Only this native matching failure supplies a complete, already masked sentence.
         if (code == "targetMatchRefused" && !textAccepted && actionAttempted == false && detail != null) return detail
@@ -394,7 +408,7 @@ object Reasons {
         // l10n:keep agent target identity
         "foregroundChanged" -> "后台屏上的应用已经换了，这次没有执行。请先重新读后台屏，按新界面再操作"
         // l10n:keep agent target identity
-        "targetLeftDisplay" -> "应用离开了后台屏，现在在主屏上（它可能已在主屏运行，或不支持在后台屏运行）。可以改在主屏操作，或请用户先在主屏关掉这个应用后再打开"
+        "targetLeftDisplay" -> "任务列表显示应用在其他屏幕上，可能是主屏。请先核对原页面，再决定在哪个屏幕继续"
         // l10n:keep privileged protocol
         "secureWindow" -> "此页面受保护（支付或密码），请交还用户在主屏完成"
         // l10n:keep privileged protocol

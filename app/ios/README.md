@@ -55,6 +55,12 @@ python3 tooling/ios/tests/guest-admission.test.py -v
   - Siri/快捷指令（iOS 16+）：唤起并聚焦输入框，不自动发送。
 - **平台差异**：不提供 `dsh/native-media` 语音、`dsh/dynamic_color`、`dsh/picture_shortcut`、Android 悬浮窗与 APK 应用内更新；设备内存 < 3.5 GiB 划为低档（其余中档，不用 `high`）；凭据存本机 Keychain（不随备份迁移，重装清除）；分享扩展通过响应链唤起主应用（失败留收件箱待下次打开送达）。
 
+## 本地核对闪退记录
+
+在仓库根目录运行 `python3 tooling/ios/engine-smoke/crash-notes.py --file "报告.ips"`，可查看触发异常的线程、前 24 帧及对应镜像的 UUID 和相对偏移。定位 Flutter 发布版堆栈时，应先核对同一构建的符号文件和镜像 UUID。仅凭重复的 `kDartSnapshotText` 无法确定具体的 Dart 调用。
+
+命令只在本地读文件。分享前请检查摘要中的进程名、符号和源文件名，避免公开原始报告中的设备信息。
+
 ## 真机验收清单
 
 | 场景 | 验证要点 |

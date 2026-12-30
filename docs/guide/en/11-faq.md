@@ -13,7 +13,7 @@ Reset and uninstall both erase on-device data; you rarely need them for troubles
 <!-- nav: commonSettings,phoneEngineDiagnostics -->
 `Settings › Diagnostics` · [Open](dshgo://open/diagnostics)
 
-On Android, tap **Microphone check** and speak for 2 seconds. The check shows the recording sample rate and distinguishes missing data, all-zero samples and a detected signal. It never transcribes, saves or uploads audio. A signal confirms input only. Check the recognition service separately. Leaving Diagnostics or sending the app to the background stops the check.
+On Android, open Diagnostics or [Voice settings](dshgo://open/voice), tap **Microphone check** and speak for 2 seconds. The check shows the recording sample rate and distinguishes missing data, all-zero samples and a detected signal. It never transcribes, saves or uploads audio. A signal confirms input only. Check the recognition service separately. Leaving the page or sending the app to the background stops the check.
 
 Export a diagnostics bundle when reporting bugs (version, device, bounded engine logs and captured errors; not full system logs or complete crash stacks. The app strips keys and tokens, but inspect the file before sharing). Or tap **Let the AI read diagnostics** so the bundled `dsh-go-support` skill inspects a bounded snapshot and drafts an issue.
 
@@ -24,6 +24,10 @@ When the current chat is still loaded, a manual ZIP export adds its latest turn 
 On Android, tap **Refresh** under **App process memory** to take another sample. PSS counts a proportional share of shared memory, while RSS counts it in full. Don’t add the two. Both exclude the separate engine and child processes. Manual ZIP exports take a fresh sample and store available measurements in KiB under `appProcessMemory` in `summary.json`.
 
 If the Android layout stays offset after leaving a floating window, manually export a ZIP while the issue is still visible. Mention the window mode and whether the keyboard is open. When available, `flutterWindow` in `summary.json` records the current window size, pixel ratio, safe area and obscured insets on all four sides. Sizes are in physical pixels. It contains no screen content or history of window changes.
+
+To investigate an Android Shell connection, check the selected channel in Phone control and export a ZIP manually. When available, `androidShell` in `summary.json` shows whether Shell is enabled. When enabled, it also records the selected channel, its current readiness, authorization or pairing status, and any known reason it is unavailable. This status is separate from the background display connection. It omits commands, output, UIDs and ports.
+
+If a phone task stopped unexpectedly, export while the stop is still visible. `androidTaskStops` counts current stops with a known cause, grouped by user action, screen off, accessibility disconnection or a runtime change. There are no task IDs or historical records.
 
 On Android, **App storage** adds the app size to app data. Cache is already included in app data. These figures stay on the page and out of diagnostics exports. To clear the cache, tap **Open app info** and choose the system cache option. Back up before clearing app data, which deletes local content.
 

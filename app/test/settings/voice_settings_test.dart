@@ -105,6 +105,35 @@ void main() {
 
     const engine = ValueKey('voice-mode-engine');
 
+    for (final os in ['android', 'ios', 'ohos']) {
+      testWidgets('voice settings only check Android microphone input on demand ($os)', (tester) async {
+        const channel = MethodChannel('dsh/voice');
+        final methods = <String>[];
+        final messenger = tester.binding.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          methods.add(call.method);
+          return {'received': true, 'nonzero': true, 'rate': 16000};
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+        await page(tester, os, height: 3000);
+        final container = ProviderScope.containerOf(tester.element(find.byType(VoiceSettingsPage)));
+        final bridge = container.read(voiceBridgeProvider) as FakeVoiceBridge;
+        final check = find.text(zh.voiceMicCheck);
+        expect(bridge.calls, isNot(contains('permission')));
+        expect(methods, isNot(contains('checkMicrophone')));
+        if (os != 'android') {
+          expect(check, findsNothing);
+          return;
+        }
+        await tester.ensureVisible(check);
+        await tester.tap(check);
+        await tester.pumpAndSettle();
+        expect(bridge.calls, contains('permission'));
+        expect(methods.where((method) => method == 'checkMicrophone'), hasLength(1));
+        expect(find.text(zh.voiceMicCheckSignal), findsOneWidget);
+      });
+    }
+
     testWidgets('offline dictation is an Android-only choice independent of call recognition', (tester) async {
       await page(tester, 'android', height: 4000);
       final container = ProviderScope.containerOf(tester.element(find.byType(VoiceSettingsPage)));

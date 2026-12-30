@@ -283,6 +283,22 @@ void main() {
     expect(native.callsOf('androidShellConnect'), hasLength(1));
   });
 
+  testWidgets('a rejected shell protocol explains the version mismatch until a confirmed connection', (tester) async {
+    final native = await _pump(
+      tester,
+      native: ShellNative(status: shellStatus(enabled: true, shizukuGranted: true, reasonCode: 'notConnected')),
+    );
+    native.replies['androidShellConnect'] = {'ok': false, 'errorCode': 'protocolMismatch'};
+    await _tap(tester, 'android-shell-connect-shizuku');
+    expect(find.text(appL10n.androidShellErrorProtocolMismatch), findsOneWidget);
+    expect(find.text(appL10n.androidShellErrorIdentityChanged), findsNothing);
+    native.status = shellStatus(enabled: true, ready: true, shizukuGranted: true, uid: 2000, reasonCode: null);
+    await leaveAndResume(tester);
+    expect(find.text(appL10n.androidShellErrorProtocolMismatch), findsNothing);
+    expect(native.callsOf('androidShellConnect'), hasLength(1));
+    expect(native.callsOf('androidShellRequestPermission'), isEmpty);
+  });
+
   testWidgets('dismissing enable does not configure or grant permission', (tester) async {
     final native = await _pump(tester);
     await _tap(tester, 'android-shell-enable');

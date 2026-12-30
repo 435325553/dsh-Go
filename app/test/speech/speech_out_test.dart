@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:dsh_app/companion/companion_voice.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_out.dart';
@@ -106,6 +107,43 @@ print('不读');
       expect(chunker.take(final_: true), ['好。']);
     });
   });
+
+  for (final source in ['system', 'cloud', 'fallback', 'rejected fallback']) {
+    test('one delayed reading records only the requested and playing voice types: $source', () async {
+      const channel = MethodChannel('dsh/diagnostics');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final events = <Object?>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'recordVoiceStage') events.add(call.arguments);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final speaker = _ReadingSpeaker();
+      addTearDown(speaker.native.close);
+      final out = SpeakerOut(speaker, system: source == 'system');
+      final done = out.events.toList();
+      out
+        ..add('First private sentence. Second private sentence.')
+        ..finish();
+      await pumpEventQueue();
+      expect(speaker.ids, hasLength(2));
+      for (final id in speaker.ids) {
+        if (source == 'rejected fallback' && id == speaker.ids.first) {
+          speaker.emit(id, CompanionVoiceEventType.fallback);
+          speaker.emit(id, CompanionVoiceEventType.error);
+          continue;
+        }
+        if (source == 'fallback') speaker.emit(id, CompanionVoiceEventType.fallback);
+        speaker.emit(id, CompanionVoiceEventType.start);
+        speaker.emit(id, CompanionVoiceEventType.done);
+      }
+      await done;
+      expect(events, [
+        {'stage': 'synthesis_requested', 'backend': source == 'system' ? 'system' : 'cloud'},
+        {'stage': 'playback_started', 'backend': source == 'system' || source == 'fallback' ? 'system' : 'cloud'},
+      ]);
+    });
+  }
 
   group('DeepSeekOut', () {
     test('pause applies stream backpressure and holds the rest of a large PCM response', () async {
@@ -287,6 +325,24 @@ print('不读');
       expect(speech.asked, ['第一句已经够长了。']);
     });
   });
+}
+
+class _ReadingSpeaker extends Fake implements CompanionSpeaker {
+  final native = StreamController<CompanionVoiceEvent>.broadcast();
+  final ids = <String>[];
+
+  @override
+  Stream<CompanionVoiceEvent> get events => native.stream;
+
+  @override
+  Stream<void> get stops => const Stream.empty();
+
+  @override
+  void speak(String id, String text, {bool flush = false, bool call = false, Future<void> Function()? beforePlay}) {
+    ids.add(id);
+  }
+
+  void emit(String id, CompanionVoiceEventType type) => native.add(CompanionVoiceEvent(type, id));
 }
 
 class _LongStream extends FakeDeepSeek {

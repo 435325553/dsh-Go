@@ -153,7 +153,10 @@ class AndroidShellController internal constructor(
             lease.link = link
             if (!wanted()) return result(lease, ShellProtocol.failure("cancelled"))
             // Read real UID on this very channel before every confirmation, not from provider status.
-            if (!link.probe()) { link.close(); return result(lease, ShellProtocol.failure("identityChanged")) }
+            link.probeError()?.let {
+                link.close()
+                return result(lease, ShellProtocol.failure(it))
+            }
             readyLink = link
             val decision = confirm(lease.backend, link.uid)
             if (!wanted()) return result(lease, ShellProtocol.failure("cancelled"))

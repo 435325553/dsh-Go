@@ -2255,6 +2255,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                 model: s.model,
                 error: s.error,
                 errorDetail: s.errorDetail,
+                rejectedModelRequestId: s.rejectedModelRequestId,
                 defaultModelSaveFailed: s.defaultModelSaveFailed,
                 notice: s.notice,
                 autoApprove: s.autoApprove,
@@ -2482,6 +2483,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return current.writerHeldRequestId == retry.id && current.singleQuestion == null ? retry.mode : null;
     }
 
+    final rejectedModel = chat?.rejectedModelRequestId;
+    final switchModel = !readOnly && sessionId != null && rejectedModel != null
+        ? (
+            label: l10n.chatSwitchModel,
+            onPressed: () {
+              if (ref.read(currentSessionProvider) == sessionId &&
+                  ref.read(chatProvider(sessionId)).rejectedModelRequestId == rejectedModel) {
+                _switchModel();
+              }
+            },
+          )
+        : null;
     final rejectedPreset = newChat ? _localError?.rejectedPreset : null;
     final canChangePreset =
         rejectedPreset != null &&
@@ -2764,7 +2777,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                           if (writerRetryMode() case final mode?) unawaited(_send(mode: mode));
                                         },
                                       )
-                                    : null,
+                                    : switchModel,
                                 onDismiss: () {
                                   if (sessionId == null) {
                                     setState(() => _localError = null);

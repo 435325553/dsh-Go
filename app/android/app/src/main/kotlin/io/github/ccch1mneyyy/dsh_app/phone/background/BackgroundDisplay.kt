@@ -1556,17 +1556,9 @@ class BackgroundDisplay internal constructor(
         if (opened.packageName == shown.packageName) return ""
         val name = appLabel?.let { "「$it」（${shown.packageName}）" } ?: shown.packageName
         // l10n:keep agent target identity
-        return "\n注意：后台屏上现在是$name，不是当初打开的 ${opened.packageName}" + placementNote(placement) +
+        return "\n注意：后台屏上现在是$name，不是当初打开的 ${opened.packageName}" + Reasons.placementNote(opened.packageName, placement) +
             // l10n:keep agent target identity
             "。上面的内容和元素属于现在这个应用，操作按它自己的规则确认。"
-    }
-
-    private fun placementNote(placement: String?): String = when (placement) {
-        // l10n:keep agent target identity
-        "leftDisplay" -> "；${openedTarget?.packageName} 已离开后台屏，现在在主屏上（可能已在主屏运行，或不支持在后台屏运行），可改在主屏操作，或请用户在主屏关掉它后重新打开"
-        // l10n:keep agent target identity
-        "closed" -> "；${openedTarget?.packageName} 已经退出，需要时重新打开"
-        else -> ""
     }
 
     /** The screen has no app on top: say so, and where the opened app went. Nothing to act on. */
@@ -1582,10 +1574,11 @@ class BackgroundDisplay internal constructor(
         coordinateOcrEpoch = null
         val id = "b${++counter}"
         previousLabels = emptySet()
+        val where = Reasons.placementNote(openedTarget?.packageName, response.getString(Proto.SHOWN_NOTE))
         // l10n:keep agent target identity
-        ScreenSnapshot(id, "屏幕 $id · 后台屏 · 现在没有应用界面" + placementNote(response.getString(Proto.SHOWN_NOTE)) +
-            // l10n:keep agent target identity
-            "。可以用 open 重新打开应用。", null, null).also { rememberRuntime(it, response, emptyList(), null) }
+        val next = if (where.isEmpty()) "。可以用 open 重新打开应用。" else "。请先核对原页面，再决定是否重新打开。"
+        // l10n:keep agent target identity
+        ScreenSnapshot(id, "屏幕 $id · 后台屏 · 现在没有应用界面$where$next", null, null).also { rememberRuntime(it, response, emptyList(), null) }
     }
 
     private fun idleSnapshot(): ScreenSnapshot {

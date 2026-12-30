@@ -145,7 +145,7 @@ internal class ShellShizukuBackend(private val context: Context, private val onC
             candidate = ShellLink("shizuku", { remote.execute(it) }, { binder.isBinderAlive }, {
                 synchronized(guard) { if (current === binding) retire(binding) }
             })
-            if (!candidate.probe()) return ShellConnection(errorCode = "identityChanged")
+            candidate.probeError()?.let { return ShellConnection(errorCode = it) }
             synchronized(guard) {
                 if (!binding.valid || !wanted()) return ShellConnection(errorCode = "cancelled")
                 channel = candidate

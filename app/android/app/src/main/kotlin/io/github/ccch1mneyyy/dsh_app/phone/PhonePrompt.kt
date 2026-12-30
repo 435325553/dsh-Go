@@ -165,6 +165,7 @@ class PromptTicket internal constructor(
 ) {
     private val lock = Any()
     private val latch = CountDownLatch(1)
+    private val dismissals = mutableListOf<() -> Unit>()
     private var result: PromptResult? = null
     private var surface = PromptSurface.NONE
     private var presentation: PromptPresentation? = null
@@ -263,9 +264,23 @@ class PromptTicket internal constructor(
             callbacks.clear()
         }
         revoked.clearListener()
+        // Dismiss the confirmation and its reminder before the worker checks the target.
+        dismissals.forEach { runCatching(it) }
+        dismissals.clear()
         latch.countDown()
+        // The arbiter's slot-release callback may need the lock held by a waiter.
         listeners.forEach { runCatching { it(finished) } }
         return true
+    }
+
+    internal fun onDismiss(close: () -> Unit) {
+        synchronized(lock) {
+            if (result == null) {
+                dismissals += close
+                return
+            }
+        }
+        close()
     }
 
     fun onFinished(callback: (PromptResult) -> Unit) {
@@ -338,8 +353,8 @@ class PromptPresentation internal constructor(val ticket: PromptTicket, val surf
     fun showNotice(post: () -> (() -> Unit)?) {
         if (surface == PromptSurface.NOTIFICATION || !shown || !live) return
         val close = post() ?: return
-        // onFinished also runs immediately if the request ended during the platform post.
-        ticket.onFinished { close() }
+        // Also closes immediately if the request ended during the platform post.
+        ticket.onDismiss(close)
     }
 }
 

@@ -22,6 +22,7 @@ import 'dart:ui' show ViewPadding;
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../phone/android_shell_channel.dart';
 import '../phone/phone_channel.dart';
 import '../runtime/runtime_bridge.dart';
 import '../performance/performance_state.dart';
@@ -55,6 +56,8 @@ class DiagnosticsSnapshot {
     this.native = const NativeDiagnostics(),
     this.appProcessMemory = const {},
     this.flutterWindow,
+    this.androidShell,
+    this.androidTaskStops,
     this.phone = const PhoneStatus.notReady(),
     this.iosLink,
     this.connection = const {},
@@ -74,6 +77,8 @@ class DiagnosticsSnapshot {
   final NativeDiagnostics native;
   final Map<String, int> appProcessMemory;
   final Map<String, Object>? flutterWindow;
+  final Map<String, Object>? androidShell;
+  final Map<String, int>? androidTaskStops;
 
   bool? get stopOnTaskRemoval =>
       settings.loaded && !status.remoteOnly && native.device.containsKey('android') ? settings.stopOnTaskRemoval : null;
@@ -239,6 +244,8 @@ abstract final class DiagnosticsBundle {
         ...summary(s),
         if (s.appProcessMemory.isNotEmpty) 'appProcessMemory': s.appProcessMemory,
         'flutterWindow': ?s.flutterWindow,
+        'androidShell': ?s.androidShell,
+        'androidTaskStops': ?s.androidTaskStops,
       }),
       jsonFile('settings.json', settingsSummary(s.settings)),
       if (s.systemIme case final evidence?) jsonFile('system-ime.json', evidence.toJson()),
@@ -314,6 +321,53 @@ Map<String, Object?>? _observedTurn(Ref ref) {
   return turnDiagnostics(ref.read(chatProvider(session)));
 }
 
+// Manual Android ZIP only. The shell and background display have separate
+// connections. Report the selected backend, without commands, UIDs or ports.
+Map<String, Object>? _shellStatusFacts(AndroidShellStatus status) {
+  if (!status.supported) return null;
+  if (!status.enabled) return {'enabled': false};
+  const reasons = {
+    'rootPluginRequired',
+    'shizukuMissing',
+    'shizukuStopped',
+    'permissionRequired',
+    'shizukuBindTimeout',
+    'cleanupFailed',
+    'adbNotPaired',
+    'notConnected',
+    'identityChanged',
+    'protocolMismatch',
+  };
+  return {
+    'enabled': true,
+    'backend': status.backend.name,
+    'ready': status.ready,
+    if (status.reasonCode case final reason? when reasons.contains(reason)) 'reason': reason,
+    if (status.backend == AndroidShellBackend.shizuku) ...{
+      'installed': status.shizuku.installed,
+      'running': status.shizuku.running,
+      'granted': status.shizuku.granted,
+    },
+    if (status.backend == AndroidShellBackend.adb) 'paired': status.adb.paired,
+    if (status.backend == AndroidShellBackend.root) 'available': status.root.available,
+  };
+}
+
+// Count current stops only. Never export task IDs, free-form reasons or an
+// expired stop from a previous run.
+Map<String, int>? _taskStopSources(PhoneStatus phone) {
+  if (phone.taskProtocol != 1) return null;
+  const known = {'USER', 'SCREEN_OFF', 'ACCESSIBILITY', 'ENVIRONMENT'};
+  final counts = <String, int>{};
+  for (final task in phone.tasks) {
+    final source = task.stopSource;
+    if (task.stopped && source != null && known.contains(source)) {
+      counts[source] = (counts[source] ?? 0) + 1;
+    }
+  }
+  return counts.isEmpty ? null : counts;
+}
+
 Map<String, Object?>? _observedWorkshop(Ref ref) {
   // Reading the catalogue for the first time also starts a refresh.
   if (!ref.exists(workshopCatalogProvider)) return null;
@@ -364,7 +418,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
   Ref ref,
   DateTime at, {
   bool includeSystemIme = false,
-  bool includeAndroidWindowAndMemory = false,
+  bool includeAndroidDetails = false,
   bool includeLatestTurn = false,
   bool includeWorkshop = false,
 }) async {
@@ -386,8 +440,9 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     }
   }
 
-  final androidExport = includeAndroidWindowAndMemory && ref.read(operatingSystemProvider) == 'android';
+  final androidExport = includeAndroidDetails && ref.read(operatingSystemProvider) == 'android';
   final window = androidExport ? _flutterWindow() : null;
+  final shell = androidExport ? attempt(const AndroidShellChannel().status, const AndroidShellStatus()) : null;
   final memory = androidExport ? await attempt(channel.appProcessMemory, const <String, int>{}) : const <String, int>{};
   final native = await attempt(channel.info, const NativeDiagnostics());
   final ios = native.device['platform'] == 'ios';
@@ -414,6 +469,8 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     native: native,
     appProcessMemory: memory,
     flutterWindow: window,
+    androidShell: shell == null ? null : _shellStatusFacts(await shell),
+    androidTaskStops: androidExport ? _taskStopSources(phone) : null,
     phone: phone,
     connection: ref.read(connectionDiagnosticsProvider).snapshot,
     latestTurn: latestTurn,
