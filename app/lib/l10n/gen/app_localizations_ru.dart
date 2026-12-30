@@ -3510,6 +3510,9 @@ class L10nRu extends L10n {
   String get agentImagesTooLarge => 'Слишком много крупных изображений за раз — уберите часть и отправьте снова';
 
   @override
+  String get agentGatewayFallback => 'Модель шлюза при отсутствии совпадения';
+
+  @override
   String get agentCustomTitle => 'Свои агенты';
 
   @override
@@ -4262,6 +4265,20 @@ class L10nRu extends L10n {
   @override
   String get agentCodexServerCrash =>
       'Сервер Codex аварийно завершился (SIGSEGV / 139). Проверьте версию CLI и среду запуска на хосте. В отчёте укажите время сбоя.';
+
+  @override
+  String get agentRemoveComponent => 'Удалить компонент';
+
+  @override
+  String get agentRemoveSdk => 'Удалить Claude SDK';
+
+  @override
+  String get agentRemoveSdkConfirm =>
+      'Будут удалены только Claude SDK и среда выполнения, установленные DSH Go на этом хосте. Отдельный CLI, данные входа, каналы и история сохранятся. SDK можно будет установить заново.';
+
+  @override
+  String get agentComponentBusy =>
+      'Компонент используется. Закройте связанные сеансы и дождитесь окончания входа или установки.';
 
   @override
   String get agentSlashGroupApp => 'Приложение';
@@ -8954,6 +8971,15 @@ class L10nRu extends L10n {
       'Хост не смог запустить песочницу для кода. Вызов run_code не выполнен. В новом чате выберите профиль с прямым вызовом инструментов или переключитесь на хост с поддержкой песочницы для кода.';
 
   @override
+  String get chatTranslateNewReplies => 'Автоперевод новых ответов';
+
+  @override
+  String get chatTranslateNewRepliesHint => 'Отправлять текст новых ответов в службу перевода хоста до выхода из чата.';
+
+  @override
+  String get chatTranslateNewRepliesOff => 'Выключить автоперевод';
+
+  @override
   String get commonCancel => 'Отмена';
 
   @override
@@ -12190,6 +12216,13 @@ class L10nRu extends L10n {
   String companionScreenLastRead(String time) {
     return 'Экран прочитан в последний раз $time';
   }
+
+  @override
+  String get companionScreenDetail => 'Повысить детализацию изображений';
+
+  @override
+  String get companionScreenDetailHint =>
+      'Если хост и модель поддерживают, длинная сторона снимков экрана и фото из альбома увеличится с 512 до 1024 пикселей. Мелкий текст станет разборчивее, но расход трафика и памяти вырастет, а стоимость может увеличиться.';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -22795,7 +22828,7 @@ class L10nRu extends L10n {
   String get phoneDndAdbFor => 'Без сторонних приложений, через беспроводную отладку';
 
   @override
-  String get phoneDndStateInUse => 'Используется';
+  String get phoneDndStateInUse => 'Подключено';
 
   @override
   String get phoneDndStateNotReady => 'Не готово';
@@ -23690,7 +23723,7 @@ class L10nRu extends L10n {
 
   @override
   String phoneDndChannelReady(String channel) {
-    return '$channel · Готово';
+    return '$channel · Фоновый канал подключён';
   }
 
   @override
@@ -23700,7 +23733,7 @@ class L10nRu extends L10n {
 
   @override
   String phoneDndUsing(String channel) {
-    return 'Используется: $channel';
+    return 'Подключение через $channel';
   }
 
   @override
@@ -24098,7 +24131,7 @@ class L10nRu extends L10n {
 
   @override
   String get phoneTaskCleanupFailedHint =>
-      'Очистка фонового экрана не подтверждена — управление телефоном временно заблокировано.';
+      'Освобождение ресурса не подтверждено. Задачи, которым он нужен, будут ждать.';
 
   @override
   String phoneFinishingTask(int task) {
@@ -24609,6 +24642,13 @@ class L10nRu extends L10n {
 
   @override
   String get phoneAdbPortInputHint => 'Вставьте IP:порт. Используется только порт.';
+
+  @override
+  String get phoneDndRouting => 'Укажите фоновый экран, иначе задача может использовать основной.';
+
+  @override
+  String get phoneTaskStoppedAccessibility =>
+      'Соединение со службой специальных возможностей прервано. Проверьте подключение.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -33019,6 +33059,19 @@ class L10nRu extends L10n {
 
   @override
   String get shellMovePinDown => 'Переместить закреплённый чат вниз';
+
+  @override
+  String get shellAgentHideHere => 'Скрыть на этом устройстве';
+
+  @override
+  String get shellAgentHiddenHere => 'Скрытые на этом устройстве';
+
+  @override
+  String get shellAgentUnhide => 'Показать снова';
+
+  @override
+  String get shellAgentDeleteConfirm =>
+      'Чат и записи его субагентов будут удалены из истории Claude на хосте. Изменение затронет все подключённые устройства. Отменить его здесь нельзя.';
 
   @override
   String get skydiveTitle => 'Skydive';
@@ -44385,6 +44438,10 @@ class L10nRu extends L10n {
 
   @override
   String get webReopenConfirm => 'Неотправленный текст и вложения могут пропасть. Открыть эту страницу заново?';
+
+  @override
+  String get webPluginBootSlow =>
+      'Загрузка веб-плагинов давно не продвигается. Можно подождать ещё или повторить попытку.';
 
   @override
   String get workshopTitle => 'Мастерская';

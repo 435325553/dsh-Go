@@ -6073,6 +6073,12 @@ abstract class L10n {
   /// **'图片太多太大，一次发不过去，少放几张再发'**
   String get agentImagesTooLarge;
 
+  /// No description provided for @agentGatewayFallback.
+  ///
+  /// In zh, this message translates to:
+  /// **'未匹配时使用的网关模型'**
+  String get agentGatewayFallback;
+
   /// No description provided for @agentCustomTitle.
   ///
   /// In zh, this message translates to:
@@ -7290,6 +7296,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。'**
   String get agentCodexServerCrash;
+
+  /// No description provided for @agentRemoveComponent.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载组件'**
+  String get agentRemoveComponent;
+
+  /// No description provided for @agentRemoveSdk.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载 Claude SDK'**
+  String get agentRemoveSdk;
+
+  /// No description provided for @agentRemoveSdkConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'只移除这台主机上由 DSH Go 安装的 Claude SDK 和随附程序。独立安装的 CLI、登录信息、渠道和历史会话都会保留。之后可以重新安装。'**
+  String get agentRemoveSdkConfirm;
+
+  /// No description provided for @agentComponentBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'组件正在使用中。请先关闭相关会话，等登录或安装结束后再试。'**
+  String get agentComponentBusy;
 
   /// No description provided for @agentSlashGroupApp.
   ///
@@ -14833,6 +14863,24 @@ abstract class L10n {
   /// **'主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。'**
   String get chatCodeSandboxHint;
 
+  /// No description provided for @chatTranslateNewReplies.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动翻译新回复'**
+  String get chatTranslateNewReplies;
+
+  /// No description provided for @chatTranslateNewRepliesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将后续回复正文发给主机配置的翻译服务，离开此对话后关闭。'**
+  String get chatTranslateNewRepliesHint;
+
+  /// No description provided for @chatTranslateNewRepliesOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止自动翻译'**
+  String get chatTranslateNewRepliesOff;
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:
@@ -20590,6 +20638,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'上次读取屏幕 {time}'**
   String companionScreenLastRead(String time);
+
+  /// No description provided for @companionScreenDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'提高看图清晰度'**
+  String get companionScreenDetail;
+
+  /// No description provided for @companionScreenDetailHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。'**
+  String get companionScreenDetailHint;
 
   /// No description provided for @companionHiveLineDecide.
   ///
@@ -38834,7 +38894,7 @@ abstract class L10n {
   /// No description provided for @phoneDndStateInUse.
   ///
   /// In zh, this message translates to:
-  /// **'使用中'**
+  /// **'已连接'**
   String get phoneDndStateInUse;
 
   /// No description provided for @phoneDndStateNotReady.
@@ -40430,7 +40490,7 @@ abstract class L10n {
   /// No description provided for @phoneDndChannelReady.
   ///
   /// In zh, this message translates to:
-  /// **'{channel} · 可以用了'**
+  /// **'{channel} · 后台通道已连接'**
   String phoneDndChannelReady(String channel);
 
   /// No description provided for @phoneDndChannelStatus.
@@ -40442,7 +40502,7 @@ abstract class L10n {
   /// No description provided for @phoneDndUsing.
   ///
   /// In zh, this message translates to:
-  /// **'正在使用：{channel}'**
+  /// **'已连接 {channel}'**
   String phoneDndUsing(String channel);
 
   /// No description provided for @phoneDndEnableWith.
@@ -41048,7 +41108,7 @@ abstract class L10n {
   /// No description provided for @phoneTaskCleanupFailedHint.
   ///
   /// In zh, this message translates to:
-  /// **'后台屏清理未确认，手机操控暂被锁定。'**
+  /// **'资源释放尚未确认，使用同一资源的任务仍需等待。'**
   String get phoneTaskCleanupFailedHint;
 
   /// No description provided for @phoneFinishingTask.
@@ -41734,6 +41794,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'可粘贴 IP:端口，只取端口'**
   String get phoneAdbPortInputHint;
+
+  /// No description provided for @phoneDndRouting.
+  ///
+  /// In zh, this message translates to:
+  /// **'请明确指定后台屏，否则任务可能使用主屏。'**
+  String get phoneDndRouting;
+
+  /// No description provided for @phoneTaskStoppedAccessibility.
+  ///
+  /// In zh, this message translates to:
+  /// **'无障碍连接中断，请检查服务是否仍已连接。'**
+  String get phoneTaskStoppedAccessibility;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -55348,6 +55420,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'下移置顶对话'**
   String get shellMovePinDown;
+
+  /// No description provided for @shellAgentHideHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在本机隐藏'**
+  String get shellAgentHideHere;
+
+  /// No description provided for @shellAgentHiddenHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机已隐藏'**
+  String get shellAgentHiddenHere;
+
+  /// No description provided for @shellAgentUnhide.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复显示'**
+  String get shellAgentUnhide;
+
+  /// No description provided for @shellAgentDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。'**
+  String get shellAgentDeleteConfirm;
 
   /// No description provided for @skydiveTitle.
   ///
@@ -73554,6 +73650,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'未发送的文字和附件可能会丢失。确定要重新打开当前网页吗？'**
   String get webReopenConfirm;
+
+  /// No description provided for @webPluginBootSlow.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页插件加载进度长时间没有变化。可以继续等待或重试。'**
+  String get webPluginBootSlow;
 
   /// No description provided for @workshopTitle.
   ///

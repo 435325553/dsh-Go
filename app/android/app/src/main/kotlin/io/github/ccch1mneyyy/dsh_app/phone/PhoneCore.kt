@@ -338,7 +338,7 @@ class PhoneCore(
         val result = try { ownedPlanPreparation(name, owner) {
             prepare(name, Args(args.toMap()), owner, completion = completion, exactOpenPackage = exactOpenPackage)
         } }
-        catch (_: InterruptedException) { Thread.currentThread().interrupt(); Either.Left(stoppedOut(name)) }
+        catch (_: InterruptedException) { Thread.currentThread().interrupt(); Either.Left(interruptedOut(name, owner)) }
         catch (e: Exception) { Either.Left(failedOut(name, e)) }
         return when (result) {
             is Either.Left -> {
@@ -499,8 +499,7 @@ class PhoneCore(
                 }
                 Out(text, error = true, summary = name, decision = "timeout")
             }
-            SerialWorker.Outcome.Interrupted -> if (Thread.currentThread().isInterrupted) callerInterruptedOut(name, owner)
-                else stoppedOut(name)
+            SerialWorker.Outcome.Interrupted -> interruptedOut(name, owner)
             is SerialWorker.Outcome.Failed -> failedOut(name, outcome.error)
         }
         // A later owner check can reject delivery after the system already returned a receipt.
@@ -3146,16 +3145,15 @@ class PhoneCore(
         }
     }
 
-    private fun callerInterruptedOut(summary: String, owner: PhoneTasks.Owner?): Out {
-        // The caller stopped receiving this result. Only a stop of this exact lifetime identifies its source.
+    private fun interruptedOut(summary: String, owner: PhoneTasks.Owner?): Out {
+        // The caller or the worker can be interrupted. Only this exact lifetime identifies who stopped it.
         val state = tasks.snapshot()
         val source = state.stopSource.takeIf { owner?.active == true && state.id == owner.taskId && state.lifecycle == owner.lifecycle + 1 }
         return when (source) {
             PhoneTasks.StopSource.USER -> stoppedOut(summary)
-            PhoneTasks.StopSource.ENVIRONMENT, PhoneTasks.StopSource.SCREEN_OFF ->
-                Out(PhoneTasks.ENV_STOPPED_MESSAGE + "。", error = true, summary = summary, decision = "interrupted")
             null -> Out("本次手机调用被中断。请先核对回执和当前状态，不要自动重试。", // l10n:keep agent interruption result
                 error = true, summary = summary, decision = "interrupted")
+            else -> Out(source.message + "。", error = true, summary = summary, decision = "interrupted")
         }
     }
 

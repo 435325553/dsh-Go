@@ -16,6 +16,7 @@ import '../agents/header_agents.dart' show HeaderBack;
 import '../agents/team_page.dart';
 import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
+import '../../companion/companion_state.dart' show companionSessionFilterProvider;
 import '../../diagnostics/app_error_log.dart';
 import '../../desktop/clipboard_attachments.dart';
 import '../../desktop/dsh_presence.dart' show computerDshFailure;
@@ -121,6 +122,7 @@ import 'chat_list.dart';
 import 'dsh_ui/dsh_ui.dart' show dshUiPlainText;
 import 'composer.dart';
 import 'composer_toast.dart';
+import 'assistant_text.dart';
 import 'reply_feel.dart';
 import 'dock/chat_dock.dart';
 import 'dock/dock_stack.dart';
@@ -213,8 +215,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
     final reply = completedReplyFor(state.items, state.turns.lastOrNull, expected.requestId);
     if (reply == null) return;
+    final body = AssistantText(reply.text).automaticBody;
+    if (body.isEmpty) return;
     _reader = ref.read(readAloudProvider.notifier);
-    readAloudReply(context, reply.key, dshUiPlainText(reply.text), pausable: true, automaticOwner: owner);
+    readAloudReply(context, reply.key, dshUiPlainText(body), pausable: true, automaticOwner: owner);
   }
 
   void Function()? _endInteraction;
@@ -1115,7 +1119,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final owner = _autoRead;
     final read =
         owner != null && _readingVisible && mode == SendMode.now && !ref.read(chatProvider(sessionId)).running;
-    if (!bindVersion && !read) return chat.send(text, attachments: attachments, mode: mode);
+    final roomTask = ref.read(companionSessionFilterProvider)(host, sessionId);
+    if (!roomTask && !bindVersion && !read) return chat.send(text, attachments: attachments, mode: mode);
     final container = ProviderScope.containerOf(context, listen: false);
     final versions = ref.read(replyVersionsProvider.notifier);
     String? requestId;
@@ -1125,6 +1130,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       mode: mode,
       beforeDeliver: (id) async {
         requestId = id;
+        if (roomTask) chat.followRoomTask(id);
         if (read && mounted && identical(_autoRead, owner)) {
           _readAfter = (requestId: id, client: client, generation: client.mux.generation);
         }
@@ -2598,6 +2604,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                   onToast: _composerToast,
                                   onSwitchModel: readOnly ? null : _switchModel,
                                   translationHost: translateOnExpand && !readOnly ? host : null,
+                                  offerReplyTranslation: !readOnly,
                                 ),
                               ),
                             ),
@@ -2825,12 +2832,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                             TimelineDockSlot(sessionId: sessionId),
                             TodoDockSlot(sessionId: sessionId),
                             GoalDockSlot(sessionId: sessionId),
-                            ActivityStripSlot(
-                              sessionId: sessionId,
-                              onTap: () => _openRunningTrajectory(sessionId),
-                              // The todo bar shows it, unless it is folded behind the strip.
-                              todoProgress: ref.watch(dockFoldedProvider),
-                            ),
+                            // While an answer is pending, make the waiting row itself
+                            // lead back to the form instead of stacking two waiting rows.
+                            if (!readOnly && approval == null && question != null)
+                              QuestionDockSlot.waiting(sessionId: sessionId)
+                            else
+                              ActivityStripSlot(
+                                sessionId: sessionId,
+                                onTap: () => _openRunningTrajectory(sessionId),
+                                // The todo bar shows it, unless it is folded behind the strip.
+                                todoProgress: ref.watch(dockFoldedProvider),
+                              ),
                           ],
                           // It gives the activity strip its place while a reply generates.
                           if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),

@@ -22,11 +22,14 @@ class _Link implements PhoneLinkApi {
   /// What the next step comes back with; OK with [current] by default.
   String nextCode = 'OK';
   PhoneLinkStatus? next;
+  Completer<PhoneLinkStatus>? pendingRead;
+  Completer<PhoneLinkResult>? pendingImport;
 
   void emit(PhoneLinkStatus status) => _events.add(current = status);
 
   Future<PhoneLinkResult> _step(String name) async {
     calls.add(name);
+    if (name == 'importPairing' && pendingImport != null) return pendingImport!.future;
     final code = nextCode;
     nextCode = 'OK';
     if (next case final status?) current = status;
@@ -37,7 +40,7 @@ class _Link implements PhoneLinkApi {
   @override
   Stream<PhoneLinkStatus> get events => _events.stream;
   @override
-  Future<PhoneLinkStatus> status() async => current;
+  Future<PhoneLinkStatus> status() => pendingRead?.future ?? Future.value(current);
   @override
   Future<PhoneLinkResult> importPairing() => _step('importPairing');
   @override
@@ -122,6 +125,45 @@ void main() {
     await tester.pump();
     await tester.pump();
   }
+
+  testWidgets('a delayed initial status cannot restore a retired pairing or its green check', (tester) async {
+    final read = Completer<PhoneLinkStatus>();
+    link = _Link(_status())..pendingRead = read;
+    await show(tester);
+    link.emit(_status());
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('导入'), findsOneWidget);
+
+    read.complete(_status(paired: true, enabled: true, lastCheckCode: 'OK'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('导入'), findsOneWidget);
+    expect(find.text('更换'), findsNothing);
+    expect(link.calls, isEmpty);
+  }, variant: ios);
+
+  testWidgets('a slow import takes one tap and remains cancellable before the first operation event', (tester) async {
+    final result = Completer<PhoneLinkResult>();
+    link = _Link(_status())..pendingImport = result;
+    await show(tester);
+    await tester.tap(find.text('导入'));
+    await tester.tap(find.text('导入'));
+    await tester.pump();
+    expect(link.calls, ['importPairing']);
+
+    link.emit(_status());
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '导入')).onPressed, isNull);
+    await tapAndSettle(tester, find.text('取消'));
+    expect(link.calls, ['importPairing', 'cancelPreparation']);
+    result.complete(PhoneLinkResult(false, 'ERR_PHONE_CANCELLED', _status()));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('取消'), findsNothing);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '导入')).onPressed, isNotNull);
+  }, variant: ios);
 
   testWidgets('the native check never survives replacement, disable, or a newer failure', (tester) async {
     final unchecked = _status(paired: true, enabled: true);

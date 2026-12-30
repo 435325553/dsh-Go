@@ -434,7 +434,14 @@ export function createAgentCommands(hub, {
     async 'session-archive'(message) {
       const sessionId = str(message.sessionId, 512);
       if (!sessionId) throw bad('sessionId is required');
-      await hub.archiveSession(str(message.backend, 128) ?? '', sessionId, folderOf(str(message.cwd)));
+      await hub.removeSession('archive', str(message.backend, 128) ?? '', sessionId, folderOf(str(message.cwd)));
+      return {};
+    },
+    async 'session-delete'(message) {
+      const sessionId = str(message.sessionId, 512);
+      const cwd = str(message.cwd);
+      if (!sessionId || (message.cwd != null && !cwd)) throw bad('a session id and valid folder are required');
+      await hub.removeSession('delete', str(message.backend, 128) ?? '', sessionId, folderOf(cwd));
       return {};
     },
     async preview(message) {
@@ -443,6 +450,10 @@ export function createAgentCommands(hub, {
       const { limit } = message;
       if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) throw bad('limit must be a positive integer');
       return hub.preview(str(message.backend, 128) ?? '', sessionId, { cwd: folderOf(str(message.cwd)), limit });
+    },
+    async 'remove-component'(message) {
+      await hub.removeComponent(str(message.backend, 128));
+      return {};
     },
     async install(message) {
       const backend = str(message.backend, 128) ?? '';

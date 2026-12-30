@@ -93,7 +93,7 @@ Future<MessageAction?> showMessageMenu(
     for (final action in MessageAction.values)
       if (actions.contains(action)) action,
   ];
-  Widget menu(BuildContext sheet, VoidCallback? translate) {
+  Widget menu(BuildContext sheet, VoidCallback? translate, TranslationToggle? automatic) {
     return MenuSheet(
       preview: MenuTextPreview(text),
       groups: [
@@ -115,6 +115,16 @@ Future<MessageAction?> showMessageMenu(
                 onTap: () {
                   Navigator.pop(sheet);
                   translate();
+                },
+              ),
+            if (!forks && automatic != null)
+              MenuItem(
+                icon: AppIcons.translate,
+                label: automatic.enabled ? sheet.l10n.chatTranslateNewRepliesOff : sheet.l10n.chatTranslateNewReplies,
+                hint: automatic.enabled ? null : sheet.l10n.chatTranslateNewRepliesHint,
+                onTap: () {
+                  automatic.toggle();
+                  Navigator.pop(sheet);
                 },
               ),
           ],

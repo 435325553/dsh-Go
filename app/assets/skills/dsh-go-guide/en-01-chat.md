@@ -123,7 +123,7 @@ In an existing chat, open **Skills** from **All features** and tap **Refresh ski
 Type `/` in the composer for commands, or `@` to reference a file or another chat. Common commands:
 
 - `/compact`: compact earlier turns to free up context. You can keep sending messages when context is nearly full. For remote hosts, the usage sheet shows a command only if the host offers it or supports background compaction. It prefers a no-argument `/acompact` registered by the host. On remote hosts with background compaction, you can check progress and cancel. The app waits up to 30 minutes for a synchronous command on older hosts.
-- `/export`: export this chat's full history as a ZIP to share or save to Downloads.
+- `/export`: export this chat's full history as a ZIP to share or save to Downloads. On Android, tap **Save to file** to choose where to save it.
 - `/plan`: enter or leave Plan mode.
 - `/goal`: set or view the goal for a long-running task.
 - `/permission`: switch the permission preset.
@@ -159,6 +159,8 @@ When the host reports tool calls inside `run_code`, expand the step to see them.
 
 ## Answer questions and approvals
 
+Tap the question summary above the composer to return to the form. If a single question is timed and the host reports the time left, the summary shows a countdown. Reaching zero never submits an answer. The host decides when the question expires.
+
 If a question is interrupted with an unknown outcome or expires without an answer, the app keeps the matching reply as an editable draft in this chat. It checks the host’s result even if the connection dropped before the receipt arrived. Review the conversation before resending. The app never resends the reply automatically.
 
 If the host still accepts an answer after a timeout, tap **Still open** above the composer and submit your answer in the original chat. The card hides while the answer is queued and returns if the answer is withdrawn. You can keep sending new messages as usual.
@@ -173,6 +175,8 @@ If the host still accepts an answer after a timeout, tap **Still open** above th
 If a reply contains a host snapshot or a timestamped role marker, tap **Show possible context in the original reply** to read and copy the hidden text. Collapsing it leaves the host record intact.
 
 The action row under a reply copies, shares, branches and regenerates in one tap. Tap any message to reveal or hide its timestamp (and model name on AI replies) without interfering with text selection, links, or code actions. When an AI reply contains a complete `html` code block, the card renders an inline interactive web page preview, with one-tap fix if the page hits errors. Hold an AI reply for **Copy**, **Select text**, **Quote**, **Share**, **Regenerate** and **Branch here** (plus any native plugin actions). You can also select any passage in a message and tap **Quote** to quote just that excerpt. See [Sharing and replay](07-sharing.md) for sharing rules. To follow up on a suggestion, select the part you want and tap **Insert into message**. The composer adds the selection at the cursor. Edit it before sending. Inserting it does not run anything.
+
+If a reply ends with two or more single-line list items, wait for it to finish and tap **More** (⋯) below it. Choose an item under **Insert into message** to add it at the cursor and keep the rest of your draft.
 
 <!-- nav: commonSettings,hubSettingsInterface,chatShowMessageTimes -->
 `Settings › Interface › Always show message times`
@@ -191,6 +195,8 @@ In **Light** mode, very long replies loaded as you scroll back start with a text
 Hold your sent message text and tap **Edit and resend** in the toolbar, or **More** for the full menu.
 
 If the host has reasoning translation enabled, hold a sent message or a finished reply in native DSH chat and choose **Translate** under **More**. Only then does the app send the prose to the translation service configured on the host. The translation appears below the original. Tap **View original** to hide it. Translated reasoning also stays open when you scroll away and back.
+
+To translate new replies as they arrive, hold a finished reply and choose **More** → **Auto-translate new replies**. The host’s translation service receives the prose of newly completed replies that need translation. This excludes earlier messages, your prompts, reasoning and fenced code blocks. Choose **Stop auto-translation** in the same menu to turn it off. Leaving the chat or switching hosts also turns it off.
 
 In Settings → Interface → Chat, turn on **Translate reasoning when I open it** to send each reasoning block you tap in a native chat to the current host’s translation service. The switch is off by default. Blocks that expand automatically stay local. Choose **View original** to keep reading the original when you reopen a block.
 

@@ -194,6 +194,43 @@ void main() {
       return (api, browser);
     }
 
+    Future<void> resume(WidgetTester tester, {bool hidden = true}) async {
+      final change = tester.binding.handleAppLifecycleStateChanged;
+      change(AppLifecycleState.inactive);
+      if (hidden) {
+        change(AppLifecycleState.hidden);
+        change(AppLifecycleState.paused);
+        change(AppLifecycleState.hidden);
+        change(AppLifecycleState.inactive);
+      }
+      change(AppLifecycleState.resumed);
+      await _settle(tester);
+    }
+
+    testWidgets('#3819 resume after external top-up refreshes only the visible wallet', (tester) async {
+      final (api, _) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
+      expect(find.text('¥128.45'), findsOneWidget);
+      final before = api.calls.length;
+      api.balance = const AccountBalance(
+        recharge: [AccountWallet(currency: 'CNY', balance: '168.45')],
+        bonus: [],
+      );
+      await resume(tester, hidden: false);
+      expect(api.calls.skip(before), isEmpty);
+      await resume(tester);
+      expect(api.calls.skip(before), ['getBalance']);
+      expect(find.text('¥168.45'), findsOneWidget);
+    });
+
+    testWidgets('#3819 no wallet query when returning to a different page', (tester) async {
+      final (api, _) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
+      final nav = Navigator.of(tester.element(find.byType(AccountPage)));
+      nav.push<void>(MaterialPageRoute(builder: (_) => const Scaffold()));
+      await tester.pumpAndSettle();
+      await resume(tester);
+      expect(api.calls.where((c) => c == 'getBalance'), hasLength(1));
+    });
+
     testWidgets('shows profile and both wallets; top-up opens the Host\'s link', (tester) async {
       final (api, browser) = await pumpPage(tester, FakeAccountApi(initial: signedInView()));
       expect(find.text('雾蓝'), findsOneWidget);
@@ -205,6 +242,8 @@ void main() {
       await _settle(tester);
       expect(browser.opened.single.toString(), links.topUpUrl);
       expect(api.calls.where((c) => c == 'getBalance'), hasLength(1));
+      await resume(tester);
+      expect(api.calls.where((c) => c == 'getBalance'), hasLength(2));
     });
 
     testWidgets('#1226 a nickname is local, cancellable and removable', (tester) async {

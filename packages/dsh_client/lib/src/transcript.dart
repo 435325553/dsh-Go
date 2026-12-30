@@ -714,16 +714,30 @@ class _DurableFold {
         final saidAt = screenLine ? asEpochMs(event.data['saidAtUtc']) : null;
         if (text.trim().isNotEmpty || reasoning.trim().isNotEmpty || event.interrupted) {
           final rowKey = 'm${event.turn}.${event.step}';
+          final phase = message.answerPhase;
+          final split = phase.start > 0;
+          if (split) {
+            items.add(
+              AssistantChatItem(
+                id: 'a${event.seq}#progress',
+                seq: event.seq,
+                time: saidAt ?? event.time,
+                text: text.substring(0, phase.start),
+                reasoning: reasoning,
+                model: message.source.model,
+              ),
+            );
+          }
           items.add(
             AssistantChatItem(
               id: 'a${event.seq}',
               rowKey: messageKeys.add(rowKey) ? rowKey : null,
               seq: event.seq,
               time: saidAt ?? event.time,
-              text: text,
-              reasoning: reasoning,
+              text: split ? text.substring(phase.start) : text,
+              reasoning: split ? '' : reasoning,
               interrupted: event.interrupted,
-              isFinalAnswer: message.isFinalAnswer,
+              isFinalAnswer: phase.isFinal,
               screenLine: screenLine,
               usage: event.usage,
               model: message.source.model,

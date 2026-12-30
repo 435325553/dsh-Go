@@ -35,7 +35,7 @@ Pet choice, size and Quiet mode apply both inside and outside the app. On Androi
 
    A pixel pet tucked against the screen edge uses the pack’s docked pose if available. Pack creators can add a `docked` animation list to `states` in `pack.json`. Set `dockedLeft` and `dockedRight` to give each side its own pose. Pets without these animations still lean against the edge.
 3. Controls: tap once to play, double-tap to open the chat that needs you most, drag to snap to an edge; drag to × or hold and choose **Hide for today**, then tap **Restore** on the pet page when needed.
-4. Show the room companion instead: under **Show in the floating window**, pick **Room companion** (**Pixel pet** by default; requires a character in the Companion room, with **Framing** set to **Full body** or **Half body**). Tapping her head, face or body triggers different reactions; uses more battery than the pixel pet, pauses when hidden or screen-off, and falls back to the pixel pet if unsupported.
+4. Show the room companion instead: under **Show in the floating window**, pick **Room companion** (**Pixel pet** by default; requires a character in the Companion room, with **Framing** set to **Full body** or **Half body**). Tapping her head, face or body triggers different reactions; uses more battery than the pixel pet, pauses when hidden or screen-off. If rendering fails on Android, the floating window retries once at a lower resolution before falling back to the pixel pet.
 
    If the companion disappears and stays invisible, the app tries to reload her once. Loading pauses while the screen is off or the window is hidden. If **Retry** appears under **Show in the floating window**, tap it to reload without switching characters.
 

@@ -102,7 +102,7 @@ class HistoryWindow {
     DshClient client,
     String sessionId, {
     required int throughSeq,
-    required int beforeSeq,
+    int? beforeSeq,
     required bool Function() current,
   }) async {
     while (true) {

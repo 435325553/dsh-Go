@@ -99,6 +99,8 @@ Go back to a chat and say what you want done. While a task runs:
 
 When another chat holds the main screen or target app, the new operation waits up to 30 seconds. The Phone control page shows the waiting task and the resource it needs. If the resource stays busy, the operation does not run. Read the screen again before continuing the original task.
 
+If accessibility disconnects, check the service in system settings. If a task ends without confirming that its resources were released, find the task on the Phone control page and tap **Retry cleanup**. Operations that need the same resource still wait.
+
 Typing replaces the entire field. Splitting a long passage into several requests leaves only the last part. The limit per request is 8,192 UTF-16 code units on the main display and 500 on the background display. Some emoji use two or more units. Apps may impose smaller limits. If a form draws its own controls, the field cannot be verified or the text read back differs, check the current contents before finishing by hand.
 
 Alarms, events, maps and sharing don't need the accessibility service.
@@ -127,7 +129,7 @@ Expand **More settings** on the phone control page, then adjust it under **Float
 - **Screen edge glow**: on by default. Turn it off to remove the light. With **Only during actions** on, the light goes out while DSH thinks, pauses or waits for you.
 - **Collapse when idle**: off by default, so the bar folds only when you tap it. Turned on, the card closes after a few untouched seconds and the capsule then shrinks to a ball, opening by itself when you need to approve something.
 - **Show in the system island** is on by default. If the floating bar still appears on vivo OriginOS or another system, tap **Check live activity settings** to review notification channels and permissions. The app checks again when you return. If there is no shortcut, open **Notifications** in the app and check **Live activity**. If the system offers a Live Updates permission page, you can set your preference before granting access. The floating bar stays in use until notifications are allowed and live activities are enabled and permitted. The system chooses how to display them.
-- **Back to DSH Go when done**: on by default. When the reply ends and the app is in the background, it tries to bring you back to that chat. On Android, automatic return keeps an active voice call on screen. If the system blocks background windows, use the notification. See Confirmations and return below.
+- **Back to DSH Go when done**: on by default. When the reply ends and the app is in the background, it tries to bring you back to that chat. On Android, automatic return keeps the call on screen even if it starts while the app is coming back. Tapping a notification still opens the chat. If the system blocks background windows, use the notification. See Confirmations and return below.
 
 Whatever the settings, the bar closes when the reply ends.
 
@@ -254,7 +256,7 @@ If the input test window is not ready, choose Input receiver check (B) in **Tech
 
 **Non-disruptive mode**:
 
-“Ready” and “In use” describe the background display connection. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display. If the background display status is unavailable, **Retry** only refreshes the status.
+“Background channel connected” means the connection is ready. It does not tell you which screen a task is using. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display. If the background display status is unavailable, **Retry** only refreshes the status.
 
 Turn on **Live background preview** in **Non-disruptive mode**. On the Phone control page, tap the matching task number to preview its background display without switching tasks. The preview reports a nearly black frame, an oversized frame, or a capture failure separately. A black frame alone does not indicate a protected screen.
 

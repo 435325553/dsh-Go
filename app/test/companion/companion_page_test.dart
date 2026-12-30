@@ -23,6 +23,7 @@ import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/notify/chat_alerts.dart' show companionHostKey;
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_settings.dart';
+import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart' show chatProvider;
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/session_detail_state.dart';
@@ -36,6 +37,7 @@ import 'package:http/testing.dart';
 import 'package:dsh_app/l10n/gen/app_localizations.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/ui/companion/companion_chrome.dart';
+import 'package:dsh_app/ui/chat/widgets/attachments.dart' show ComposerTray;
 import 'package:dsh_app/ui/companion/companion_composer.dart';
 import 'package:dsh_app/ui/companion/companion_log.dart';
 import 'package:dsh_app/ui/companion/companion_log_rows.dart' show CompanionYourWords;
@@ -84,6 +86,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'phone_keeper_fake.dart';
 import 'companion_test_settle.dart';
 import '../../../tooling/companion/offline_http.dart';
+import '../chat/support/harness.dart' show FakePicker, tinyPng;
 import '../support/companion_notes_peer.dart';
 import '../support/companion_session_peer.dart';
 import '../support/companion_compare_peer.dart';
@@ -243,6 +246,14 @@ class _BoundSessions extends CompanionSessions {
   @override
   Future<CompanionBinding> ensure({String? memoryArchiveId, int? memoryControlRevision, int? memoryHistoryAfterSeq}) async =>
       CompanionBinding(id, inlinePersona: inlinePersona, memoryArchiveId: memoryArchiveId, memoryControlRevision: memoryControlRevision);
+}
+
+class _RestoringBindings extends _BoundSessions {
+  final restored = Completer<void>();
+  @override
+  Future<void> get ready => restored.future;
+  @override
+  CompanionBinding? of(HostRef host) => restored.isCompleted ? const CompanionBinding(_BoundSessions.id) : null;
 }
 
 class _LogBindings extends _BoundSessions {
@@ -2696,6 +2707,9 @@ void main() {
               extra: [
                 companionModeProvider.overrideWith(_MapsFullMode.new),
                 sessionsProvider.overrideWith(_RestartLogSessions.new),
+                attachmentPickerProvider.overrideWithValue(
+                  FakePicker()..images = [DraftAttachment.sniff('garden.png', tinyPng)],
+                ),
                 companionMemoryOwnerProvider(root.absolute.path).overrideWith((ref) => memory),
               ],
             ),
@@ -2722,6 +2736,10 @@ void main() {
           await tester.binding.handlePopRoute();
           await tester.pumpAndSettle();
 
+          final composer = find.byType(CompanionComposer);
+          await tester.tap(find.descendant(of: composer, matching: find.byIcon(AppIcons.gallery)));
+          await _settle(tester);
+          expect(find.byType(ComposerTray), findsOneWidget);
           allocation.failCreate = failedCreate;
           await tester.tap(find.byIcon(AppIcons.more));
           await _settle(tester);
@@ -2739,6 +2757,7 @@ void main() {
           await _settle(tester);
           final fresh = sessions.ofCharacter(HostRef.local, key)!;
           expect(fresh.sessionId, failedCreate ? first.sessionId : 'screen-room-2');
+          expect(find.byType(ComposerTray), failedCreate ? findsOneWidget : findsNothing);
           expect(fresh.phoneScreenAfterSeq, failedCreate ? 0 : greaterThanOrEqualTo(1));
           expect(memory.store.lightSessionId, phone);
           expect(memory.store.archive['id'], archive);
@@ -3283,6 +3302,35 @@ void main() {
         expect(entries.where((entry) => !entry.screen).map((entry) => entry.text), contains(words));
         expect(store.messages().singleWhere((row) => row['id'] == hidden)['text'], ghost);
         expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 16));
+      });
+
+      testWidgets('restored Host lines wait for the saved binding before opening the phone log', (tester) async {
+        final peer = (await tester.runAsync(NotesPeer.open))!;
+        final host = CompanionSessionPeer(peer.connection);
+        final binding = _RestoringBindings();
+        addTearDown(() async {
+          if (!binding.restored.isCompleted) binding.restored.complete();
+          await tester.runAsync(host.closeAll);
+          await tester.runAsync(peer.close);
+        });
+        await openLight(
+          tester,
+          apiKey: '',
+          connection: HostConnection(client: host, isLocal: true),
+          client: MockClient((_) async => fail('opening history should not ask a model')),
+          extra: [
+            companionModeProvider.overrideWith(_MapsFullMode.new),
+            companionSessionsProvider.overrideWith(() => binding),
+          ],
+        );
+        await tester.tap(find.byIcon(AppIcons.history));
+        await _settle(tester);
+        expect(find.byKey(const ValueKey('log-phone')), findsNothing);
+        binding.restored.complete();
+        await _until2(tester, () => find.byKey(const ValueKey('log-host:${_BoundSessions.id}')).evaluate().isNotEmpty);
+        expect(find.byKey(const ValueKey('log-phone')), findsNothing);
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 16));
       });
@@ -9162,6 +9210,57 @@ void main() {
         ],
         'notes': notes,
       });
+
+      for (final action in ['photo only', 'caption', 'rebound']) {
+        testWidgets('room photo tray keeps the selection private until send ($action)', (tester) async {
+          final peer = (await tester.runAsync(NotesPeer.open))!;
+          peer.respond = (request, _) => NotesPeer.json(request, {
+            'error': {'code': 'companion/not-found'},
+          }, status: 404);
+          final host = CompanionSessionPeer(peer.connection);
+          addTearDown(() async {
+            await tester.runAsync(host.closeAll);
+            await tester.runAsync(peer.close);
+          });
+          final binding = _LogBindings();
+          final photo = DraftAttachment.sniff('park.png', tinyPng);
+          final picker = FakePicker()..images = [photo];
+          await openLight(
+            tester,
+            apiKey: '',
+            connection: HostConnection(client: host, isLocal: true),
+            client: MockClient((_) async => fail('photos must stay in the bound session')),
+            extra: [
+              companionModeProvider.overrideWith(_MapsFullMode.new),
+              companionSessionsProvider.overrideWith(() => binding),
+              attachmentPickerProvider.overrideWithValue(picker),
+            ],
+          );
+          final composer = find.byType(CompanionComposer);
+          await tester.tap(find.descendant(of: composer, matching: find.byIcon(AppIcons.gallery)));
+          await _settle(tester);
+          final tray = find.byType(ComposerTray);
+          expect(tester.widget<ComposerTray>(tray).items, [photo]);
+          expect(host.prompts, isEmpty);
+          if (action == 'rebound') binding.session = 'replacement';
+          if (action == 'caption') await tester.enterText(find.byType(TextField), '花园里有什么？');
+          await _settle(tester);
+          await tester.tap(find.descendant(of: composer, matching: find.byIcon(AppIcons.send)).last);
+          if (action == 'rebound') {
+            await _settle(tester);
+            expect(host.prompts, isEmpty);
+            expect(tester.widget<ComposerTray>(tray).items, [photo]);
+          } else {
+            await _until2(tester, () => host.prompts.isNotEmpty && tray.evaluate().isEmpty);
+            expect(host.prompts.single.session, _BoundSessions.id);
+            expect(host.prompts.single.text, action == 'caption' ? '花园里有什么？' : '[图片]');
+            expect(host.promptImages.single.single.base64Data, base64Encode(tinyPng));
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 16));
+          expect(tester.takeException(), isNull);
+        });
+      }
 
       testWidgets('a host unable to select the full preset explains the missing capability before sending', (tester) async {
         final peer = (await tester.runAsync(NotesPeer.open))!;

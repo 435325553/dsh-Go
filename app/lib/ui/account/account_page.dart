@@ -35,11 +35,12 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
   /// A Platform page (top-up, usage) was opened: re-read wallets on return.
   bool _awaitingReturn = false;
+  bool _wasHidden = false;
 
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    _lifecycle = AppLifecycleListener(onHide: () => _wasHidden = true, onResume: _onResume);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final account = ref.read(accountProvider);
@@ -60,7 +61,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     if (_awaitingReturn) {
       _awaitingReturn = false;
       _refresh();
+    } else if (_wasHidden && ModalRoute.isCurrentOf(context) == true) {
+      // A top-up can also happen outside the app without following our link.
+      ref.invalidate(accountBalanceProvider);
     }
+    _wasHidden = false;
   }
 
   void _refresh() {

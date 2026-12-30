@@ -680,6 +680,7 @@ void main() {
           {'id': 12, 'sessionId': 'C', 'stopped': true, 'stopSource': 'USER'},
           {'id': 13, 'sessionId': 'D', 'stopped': true, 'stopSource': 'UNKNOWN'},
           {'id': 14, 'sessionId': 'E', 'stopped': true, 'stopSource': 'SCREEN_OFF', 'cleanupFailed': true},
+          {'id': 15, 'sessionId': 'F', 'stopped': true, 'stopSource': 'ACCESSIBILITY'},
         ],
       },
     );
@@ -693,6 +694,7 @@ void main() {
     expect(note(12, appL10n.phoneResumeTaskHint), findsOneWidget);
     expect(note(13, appL10n.phoneTaskStoppedEnvironment), findsNothing);
     expect(note(14, appL10n.phoneTaskCleanupFailedHint), findsOneWidget);
+    expect(note(15, appL10n.phoneTaskStoppedAccessibility), findsOneWidget);
     expect(find.textContaining(appL10n.phoneTaskStoppedScreenOff), findsOneWidget);
     expect(native.callsOf('resumeTask'), isEmpty);
     expect(native.callsOf('retryTaskCleanup'), isEmpty);
@@ -849,6 +851,30 @@ void main() {
     pending[12]!.complete(true);
     await settlePhone(tester);
     expect(h.native!.callsOf('resumeTask'), isEmpty);
+  });
+
+  testWidgets('each failed task keeps a separate cleanup action within the same session', (tester) async {
+    final native = FakePhoneNative(
+      status: {
+        ...phoneStatus(a11y: true),
+        'taskProtocol': 1,
+        'tasks': [
+          for (final id in [24, 25])
+            {'id': id, 'sessionId': 'A', 'runId': 'r$id', 'cleanupFailed': true, 'finishing': true},
+          {'id': 26, 'sessionId': 'A', 'stopped': true},
+        ],
+      },
+    );
+    await pumpPhone(tester, const PhoneControlScreen(), native: native);
+    final first = find.byKey(const ValueKey('phone-resume-24'));
+    expect(first, findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-resume-25')), findsOneWidget);
+    expect(find.byKey(const ValueKey('phone-resume-26')), findsNothing);
+    await tester.ensureVisible(first);
+    await tester.tap(first);
+    await settlePhone(tester);
+    expect(native.callsOf('retryTaskCleanup').single.arguments, {'taskId': 24});
+    expect(native.callsOf('resumeTask'), isEmpty);
   });
 
   testWidgets('a newer stopped run cannot hide an older cleanup failure in its session', (tester) async {

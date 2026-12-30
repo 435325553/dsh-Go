@@ -3391,6 +3391,9 @@ class L10nEn extends L10n {
   String get agentImagesTooLarge => 'Too many large pictures to send at once. Try fewer.';
 
   @override
+  String get agentGatewayFallback => 'Gateway model when there’s no match';
+
+  @override
   String get agentCustomTitle => 'Custom agents';
 
   @override
@@ -4099,6 +4102,20 @@ class L10nEn extends L10n {
   @override
   String get agentCodexServerCrash =>
       'The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it.';
+
+  @override
+  String get agentRemoveComponent => 'Uninstall component';
+
+  @override
+  String get agentRemoveSdk => 'Uninstall Claude SDK';
+
+  @override
+  String get agentRemoveSdkConfirm =>
+      'Remove only the Claude SDK and bundled runtime installed by DSH Go on this host. A separate CLI, sign-ins, channels and conversation history will stay. You can reinstall the SDK later.';
+
+  @override
+  String get agentComponentBusy =>
+      'The component is in use. Close its active sessions and wait for sign-in or installation to finish.';
 
   @override
   String get agentSlashGroupApp => 'App';
@@ -8501,6 +8518,16 @@ class L10nEn extends L10n {
       'The host could not start the code sandbox. run_code did not run. Start a new chat with a preset that calls tools directly, or switch to a host that supports the code sandbox.';
 
   @override
+  String get chatTranslateNewReplies => 'Auto-translate new replies';
+
+  @override
+  String get chatTranslateNewRepliesHint =>
+      'Send new reply text to the host’s translation service until you leave this chat.';
+
+  @override
+  String get chatTranslateNewRepliesOff => 'Stop auto-translation';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -11701,6 +11728,13 @@ class L10nEn extends L10n {
   String companionScreenLastRead(String time) {
     return 'Last screen read $time';
   }
+
+  @override
+  String get companionScreenDetail => 'Higher image detail';
+
+  @override
+  String get companionScreenDetailHint =>
+      'When the host and model support it, screen and album images can use up to 1024 pixels on the long side instead of 512. Small text is clearer, but data use, memory use and costs may increase.';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -21984,7 +22018,7 @@ class L10nEn extends L10n {
   String get phoneDndAdbFor => 'No extra app, uses wireless debugging';
 
   @override
-  String get phoneDndStateInUse => 'In use';
+  String get phoneDndStateInUse => 'Connected';
 
   @override
   String get phoneDndStateNotReady => 'Not ready';
@@ -22859,7 +22893,7 @@ class L10nEn extends L10n {
 
   @override
   String phoneDndChannelReady(String channel) {
-    return '$channel · Ready';
+    return '$channel · Background channel connected';
   }
 
   @override
@@ -22869,7 +22903,7 @@ class L10nEn extends L10n {
 
   @override
   String phoneDndUsing(String channel) {
-    return 'Using $channel';
+    return 'Connected via $channel';
   }
 
   @override
@@ -23258,7 +23292,7 @@ class L10nEn extends L10n {
   String get phoneTaskDrainingHint => 'Waiting for the previous action and background screen cleanup to finish.';
 
   @override
-  String get phoneTaskCleanupFailedHint => 'Background screen cleanup unconfirmed—phone control stays blocked.';
+  String get phoneTaskCleanupFailedHint => 'Release is unconfirmed. Tasks that need the same resource must wait.';
 
   @override
   String phoneFinishingTask(int task) {
@@ -23756,6 +23790,12 @@ class L10nEn extends L10n {
 
   @override
   String get phoneAdbPortInputHint => 'Paste IP:port to use just the port';
+
+  @override
+  String get phoneDndRouting => 'Ask to use the background display, or tasks may use the main screen.';
+
+  @override
+  String get phoneTaskStoppedAccessibility => 'Accessibility was interrupted. Check that the service is connected.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -31744,6 +31784,19 @@ class L10nEn extends L10n {
 
   @override
   String get shellMovePinDown => 'Move pinned chat down';
+
+  @override
+  String get shellAgentHideHere => 'Hide on this device';
+
+  @override
+  String get shellAgentHiddenHere => 'Hidden on this device';
+
+  @override
+  String get shellAgentUnhide => 'Show again';
+
+  @override
+  String get shellAgentDeleteConfirm =>
+      'This deletes the conversation and its subagent transcripts from Claude history on the host. It affects every device using that host and can’t be undone here.';
 
   @override
   String get skydiveTitle => 'Skydive';
@@ -42378,6 +42431,9 @@ class L10nEn extends L10n {
 
   @override
   String get webReopenConfirm => 'Unsent text and attachments may be lost. Reopen this page?';
+
+  @override
+  String get webPluginBootSlow => 'Web plugins haven’t made progress in a while. You can keep waiting or retry.';
 
   @override
   String get workshopTitle => 'Workshop';

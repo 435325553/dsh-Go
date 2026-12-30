@@ -52,5 +52,6 @@
   "webLocalAuthRejected": "The local engine rejected the web sign-in. Restart the local engine and try again. If sign-in still fails, check for plugins that change how you sign in.",
   "webPluginImportFailed": "A web plugin failed to load. Retry or check for plugin updates in the native app.",
   "webReopenPage": "Reopen web page",
-  "webReopenConfirm": "Unsent text and attachments may be lost. Reopen this page?"
+  "webReopenConfirm": "Unsent text and attachments may be lost. Reopen this page?",
+  "webPluginBootSlow": "Web plugins haven’t made progress in a while. You can keep waiting or retry."
 }

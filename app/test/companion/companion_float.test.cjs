@@ -133,7 +133,7 @@ function stage(float = true, fetcher, devices = {}) {
   });
   vm.runInContext(source.replace(entry, `
   globalThis.harness = { boot, render,
-    texture(url) { return loadTexture(gl, url, []); },
+    texture(url, sizes = []) { return loadTexture(gl, url, sizes); },
     install(m, g, settled = 0) { model = m; gl = g; settleUntil = settled; },
     mappings(e, a) { emotions = e; actions = a; authored = { emotions: e, actions: a }; },
     character(c) { character = c; adapter = null; applyCharacter(); },
@@ -484,6 +484,55 @@ test('#1240 WebGL 1 can sample a non-power-of-two model texture, including after
     assert.deepEqual(params, mipmap
       ? { min: 'mip', mag: 'linear' }
       : { min: 'linear', mag: 'linear', s: 'clamp', t: 'clamp' });
+  }
+});
+
+test('disposing a float while reading PNG dimensions skips decoding and upload', async () => {
+  let enter, finish, decodes = 0;
+  const entered = new Promise(resolve => { enter = resolve; });
+  const delayed = new Promise(resolve => { finish = resolve; });
+  const blob = {
+    type: 'image/png', size: 24,
+    slice: () => ({ arrayBuffer() { enter(); return delayed; } }),
+  };
+  const s = stage(true, async () => ({ blob: async () => blob }), {
+    createImageBitmap() { decodes++; },
+  });
+  s.install();
+  const loading = s.api.texture('http://127.0.0.1/synthetic.png');
+  await entered;
+  s.command({ type: 'dispose' });
+  finish(new ArrayBuffer(24));
+  await assert.rejects(loading, /float_disposed/);
+  assert.equal(decodes, 0);
+  assert.equal(s.counts().textures, 0);
+});
+
+test('#2445 floating PNG atlases request one decode at the upload size, with a smaller retry', async () => {
+  for (const [width, height, budget, expected] of [
+    [4096, 2048, '', [2048, 1024]],
+    [4096, 2048, '&gpuBudget=low', [1024, 512]],
+    [512, 1024, '&gpuBudget=low', [512, 1024]],
+    [1, 4096, '&gpuBudget=low', [1, 1024]],
+  ]) {
+    const header = Buffer.from('89504e470d0a1a0a0000000d494844520000000000000000', 'hex');
+    header.writeUInt32BE(width, 16);
+    header.writeUInt32BE(height, 20);
+    const blob = new Blob([header], { type: 'image/png' });
+    const decoded = [], sizes = [];
+    const s = stage(true, async () => ({ blob: async () => blob }), {
+      search: '?mode=float&maxTexture=2048' + budget,
+      glExtra: { getParameter: () => 4096 },
+      createImageBitmap: async (_, opts) => {
+        const size = [opts.resizeWidth ?? width, opts.resizeHeight ?? height];
+        decoded.push(size);
+        return { width: size[0], height: size[1], close() {} };
+      },
+    });
+    s.install();
+    await s.api.texture('http://127.0.0.1/model.png', sizes);
+    assert.deepEqual(decoded, [expected]);
+    assert.deepEqual([...sizes[0]], [width, height]);
   }
 });
 

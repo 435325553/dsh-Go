@@ -52,5 +52,6 @@
   "webLocalAuthRejected": "El motor local rechazó el inicio de sesión en la versión web. Reinicia el motor local y vuelve a intentarlo. Si el problema persiste, comprueba si algún complemento modifica el proceso de inicio de sesión.",
   "webPluginImportFailed": "No se pudo cargar un complemento web. Vuelve a intentarlo o busca actualizaciones del complemento en la aplicación nativa.",
   "webReopenPage": "Volver a abrir la página web",
-  "webReopenConfirm": "Es posible que se pierdan el texto y los archivos adjuntos sin enviar. ¿Volver a abrir esta página?"
+  "webReopenConfirm": "Es posible que se pierdan el texto y los archivos adjuntos sin enviar. ¿Volver a abrir esta página?",
+  "webPluginBootSlow": "La carga de los complementos web lleva un rato sin avanzar. Puedes seguir esperando o volver a intentarlo."
 }

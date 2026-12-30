@@ -878,5 +878,7 @@
   "companionBindSessionStale": "この会話は紐付けできません。分岐元の会話を選んでください。",
   "companionBindSessionFailed": "紐づけられませんでした。後でもう一度お試しください。",
   "companionBlankFrame": "パートナーが見えない場合は、設定で「ウェブ表示の互換モード」を切り替え、ルームに入り直してください。",
-  "companionScreenLastRead": "前回の画面読み取り {time}"
+  "companionScreenLastRead": "前回の画面読み取り {time}",
+  "companionScreenDetail": "画像を高精細にする",
+  "companionScreenDetailHint": "ホストとモデルが対応する場合、画面とアルバムの画像の長辺を 512 から最大 1024 ピクセルにします。小さな文字が読みやすくなりますが、通信量やメモリ使用量が増え、料金も上がることがあります。"
 }

@@ -44,8 +44,7 @@ class PhoneStopSourceTest {
             tasks.publish(tasks.stopActiveDeferred("stopped", source))
             time += 15
             val refused = tasks.begin(queued) as PhoneTasks.Begin.Refused
-            val expected = if (source == PhoneTasks.StopSource.USER) PhoneTasks.STOPPED_MESSAGE else PhoneTasks.ENV_STOPPED_MESSAGE
-            assertEquals(source.name, expected, refused.message)
+            assertEquals(source.name, source.message, refused.message)
             assertTrue(tasks.snapshot().stopped)
             time += 15
             assertFalse(tasks.snapshot().stopped)
@@ -59,7 +58,7 @@ class PhoneStopSourceTest {
         ambient.begin()
         ambient.publish(ambient.stopActiveDeferred("screen off", PhoneTasks.StopSource.SCREEN_OFF))
         val environment = ambient.begin() as PhoneTasks.Begin.Refused
-        assertEquals(PhoneTasks.ENV_STOPPED_MESSAGE, environment.message)
+        assertEquals(PhoneTasks.SCREEN_OFF_MESSAGE, environment.message)
 
         val user = PhoneTasks(clock = { 1_000L })
         user.begin()

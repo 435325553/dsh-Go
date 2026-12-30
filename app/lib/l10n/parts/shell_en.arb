@@ -373,5 +373,9 @@
   "shellChooseShareChatTitle": "Which chat should receive this?",
   "shellDrawerShowTimes": "Show chat times",
   "shellMovePinUp": "Move pinned chat up",
-  "shellMovePinDown": "Move pinned chat down"
+  "shellMovePinDown": "Move pinned chat down",
+  "shellAgentHideHere": "Hide on this device",
+  "shellAgentHiddenHere": "Hidden on this device",
+  "shellAgentUnhide": "Show again",
+  "shellAgentDeleteConfirm": "This deletes the conversation and its subagent transcripts from Claude history on the host. It affects every device using that host and can’t be undone here."
 }

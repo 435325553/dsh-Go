@@ -21,9 +21,11 @@ import '../../common/expand_reveal.dart';
 import '../../common/typing_indicator.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
+import '../assistant_text.dart';
 import '../dsh_ui/dsh_ui.dart';
 import '../../plugins/native/message_plugin_menu.dart';
 import '../../plugins/native/native_taps.dart' show NativeComposerScope;
+import '../../share/share_content.dart' show shareSegments;
 import '../../share/share_entry.dart' show shareReply;
 import '../render/markdown_body.dart';
 import 'foldable_message.dart';
@@ -237,74 +239,16 @@ class _AssistantMessageState extends State<AssistantMessage> {
     );
   }
 
-  /// Some providers prepend their reasoning to the text channel as a block.
-  /// Only split a leading block. Inline examples and unfinished stored text
-  /// remain intact, as does the original transcript used for exports.
-  static (String, String) _messageParts(AssistantChatItem item) {
-    final text = item.text.trimRight();
-    final native = item.reasoning.trim();
-    const open = '<thinking>';
-    const close = '</thinking>';
-    if (!text.startsWith(open)) return (text, native);
-    final end = text.indexOf(close, open.length);
-    if (end < 0 && !item.streaming) return (text, native);
-    final after = end < 0 ? '' : text.substring(end + close.length);
-    if (after.isNotEmpty && !after.startsWith('\n') && !after.startsWith('\r\n')) return (text, native);
-    final tagged = text.substring(open.length, end < 0 ? text.length : end).trim();
-    final reasoning = native.isEmpty || tagged == native
-        ? tagged
-        : tagged.isEmpty
-        ? native
-        : '$native\n\n$tagged';
-    // Only drop the block separator. Indentation can mark a code block.
-    return (after.replaceFirst(RegExp(r'^(?:\r?\n)+'), ''), reasoning);
-  }
-
-  // Some replies echo a complete DSH time annotation after a role boundary,
-  // or a runtime snapshot including the working directory. This is still
-  // model-authored text: offer the original, never rewrite the transcript.
-  static final _timedRole = RegExp(
-    r'(^|\n|[。！？.!?…\p{So}]\s+)user\s*\(Time sampled while preparing turn \d+, step \d+: '
-    r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d(?:\[[^\]\r\n]+\])?\)(?=\s|$)',
-    unicode: true,
-  );
-
-  static const _snapshotHeader = 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.';
-  static final _snapshotRole = RegExp(r'^user\r?\n' + RegExp.escape(_snapshotHeader), multiLine: true);
-
-  static int? _contextStart(String text) {
-    const cwd = '\nCurrent working directory: "';
-    if ((text.startsWith(_snapshotHeader) || text.startsWith('<system-reminder>\n$_snapshotHeader')) &&
-        text.contains(cwd)) {
-      return 0;
-    }
-    if (text.contains('~~~') || text.contains('`')) return null;
-    if (text.contains(_snapshotHeader)) {
-      final role = _snapshotRole.firstMatch(text);
-      if (role != null && text.contains(cwd, role.end)) return role.start;
-    }
-    if (!text.contains('Time sampled while preparing turn ')) return null;
-    final match = _timedRole.firstMatch(text);
-    if (match == null) return null;
-    final start = match.start + match[1]!.length;
-    final line = text.substring(text.lastIndexOf('\n', start) + 1, start);
-    return line.trimLeft().startsWith('>') ? null : start;
-  }
-
   Widget _buildContent(BuildContext context, {WidgetRef? ref, required bool hideReasoning}) {
     final l10n = context.l10n;
     final item = widget.item;
-    // Stray closing tokens have no call to run. Keep the transcript and
-    // copy actions intact, and don't mask examples embedded in real prose.
-    final (original, thought) = _messageParts(item);
-    final excerpt = _contextStart(original);
-    final text = excerpt == null || _showContext ? original : original.substring(0, excerpt).trimRight();
-    const strayClosers = '</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
-    final display = !item.streaming && text == strayClosers ? l10n.chatIncompleteToolCall : text;
-    final reasoning = hideReasoning ? '' : thought;
+    final parts = AssistantText(item.text, reasoning: item.reasoning, streaming: item.streaming);
+    final text = _showContext ? parts.original : parts.body;
+    final display = !item.streaming && text == AssistantText.strayClosers ? l10n.chatIncompleteToolCall : text;
+    final reasoning = hideReasoning ? '' : parts.reasoning;
     final streaming = item.streaming;
 
-    if (text.isEmpty && reasoning.isEmpty && excerpt == null) {
+    if (text.isEmpty && reasoning.isEmpty && !parts.hasContext) {
       if (streaming) {
         _waited = true;
         return _HandOff(
@@ -351,24 +295,10 @@ class _AssistantMessageState extends State<AssistantMessage> {
               onTap: widget.onTap,
               live: streaming,
               extraActions: (selected, clearSelection) {
-                final composer = widget.onQuote == null ? null : NativeComposerScope.maybeOf(context);
-                final owner = composer?.draftOwner;
-                final sessionId = composer?.sessionId;
+                final insert = _draftInsertion(clearSelection);
                 return [
-                  if (composer != null && sessionId != null)
-                    ContextMenuButtonItem(
-                      label: l10n.chatInsertInDraft,
-                      onPressed: () {
-                        if (!mounted ||
-                            widget.onQuote == null ||
-                            composer.sessionId != sessionId ||
-                            !identical(owner, composer.draftOwner)) {
-                          return;
-                        }
-                        clearSelection();
-                        composer.insert(selected);
-                      },
-                    ),
+                  if (insert != null)
+                    ContextMenuButtonItem(label: l10n.chatInsertInDraft, onPressed: () => insert(selected)),
                   ...nativeSelectionToolbarItems(
                     context,
                     resolveMessageId: (ref, sessionId) =>
@@ -391,7 +321,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
             onPressed: () => setState(() => _historyExpanded = !_historyExpanded),
             child: Text(_historyExpanded ? l10n.commonCollapse : l10n.chatTimelineReadMore),
           ),
-        if (excerpt != null)
+        if (parts.hasContext)
           TextButton(
             onPressed: () => setState(() => _showContext = !_showContext),
             child: Text(_showContext ? l10n.commonCollapse : l10n.chatContextExcerpt),
@@ -551,16 +481,44 @@ class _AssistantMessageState extends State<AssistantMessage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [tag, body]);
   }
 
+  /// Both the selection toolbar and the reply menu can outlive their draft.
+  ValueChanged<String>? _draftInsertion([VoidCallback? clearSelection]) {
+    final composer = widget.onQuote == null ? null : NativeComposerScope.maybeOf(context);
+    final sessionId = composer?.sessionId;
+    if (composer == null || sessionId == null) return null;
+    final owner = composer.draftOwner;
+    return (text) {
+      if (!mounted ||
+          widget.onQuote == null ||
+          composer.sessionId != sessionId ||
+          !identical(owner, composer.draftOwner)) {
+        return;
+      }
+      clearSelection?.call();
+      composer.insert(text);
+    };
+  }
+
   Future<void> _menu(String markdown) async {
     final text = dshUiPlainText(markdown);
     final onBranch = widget.onBranch;
     final onRegenerate = widget.onRegenerate;
     final onQuote = widget.onQuote;
+    final insert = widget.item.streaming || widget.item.interrupted ? null : _draftInsertion();
+    final options = insert == null ? const <String>[] : _replyOptions(text);
     final action = await showMessageMenu(
       context,
       text: text,
-      // Plugins' items for this reply, under each plugin's name.
-      extra: nativeMessageMenuGroups(context, widget.item, text: markdown),
+      extra: [
+        ...nativeMessageMenuGroups(context, widget.item, text: markdown),
+        if (insert != null && options.isNotEmpty)
+          MenuGroup(
+            title: context.l10n.chatInsertInDraft,
+            items: [
+              for (final option in options) MenuItem(icon: AppIcons.add, label: option, onTap: () => insert(option)),
+            ],
+          ),
+      ],
       actions: [
         MessageAction.copy,
         MessageAction.selectText,
@@ -594,6 +552,22 @@ class _AssistantMessageState extends State<AssistantMessage> {
         break;
     }
   }
+}
+
+/// Only inspect a completed reply when its menu opens. The same Markdown
+/// split as sharing keeps fenced code (including open fences) out of the list.
+List<String> _replyOptions(String text) {
+  final last = shareSegments(text).lastOrNull;
+  if (last == null || last.code || last.isImages) return const [];
+  final item = RegExp(r'^(?:[-+*]|[0-9]{1,9}[.)])[ \t]+(\S.*)$');
+  final options = <String>[];
+  for (final line in last.text.split('\n').reversed) {
+    if (line.isEmpty) continue;
+    final match = item.firstMatch(line.trimRight());
+    if (match == null) break;
+    options.add(match[1]!);
+  }
+  return options.length < 2 ? const [] : options.reversed.toList();
 }
 
 bool _hasProviderScope(BuildContext context) {

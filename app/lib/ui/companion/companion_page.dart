@@ -55,8 +55,10 @@ import '../../state/agent_backend_state.dart' show agentBackendChoiceProvider;
 import '../../state/android_features.dart' show operatingSystemProvider;
 import '../../state/app_mode_state.dart';
 import '../../state/android_features.dart';
+import '../../state/attachments.dart';
 import '../../state/chat_state.dart';
 import '../../state/connection_state.dart';
+import '../../state/draft_store.dart' show chatDraftOwnerProvider;
 import '../../state/easter_egg_state.dart';
 import '../../state/hive_state.dart' show hiveProvider;
 import '../../state/hosts_state.dart';
@@ -71,6 +73,8 @@ import '../../state/workshop_catalog_state.dart' show WorkshopKindFilter, worksh
 import '../../usage/usage_stats.dart';
 import '../../state/artifacts.dart' show sessionArtifactsProvider;
 import '../chat/chat_screen.dart';
+import '../chat/widgets/attachments.dart' show ComposerTray;
+import '../chat/widgets/plus_panel.dart' show AttachSource, pickChatAttachments;
 import '../chat/artifact_preview.dart' show PreviewHost;
 import '../chat/dsh_ui/dsh_ui_block.dart' show dshUiReplyChip;
 import '../chat/dsh_ui/dsh_ui_reply.dart' show dshUiStateFor;
@@ -280,6 +284,9 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
           ref.read(activeConnectionProvider).value?.isLocal == true
       ? _sessionId
       : null;
+  CompanionRoomPhotos? _photos;
+  bool _pickingPhotos = false;
+  bool _sendingPhotos = false;
   bool _sending = false;
   bool _running = false;
   bool _needsAttention = false;
@@ -605,7 +612,8 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       onRecognized: () {
         final current = _currentRoom();
         scheduleMicrotask(() {
-          if (current() && _input.text.trim().isNotEmpty) unawaited(_send());
+          // A late transcription may fill the caption, never send the photo tray.
+          if (current() && _photos == null && _input.text.trim().isNotEmpty) unawaited(_send());
         });
       },
     );
@@ -683,7 +691,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       return;
     }
     _assistantVoicePending = false;
-    if (_input.text.isNotEmpty || _attachment.preparing) return;
+    if (_input.text.isNotEmpty || _photos != null || _attachment.preparing) return;
     _acted();
     _retireGreeting();
     _hush();
@@ -978,6 +986,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
         !_voice.active &&
         _ttsPending.isEmpty &&
         _input.text.trim().isEmpty &&
+        _photos == null &&
         (_bubble == null || _logOpen);
   }
 
@@ -2073,7 +2082,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     resumed: WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
     // While she voices a memory follow-up, the keyboard coming up must not
     // withdraw it; nothing new is offered while it is shown anyway.
-    inputBusy: _memoryFollowupTicket == null && (_focus.hasFocus || _input.text.trim().isNotEmpty),
+    inputBusy: _photos != null || (_memoryFollowupTicket == null && (_focus.hasFocus || _input.text.trim().isNotEmpty)),
     generating: _sending || _running || (_agent.running && _attachment.preparingSignalId == null),
     // Her mouth still settling counts: the words may still be on their way out.
     audioBusy:
@@ -2507,6 +2516,8 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _settleTimer?.cancel();
     _objectTimer?.cancel();
     _vitals = null;
+    _photos = null;
+    _sendingPhotos = false;
     _sending = false;
     _running = false;
     _needsAttention = false;
@@ -2806,10 +2817,107 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     return sources;
   }
 
-  Future<void> _send() => _submitLine(_input.text);
+  void _setPhotos(List<DraftAttachment> items) {
+    if (items.isEmpty) {
+      _photos = null;
+      return;
+    }
+    final selected = List<DraftAttachment>.unmodifiable(items);
+    _photos = CompanionRoomPhotos(
+      owner: _photos?.owner ?? ref.read(chatDraftOwnerProvider),
+      sessionId: _photos?.sessionId ?? _sessionId,
+      items: selected,
+      onAccepted: () {
+        if (!mounted || !identical(_photos?.items, selected)) return;
+        setState(() {
+          _photos = null;
+          _sendingPhotos = false;
+        });
+      },
+    );
+  }
+
+  Future<void> _pickPhotos() async {
+    if (_pickingPhotos || _sendingPhotos || _light || !_attachment.isAttached) return;
+    _acted();
+    _focus.unfocus();
+    final current = _currentRoom();
+    final owner = ref.read(chatDraftOwnerProvider);
+    final held = _photos;
+    final items = held?.items ?? const <DraftAttachment>[];
+    final limit = maxAttachments - items.length;
+    if (limit <= 0) {
+      _notice(context.l10n.chatAttachmentLimit(maxAttachments));
+      return;
+    }
+    _pickingPhotos = true;
+    try {
+      await ref.read(companionSessionsProvider.notifier).ready;
+      if (!mounted || !current()) return;
+      final id = _sessionId;
+      if (owner != ref.read(chatDraftOwnerProvider) ||
+          (held != null && (held.owner != owner || (held.sessionId != null && held.sessionId != id)))) {
+        _notice(context.l10n.companionHostSelectionChanged);
+        return;
+      }
+      bool valid() =>
+          mounted &&
+          current() &&
+          owner == ref.read(chatDraftOwnerProvider) &&
+          id == _sessionId &&
+          identical(_photos, held) &&
+          !_sendingPhotos;
+      final picked = await pickChatAttachments(
+        context,
+        ref.read(attachmentPickerProvider),
+        AttachSource.gallery,
+        limit: limit,
+        heldBytes: totalAttachmentBytes(items),
+        current: valid,
+      );
+      if (!mounted || !valid()) return;
+      final images = picked.attachments.where((file) => file.isImage);
+      final (:ok, :problem) = admitDrafts(
+        items,
+        images,
+        problem:
+            picked.problem ?? (images.length == picked.attachments.length ? null : context.l10n.chatReadImageFailed),
+      );
+      if (ok.isNotEmpty) setState(() => _setPhotos([...items, ...ok]));
+      if (problem != null) _notice(problem);
+    } on PlatformException catch (error) {
+      if (mounted && current()) {
+        _notice(
+          error.code.contains('denied') || error.code.contains('permission')
+              ? context.l10n.chatAttachmentPermission
+              : context.l10n.chatReadImageFailed,
+        );
+      }
+    } on Object {
+      if (mounted && current()) _notice(context.l10n.chatReadImageFailed);
+    } finally {
+      _pickingPhotos = false;
+    }
+  }
+
+  Future<void> _send() async {
+    final photos = _photos;
+    if (photos == null) {
+      await _submitLine(_input.text);
+      return;
+    }
+    if (_sendingPhotos) return;
+    setState(() => _sendingPhotos = true);
+    try {
+      final words = _input.text.trim().isEmpty ? '[${context.l10n.chatImage}]' : _input.text;
+      await _submitLine(words, photos: photos);
+    } finally {
+      if (mounted && identical(_photos, photos)) setState(() => _sendingPhotos = false);
+    }
+  }
 
   /// [raw] said in her room: typed, or a view of hers answered in her log.
-  Future<bool> _submitLine(String raw) async {
+  Future<bool> _submitLine(String raw, {CompanionRoomPhotos? photos}) async {
     if (!mounted || raw.trim().isEmpty) return false;
     // Popping a newer room can reveal the old editor with its draft intact.
     // Never send that draft through the replacement room's session.
@@ -2841,7 +2949,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       _mapResults = const [];
     });
     _stage.command('mood', {'mood': 'thinking'});
-    return _attachment.submit(raw, assistantPage: page, returnToApp: returnToApp);
+    return _attachment.submit(raw, assistantPage: page, returnToApp: returnToApp, photos: photos);
   }
 
   /// 语音通话 with her: the call page over the room, her as its backdrop,
@@ -2967,10 +3075,14 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _notesForegroundEpoch++;
     _mapHandoff.close();
     if (remember) _acted();
+    // A cold Full-mode binding can still be loading. Only an explicit phone
+    // log or a genuinely unbound room may start with just the phone lines.
+    final binding = !phone && !_light ? ref.read(companionSessionsProvider.notifier).ready : null;
     if (_store != null) {
       final history = _lightHistory ??= CompanionLightHistory.at(_store!.root);
       await history.load();
     }
+    if (binding != null) await binding;
     if (!mounted || epoch != _viewEpoch) return;
     _focus.unfocus();
     setState(() {
@@ -3364,6 +3476,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   }
 
   Widget _log(String name, {required double bottomInset}) {
+    if (!_phoneLog && !_light) ref.watch(companionSessionsProvider);
     final id = _sessionId;
     final layout = _logFull ? CompanionLogLayout.full : CompanionLogLayout.half;
     final hiveReachable = _watchHiveReachable();
@@ -3423,6 +3536,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
             onExpand: _expandLog,
             activity: _activity,
             sessionId: id,
+            sessionOwner: ref.watch(chatDraftOwnerProvider),
             bottomInset: bottomInset,
             onPortrait: _onPortrait,
             onCarry: _onCarry,
@@ -4116,6 +4230,14 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
                           onSelected: (selection, host) =>
                               send(screen.configure(visionSelection: selection.toJson(), visionHost: host)),
                         ),
+                        if (visionSelection != null)
+                          SettingsSwitchTile(
+                            tinted: false,
+                            title: l10n.companionScreenDetail,
+                            subtitle: l10n.companionScreenDetailHint,
+                            value: state['vision_detail'] == true,
+                            onChanged: (on) => send(screen.configure(visionDetail: on)),
+                          ),
                         // What they watched together becomes her shared memories and diary; off keeps only her lines.
                         if (enabled && frequency != 'silent')
                           FutureBuilder<CompanionMemoryOwner>(
@@ -4647,6 +4769,9 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     setState(() {
       _running = false;
       _myLine = null;
+      // Only a successful restart retires the old room's unsent selection.
+      _photos = null;
+      _sendingPhotos = false;
     });
     _refreshMood();
     _say(_firstHello(l10n));
@@ -5183,6 +5308,15 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
                                 label: Text(l10n.companionAssistantPageAttached),
                                 onDeleted: () => setState(() => _assistantPage = null),
                               ),
+                            if (_photos case final photos?)
+                              IgnorePointer(
+                                ignoring: _sendingPhotos,
+                                child: ComposerTray(
+                                  items: photos.items,
+                                  limit: maxAttachments,
+                                  onRemove: (photo) => setState(() => _setPhotos([...photos.items]..remove(photo))),
+                                ),
+                              ),
                             CompanionComposer(
                               // Reaching for the keyboard is not talking over her: she finishes
                               // her sentence; sending (or the microphone) is what stops her.
@@ -5194,7 +5328,9 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
                               focus: _focus,
                               hint: l10n.companionInputHint(name),
                               running: _running,
-                              busy: _sending,
+                              busy: _sending || _sendingPhotos,
+                              hasPhotos: _photos != null && !_sendingPhotos,
+                              onPhotos: _light ? null : _pickPhotos,
                               listening: _voice.active,
                               voiceAvailable: voiceEntries.input && _voice.available,
                               onSend: _send,

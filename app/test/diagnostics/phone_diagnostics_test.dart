@@ -193,6 +193,14 @@ void main() {
             'reason': 'connectionRequired',
           },
         },
+        'taskProtocol': 1,
+        'tasks': [
+          {'id': 21, 'sessionId': 'PRIVATE_FAILED', 'finishing': true, 'cleanupFailed': true},
+          {'id': 22, 'sessionId': 'PRIVATE_ACTIVE', 'finishing': true, 'cleanupFailed': true},
+          {'id': 23, 'active': true, 'waived': true, 'app': 'PRIVATE_APP'},
+          {'id': 24, 'active': true, 'waitingForScreen': 'background'},
+          {'id': 25, 'stopped': true, 'waived': true, 'stopSource': 'PRIVATE_STOP'},
+        ],
         'parkedBackgroundDisplays': [
           {'taskId': 19, 'sessionId': 'PRIVATE_SESSION', 'releasing': false, 'cleanupFailed': false},
           {'taskId': 20, 'sessionId': 'PRIVATE_OTHER', 'releasing': true, 'cleanupFailed': false},
@@ -209,11 +217,13 @@ void main() {
       'reason': 'connectionRequired',
       'parked': 3,
       'releasing': 1,
-      'cleanupFailed': 1,
+      'cleanupFailed': 2,
     });
+    expect((summary(snapshot)['phone'] as Map)['tasks'], {'active': 2, 'waived': 1, 'waiting': 1, 'stopped': 1});
     final markdown = diagnosticsMarkdown(snapshot);
     expect(markdown, contains('后台屏通道：shizuku · 就绪：false'));
-    expect(markdown, contains('暂存：3 · 回收中：1 · 清理失败：1'));
+    expect(markdown, contains('暂存：3 · 回收中：1 · 清理失败：2'));
+    expect(markdown, contains('活跃任务：2 · 其中本轮免确认：1 · 等待资源：1 · 已停止：1'));
     final exported = readZip(DiagnosticsBundle.build(snapshot)).map((e) => utf8.decode(e.data)).join();
     expect('$exported\n$markdown', isNot(contains('PRIVATE_')));
     expect(calls, ['status']);

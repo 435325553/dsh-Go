@@ -18,7 +18,7 @@ import 'chat_error_text.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart';
 import 'models_state.dart';
-import 'notify_state.dart' show appForegroundProvider, callChatProvider, chatAlertsProvider;
+import 'notify_state.dart' show appForegroundProvider, callChatProvider, chatAlertsProvider, petRoomTaskEnded;
 import 'run_pulse.dart';
 import 'sessions_state.dart';
 import 'session_detail_state.dart';
@@ -592,6 +592,10 @@ class ChatController extends Notifier<ChatState> {
   /// here may well have landed; anything else with no inbox slot after a
   /// fresh baseline did not.
   final _delivering = <String>{};
+  // Only the ordinary chat composer opts in. A room reply or an observation
+  // in this same session has no such marker. Record its durable echo sequence.
+  final _roomTasks = <String, int?>{};
+  void followRoomTask(String requestId) => _roomTasks.putIfAbsent(requestId, () => null);
 
   /// Our prompts taken out of the inbox to be sent again ([_takeOut]): their
   /// bubbles stay, as 「发送中」, until they are back.
@@ -766,6 +770,7 @@ class ChatController extends Notifier<ChatState> {
     final client = ref.watch(activeConnectionProvider.select(_liveClient));
     ref.onDispose(() {
       // Invalidation runs before a lazy rebuild replaces the still-mounted Ref.
+      _roomTasks.clear();
       _modelChange = null;
       _listenOwner = Object();
       _finishUsageTurn(UsageOutcome.unknown);
@@ -1138,6 +1143,7 @@ class ChatController extends Notifier<ChatState> {
             } else if (event is SessionSnapshotEvent) {
               _dropEchoed(event.events);
             }
+            if (_roomTasks.isNotEmpty && endings.isNotEmpty) _settleRoomTasks(endings);
             // The stopped turn is over, even when what waited in the inbox
             // starts the next one at once (running never reads false).
             if (event is TurnEndedEvent && state.stopping) _endStopping();
@@ -1675,13 +1681,38 @@ class ChatController extends Notifier<ChatState> {
     return [for (final q in _transcript.inbox) ?placed[q.id]];
   }
 
+  // An older queued prompt may start immediately after the previous turn.
+  // Match the confirmed user message to its own turn, including on resync.
+  void _settleRoomTasks(List<TurnEndedEvent> endings) {
+    _roomTasks.removeWhere((id, seq) => seq == null && !_pending.any((p) => p.requestId == id && !p.failed));
+    for (final end in endings) {
+      if (!_roomTasks.values.any((seq) => seq != null && seq < end.seq)) continue;
+      final turn = _transcript.turns.reversed.where((t) => t.endSeq == end.seq).firstOrNull;
+      var matched = false;
+      _roomTasks.removeWhere((id, seq) {
+        if (seq == null) return false;
+        if (seq >= end.seq) return false;
+        if (turn != null && seq > turn.startSeq) matched = true;
+        return true;
+      });
+      if (matched) petRoomTaskEnded(ref, sessionId, end);
+      if (_roomTasks.isEmpty) break;
+    }
+  }
+
   /// Reconcile newly received echoes, not a bounded tail of rendered history.
   void _dropEchoed(Iterable<SessionLogEvent> events) {
     if (_pending.isEmpty) return;
     final echoed = <String>{};
     final replies = <String>{};
     for (final event in events.whereType<UserMessageEvent>()) {
-      if (event.isHumanPrompt && event.requestId != null) echoed.add(event.requestId!);
+      if (event.isHumanPrompt && event.requestId != null) {
+        final id = event.requestId!;
+        echoed.add(id);
+        if (_roomTasks.containsKey(id) && !event.message.source.raw.containsKey('principal')) {
+          _roomTasks[id] = event.seq;
+        }
+      }
       final source = event.message.source;
       if (source.kind == 'user-question-reply' && source.raw['callId'] is String) {
         replies.add(source.raw['callId'] as String);
@@ -1894,6 +1925,9 @@ class ChatController extends Notifier<ChatState> {
       return false;
     } finally {
       _delivering.remove(requestId);
+      if (_roomTasks.isNotEmpty && _roomTasks[requestId] == null && !_pending.any((p) => p.requestId == requestId)) {
+        _roomTasks.remove(requestId);
+      }
     }
   }
 
@@ -2377,12 +2411,14 @@ class ChatController extends Notifier<ChatState> {
     String? lastSlot;
     late final void Function() unlisten;
     late final void Function() undispose;
-    void close() {
+    void close({bool disposing = false}) {
       if (closed) return;
       closed = true;
       deadline.cancel();
       unlisten();
-      undispose();
+      // Removing this callback while Riverpod is iterating the disposal
+      // listeners would skip other pending stops and leave their timers alive.
+      if (!disposing) undispose();
       lease.close();
     }
 
@@ -2430,7 +2466,7 @@ class ChatController extends Notifier<ChatState> {
         scheduleMicrotask(check);
       }
     });
-    undispose = owner.onDispose(close);
+    undispose = owner.onDispose(() => close(disposing: true));
     // Same grace period as a closed chat screen. A lost, superseded HTTP
     // delivery may never acquire a durable identity on this host.
     deadline = Timer(const Duration(seconds: 60), close);
@@ -3251,3 +3287,27 @@ String _requestId() {
 }
 
 final chatProvider = NotifierProvider.autoDispose.family<ChatController, ChatState, String>(ChatController.new);
+
+/// Read the Host's remaining budget once. Consuming just the first frame
+/// cancels the attachment and hands expiration back to the Host. A suspended
+/// phone must neither hold the wait open nor reject a question on a timer.
+final questionWaitProvider = FutureProvider.autoDispose.family<({DateTime since, Duration budget})?, UserQuestionRequest>(
+  (ref, request) async {
+    final call = request.waitCallId;
+    if (!request.timed || call == null) return null;
+    final client = ref.watch(activeConnectionProvider.select(ChatController._liveClient));
+    if (client == null || !ref.watch(chatProvider(request.sessionId).select((s) => s.questions.contains(request)))) {
+      return null;
+    }
+    final attachment = client.claimQuestionWait(request.sessionId, call);
+    ref.onDispose(attachment.cancel);
+    await for (final frame in attachment.items) {
+      if (frame case {'remainingMs': final num ms}) {
+        return (since: clock.now(), budget: Duration(milliseconds: ms.ceil()));
+      }
+      break;
+    }
+    return null;
+  },
+  retry: (_, _) => null,
+);

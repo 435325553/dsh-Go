@@ -354,14 +354,14 @@ class CompanionSpeaker {
       final file = await _write(id, audio);
       _files[id] = file;
       if (generation != _generation) return 'cancelled';
-      final accepted = await _voice.play(id, file.path);
+      final accepted = await _playClip(id, file);
       if (generation != _generation) return 'cancelled';
       return accepted ? null : 'cannot play ${audio.ext}';
     } on CompanionVoiceError catch (error) {
       return generation == _generation ? error.reason : 'cancelled';
     } finally {
-      // Android has opened the descriptor and iOS has loaded the clip before
-      // play answers. A refusal or a later stop may send no terminal event.
+      // A successful reply means the native player has opened the file.
+      // An explicit stop retires the file even if opening it is still pending.
       _finish(id);
     }
   }
@@ -442,6 +442,11 @@ class CompanionSpeaker {
     return file;
   }
 
+  // A retired player can answer after another request. A stop must free
+  // the queue without waiting for that old file to open.
+  Future<bool> _playClip(String id, File file, {bool call = false}) =>
+      Future.any([_voice.play(id, file.path, call: call), _cut.future.then((_) => false)]);
+
   Future<void> _pump() async {
     if (_pumping) return;
     _pumping = true;
@@ -473,7 +478,7 @@ class CompanionSpeaker {
               }
               if (line.beforePlay case final wait?) await wait();
               if (line.generation != _generation) continue;
-              started = await _voice.play(line.id, file.path, call: line.call);
+              started = await _playClip(line.id, file, call: line.call);
             } on FileSystemException {
               started = false;
             }

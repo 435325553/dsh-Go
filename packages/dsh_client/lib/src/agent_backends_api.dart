@@ -61,6 +61,8 @@ class AgentBackendInfo {
     this.installVersion,
     this.resumable = false,
     this.canArchiveSessions = false,
+    this.canDeleteSessions = false,
+    this.canRemoveComponent = false,
     this.apiKey,
     this.activeChannel,
     this.oauth,
@@ -93,6 +95,8 @@ class AgentBackendInfo {
       installVersion: asString(asMapOrEmpty(map['install'])['version']),
       resumable: asBool(map['resumable']) ?? false,
       canArchiveSessions: asBool(map['canArchiveSessions']) ?? false,
+      canDeleteSessions: asBool(map['canDeleteSessions']) ?? false,
+      canRemoveComponent: asBool(map['canRemoveComponent']) ?? false,
       apiKey: map['apiKey'] == null ? null : AgentApiKey.fromJson(map['apiKey']),
       activeChannel: activeChannelMap == null ? null : AgentActiveChannelSummary.fromJson(activeChannelMap),
       oauth: asString(map['oauth']),
@@ -138,6 +142,8 @@ class AgentBackendInfo {
   final String? installVersion;
   final bool resumable;
   final bool canArchiveSessions;
+  final bool canDeleteSessions;
+  final bool canRemoveComponent;
 
   /// The API key new sessions run on instead of the account sign-in (no tail here).
   final AgentApiKey? apiKey;
@@ -211,6 +217,8 @@ class AgentBackendInfo {
     if (installVersion != null || installKind != null) 'install': {'kind': ?installKind, 'version': ?installVersion},
     if (resumable) 'resumable': true,
     if (canArchiveSessions) 'canArchiveSessions': true,
+    if (canDeleteSessions) 'canDeleteSessions': true,
+    if (canRemoveComponent) 'canRemoveComponent': true,
     if (apiKey case final key?) 'apiKey': {'id': key.id, 'name': key.name, 'keyTail': ?key.keyTail},
     if (activeChannel case final channel?)
       'activeChannel': {
@@ -219,6 +227,7 @@ class AgentBackendInfo {
         'transport': channel.transport,
         'protocol': ?channel.protocol,
         'host': ?channel.host,
+        'fallbackModel': ?channel.fallbackModel,
       },
     'oauth': ?oauth,
     'status': ?status,
@@ -910,6 +919,10 @@ class AgentChannel {
   Future<void> archiveSession(String backend, String sessionId, {String? cwd}) =>
       request('session-archive', {'backend': backend, 'sessionId': sessionId, 'cwd': ?cwd});
 
+  /// Delete a stored session only on a backend advertising [AgentBackendInfo.canDeleteSessions].
+  Future<void> deleteSession(String backend, String sessionId, {String? cwd}) =>
+      request('session-delete', {'backend': backend, 'sessionId': sessionId, 'cwd': ?cwd});
+
   /// [sessionId]'s recent history without starting its agent. Null when the
   /// Host cannot read it: resuming it is the way to its history then. Throws
   /// `unsupported` for a backend that keeps no readable history.
@@ -1338,6 +1351,9 @@ class AgentChannel {
   );
 
   Future<void> removeCustomAgent(String id) => request('custom-agent-remove', {'backend': id});
+
+  /// Remove the host-managed component without uninstalling an external CLI.
+  Future<void> removeComponent(String backend) => request('remove-component', {'backend': backend});
 
   Future<AgentInstallResult> installBackend(String backend) async =>
       AgentInstallResult.fromJson(await request('install', {'backend': backend}, timeout: const Duration(minutes: 10)));

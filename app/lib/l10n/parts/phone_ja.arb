@@ -141,7 +141,7 @@
   "phoneDndSuiFor": "Magisk / KernelSU に Sui モジュールが入っている端末向け",
   "phoneDndRootFor": "root 化済みの端末向け",
   "phoneDndAdbFor": "追加アプリ不要・ワイヤレスデバッグを使用",
-  "phoneDndStateInUse": "使用中",
+  "phoneDndStateInUse": "接続済み",
   "phoneDndStateNotReady": "未準備",
   "phoneDndStateUsable": "利用可能",
   "phoneDndStateNeedsGrant": "許可待ち",
@@ -407,9 +407,9 @@
   "phoneAppRulesLoosenTitle": "DSH に「{app}」の操作を許可しますか？",
   "phoneAppRulesSkipStepsTitle": "「{app}」での毎回確認をオフにしますか？",
   "phoneDndBrowserFailed": "ブラウザを開けません。URL：{url}",
-  "phoneDndChannelReady": "{channel} · 利用可能",
+  "phoneDndChannelReady": "{channel} · バックグラウンド接続済み",
   "phoneDndChannelStatus": "{channel} · {reason}",
-  "phoneDndUsing": "使用中：{channel}",
+  "phoneDndUsing": "{channel} で接続中",
   "phoneDndEnableWith": "{mode, select, shizuku{Shizuku でオンにする} sui{Sui でオンにする} root{Root でオンにする} adb{ダイレクトADB でオンにする} other{邪魔しないモードをオンにする}}",
   "phoneDndSwitchTo": "{mode, select, shizuku{Shizuku に切り替え} sui{Sui に切り替え} root{Root に切り替え} adb{ダイレクトADB に切り替え} other{このチャンネルに切り替え}}",
   "phoneControlWorkingApp": "「{app}」を操作中",
@@ -510,7 +510,7 @@
   "phoneResumeTaskFailed": "再開できませんでした。直前の操作がまだ終了処理中の可能性があります。",
   "phoneStoppedTask": "スマホタスク {task} を停止しました",
   "phoneTaskDrainingHint": "直前の操作の終了とバックグラウンド画面のクリーンアップを待機中です。",
-  "phoneTaskCleanupFailedHint": "バックグラウンド画面のクリーンアップを確認できなかったため、スマホ操作を一時ロックしています。",
+  "phoneTaskCleanupFailedHint": "解放を確認できません。同じリソースを使うタスクは待機します。",
   "phoneFinishingTask": "スマホタスク {task} を終了処理中",
   "phoneCleanupRetry": "クリーンアップを再試行",
   "phoneCleanupRetryFailed": "前回のバックグラウンド画面のクリーンアップがまだ確認できていないため、画面の占有を維持しています。",
@@ -624,5 +624,7 @@
   "phonePreviewHd": "高画質プレビュー",
   "phonePreviewHdDescription": "アプリ内で最大 540 × 1200 で表示します。電池の消費量が増えることがあります。大きすぎるフレームは画質を下げて表示します。",
   "phoneOperatorReviewProvider": "選択中のカスタムモデルを利用できません。この端末のプロバイダーを確認してください。URL、プロトコル、ヘッダーの変更後はこの端末で API キーを再入力して保存してください。",
-  "phoneAdbPortInputHint": "IP:ポートを貼り付けるとポートのみ使用"
+  "phoneAdbPortInputHint": "IP:ポートを貼り付けるとポートのみ使用",
+  "phoneDndRouting": "バックグラウンド画面を指定しないと、メイン画面が使われる場合があります。",
+  "phoneTaskStoppedAccessibility": "ユーザー補助の接続が切れました。サービスの接続を確認してください。"
 }

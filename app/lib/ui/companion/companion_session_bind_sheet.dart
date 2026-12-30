@@ -11,12 +11,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../companion/companion_state.dart';
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
+import '../../state/draft_store.dart' show ChatDraftOwner, chatDraftOwnerProvider;
 import '../../state/hosts_state.dart';
 import '../chat/media/media_format.dart' show chatTitleShown;
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
 import '../settings/settings_widgets.dart';
 import '../theme/app_icons.dart';
+import 'companion_log.dart';
 
 @immutable
 class CompanionBindCandidate {
@@ -146,7 +148,7 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
   bool _loading = true;
   bool _failed = false;
   int _loadEpoch = 0;
-  HostRef? _host;
+  ChatDraftOwner? _owner;
   DshClient? _client;
 
   @override
@@ -157,9 +159,10 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
 
   Future<void> _load({bool initial = false}) async {
     final epoch = ++_loadEpoch;
-    final host = ref.read(activeHostProvider);
+    final owner = ref.read(chatDraftOwnerProvider);
+    final host = owner.host;
     final client = ref.read(activeConnectionProvider).value?.client;
-    _host = host;
+    _owner = owner;
     _client = client;
     if (client == null) {
       if (initial) {
@@ -187,7 +190,7 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
     bool current() =>
         mounted &&
         epoch == _loadEpoch &&
-        ref.read(activeHostProvider) == host &&
+        ref.read(chatDraftOwnerProvider) == owner &&
         identical(ref.read(activeConnectionProvider).value?.client, client);
     try {
       final items = await loadCompanionBindCandidates(
@@ -231,16 +234,17 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
-    final host = ref.watch(activeHostProvider);
+    final owner = ref.watch(chatDraftOwnerProvider);
     final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
-    if (host != _host || !identical(client, _client)) {
+    final changed = owner != _owner || !identical(client, _client);
+    if (changed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_load());
       });
     }
     final maxHeight = MediaQuery.sizeOf(context).height * 0.65;
     final now = DateTime.now();
-    final items = _candidates;
+    final items = changed ? null : _candidates;
     final hasSwitchable = items != null && items.any((c) => !c.current);
 
     Widget body;
@@ -300,7 +304,22 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
                         if (candidate.current) l10n.companionBindSessionCurrent,
                       ].join(' · '),
                       chevron: !candidate.current,
-                      trailing: candidate.current ? const Icon(AppIcons.selected, size: 20) : null,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            key: ValueKey('companion-history-${candidate.sessionId}'),
+                            tooltip: l10n.companionMenuHistory,
+                            icon: const Icon(AppIcons.history, size: 20),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => _SessionHistory(client: client, owner: owner, candidate: candidate),
+                              ),
+                            ),
+                          ),
+                          if (candidate.current) const Icon(AppIcons.selected, size: 20),
+                        ],
+                      ),
                       onTap: candidate.current ? null : () => Navigator.of(context).pop(candidate),
                     ),
                 ],
@@ -350,6 +369,119 @@ class _Message extends StatelessWidget {
         text,
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// A read-only snapshot. No follow, activation, mark-as-read or room rebind.
+/// Older pages keep the same cut even if the original chat receives new turns.
+class _SessionHistory extends ConsumerStatefulWidget {
+  const _SessionHistory({required this.client, required this.owner, required this.candidate});
+
+  final DshClient client;
+  final ChatDraftOwner owner;
+  final CompanionBindCandidate candidate;
+
+  @override
+  ConsumerState<_SessionHistory> createState() => _SessionHistoryState();
+}
+
+class _SessionHistoryState extends ConsumerState<_SessionHistory> {
+  final _window = HistoryWindow(turnWindow: const TurnWindow(50, 2));
+  final _log = ChatTranscript();
+  int? _through;
+  bool _loading = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  bool _current() =>
+      mounted &&
+      ref.read(chatDraftOwnerProvider) == widget.owner &&
+      identical(ref.read(activeConnectionProvider).value?.client, widget.client);
+
+  Future<void> _load() async {
+    if (_loading || !_current()) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final id = widget.candidate.sessionId;
+      if (_through == null) {
+        final cut = await widget.client.projections(id);
+        if (!_current()) return;
+        if (cut == null ||
+            cut.agentPreset != companionPresetId ||
+            cut.values['dshGoCompanionPhoneOwnership'] == false) {
+          throw StateError('Companion session unavailable');
+        }
+        _through = cut.asOfSeq;
+      }
+      if (_through! < 0) return;
+      final page = await _window.read(
+        widget.client,
+        id,
+        throughSeq: _through!,
+        beforeSeq: _log.oldestSeq,
+        current: _current,
+      );
+      if (_current()) _log.prependHistory(page);
+    } on Object {
+      if (_current()) _failed = true;
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final owner = ref.watch(chatDraftOwnerProvider);
+    final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
+    if (owner != widget.owner || !identical(client, widget.client)) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(l10n.companionHostSelectionChanged)),
+      );
+    }
+    void close() => Navigator.of(context).pop();
+    return Scaffold(
+      body: Column(
+        children: [
+          Expanded(
+            child: CompanionLog(
+              entries: companionLogFromChat([
+                for (final item in _log.items)
+                  if (item is UserChatItem || item is AssistantChatItem) item,
+              ], includeThinking: false),
+              name: widget.candidate.displayTitle(l10n),
+              layout: CompanionLogLayout.full,
+              sessionId: widget.candidate.sessionId,
+              sessionOwner: widget.owner,
+              onClose: close,
+              onLeave: close,
+              bottomInset: MediaQuery.paddingOf(context).bottom,
+              history: _log.events.length,
+              loadingOlder: _loading,
+              onLoadOlder: _log.hasMoreHistory && !_failed ? _load : null,
+            ),
+          ),
+          if (_failed)
+            SafeArea(
+              top: false,
+              child: TextButton.icon(
+                onPressed: _load,
+                icon: const Icon(AppIcons.refresh),
+                label: Text('${l10n.stateChatHistoryFailed} · ${l10n.commonRetry}'),
+              ),
+            ),
+        ],
       ),
     );
   }

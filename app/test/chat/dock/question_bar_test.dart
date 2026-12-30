@@ -1,8 +1,11 @@
+import 'package:dsh_app/state/chat_reveal.dart';
+import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/session_detail_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
 import 'package:dsh_app/ui/chat/dock/question_bar.dart';
+import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/chat/widgets/question_card.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +61,87 @@ void main() {
     matching: find.textContaining('Any late notes?', findRichText: true),
   );
   final field = find.descendant(of: find.byType(QuestionCard), matching: find.byType(TextField));
+
+  testWidgets('the dock countdown stops at zero without dismissing the form or forcing an answer', (tester) async {
+    usePhoneView(tester);
+    mockClipboard(tester);
+    const request = UserQuestionRequest(
+      eventId: 'timed',
+      sessionId: 's1',
+      timed: true,
+      waitCallId: 'wait',
+      questions: [UserQuestion(id: 'ask', question: 'Timed question')],
+    );
+    final old = runClock;
+    runClock = tester.binding.clock.now;
+    addTearDown(() => runClock = old);
+    final harness = ChatHarness(
+      session: 's1',
+      states: {
+        's1': const ChatState(loading: false, running: true, questions: [request]),
+      },
+      extra: [
+        questionWaitProvider(request)
+            .overrideWith((ref) async => (since: runClock(), budget: const Duration(seconds: 5))),
+      ],
+    );
+    await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
+    await pumpFrames(tester, 8);
+    Finder time(String label) => find.descendant(of: find.byType(QuestionDockSlot), matching: find.text(label));
+    expect(time('0:05'), findsOneWidget);
+    await tester.enterText(field, 'still editing');
+    await tester.pump(const Duration(seconds: 2));
+    expect(time('0:03'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(time('0:00'), findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, 'still editing');
+    expect(harness.controllers['s1']!.answers, isEmpty);
+    harness.controllers['s1']!.emit(const ChatState(loading: false));
+    await pumpFrames(tester, 8);
+    expect(time('0:00'), findsNothing);
+    expect(field, findsNothing);
+  });
+
+  testWidgets('the waiting dock brings the pending form into view and keeps its draft', (tester) async {
+    usePhoneView(tester);
+    mockClipboard(tester);
+    const request = UserQuestionRequest(
+      eventId: 'waiting',
+      sessionId: 's1',
+      questions: [UserQuestion(id: 'ask', question: 'Current question')],
+    );
+    final harness = ChatHarness(
+      session: 's1',
+      states: {
+        's1': const ChatState(loading: false, running: true, questions: [request]),
+      },
+    );
+    await tester.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
+    await pumpFrames(tester, 9);
+    final pinned = find.descendant(
+      of: find.byType(QuestionDockSlot),
+      matching: find.textContaining('Current question', findRichText: true),
+    );
+    final composer = find.descendant(of: find.byType(Composer), matching: find.byType(TextField));
+    expect(pinned, findsOneWidget);
+    expect(tester.getBottomLeft(pinned).dy, lessThan(tester.getTopLeft(composer).dy));
+    expect(find.byType(QuestionCard), findsOneWidget);
+    final container = ProviderScope.containerOf(tester.element(field));
+    await tester.enterText(field, 'draft answer');
+    await tester.tap(pinned);
+    await pumpFrames(tester, 8);
+    expect(container.read(chatRevealProvider)?.sessionId, 's1');
+    expect(tester.widget<TextField>(field).controller!.text, 'draft answer');
+    expect(harness.controllers['s1']!.answers, isEmpty);
+    await tester.tap(find.text('提交'));
+    await pumpFrames(tester, 3);
+    final sent = harness.controllers['s1']!.answers.single;
+    expect(sent.$1, same(request));
+    expect(sent.$2.single.custom, 'draft answer');
+    harness.controllers['s1']!.emit(const ChatState(loading: false));
+    await pumpFrames(tester, 8);
+    expect(pinned, findsNothing);
+  });
 
   testWidgets('late answers live above the composer and keep drafts even after a failed RPC', (tester) async {
     final panels = await mount(tester);

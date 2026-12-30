@@ -3430,6 +3430,9 @@ class L10nEs extends L10n {
   String get agentImagesTooLarge => 'Demasiadas imágenes grandes de una vez. Envía menos.';
 
   @override
+  String get agentGatewayFallback => 'Modelo de la pasarela si no hay coincidencias';
+
+  @override
   String get agentCustomTitle => 'Agentes personalizados';
 
   @override
@@ -4157,6 +4160,20 @@ class L10nEs extends L10n {
   @override
   String get agentCodexServerCrash =>
       'El servidor de Codex se cerró inesperadamente (SIGSEGV / 139). Comprueba la versión de la CLI y el entorno de inicio en el equipo. Indica la hora del fallo al informar.';
+
+  @override
+  String get agentRemoveComponent => 'Desinstalar componente';
+
+  @override
+  String get agentRemoveSdk => 'Desinstalar el SDK de Claude';
+
+  @override
+  String get agentRemoveSdkConfirm =>
+      'Se eliminarán solo el SDK de Claude y el entorno que DSH Go instaló en este equipo. Se conservan la CLI independiente, los datos de acceso, los canales y el historial. Puedes reinstalar el SDK más tarde.';
+
+  @override
+  String get agentComponentBusy =>
+      'El componente está en uso. Cierra las sesiones activas y espera a que termine el inicio de sesión o la instalación.';
 
   @override
   String get agentSlashGroupApp => 'App';
@@ -8608,6 +8625,16 @@ class L10nEs extends L10n {
       'El host no pudo iniciar el entorno aislado de código. No se ejecutó run_code. Inicia un chat con un ajuste que permita llamar a las herramientas directamente o cambia a un host que admita el entorno aislado.';
 
   @override
+  String get chatTranslateNewReplies => 'Traducir nuevas respuestas';
+
+  @override
+  String get chatTranslateNewRepliesHint =>
+      'Envía el texto de las nuevas respuestas al servicio de traducción del host hasta que salgas del chat.';
+
+  @override
+  String get chatTranslateNewRepliesOff => 'Detener la traducción automática';
+
+  @override
   String get commonCancel => 'Cancelar';
 
   @override
@@ -11851,6 +11878,13 @@ class L10nEs extends L10n {
   String companionScreenLastRead(String time) {
     return 'Última lectura de pantalla el $time';
   }
+
+  @override
+  String get companionScreenDetail => 'Más detalle en las imágenes';
+
+  @override
+  String get companionScreenDetailHint =>
+      'Si el host y el modelo lo permiten, el lado largo de las capturas y fotos del álbum puede pasar de 512 a 1024 píxeles. El texto pequeño se lee mejor, pero el consumo de datos y memoria y el coste pueden aumentar.';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -22246,7 +22280,7 @@ class L10nEs extends L10n {
   String get phoneDndAdbFor => 'Sin apps extra, mediante depuración inalámbrica';
 
   @override
-  String get phoneDndStateInUse => 'En uso';
+  String get phoneDndStateInUse => 'Conectado';
 
   @override
   String get phoneDndStateNotReady => 'No listo';
@@ -23142,7 +23176,7 @@ class L10nEs extends L10n {
 
   @override
   String phoneDndChannelReady(String channel) {
-    return '$channel · Listo';
+    return '$channel · Canal de fondo conectado';
   }
 
   @override
@@ -23152,7 +23186,7 @@ class L10nEs extends L10n {
 
   @override
   String phoneDndUsing(String channel) {
-    return 'Usando: $channel';
+    return 'Conexión por $channel';
   }
 
   @override
@@ -23553,7 +23587,7 @@ class L10nEs extends L10n {
 
   @override
   String get phoneTaskCleanupFailedHint =>
-      'No se confirmó la limpieza de la pantalla en segundo plano; Control del teléfono sigue bloqueado.';
+      'No se ha confirmado la liberación. Las tareas que necesitan el mismo recurso deben esperar.';
 
   @override
   String phoneFinishingTask(int task) {
@@ -24067,6 +24101,12 @@ class L10nEs extends L10n {
 
   @override
   String get phoneAdbPortInputHint => 'Pega IP:puerto para usar solo el puerto';
+
+  @override
+  String get phoneDndRouting => 'Pide usar la pantalla en segundo plano o la tarea podría usar la principal.';
+
+  @override
+  String get phoneTaskStoppedAccessibility => 'Se interrumpió la conexión de accesibilidad. Comprueba el servicio.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -32157,6 +32197,19 @@ class L10nEs extends L10n {
 
   @override
   String get shellMovePinDown => 'Bajar chat fijado';
+
+  @override
+  String get shellAgentHideHere => 'Ocultar en este dispositivo';
+
+  @override
+  String get shellAgentHiddenHere => 'Ocultos en este dispositivo';
+
+  @override
+  String get shellAgentUnhide => 'Volver a mostrar';
+
+  @override
+  String get shellAgentDeleteConfirm =>
+      'Se eliminarán del historial de Claude en el host esta conversación y los registros de sus subagentes. Afectará a todos los dispositivos que usan ese host. No podrás deshacerlo aquí.';
 
   @override
   String get skydiveTitle => 'Skydive';
@@ -43102,6 +43155,10 @@ class L10nEs extends L10n {
   @override
   String get webReopenConfirm =>
       'Es posible que se pierdan el texto y los archivos adjuntos sin enviar. ¿Volver a abrir esta página?';
+
+  @override
+  String get webPluginBootSlow =>
+      'La carga de los complementos web lleva un rato sin avanzar. Puedes seguir esperando o volver a intentarlo.';
 
   @override
   String get workshopTitle => 'Taller';

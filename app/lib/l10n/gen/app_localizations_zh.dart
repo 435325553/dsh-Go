@@ -3270,6 +3270,9 @@ class L10nZh extends L10n {
   String get agentImagesTooLarge => '图片太多太大，一次发不过去，少放几张再发';
 
   @override
+  String get agentGatewayFallback => '未匹配时使用的网关模型';
+
+  @override
   String get agentCustomTitle => '自定义 Agent';
 
   @override
@@ -3961,6 +3964,18 @@ class L10nZh extends L10n {
 
   @override
   String get agentCodexServerCrash => 'Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。';
+
+  @override
+  String get agentRemoveComponent => '卸载组件';
+
+  @override
+  String get agentRemoveSdk => '卸载 Claude SDK';
+
+  @override
+  String get agentRemoveSdkConfirm => '只移除这台主机上由 DSH Go 安装的 Claude SDK 和随附程序。独立安装的 CLI、登录信息、渠道和历史会话都会保留。之后可以重新安装。';
+
+  @override
+  String get agentComponentBusy => '组件正在使用中。请先关闭相关会话，等登录或安装结束后再试。';
 
   @override
   String get agentSlashGroupApp => 'App';
@@ -8084,6 +8099,15 @@ class L10nZh extends L10n {
   String get chatCodeSandboxHint => '主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。';
 
   @override
+  String get chatTranslateNewReplies => '自动翻译新回复';
+
+  @override
+  String get chatTranslateNewRepliesHint => '将后续回复正文发给主机配置的翻译服务，离开此对话后关闭。';
+
+  @override
+  String get chatTranslateNewRepliesOff => '停止自动翻译';
+
+  @override
   String get commonCancel => '取消';
 
   @override
@@ -11129,6 +11153,12 @@ class L10nZh extends L10n {
   String companionScreenLastRead(String time) {
     return '上次读取屏幕 $time';
   }
+
+  @override
+  String get companionScreenDetail => '提高看图清晰度';
+
+  @override
+  String get companionScreenDetailHint => '主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -20987,7 +21017,7 @@ class L10nZh extends L10n {
   String get phoneDndAdbFor => '不装别的 App，用无线调试';
 
   @override
-  String get phoneDndStateInUse => '使用中';
+  String get phoneDndStateInUse => '已连接';
 
   @override
   String get phoneDndStateNotReady => '未就绪';
@@ -21805,7 +21835,7 @@ class L10nZh extends L10n {
 
   @override
   String phoneDndChannelReady(String channel) {
-    return '$channel · 可以用了';
+    return '$channel · 后台通道已连接';
   }
 
   @override
@@ -21815,7 +21845,7 @@ class L10nZh extends L10n {
 
   @override
   String phoneDndUsing(String channel) {
-    return '正在使用：$channel';
+    return '已连接 $channel';
   }
 
   @override
@@ -22175,7 +22205,7 @@ class L10nZh extends L10n {
   String get phoneTaskDrainingHint => '正在等待上一动作退出并清理后台屏。';
 
   @override
-  String get phoneTaskCleanupFailedHint => '后台屏清理未确认，手机操控暂被锁定。';
+  String get phoneTaskCleanupFailedHint => '资源释放尚未确认，使用同一资源的任务仍需等待。';
 
   @override
   String phoneFinishingTask(int task) {
@@ -22641,6 +22671,12 @@ class L10nZh extends L10n {
 
   @override
   String get phoneAdbPortInputHint => '可粘贴 IP:端口，只取端口';
+
+  @override
+  String get phoneDndRouting => '请明确指定后台屏，否则任务可能使用主屏。';
+
+  @override
+  String get phoneTaskStoppedAccessibility => '无障碍连接中断，请检查服务是否仍已连接。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -30158,6 +30194,18 @@ class L10nZh extends L10n {
 
   @override
   String get shellMovePinDown => '下移置顶对话';
+
+  @override
+  String get shellAgentHideHere => '仅在本机隐藏';
+
+  @override
+  String get shellAgentHiddenHere => '本机已隐藏';
+
+  @override
+  String get shellAgentUnhide => '恢复显示';
+
+  @override
+  String get shellAgentDeleteConfirm => '将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。';
 
   @override
   String get skydiveTitle => 'Skydive';
@@ -40315,6 +40363,9 @@ class L10nZh extends L10n {
 
   @override
   String get webReopenConfirm => '未发送的文字和附件可能会丢失。确定要重新打开当前网页吗？';
+
+  @override
+  String get webPluginBootSlow => '网页插件加载进度长时间没有变化。可以继续等待或重试。';
 
   @override
   String get workshopTitle => '创意工坊';

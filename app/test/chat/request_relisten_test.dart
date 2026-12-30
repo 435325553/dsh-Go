@@ -117,6 +117,7 @@ class _Link implements MuxTransferLink {
   @override
   late void Function(String, MuxTransferProgress) onTransfer;
   late String follow;
+  final waits = <String, Map<String, Object?>>{};
   final cancelled = <String>[];
   void progress(int chunks, {int total = 2}) => onTransfer(follow, (
     receivedBytes: chunks * 524288,
@@ -152,6 +153,10 @@ class _Link implements MuxTransferLink {
           event(request);
         }
       });
+      return;
+    }
+    if (endpoint == 'userQuestions/attachWait') {
+      waits[streamId] = payload;
       return;
     }
     if (endpoint != 'session/follow') throw StateError('unexpected stream $endpoint');
@@ -324,6 +329,46 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets('the visible question samples the remaining time and immediately returns the wait to the host', (tester) async {
+    final h = await _Harness.start(tester);
+    h.host.ask('question', 'question-1', callId: 'c1');
+    await h.flush(tester);
+    final request = h.state.questions.single;
+    final link = h.host.links.single;
+    final wait = questionWaitProvider(request);
+    final listener = h.container.listen(wait, (_, _) {});
+    await h.flush(tester);
+    expect(link.waits.values.single['args'], {'agentId': 's', 'callId': 'c1'});
+    final id = link.waits.keys.single;
+    link.item(id, {'remainingMs': 3550});
+    await h.flush(tester);
+    expect(h.container.read(wait).requireValue?.budget, const Duration(milliseconds: 3550));
+    expect(link.cancelled, containsOnce(id));
+    await tester.pump(const Duration(seconds: 4));
+    expect(h.host.answers, isEmpty);
+    expect(h.state.questions.single, same(request));
+    listener.close();
+    await h.flush(tester);
+    expect(link.cancelled, containsOnce(id));
+  });
+
+  testWidgets('leaving before the countdown arrives releases the right wait without answering', (tester) async {
+    final h = await _Harness.start(tester);
+    h.host.ask('question', 'question-2', callId: 'c2');
+    await h.flush(tester);
+    final request = h.state.questions.single;
+    final link = h.host.links.single;
+    final listener = h.container.listen(questionWaitProvider(request), (_, _) {});
+    await h.flush(tester);
+    final id = link.waits.keys.single;
+    listener.close();
+    await h.flush(tester);
+    expect(link.cancelled, containsOnce(id));
+    link.item(id, {'remainingMs': 500});
+    await h.flush(tester);
+    expect(h.host.answers, isEmpty);
+  });
 
   testWidgets('snapshot speed and ETA use received chunks from just the current attempt', (tester) async {
     final h = await _Harness.start(tester);

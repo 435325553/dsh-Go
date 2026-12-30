@@ -824,7 +824,7 @@ internal object PetOverlay {
             renderer.state(machine.last?.state ?: PetPack.IDLE, machine.last?.reduceMotion == true)
             renderer.dim(dimmed)
             renderer.edge(if (tucking.tucked) dock.side else null, false)
-            renderer.start(retry = companionProblem != null)
+            renderer.start(retry = companionRecovery.retried)
         } catch (_: RuntimeException) {
             if (current()) companionFailed("companion_hardware_unavailable")
         }

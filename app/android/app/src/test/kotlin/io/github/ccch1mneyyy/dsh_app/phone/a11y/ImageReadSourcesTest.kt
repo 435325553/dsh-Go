@@ -22,6 +22,23 @@ class ImageReadSourcesTest {
             capturedWindowId = windowId, hiddenOverlayWindowIds = hidden)
     private fun window(id: Int, pkg: String?) = UiWindow(id, WindowKind.APP, pkg, null, box, null)
 
+    @Test fun companionDropsFramesDuringKeyboardAndWindowResizeWithoutRejectingContentChanges() {
+        fun frame(screen: Box = box, window: Box = box, content: Box = window, keyboard: Boolean = false,
+                  text: String = "one", id: Int = 7) = Capture(
+            listOf(UiWindow(id, WindowKind.APP, "example.a", null, window, UiNode(bounds = content, text = text))),
+            emptyList(), keyboard, screen, "example.a", false, false, false, takenAt = 0L,
+        )
+        val before = frame()
+        val raised = Box(0, 0, 100, 140)
+        assertFalse(frame(window = raised).sameCompanionLayout(before))
+        assertFalse(frame(content = raised).sameCompanionLayout(before))
+        assertFalse(frame(keyboard = true).sameCompanionLayout(before))
+        assertFalse(frame(screen = Box(0, 0, 200, 100)).sameCompanionLayout(before))
+        assertFalse(frame(id = 8).sameCompanionLayout(before))
+        assertTrue(frame(text = "two").sameCompanionLayout(before))
+        assertTrue(frame(window = raised).sameCompanionLayout(frame(window = raised)))
+    }
+
     @Test fun actualWindowTargetIncludesOnlyThatId() {
         val source = cap(listOf(CapturedImageWindow(1, app, "example.a"),
             CapturedImageWindow(2, app, "example.denied")), listOf(window(1, "example.a"), window(2, "example.denied")))

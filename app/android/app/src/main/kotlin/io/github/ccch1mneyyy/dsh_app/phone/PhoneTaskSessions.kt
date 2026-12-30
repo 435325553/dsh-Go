@@ -166,7 +166,7 @@ class PhoneTaskSessions(
     private val entries = linkedMapOf(Key(null, null) to legacy)
     private val stoppedSessions = HashSet<String?>()
     // Ambient stops can recover into a new run; an explicit user stop revokes that option.
-    private val recoverableStoppedSessions = HashSet<String>()
+    private val recoverableStoppedSessions = HashMap<String, PhoneTasks.StopSource>()
     private val endedRuns = HashMap<Key, String>()
     private val retainedRuns = HashSet<Key>()
     private val lastAdmitted = mutableMapOf<String?, Task>()
@@ -326,7 +326,7 @@ class PhoneTaskSessions(
                 it.journalRecord != null || it.ending || it.endRequested && !it.endSettled || it.tasks.isActive }) return false
         // Cold/queued records from before the stop are old runs too.
         records.forEach {
-            if (!it.stopped) it.stopSource = PhoneTasks.StopSource.ENVIRONMENT
+            if (!it.stopped) it.stopSource = recoverableStoppedSessions[sessionId]
             it.stopped = true
         }
         stoppedSessions -= sessionId
@@ -675,11 +675,7 @@ class PhoneTaskSessions(
     private fun stopMessage(task: Task?, sessionId: String?): String {
         // Legacy calls have no session fence. Their current stop belongs to the PhoneTasks holder.
         val source = if (task === legacy) legacy.tasks.snapshot().stopSource else task?.takeIf { it.stopped }?.stopSource
-        return when (source) {
-            PhoneTasks.StopSource.USER -> PhoneTasks.STOPPED_MESSAGE
-            PhoneTasks.StopSource.SCREEN_OFF, PhoneTasks.StopSource.ENVIRONMENT -> PhoneTasks.ENV_STOPPED_MESSAGE
-            null -> if (sessionId in recoverableStoppedSessions) PhoneTasks.ENV_STOPPED_MESSAGE else PhoneTasks.STOPPED_MESSAGE
-        }
+        return (source ?: recoverableStoppedSessions[sessionId])?.message ?: PhoneTasks.STOPPED_MESSAGE
     }
     private fun stopped(admission: Admission): ToolOutput {
         val reason = synchronized(lock) { stopMessage(admission.task, admission.task?.sessionId) }
@@ -1210,7 +1206,8 @@ class PhoneTaskSessions(
             // An accepted run end already fences this run; cleanup must not stop its successor.
             if (task.sessionId != null && !task.endRequested) {
                 if (state.stopSource == PhoneTasks.StopSource.USER) recoverableStoppedSessions -= task.sessionId
-                else if (task.sessionId !in stoppedSessions) recoverableStoppedSessions += task.sessionId
+                else if (task.sessionId !in stoppedSessions)
+                    recoverableStoppedSessions[task.sessionId] = state.stopSource ?: PhoneTasks.StopSource.ENVIRONMENT
                 task.stopSource = state.stopSource
                 task.stopped = true
                 stoppedSessions += task.sessionId

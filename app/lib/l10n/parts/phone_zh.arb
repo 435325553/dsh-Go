@@ -148,7 +148,7 @@
   "phoneDndSuiFor": "Magisk 或 KernelSU 装了 Sui 模块",
   "phoneDndRootFor": "已 root 的手机",
   "phoneDndAdbFor": "不装别的 App，用无线调试",
-  "phoneDndStateInUse": "使用中",
+  "phoneDndStateInUse": "已连接",
   "phoneDndStateNotReady": "未就绪",
   "phoneDndStateUsable": "可以用",
   "phoneDndStateNeedsGrant": "待授权",
@@ -480,7 +480,7 @@
       }
     }
   },
-  "phoneDndChannelReady": "{channel} · 可以用了",
+  "phoneDndChannelReady": "{channel} · 后台通道已连接",
   "@phoneDndChannelReady": {
     "placeholders": {
       "channel": {
@@ -499,7 +499,7 @@
       }
     }
   },
-  "phoneDndUsing": "正在使用：{channel}",
+  "phoneDndUsing": "已连接 {channel}",
   "@phoneDndUsing": {
     "placeholders": {
       "channel": {
@@ -753,7 +753,7 @@
   "phoneResumeTaskFailed": "暂时没能恢复，上一动作可能仍在收尾。",
   "phoneStoppedTask": "手机任务 {task} 已停止",
   "phoneTaskDrainingHint": "正在等待上一动作退出并清理后台屏。",
-  "phoneTaskCleanupFailedHint": "后台屏清理未确认，手机操控暂被锁定。",
+  "phoneTaskCleanupFailedHint": "资源释放尚未确认，使用同一资源的任务仍需等待。",
   "@phoneStoppedTask": {
     "placeholders": {
       "task": {
@@ -998,5 +998,7 @@
   "phonePreviewHd": "高清预览",
   "phonePreviewHdDescription": "应用内预览最高 540 × 1200，可能更耗电。画面过大时自动降低清晰度。",
   "phoneOperatorReviewProvider": "所选自定义模型暂不可用。请核对本机渠道。改过地址、协议或请求头后，请在本机重新输入 API Key 并保存。",
-  "phoneAdbPortInputHint": "可粘贴 IP:端口，只取端口"
+  "phoneAdbPortInputHint": "可粘贴 IP:端口，只取端口",
+  "phoneDndRouting": "请明确指定后台屏，否则任务可能使用主屏。",
+  "phoneTaskStoppedAccessibility": "无障碍连接中断，请检查服务是否仍已连接。"
 }

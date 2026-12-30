@@ -1586,6 +1586,7 @@ class ContextTab extends ConsumerWidget {
       children: [
         SessionUsageSections(usage: usage, pricing: pricing, speed: speed),
         if (editable != null) TokenPriceButton(model: editable),
+        SubagentUsageSection(sessionId: sessionId),
         if (recent.isNotEmpty)
           ListPageCard(
             title: l10n.hubSessionTurnUsage,

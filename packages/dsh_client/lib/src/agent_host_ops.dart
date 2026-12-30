@@ -148,6 +148,7 @@ class AgentActiveChannelSummary {
     this.transport = 'gateway',
     this.protocol,
     this.host,
+    this.fallbackModel,
   });
 
   factory AgentActiveChannelSummary.fromJson(Object? json) {
@@ -159,6 +160,7 @@ class AgentActiveChannelSummary {
       transport: _nonEmptyString(map['transport']) ?? 'gateway',
       protocol: asString(map['protocol']),
       host: asString(map['host']),
+      fallbackModel: _nonEmptyString(map['fallbackModel']),
     );
   }
 
@@ -169,6 +171,7 @@ class AgentActiveChannelSummary {
   final String transport;
   final String? protocol;
   final String? host;
+  final String? fallbackModel;
 }
 
 /// One backend's route state inside the Host's loopback channel gateway.

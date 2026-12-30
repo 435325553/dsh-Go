@@ -149,17 +149,23 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     if (navigator.mounted) navigator.popUntil((route) => route.isFirst);
   }
 
-  Future<void> _confirmReinstall(AgentBackendInfo backend) async {
+  bool _removing = false;
+
+  Future<void> _confirmChange(AgentBackendInfo backend, {bool remove = false}) async {
     final connection = ref.read(agentBackendsConnectionProvider);
+    if (connection == null) return;
     final l10n = context.l10n;
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(l10n.agentCodexReinstall),
-        content: Text(l10n.agentCodexReinstallConfirm(backend.installVersion!)),
+        title: Text(remove ? l10n.agentRemoveSdk : l10n.agentCodexReinstall),
+        content: Text(remove ? l10n.agentRemoveSdkConfirm : l10n.agentCodexReinstallConfirm(backend.installVersion!)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l10n.agentCodexReinstall)),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(remove ? l10n.agentRemoveComponent : l10n.agentCodexReinstall),
+          ),
         ],
       ),
     );
@@ -170,7 +176,28 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
         ref.read(agentInstallsProvider).containsKey(backend.id)) {
       return;
     }
-    await installAgentWithNotice(context, ref, backend);
+    if (!remove) return installAgentWithNotice(context, ref, backend);
+
+    setState(() => _removing = true);
+    final channel = connection.client.openAgentChannel();
+    try {
+      await channel.removeComponent(backend.id);
+    } catch (error) {
+      if (mounted && identical(connection, ref.read(agentBackendsConnectionProvider))) {
+        final reason = error is DshRemoteException && error.code == 'agent-backends/busy'
+            ? l10n.agentComponentBusy
+            : agentDetectErrorReason(l10n, error);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(reason)));
+      }
+    } finally {
+      unawaited(channel.dispose());
+      if (mounted) {
+        setState(() => _removing = false);
+        if (identical(connection, ref.read(agentBackendsConnectionProvider))) {
+          ref.read(agentBackendsRefreshProvider.notifier).refresh();
+        }
+      }
+    }
   }
 
   bool _currentProbe(AgentBackendsScanState scan, AgentBackendInfo backend) =>
@@ -320,7 +347,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                           : 'npm · @openai/codex@${backend.installVersion}',
                       trailing: installing ? const AgentRowSpinner() : null,
                       chevron: false,
-                      onTap: installing ? null : () => unawaited(_confirmReinstall(backend)),
+                      onTap: installing ? null : () => unawaited(_confirmChange(backend)),
                     ),
                 ],
               ),
@@ -456,6 +483,21 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
               ),
               gap,
               AgentCliDetailsSection(backend: backend, allowOverride: allowOverride),
+            ],
+            if (backend.canRemoveComponent && _currentProbe(ref.watch(agentBackendsScanProvider), backend)) ...[
+              gap,
+              ListPageCard(
+                children: [
+                  ListPageRow(
+                    key: const ValueKey('agent-remove-component'),
+                    icon: AppIcons.delete,
+                    title: l10n.agentRemoveSdk,
+                    trailing: _removing ? const AgentRowSpinner() : null,
+                    chevron: false,
+                    onTap: installing || _removing ? null : () => unawaited(_confirmChange(backend, remove: true)),
+                  ),
+                ],
+              ),
             ],
             if (_id.startsWith('acp:custom-')) ...[
               gap,

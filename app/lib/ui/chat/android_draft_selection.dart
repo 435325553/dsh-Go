@@ -24,8 +24,11 @@ bool extendAndroidDraftSelection(KeyEvent event) {
   final keyboard = HardwareKeyboard.instance;
   // A stale Ctrl or Alt would delete a word or the entire line.
   final stale = !current.ctrl && !current.alt && (keyboard.isControlPressed || keyboard.isAltPressed);
-  if (!stale && (keyboard.isShiftPressed || !current.shift)) return false;
-  final collapse = !keyboard.isShiftPressed && !current.shift;
+  // The IME can both add Shift without a key-down and drop it without
+  // a key-up. Leave genuine word / line shortcuts to the editor.
+  final shiftChanged = current.shift != keyboard.isShiftPressed && !current.ctrl && !current.alt && !current.meta;
+  if (!stale && !shiftChanged) return false;
+  final collapse = !current.shift;
   final intent = switch (event.logicalKey) {
     LogicalKeyboardKey.arrowLeft => ExtendSelectionByCharacterIntent(forward: false, collapseSelection: collapse),
     LogicalKeyboardKey.arrowRight => ExtendSelectionByCharacterIntent(forward: true, collapseSelection: collapse),

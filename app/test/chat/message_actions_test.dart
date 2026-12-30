@@ -4,6 +4,7 @@ import 'package:dsh_app/l10n/l10n.dart' show AppLocale;
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/cot_translation_state.dart';
 import 'package:dsh_app/state/draft_store.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -11,6 +12,7 @@ import 'package:dsh_app/themes/theme_pack.dart' show ThemeAssistantStyle;
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/dsh_ui/dsh_ui_model.dart' show dshUiPlainText;
 import 'package:dsh_app/ui/chat/widgets/attachments.dart' show AttachButton;
+import 'package:dsh_app/ui/chat/widgets/message_actions.dart' show ReplyActionRow;
 import 'package:dsh_app/ui/chat/widgets/message_translation.dart';
 import 'package:dsh_app/ui/common/segmented_pill.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
@@ -26,6 +28,14 @@ import 'support/harness.dart';
 
 // ---------------------------------------------------------------------------
 // A scripted Host: unary calls through a carrier, events through watch().
+
+class _SelectedHost extends ActiveHostController {
+  @override
+  HostRef build() => HostRef.local;
+
+  @override
+  void select(HostRef host) => state = host;
+}
 
 class _Carrier extends DshCarrier {
   final Map<String, RpcResult Function(Map<String, Object?> request)> handlers = {};
@@ -298,12 +308,14 @@ void main() {
       expect(await chat().forkBeforePrompt(prompt(8)), isNull);
       expect(state().error, '分叉失败：这里不能分叉');
     });
-
   });
 
   group('reply actions', () {
     testWidgets('the plus panel forks the current context and offers a way back', (tester) async {
-      final harness = ChatHarness(session: 's1', states: {'s1': ChatState(loading: false, running: true, items: _conversation().items)});
+      final harness = ChatHarness(
+        session: 's1',
+        states: {'s1': ChatState(loading: false, running: true, items: _conversation().items)},
+      );
       await _pump(tester, harness);
       final chat = harness.controllers['s1']!..canBranchCurrent = true;
       final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
@@ -397,10 +409,82 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('selected advice goes to the current draft only, without sending or replacing text', (tester) async {
-      final harness = ChatHarness(session: 's1', states: {
-        's1': ChatState(items: [_user(1, 'next?'), _assistant(2, 'Continue')], loading: false),
+    Future<ChatHarness> listMenu(WidgetTester tester, String reply) async {
+      final harness = ChatHarness(
+        session: 's1',
+        states: {
+          's1': ChatState(items: [_user(1, 'next?'), _assistant(2, reply)], loading: false),
+        },
+      );
+      await _pump(tester, harness);
+      final more = find.descendant(of: find.byType(ReplyActionRow), matching: find.byTooltip('更多'));
+      await tester.tap(more);
+      await pumpFrames(tester);
+      return harness;
+    }
+
+    testWidgets('#1360 one whole numbered option goes into the draft at the caret', (tester) async {
+      final long = '详细说明这条建议的理由。' * 12;
+      final harness = await listMenu(tester, '结论。\n\n下一步建议：\n1. $long\n2. 生成一份摘要');
+      final field = tester.widget<TextField>(find.byType(TextField).last).controller!;
+      field.value = const TextEditingValue(text: 'first\nlast', selection: TextSelection.collapsed(offset: 6));
+      await tester.pump();
+      expect(find.text('填入输入框'), findsOneWidget);
+      expect(find.widgetWithText(SettingsTile, long), findsOneWidget);
+      final choice = find.widgetWithText(SettingsTile, '生成一份摘要');
+      await tester.ensureVisible(choice);
+      await pumpFrames(tester);
+      await tester.tap(choice);
+      await pumpFrames(tester);
+      expect(field.text, 'first\n生成一份摘要 last');
+      expect(harness.controllers['s1']!.sent, isEmpty);
+      expect(harness.controllers['s1']!.commandLines, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('#1360 a list containing a slash command only fills the draft', (tester) async {
+      final harness = await listMenu(tester, 'Commands\n- /plan\n- /compact');
+      final choice = find.widgetWithText(SettingsTile, '/plan');
+      await tester.ensureVisible(choice);
+      await pumpFrames(tester);
+      await tester.tap(choice);
+      await pumpFrames(tester);
+      expect(_composerTexts(tester).last.trim(), '/plan');
+      expect(harness.controllers['s1']!.sent, isEmpty);
+      expect(harness.controllers['s1']!.commandLines, isEmpty);
+    });
+
+    testWidgets('#1360 a stale list cannot insert into another session', (tester) async {
+      await listMenu(tester, 'First line.\n- Compare both\n- Try another approach');
+      final choice = find.widgetWithText(SettingsTile, 'Try another approach');
+      final onTap = tester.widget<SettingsTile>(choice).onTap!;
+      final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+      container.read(currentSessionProvider.notifier).select('s2');
+      await pumpFrames(tester);
+      onTap();
+      await pumpFrames(tester);
+      expect(_composerTexts(tester), everyElement(isEmpty));
+    });
+
+    for (final (name, reply) in const [
+      ('numbers in prose', '第 1. 次\n第 2. 次'),
+      ('indented code', '    - hello\n    - command'),
+      ('unclosed code', '~~~text\n1. hello\n2. command'),
+      ('non-final list', '- hello\n- command\n\nDone.'),
+    ]) {
+      testWidgets('#1360 no insertion rows for $name', (tester) async {
+        await listMenu(tester, reply);
+        expect(find.text('填入输入框'), findsNothing);
       });
+    }
+
+    testWidgets('selected advice goes to the current draft only, without sending or replacing text', (tester) async {
+      final harness = ChatHarness(
+        session: 's1',
+        states: {
+          's1': ChatState(items: [_user(1, 'next?'), _assistant(2, 'Continue')], loading: false),
+        },
+      );
       await _pump(tester, harness);
       tester.view.physicalSize = const Size(1500, 1688);
       await pumpFrames(tester, 3);
@@ -418,9 +502,9 @@ void main() {
 
       await tester.longPress(find.textContaining('Continue', findRichText: true).first);
       await pumpFrames(tester);
-      final stale = tester.widget<TextSelectionToolbarTextButton>(
-        find.widgetWithText(TextSelectionToolbarTextButton, '填入输入框'),
-      ).onPressed!;
+      final stale = tester
+          .widget<TextSelectionToolbarTextButton>(find.widgetWithText(TextSelectionToolbarTextButton, '填入输入框'))
+          .onPressed!;
       final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
       container.read(currentSessionProvider.notifier).select('s2');
       await pumpFrames(tester);
@@ -459,7 +543,10 @@ void main() {
       await tester.tap(find.widgetWithText(SettingsTile, '分享'));
       await pumpFrames(tester);
       expect(find.byType(SharePanel), findsOneWidget);
-      expect(tester.widget<SegmentedPill<ShareScope>>(find.byType(SegmentedPill<ShareScope>)).selected, ShareScope.reply);
+      expect(
+        tester.widget<SegmentedPill<ShareScope>>(find.byType(SegmentedPill<ShareScope>)).selected,
+        ShareScope.reply,
+      );
       expect(platform.shared, isEmpty);
       Navigator.of(tester.element(find.byType(SharePanel))).pop();
       await pumpFrames(tester);
@@ -471,7 +558,6 @@ void main() {
       final sheet = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SelectTextSheet');
       expect(find.descendant(of: sheet, matching: find.byType(SelectionArea)), findsOneWidget);
     });
-
   });
 
   group('prompt actions', () {
@@ -573,6 +659,116 @@ void main() {
         expect(harness.controllers['s1']!.sent, isEmpty);
       });
     }
+
+    testWidgets('auto-translation is opt-in for new completed replies in this open chat only', (tester) async {
+      _platform(tester);
+      final calls = <(String, String?)>[];
+      final date = DateTime(2026, 10, 23, 9);
+      ChatState turn(int n, String text, {String? end = 'completed'}) {
+        final seq = 10 * n;
+        return ChatState(
+          items: [_user(seq, 'Private prompt'), _assistant(seq + 1, text)],
+          turns: [
+            TurnTrace(
+              turn: n,
+              startSeq: seq,
+              start: date,
+              spans: const [],
+              endSeq: end == null ? null : seq + 2,
+              end: end == null ? null : date.add(const Duration(seconds: 1)),
+              endReason: end == null ? null : TurnEndReason(end),
+            ),
+          ],
+          loading: false,
+          running: end == null,
+        );
+      }
+
+      var online = true;
+      final harness = ChatHarness(
+        session: 's1',
+        states: {'s1': turn(1, 'First response')},
+        extra: [
+          activeHostProvider.overrideWith(_SelectedHost.new),
+          cotTranslationProvider.overrideWith(
+            (ref) async => online
+                ? const CotTranslationLimits(maxTextChars: 4000, provider: 'bing', targetLanguage: 'auto')
+                : null,
+          ),
+          reasoningTranslatorProvider.overrideWithValue((text, {required limits, sessionId}) async {
+            calls.add((text, sessionId));
+            return '新回复译文';
+          }),
+        ],
+      );
+
+      Future<void> toggle(String original, String title) async {
+        await tester.longPress(find.textContaining(original, findRichText: true).first);
+        await pumpFrames(tester);
+        await tester.tap(find.widgetWithText(TextSelectionToolbarTextButton, '更多'));
+        await pumpFrames(tester);
+        final tile = find.widgetWithText(SettingsTile, title);
+        expect(tile, findsOneWidget);
+        await tester.ensureVisible(tile);
+        await tester.tap(tile);
+        await pumpFrames(tester);
+      }
+
+      await _pump(tester, harness);
+      final controller = harness.controllers['s1']!;
+      await toggle('First response', '自动翻译新回复');
+      expect(calls, isEmpty);
+      controller.emit(turn(2, 'Still generating', end: null));
+      await pumpFrames(tester);
+      controller.emit(turn(2, 'Interrupted answer', end: 'interrupted'));
+      await pumpFrames(tester);
+      controller.emit(turn(3, '这句本来就是中文'));
+      await pumpFrames(tester);
+      expect(calls, isEmpty);
+      const response = 'Read this answer.\n\n```dart\nprivateCode();\n```';
+      controller.emit(turn(4, response));
+      await pumpFrames(tester);
+      expect(calls, [('Read this answer.', 's1')]);
+      expect(find.text('新回复译文'), findsOneWidget);
+      expect(find.textContaining('Read this answer', findRichText: true), findsWidgets);
+      await tester.tap(find.text('查看原文'));
+      await pumpFrames(tester);
+      controller.emit(turn(4, response));
+      await pumpFrames(tester);
+      expect(find.text('新回复译文'), findsNothing);
+      expect(calls, hasLength(1));
+      await toggle('Read this answer', '停止自动翻译');
+      controller.emit(turn(5, 'Later reply'));
+      await pumpFrames(tester);
+      expect(calls, hasLength(1));
+      await toggle('Later reply', '自动翻译新回复');
+      final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+      online = false;
+      container.invalidate(cotTranslationProvider);
+      controller.emit(turn(6, 'While the service is disabled'));
+      await pumpFrames(tester);
+      online = true;
+      container.invalidate(cotTranslationProvider);
+      await pumpFrames(tester);
+      expect(calls, hasLength(1));
+      controller.emit(
+        turn(
+          7,
+          '<thinking>Private reasoning</thinking>\nNext reply\n'
+          'user\nCurrent runtime context. This snapshot supersedes earlier runtime-context snapshots.\n'
+          'Current working directory: "/private"',
+        ),
+      );
+      await pumpFrames(tester);
+      expect(calls.last, ('Next reply', 's1'));
+      container.read(activeHostProvider.notifier).select(const HostRef.ssh('other'));
+      await pumpFrames(tester);
+      controller.emit(turn(8, 'Private on a different host'));
+      await pumpFrames(tester);
+      expect(find.textContaining('Private on a different host', findRichText: true), findsWidgets);
+      expect(calls, hasLength(2));
+      expect(controller.sent, isEmpty);
+    });
 
     testWidgets('branch before the prompt starts blank and keeps the source draft', (tester) async {
       _platform(tester);

@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:clock/clock.dart' as clocks;
 import 'package:dsh_app/companion/companion_agent.dart';
+import 'package:dsh_app/companion/companion_agent_photo_tools.dart';
 import 'package:dsh_app/companion/companion_agent_task_ui.dart';
 import 'package:dsh_app/companion/companion_hive.dart' show companionHiveAutoApproveProvider;
 import 'package:dsh_app/companion/companion_hive_tools.dart' show companionHiveBasicTools, companionHiveTools;
@@ -35,6 +36,7 @@ import 'package:dsh_app/companion/companion_state.dart';
 import 'package:dsh_app/companion/companion_voice.dart' show CompanionPhoneLines;
 import 'package:dsh_app/companion/companion_widget.dart';
 import 'package:dsh_app/state/android_features.dart';
+import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart' show chatProvider;
 import 'package:dsh_app/notify/chat_alerts.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
@@ -895,6 +897,7 @@ class _ScreenSamplePort {
   String? silentReason;
   Map<String, Object?> visionSettings = const {};
   Map<String, Object?>? image;
+  Map? imageArgs;
   int seriousUsed;
   int seriousPermitCalls = 0;
   int finishCalls = 0;
@@ -976,6 +979,7 @@ class _ScreenSamplePort {
         if (args?['validate'] != null) {
           return {'status': valid && (args?['require_idle'] != true || userBusy == false) ? 'valid' : 'stale'};
         }
+        if (args?['image'] == true) imageArgs = args;
         samples++;
         if (sampleStatus != 'observed') return {'status': sampleStatus};
         latest = sampleId(samples);
@@ -2819,10 +2823,11 @@ void main() {
   });
 
   for (final route in ['Light', 'Host']) {
-    for (final first in ['journal', 'archive']) {
-      test('a confirmed $route reply survives two write locks when the $first opens first',
+    for (final (first, broken) in [('journal', false), ('archive', false), ('journal', true)]) {
+      test('a confirmed $route reply survives two write locks when the $first opens first (broken: $broken)',
           () => HttpOverrides.runWithHttpOverrides(() async {
-        const question = '船边的白点是什么？', words = '我看见一只水鸟。';
+        const question = '船边的白点是什么？';
+        final words = broken ? '船上\u0000有鲸🐋\uD800。' : '我看见一只水鸟。';
         final dir = Directory.systemTemp.createTempSync('dual-chat-writers-');
         addTearDown(() => dir.deleteSync(recursive: true));
         final path = '${dir.path}/memory.sqlite';
@@ -2868,7 +2873,8 @@ void main() {
         }
         final source = visit.userSource;
         final id = "reply:${source['id']}:$request";
-        final fullText = host ? '$words\n里面有三行。' : words;
+        final savedWords = broken ? '船上�有鲸🐋�。' : words;
+        final fullText = host ? '$savedWords\n里面有三行。' : savedWords;
         ResultSet current() => main.select('SELECT text FROM memory_messages WHERE id=?', [id]);
         ResultSet attempts() => side.select('SELECT request_id FROM attempts');
         try {
@@ -11326,6 +11332,94 @@ void main() {
     }, _Loopback()));
   }
 
+  for (final reselect in [false, true]) {
+    test(
+      'Full room photos retain the Host retry only for the same selection (reselect: $reselect)',
+      () => HttpOverrides.runWithHttpOverrides(() async {
+        const room = 'first-screen-session', ask = '这是什么？';
+        final fixture = await _FirstScreenVisit.open();
+        final visit = fixture.visit, peer = fixture.peer;
+        fixture.bindings.binding = const CompanionBinding(room);
+        var accepted = 0;
+        CompanionRoomPhotos choose() => CompanionRoomPhotos(
+          owner: (host: HostRef.local, sshTarget: null),
+          sessionId: room,
+          items: [DraftAttachment.sniff('garden.png', base64Decode('iVBORw0KGgo='))],
+          onAccepted: () => accepted++,
+        );
+        final photos = choose();
+        peer.dropNext = true;
+        await visit.attachment.submit(ask, photos: photos);
+        expect(accepted, 0);
+        expect(visit.ui.failures.single.retry, ask);
+        await visit.attachment.submit(ask, photos: reselect ? choose() : photos);
+        expect(accepted, 1);
+        expect(peer.prompts.map((p) => p.session), [room, room]);
+        expect(peer.prompts.first.requestId == peer.prompts.last.requestId, !reselect);
+        for (final sent in peer.promptImages) {
+          expect(sent.single.name, 'garden.png');
+          expect(sent.single.mediaType, 'image/png');
+          expect(sent.single.base64Data, 'iVBORw0KGgo=');
+        }
+        final history = visit.memory.store.messages();
+        expect(history.where((row) => row['text'] == ask), hasLength(reselect ? 2 : 1));
+        expect(history.last['text'], '会话回复');
+        expect(history.toString(), isNot(contains('garden.png')));
+        expect(history.toString(), isNot(contains('iVBORw0KGgo=')));
+      }, _Loopback()),
+    );
+  }
+
+  for (final changed in ['owner', 'before send', 'during prepare']) {
+    test(
+      'Full room photos stay off a replacement target or session ($changed)',
+      () => HttpOverrides.runWithHttpOverrides(() async {
+        const room = 'first-screen-session';
+        final fixture = await _FirstScreenVisit.open();
+        fixture.bindings.binding = CompanionBinding(changed == 'before send' ? 'other-session' : room);
+        if (changed == 'during prepare') fixture.bindings.replacement = 'other-session';
+        final photos = CompanionRoomPhotos(
+          owner: (host: changed == 'owner' ? const HostRef.ssh('other') : HostRef.local, sshTarget: null),
+          sessionId: room,
+          items: [DraftAttachment.sniff('garden.png', base64Decode('iVBORw0KGgo='))],
+          onAccepted: () => fail('The draft still belongs to its original session'),
+        );
+        await fixture.visit.attachment.submit('这是什么？', photos: photos);
+        expect(fixture.peer.prompts, isEmpty);
+        expect(fixture.visit.ui.failures, hasLength(1));
+        expect(fixture.visit.ui.fallbacks, isEmpty);
+      }, _Loopback()),
+    );
+  }
+
+  for (final full in [false, true]) {
+    test(
+      'chat preserves printable words around invalid model text across reopen (Full: $full)',
+      () => HttpOverrides.runWithHttpOverrides(() async {
+        const user = '今天看见了什么？';
+        const raw = '[动作:点头]这艘\u0000船\uD800边有鲸🐋\uDC00。';
+        const readable = '[动作:点头]这艘�船�边有鲸🐋�。';
+        final directory = Directory.systemTemp.createTempSync('chat-reply-');
+        addTearDown(() => directory.deleteSync(recursive: true));
+        final path = '${directory.path}/memory.sqlite';
+        final fixture = full ? await _FirstScreenVisit.open(memoryPath: path) : null;
+        if (fixture != null) {
+          fixture.bindings.binding = const CompanionBinding('first-screen-session');
+          fixture.peer.scriptedWords[user] = raw;
+        }
+        final visit = fixture?.visit ?? await _Visit.open([_message(words: raw)], memoryPath: path);
+        await visit.attachment.submit(user);
+        await pumpEventQueue();
+        final shown = visit.attachment.text;
+        await visit.close();
+        final reopened = await _Visit.open([], memoryPath: path);
+        expect(reopened.memory.store.messages().map((row) => row['text']), [user, readable]);
+        expect(shown, readable);
+        expect(visit.ui.failures, isEmpty);
+      }, _Loopback()),
+    );
+  }
+
   for (final locked in [false, true]) {
     test('a committed Full session reply reaches phone history after a brief write lock (locked: $locked)',
         () => HttpOverrides.runWithHttpOverrides(() async {
@@ -12253,6 +12347,8 @@ void main() {
                 'capability': {
                   'noTools': true,
                   'transientImage': 'jpeg-512-inline',
+                  'maxImageSide': 1024,
+                  'maxImageBytes': 240000,
                   'physicalDispatch': 'fetch-invoked',
                   'rawUsage': 'deepseek-messages-cumulative',
                   'maxPhysicalRequests': 1,
@@ -12782,6 +12878,7 @@ void main() {
           'vision_selection': selection.toJson(),
         });
         expect(vision?.available, isTrue);
+        expect(vision?.limits.maxSide, 512, reason: 'detail stays opt-in on a newer host too');
         expect(visionQueries, [
           {'kind': 'screen', 'provider': selection.provider, 'model': selection.model},
         ]);
@@ -12972,6 +13069,10 @@ void main() {
         final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(phone, (call) async {
           if (call.method != 'companionScreenState') return null;
+          if (call.arguments case {'op': 'configure', 'vision_detail': final bool detail}) {
+            nativeState['vision_detail'] = detail;
+            nativeState['generation'] = (nativeState['generation']! as int) + 1;
+          }
           if (call.arguments case {'op': 'configure', 'vision_enabled': final bool enabled}) {
             nativeState['vision_enabled'] = enabled;
             nativeState['generation'] = (nativeState['generation']! as int) + 1;
@@ -13031,15 +13132,43 @@ void main() {
           expect(observer.state.value['vision_status'], 'available');
           // An explicit album question can use a longer reply than a passive
           // screen classification, without sending room history or retrying.
+          await observer.configure(visionDetail: true);
           visionBehavior = 'photo';
-          final beforePhoto = visionRequests.length;
-          final sight = await visit.agent.describePhoto(
-            owner: visit.memory,
-            image: image,
-            question: '路牌上写了什么？',
-            isCurrent: () => true,
-          );
-          expect(sight.text, '海边路牌上写着灯塔。');
+          final beforePhoto = visionRequests.length, queries = visionQueries.length;
+          final pixels = {
+            'mime_type': 'image/jpeg',
+            'width': 1024,
+            'height': 512,
+            'bytes': base64Decode('/9j/wAALCAIABAABAREA/9k='),
+          };
+          const media = MethodChannel('dsh/media');
+          messenger.setMockMethodCallHandler(media, (call) async {
+            expect(call.method, 'readPhoto');
+            expect(call.arguments, {'id': '41', 'maxEdge': 1024, 'maxBytes': 240000});
+            return pixels;
+          });
+          try {
+            final album = CompanionAgentPhotoTools(
+              describe: (read, question) => visit.agent.describePhoto(
+                owner: visit.memory,
+                read: read,
+                question: question,
+                isCurrent: () => true,
+              ),
+            );
+            final view = await album.bindings.last.execute(
+              const CompanionAgentToolCall(
+                id: 'view',
+                name: 'photo_view',
+                input: {'id': '41', 'question': '路牌上写了什么？'},
+              ),
+            );
+            expect((jsonDecode(view.content) as Map)['description'], '海边路牌上写着灯塔。');
+          } finally {
+            messenger.setMockMethodCallHandler(media, null);
+          }
+          expect(visionQueries, hasLength(queries + 1), reason: 'the same capability read supplies both limits');
+          expect((visionRequests.last['image'] as Map)['width'], 1024);
           expect(visionRequests, hasLength(beforePhoto + 1));
           expect(visionRequests.last['maxTokens'], 1024);
           expect(jsonDecode(visionRequests.last['input']! as String), {'question': '路牌上写了什么？'});
@@ -13149,9 +13278,12 @@ void main() {
             observer.start();
             await _until(() => native.reportedReasons.contains('request_failed'));
             await _until(() => native.samples >= 2);
-            native.image = {'mime_type': 'image/jpeg', 'width': 1, 'height': 1, 'bytes': base64Decode(imageData)};
+            native.image = pixels;
             await _until(() => native.finishCalls > 0);
+            expect(native.imageArgs?['max_side'], 1024);
+            expect(native.imageArgs?['max_bytes'], 240000);
             expect(visionRequests, hasLength(pictures + 1));
+            expect((visionRequests.last['image'] as Map)['width'], 1024);
             expect(visit.requests, hasLength(texts + 1),
                 reason: 'identical text was already classified while waiting for a picture');
           } finally {

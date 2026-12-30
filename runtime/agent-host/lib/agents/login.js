@@ -691,6 +691,10 @@ export class AgentLogin {
     return piProviders(await this.#piRun(entry, ['list']));
   }
 
+  signingIn(backend) {
+    return unfinished(this.#jobs.get(backend));
+  }
+
   get busy() {
     return this.#checks.size > 0 || [...this.#jobs.values()].some(unfinished);
   }

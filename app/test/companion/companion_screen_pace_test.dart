@@ -1307,6 +1307,82 @@ void main() {
     }
   });
 
+  testWidgets('a settings refresh recovers a missed screen resident registration only while active', (tester) async {
+    const phone = MethodChannel('dsh/phone');
+    const states = MethodChannel('dsh/companion_screen/state');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var registrations = 0;
+    var captures = 0;
+    var generation = 1;
+    var enabled = true;
+    var access = false;
+    var muted = false;
+    bool? resident;
+    messenger.setMockMethodCallHandler(states, (_) async => null);
+    messenger.setMockMethodCallHandler(phone, (call) async {
+      final args = call.arguments as Map?;
+      if (call.method == 'companionScreenState') {
+        if (args?['op'] == 'resident') {
+          if (args?['active'] == true && ++registrations == 1) throw PlatformException(code: 'detached');
+          resident = args?['active'] == true;
+          generation++;
+        }
+        return {
+          'enabled': enabled,
+          'accessibility': access,
+          'resident_active': ?resident,
+          'muted_until_ms': muted ? DateTime.now().millisecondsSinceEpoch + 30000 : 0,
+          'frequency': 'live',
+          'generation': generation,
+        };
+      }
+      if (call.method == 'companionScreenSample') {
+        captures++;
+        return {'status': 'unchanged'};
+      }
+      return null;
+    });
+    final agent = CompanionAgent(client: http.Client.new, mind: () => const CompanionMind.deepseek());
+    final observer = CompanionScreenObserver(agent: agent);
+    try {
+      observer.start();
+      await tester.pump();
+      await observer.refresh();
+      expect(registrations, 1, reason: 'no inference from an older native side');
+      resident = false;
+      await observer.refresh();
+      expect(registrations, 1, reason: 'a refresh must not ask for screen recording permission');
+      access = true;
+      enabled = false;
+      await observer.refresh();
+      expect(registrations, 1);
+      enabled = true;
+      muted = true;
+      await observer.refresh();
+      expect(registrations, 1);
+      muted = false;
+      observer.setInteractive(false);
+      await observer.refresh();
+      expect(registrations, 1);
+      observer.setInteractive(true);
+      await Future.wait([observer.refresh(), observer.refresh()]);
+      await observer.refresh();
+      expect(registrations, 2, reason: 're-register once after the native plugin becomes available');
+      await tester.pump(const Duration(seconds: 2));
+      expect(captures, 1);
+      observer.stop();
+      await tester.pump();
+      await observer.refresh();
+      expect(registrations, 2);
+    } finally {
+      observer.dispose();
+      await tester.pump();
+      agent.dispose();
+      messenger.setMockMethodCallHandler(phone, null);
+      messenger.setMockMethodCallHandler(states, null);
+    }
+  });
+
   testWidgets('inactive screen polling backs off, skips vision checks and resumes after wake or restart', (tester) async {
     const phone = MethodChannel('dsh/phone');
     const states = MethodChannel('dsh/companion_screen/state');

@@ -370,6 +370,21 @@ void main() {
     });
 
     for (final exact in [true, false]) {
+      test('#3822 a call opens while the return is awaiting native visibility (exact: $exact)', () async {
+        final phone = await make();
+        native.onFinish = () => container.read(voiceCallOpenProvider.notifier).set(true);
+        if (exact) {
+          native.push(exactStatus(ended: true));
+          await settle();
+        } else {
+          await phone.onTurnEnd(_end('s1'));
+        }
+        expect(finishArgs()['reopen'], isTrue);
+        expect(finishArgs().containsKey('appOnly'), isFalse);
+        expect(container.read(voiceCallOpenProvider), isTrue);
+        expect(container.read(chatRevealProvider), isNull);
+      });
+
       test('automatic phone return keeps the call page, including a call without a session (exact: $exact)', () async {
         final phone = await make();
         container.read(voiceCallOpenProvider.notifier).set(true);

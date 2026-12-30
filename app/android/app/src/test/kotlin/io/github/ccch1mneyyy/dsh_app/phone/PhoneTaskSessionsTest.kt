@@ -546,11 +546,28 @@ class PhoneTaskSessionsTest {
             assertTrue(entered.await(5, TimeUnit.SECONDS))
             assertNull(task("A").activeWorker) // OPEN resolves its app before selecting a worker.
             sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF)
-            assertEquals(PhoneTasks.ENV_STOPPED_MESSAGE, admit("A", "2").refusal)
+            assertEquals(PhoneTasks.SCREEN_OFF_MESSAGE, admit("A", "2").refusal)
         } finally { release.countDown() }
         assertTrue(running.get(5, TimeUnit.SECONDS).isError)
         lookup = {}
         assertFalse(invoke("A", "2").isError)
+    }
+
+    @Test fun serviceLossDuringAPhoneCallNeverBlamesTheUser() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        lookup = { entered.countDown(); release.await() }
+        val running = pool.submit<ToolOutput> { invoke("A") }
+        try {
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            sessions.stopAll("service disconnected", PhoneTasks.StopSource.ACCESSIBILITY)
+            val reply = running.get(5, TimeUnit.SECONDS)
+            assertTrue(reply.text, reply.isError)
+            assertTrue(reply.text, reply.text.startsWith(PhoneTasks.ACCESSIBILITY_STOPPED_MESSAGE))
+            assertFalse(reply.text, reply.text.contains(PhoneTasks.STOPPED_MESSAGE))
+            assertEquals(PhoneTasks.ACCESSIBILITY_STOPPED_MESSAGE, admit("A").refusal)
+            assertEquals("ACCESSIBILITY", sessions.snapshot().single { it["sessionId"] == "A" }["stopSource"])
+        } finally { release.countDown() }
     }
 
     @Test fun screenRecoveryWaitsForAnInterruptedWorkerBodyToExit() {
@@ -573,7 +590,7 @@ class PhoneTaskSessionsTest {
             assertSame(worker, task("A").activeWorker)
             sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF)
             assertTrue(interrupted.await(5, TimeUnit.SECONDS))
-            assertEquals(PhoneTasks.ENV_STOPPED_MESSAGE, admit("A", "2").refusal)
+            assertEquals(PhoneTasks.SCREEN_OFF_MESSAGE, admit("A", "2").refusal)
         } finally { release.countDown() }
         assertTrue(running.get(5, TimeUnit.SECONDS).isError)
         lookup = {}
@@ -1730,7 +1747,7 @@ class PhoneTaskSessionsTest {
         val queued = admit(null)
         sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF)
         val output = sessions.run(queued, PhoneToolCatalog.APPS, emptyMap())
-        assertTrue(output.text, output.text.startsWith(PhoneTasks.ENV_STOPPED_MESSAGE))
+        assertTrue(output.text, output.text.startsWith(PhoneTasks.SCREEN_OFF_MESSAGE))
         time.addAndGet(legacy.stopHoldMs + 1)
         assertFalse(invoke(null).isError)
         val next = admit(null)
@@ -1749,7 +1766,7 @@ class PhoneTaskSessionsTest {
             sessions.stopAll("screen off", PhoneTasks.StopSource.SCREEN_OFF)
             val result = pending.get(5, TimeUnit.SECONDS)
             assertTrue(result.isError)
-            assertEquals(PhoneTasks.ENV_STOPPED_MESSAGE, result.text)
+            assertEquals(PhoneTasks.SCREEN_OFF_MESSAGE, result.text)
             assertEquals(PhoneTasks.StopSource.SCREEN_OFF, task("blocked").stopSource)
             assertTrue(task("blocked").waitingScreens.isEmpty())
         } finally { end("holder"); end("blocked") }
@@ -1950,6 +1967,7 @@ class PhoneTaskSessionsTest {
         val a = task("A")
         assertNull(a.finished); assertTrue(a.cleanupFailed); assertTrue(sessions.isBusy(a))
         assertFalse(sessions.resume(a))
+        assertFalse(invoke("independent", tool = PhoneToolCatalog.APPS).isError)
         val waiting = CountDownLatch(1)
         changed = { if (sessions.snapshot().any { it["sessionId"] == "B" && it["waitingForScreen"] == "main" }) waiting.countDown() }
         val b = pool.submit<ToolOutput> { invoke("B", tool = PhoneToolCatalog.SCREEN) }

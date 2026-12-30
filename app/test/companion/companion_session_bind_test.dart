@@ -12,6 +12,7 @@ import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/phone_state.dart' show phoneChannelProvider;
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
+import 'package:dsh_app/ui/companion/companion_log.dart';
 import 'package:dsh_app/ui/companion/companion_session_bind_sheet.dart';
 import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -586,7 +587,43 @@ void main() {
         peer.archivedSessionIds = ['old-archived'];
         final releaseBaseline = Completer<void>();
         peer.beforeWorkspaceBaseline = () => releaseBaseline.future;
+        final pages = <Map<String, Object?>>[];
+        var newest = 42;
         peer.respond = (request, body) async {
+          if (request.uri.path == '/api/session/projections') {
+            await _rpcReply(request, body, {
+              'asOfSeq': newest,
+              'values': {'agentPreset': companionPresetId},
+            });
+            return;
+          }
+          if (request.uri.path == '/api/session/events' || request.uri.path == '/api/session/page') {
+            final params = ((body!['payload'] as Map)['args'] as Map)['request'] as Map;
+            pages.add(Map<String, Object?>.from(params));
+            final latest = !params.containsKey('beforeSeq');
+            await _rpcReply(request, body, {
+              'hasMore': latest,
+              'records': [
+                {
+                  'event': {
+                    'type': 'user/message',
+                    'seq': latest ? 40 : 32,
+                    'time': DateTime(2026, 12, 6, 20).millisecondsSinceEpoch,
+                    'data': {
+                      'id': latest ? 'second' : 'first',
+                      'role': 'user',
+                      'source': {'kind': 'user'},
+                      'content': [
+                        {'type': 'text', 'text': latest ? '冰上的湖面' : '花园里的鸟'},
+                      ],
+                    },
+                  },
+                },
+              ],
+            });
+            newest++; // The original conversation can grow while the preview is open.
+            return;
+          }
           if (request.uri.path == '/api/session/list') {
             await _rpcReply(request, body, {
               'items': [
@@ -666,6 +703,29 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('companion-bind-candidate-cur-room')));
         await tester.pumpAndSettle();
         expect(picked, isNull);
+        expect(find.text('绑定已有会话'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('companion-history-old-archived')));
+        final log = find.byType(CompanionLog);
+        final loading = Stopwatch()..start();
+        while (loading.elapsed < const Duration(seconds: 5)) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+          await tester.pump(const Duration(milliseconds: 16));
+          if (log.evaluate().isEmpty) continue;
+          final view = tester.widget<CompanionLog>(log);
+          if (view.entries.length == 2) break;
+          if (view.entries.isNotEmpty && !view.loadingOlder) unawaited(view.onLoadOlder?.call());
+        }
+        expect(tester.widget<CompanionLog>(log).entries.map((line) => line.text), ['花园里的鸟', '冰上的湖面']);
+        expect(pages, hasLength(2));
+        expect(pages.first, isNot(contains('beforeSeq')));
+        expect(pages.last['beforeSeq'], 40);
+        expect(pages.map((page) => page['throughSeq']), [42, 42]);
+        expect(pages.map((page) => (page['address'] as Map)['sessionId']), ['old-archived', 'old-archived']);
+        expect(peer.archivedSessionIds, ['old-archived']);
+        expect(picked, isNull);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
         expect(find.text('绑定已有会话'), findsOneWidget);
 
         // Tapping the archived earlier companion session returns it.

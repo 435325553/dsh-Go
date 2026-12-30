@@ -216,19 +216,21 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
     final l10n = context.l10n;
     final (:view, :unknown) = ref.watch(agentChatControlsProvider);
     final caps = view.capabilities;
+    // A cached menu can predate a provider change. Let an empty chat
+    // explicitly ask its host again without submitting the draft.
     final canStart =
-        unknown &&
-        view.saved == null &&
+        view.conversationKey == null &&
         !view.loading &&
         view.pending == null &&
         ref.watch(agentChatDefaultsProvider(view.backendId).select((defaults) => defaults.loaded));
-    final (agent, routes, agyGateway) = ref.watch(
+    final (agent, routes, agyGateway, fallback) = ref.watch(
       agentBackendsProvider.select((s) {
         final backend = s.value?.backends.where((b) => b.id == view.backendId).firstOrNull;
         return (
           backend?.label ?? view.backendId,
           agentHasChannels(backend),
           view.backendId == 'acp:agy' && backend?.activeChannel?.transport == 'gateway',
+          backend?.activeChannel?.fallbackModel,
         );
       }),
     );
@@ -237,8 +239,13 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
         ? caps.models
         : [if (view.model case final id?) AgentOption(id: id, label: agentShortModel(id) ?? id)];
     final groups = <String?, List<AgentOption>>{};
+    // Claude slots can share one upstream model but still expose
+    // different reasoning levels. Keep the slot IDs selectable.
+    final labels = <String>{};
+    final repeated = <String>{};
     for (final option in models) {
       (groups[option.group] ??= []).add(option);
+      if (view.backendId == 'claude' && !labels.add(option.label)) repeated.add(option.label);
     }
     final model = _model ?? view.model;
     final efforts = caps.efforts;
@@ -255,6 +262,8 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
     final modelHint = switch (view.backendId) {
       'acp:dsh' => l10n.agentDshAcpModels,
       _ when piChannelsOnly => l10n.agentPiChannelModels,
+      _ when agyGateway && fallback != null =>
+        '${l10n.agentAgyGatewayModels}\n${l10n.agentGatewayFallback} · $fallback',
       _ when agyGateway => l10n.agentAgyGatewayModels,
       _ => null,
     };
@@ -361,7 +370,7 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
                       (
                         value: option.id,
                         key: ValueKey(option.id),
-                        name: option.label,
+                        name: repeated.contains(option.label) ? '${option.id} · ${option.label}' : option.label,
                         description: switch (option.description?.trim()) {
                           final text? when text.isNotEmpty => text,
                           _ => null,

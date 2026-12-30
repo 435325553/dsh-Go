@@ -155,13 +155,13 @@ void main() {
       await tester.tap(find.text('用 Shizuku 开启'));
       await tester.pumpAndSettle();
       expect(h.native!.callsOf('setBackgroundMode').single.arguments, {'mode': 'shizuku'});
-      expect(find.text('正在使用：Shizuku'), findsOneWidget);
+      expect(find.text('已连接 Shizuku'), findsOneWidget);
       expect(find.text('用 Shizuku 开启'), findsNothing);
 
       await tester.tap(find.widgetWithText(TextButton, '关闭'));
       await tester.pumpAndSettle();
       expect(h.native!.callsOf('setBackgroundMode').last.arguments, {'mode': 'off'});
-      expect(find.text('正在使用：Shizuku'), findsNothing);
+      expect(find.text('已连接 Shizuku'), findsNothing);
     });
 
     testWidgets('Sui can grant and enable without the Shizuku manager', (tester) async {
@@ -305,7 +305,7 @@ void main() {
       expect(dndSummary(const PhoneBackgroundStatus()), '需要 Android 14 及以上');
       expect(
         dndSummary(const PhoneBackgroundStatus(androidOk: true, mode: PhoneBackgroundMode.adb, ready: true)),
-        '自连 ADB · 可以用了',
+        '自连 ADB · 后台通道已连接',
       );
       expect(
         dndSummary(const PhoneBackgroundStatus(androidOk: true, mode: PhoneBackgroundMode.shizuku)),

@@ -1107,6 +1107,28 @@ class _EmptyState extends ConsumerWidget {
     if (ref.watch(homeEngineFailureProvider)) {
       return const SingleChildScrollView(padding: EdgeInsets.fromLTRB(10, 8, 10, 16), child: EngineFailureCard());
     }
+    if (status.phase == RuntimePhase.running) {
+      final connection = ref.watch(activeConnectionProvider);
+      final missingEndpoint = status.baseUrl == null || status.token == null;
+      if (connection.hasError || missingEndpoint) {
+        return _Centered(
+          child: EmptyView(
+            compact: true,
+            icon: AppIcons.offline,
+            title: l10n.commonEngineUnreachable,
+            message: l10n.shellChatsLoadFailed,
+            actionLabel: l10n.commonRetry,
+            onAction: () {
+              if (missingEndpoint) {
+                unawaited(ref.read(localRuntimeProvider.notifier).refreshStatus());
+              } else {
+                ref.invalidate(localConnectionProvider);
+              }
+            },
+          ),
+        );
+      }
+    }
     final skipped = ref.watch(
       localRuntimeProvider.select((s) => s.storageIssues.contains(RuntimeStorageIssue.unreadableSession)),
     );

@@ -647,6 +647,48 @@ void main() {
     final confirm = find.widgetWithText(FilledButton, '重新安装 Codex');
     final guidance = find.textContaining('Codex 缺少当前平台的程序包');
 
+    testWidgets('#3872 remove a managed Claude SDK only after confirmation and a fresh scan', (tester) async {
+      usePhoneView(tester);
+      var managed = true;
+      final carrier = _FakeScanCarrier((_, args) async {
+        if (args['op'] == 'remove-component') {
+          managed = false;
+          return const RpcOk({});
+        }
+        return RpcOk({
+          'backends': [
+            {
+              'id': 'claude',
+              'label': 'Claude Code',
+              'installed': false,
+              'status': 'needs-component',
+              'cliFound': true,
+              'install': {'kind': 'claude-sdk', 'version': '0.3.346'},
+              if (managed) 'canRemoveComponent': true,
+            },
+          ],
+        });
+      });
+      final removals = carrier.calls.where((c) => c.$2['op'] == 'remove-component');
+      await tester.pumpWidget(_wrapApp(const AgentSettingsPage(backendId: 'claude'), _baseOverrides(carrier)));
+      await tester.pumpAndSettle();
+      final remove = find.byKey(const ValueKey('agent-remove-component'));
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('历史会话'), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(removals, isEmpty);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '卸载组件'));
+      await tester.pumpAndSettle();
+      expect(removals.single.$2, {'op': 'remove-component', 'backend': 'claude'});
+      expect(remove, findsNothing);
+      expect(find.byKey(const ValueKey('agent-install-component')), findsOneWidget);
+    });
+
     testWidgets('the cached Codex diagnostic cannot authorize a reinstall', (tester) async {
       usePhoneView(tester);
       const snapshot = {

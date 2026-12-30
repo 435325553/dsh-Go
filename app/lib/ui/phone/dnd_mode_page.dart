@@ -284,7 +284,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
               subtitle: !status.ready
                   ? null
                   : bg.effectiveReady
-                  ? issue ?? l10n.phoneReady
+                  ? issue ?? l10n.phoneDndRouting
                   : waiting
                   ? bg.effectiveReason
                   : null,

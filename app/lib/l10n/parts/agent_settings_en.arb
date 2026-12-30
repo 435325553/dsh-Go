@@ -165,5 +165,9 @@
   "agentLimitsMax": "Running together, at most",
   "agentLimitsNote": "Only a session that is idle and not open anywhere is ended; one that is working or waiting for you is not.",
   "agentLimitsFailed": "Couldn't change it: {detail}",
-  "agentCodexServerCrash": "The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it."
+  "agentCodexServerCrash": "The Codex server crashed (SIGSEGV / 139). Check the CLI version and launch environment on the host. Include the crash time when reporting it.",
+  "agentRemoveComponent": "Uninstall component",
+  "agentRemoveSdk": "Uninstall Claude SDK",
+  "agentRemoveSdkConfirm": "Remove only the Claude SDK and bundled runtime installed by DSH Go on this host. A separate CLI, sign-ins, channels and conversation history will stay. You can reinstall the SDK later.",
+  "agentComponentBusy": "The component is in use. Close its active sessions and wait for sign-in or installation to finish."
 }

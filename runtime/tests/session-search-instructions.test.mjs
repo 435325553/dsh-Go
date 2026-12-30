@@ -31,6 +31,17 @@ test('exclude AGENTS.md injection from session search, including an existing ind
     seq, time: seq + 1, type: 'user/message', surfaceOp: 'append',
     data: { id: `m-${seq}`, role: 'user', content: [{ type: 'text', text }], source },
   }));
+  const append = (type, data, options = {}) => seed.push({ seq: seed.length, time: seed.length + 1, type, data, ...options });
+  append('turn/start', { turn: 1 });
+  append('step/start', { turn: 1, step: 1 });
+  append('assistant/message', {
+    turn: 1, step: 1, stream: [], message: {
+      id: 'reply', role: 'assistant', content: [{ type: 'text', text: 'reminderkeyword' }],
+      source: { kind: 'model', provider: 'test', model: 'fixture' },
+    },
+  }, { surfaceOp: 'append' });
+  append('step/end', { turn: 1, step: 1 });
+  append('turn/end', { turn: 1, reason: { kind: 'completed' } });
   const writer = await ctx.sessionPersistence.create(header);
   try { await writer.append(seed); } finally { await writer.close(); }
   const path = join(root, 'search.db');
@@ -56,6 +67,7 @@ test('exclude AGENTS.md injection from session search, including an existing ind
     const generation = () => db.prepare('SELECT generation FROM persisted_sessions WHERE id=?').get(header.id).generation;
     const rebuilt = generation();
     assert.deepEqual(await hits('userkeyword'), [header.id]);
+    assert.deepEqual(await hits('reminderkeyword'), [header.id]);
     assert.equal(generation(), rebuilt, 'same revision must not keep rebuilding');
     assert.equal((await ctx.sessionPersistence.list())[0].revision, revision);
     assert.deepEqual((await query.readEvent({ sessionId: header.id, seq: 0 })).target, seed[0]);

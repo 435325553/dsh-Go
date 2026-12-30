@@ -952,9 +952,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
      * background-start restrictions, not a guarantee. False when start threw; the caller must
      * separately observe its ActivityAware host resumed (some vendors block silently).
      */
-    fun reopen(sessionId: String?, host: String?): Boolean {
+    fun reopen(sessionId: String?, host: String?, phoneReturn: Boolean = false): Boolean {
         val intent = if (sessionId != null && !sessionId.startsWith("ext:")) {
-            EntryActivity.openChat(app, sessionId, host)
+            EntryActivity.openChat(app, sessionId, host, phoneReturn = phoneReturn)
         } else {
             Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

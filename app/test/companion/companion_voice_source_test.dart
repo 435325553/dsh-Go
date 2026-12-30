@@ -999,6 +999,49 @@ void main() {
       });
     }
 
+    for (final preview in [false, true]) {
+      test('a slow native clip open cannot stall reading after stop (preview: $preview)', () async {
+        const source = CompanionVoiceSettings(on: true, source: CompanionVoiceSource.openai);
+        final first = Completer<bool>();
+        final speaker = CompanionSpeaker(
+          CompanionVoice(),
+          () => MockClient((_) async => http.Response.bytes(_wav(), 200)),
+          () async => folder,
+        );
+        addTearDown(() {
+          if (!first.isCompleted) first.complete(false);
+          speaker.dispose();
+        });
+        final events = <CompanionVoiceEvent>[];
+        speaker.events.listen(events.add);
+        final clips = <String>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          if (call.method == 'play') {
+            final args = call.arguments as Map;
+            clips.add(args['id'] as String);
+            if (clips.length == 1) return first.future;
+            return true;
+          }
+          return call.method == 'ready';
+        });
+        await speaker.ready(source);
+        final old = preview ? speaker.preview(source, '旧试听。') : null;
+        if (old == null) speaker.speak('old', '旧句。');
+        await until(() => clips.isNotEmpty);
+        speaker.speak('new', '新句。', flush: true);
+        await until(() => clips.length == 2);
+        if (old != null) expect(await old.timeout(const Duration(seconds: 1)), 'cancelled');
+        expect(clips.last, 'new');
+        first.complete(false);
+        await native('done', 'new');
+        await until(() => folder.listSync().isEmpty);
+        expect(calls.where((call) => call.method == 'speak'), isEmpty);
+        expect(events.where((event) => event.id == clips.first), isEmpty);
+        expect(events.where((event) => event.id == 'new').single.type, CompanionVoiceEventType.done);
+      });
+    }
+
     test('disposing a short phone fallback while its admission is pending retires its refusal', () async {
       final first = Completer<void>(), rejected = Completer<bool>();
       final speaker = CompanionSpeaker(

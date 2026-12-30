@@ -373,12 +373,18 @@ export function activeChannelSummary(file, dirOf, backendId) {
   }
   const protocol = chosenProtocolOf(channel, backendId) ?? null;
   const host = protocol ? hostForProtocol(protocol, channel.endpoints[protocol]) : null;
+  // Antigravity lists its own Gemini options. On an unmatched request
+  // only a translated upstream implicitly takes the first configured ID.
+  const fallbackModel = backendId === 'acp:agy' && channel.transport === 'gateway'
+    ? (protocol === 'gemini' ? channel.modelSlots?.default : primaryModelOf(channel))
+    : undefined;
   return {
     id: channel.id,
     name: channel.name,
     transport: channel.transport ?? 'direct',
     protocol,
     host,
+    ...(fallbackModel ? { fallbackModel } : {}),
   };
 }
 

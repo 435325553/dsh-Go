@@ -162,11 +162,13 @@ class ChatList extends ConsumerStatefulWidget {
     this.onToast,
     this.onSwitchModel,
     this.translationHost,
+    this.offerReplyTranslation = false,
     this.toTop,
   });
 
   final String sessionId;
   final HostRef? translationHost;
+  final bool offerReplyTranslation;
 
   /// Where the status bar's tap arrives (iOS).
   final StatusBarTop? toTop;
@@ -1048,6 +1050,16 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     // Her conversation reads as talk: marks out, what she used folded away.
     final preset = ref.watch(sessionModesProvider(widget.sessionId).select((m) => m.agentPreset));
     _hers = ref.watch(companionSessionFilterProvider)(host, widget.sessionId, agentPreset: preset);
+    final offer = widget.offerReplyTranslation && !_hers;
+    if (_translations != null && (!offer || _translations!.host != host || _translations!.sessionId != widget.sessionId)) {
+      _translations!.stop();
+      _translations = null;
+      _forgetBuiltRows();
+    }
+    if (offer && _translations == null) {
+      _translations = ReplyTranslations(host, widget.sessionId);
+      _forgetBuiltRows();
+    }
     // A companion log can be read on another device without binding the room there.
     final hideMarks = _hers || preset == companionPresetId;
     if (_hideCompanionMarks != hideMarks) {
@@ -1452,6 +1464,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
 
   /// This is the companion's conversation (伙伴小屋).
   bool _hers = false;
+  ReplyTranslations? _translations;
   bool _hideCompanionMarks = false;
   bool _expandDetails = false;
   int _foldAfterLines = 0;
@@ -1920,6 +1933,8 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         child: TranslatableMessage(
           sessionId: widget.sessionId,
           source: item.streaming ? null : item.text,
+          replies: _translations,
+          completedAt: footnote?.endReason?.isCompleted == true ? footnote?.endSeq : null,
           child: _reply(item, showActions, footnote),
         ),
       ),

@@ -1506,5 +1506,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "companionScreenDetail": "提高看图清晰度",
+  "companionScreenDetailHint": "主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。"
 }

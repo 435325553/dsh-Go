@@ -1,3 +1,4 @@
+# Sort attached and cold sessions by human prompts and completed replies (#3557, session-cold-list-projections).
 # Prepare Direct project directories before mkdir; 0.3 uses guest names for native mkdir; test: direct-session-create.test.mjs.
 # Compare saved and requested Direct cwd in one physical identity; 0.3 canonicalizes only the request and rejects old guest headers; test: direct-session-create.test.mjs.
 # Refresh cold titles after external checkpoints change and fall back to read-only log observation; upstream lacks this refresh/fallback (title-projection-refresh.test.mjs).
@@ -201,6 +202,11 @@
  		const metadata = projections?.values.sessionListMetadata;
  		return {
  			sessionId: header.id,
+@@ -2873,3 +2950,3 @@
+ function updatedAt(header, metadata) {
+-	return Math.max(header.createdAt, metadata?.lastPromptAt ?? 0);
++	return Math.max(header.createdAt, metadata?.lastPromptAt ?? 0, metadata?.lastReplyAt ?? 0);
+ }
 @@ -3780,9 +3857,9 @@
  			return this.commands.create(request);
  		}

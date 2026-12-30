@@ -7,6 +7,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../media/gallery.dart' show imageProviderBytes;
 import '../../../state/attachments.dart';
+import '../../../state/draft_store.dart' show ChatDraftOwner;
 import '../../common/app_sheet.dart';
 import '../../common/edge_fade.dart';
 import '../../common/pressable.dart';
@@ -298,11 +299,18 @@ typedef HeldPicture = ({
 class SentAttachments extends StatelessWidget {
   const SentAttachments.pending(this.drafts, {super.key})
     : sessionId = null,
+      owner = null,
       images = const [],
       files = const [],
       held = const [];
 
-  const SentAttachments.echoed({super.key, required String this.sessionId, required this.images, required this.files})
+  const SentAttachments.echoed({
+    super.key,
+    required String this.sessionId,
+    this.owner,
+    required this.images,
+    required this.files,
+  })
     : drafts = const [],
       held = const [];
 
@@ -310,10 +318,12 @@ class SentAttachments extends StatelessWidget {
   const SentAttachments.held(this.held, {super.key, this.files = const []})
     : drafts = const [],
       sessionId = null,
+      owner = null,
       images = const [];
 
   final List<DraftAttachment> drafts;
   final String? sessionId;
+  final ChatDraftOwner? owner;
   final List<ImageAttachment> images;
   final List<FileAttachment> files;
   final List<HeldPicture> held;
@@ -327,17 +337,21 @@ class SentAttachments extends StatelessWidget {
     final gallery = _draftGallery(draftImages);
     // One image shows large at its own aspect; several become a grid of squares.
     final single = draftImages.length + images.length + held.length == 1;
-    final sessionPictures = <HeldPicture>[
-      for (final image in images)
-        (
-          tag: 'img-$sessionId-${image.attachmentId}',
-          name: image.name,
-          width: image.width,
-          height: image.height,
-          watch: (ref) => ref.watch(sessionImageProvider((sessionId!, image))),
-          read: (container) => container.read(sessionImageProvider((sessionId!, image)).future),
-        ),
-    ];
+    HeldPicture fromSession(ImageAttachment image) {
+      final provider = owner == null
+          ? sessionImageProvider((sessionId!, image))
+          : ownedSessionImageProvider((owner!, sessionId!, image));
+      return (
+        tag: 'img-$sessionId-${image.attachmentId}',
+        name: image.name,
+        width: image.width,
+        height: image.height,
+        watch: (ref) => ref.watch(provider),
+        read: (container) => container.read(provider.future),
+      );
+    }
+
+    final sessionPictures = images.map(fromSession).toList(growable: false);
     final children = <Widget>[
       for (var i = 0; i < draftImages.length; i++)
         _Thumb(

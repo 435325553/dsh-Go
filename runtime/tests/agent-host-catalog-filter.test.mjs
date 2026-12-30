@@ -90,7 +90,7 @@ for (const [name, base] of TARGETS) {
       record: {
         identity: { createdAt: 1000 },
         rows: {
-          sessionListMetadata: { val: { blank: false, lastPromptAt: 5000 } },
+          sessionListMetadata: { val: { blank: false, lastPromptAt: 5000, lastReplyAt: 8000 } },
           timeContext: { val: { lastMessageTime: 4000 } },
           title: { val: '  Fix ACP catalog  ' },
           titleInput: { val: { first: { seq: 1, text: 'ignored prompt' } } },
@@ -135,7 +135,7 @@ for (const [name, base] of TARGETS) {
     writeJson(join(projDir, 'string-prompt.json'), {
       identity: { createdAt: 2500 },
       rows: {
-        sessionListMetadata: { val: { blank: false, lastPromptAt: 2600 } },
+        sessionListMetadata: { val: { blank: false, lastPromptAt: 2600, lastReplyAt: 2300 } },
         title: { val: null },
         titleInput: { val: { first: 'Plain string first line\nsecond line' } },
       },
@@ -160,8 +160,8 @@ for (const [name, base] of TARGETS) {
 
     const rows = await normalizeCatalogRows(raw, { backendId: 'acp:dsh', dshHome: root, tempRoots: [] });
     assert.deepEqual(rows.map(r => r.id), [
-      'prompt-title',
       'titled',
+      'prompt-title',
       'created-only',
       'string-prompt',
       'missing-cache',
@@ -177,7 +177,7 @@ for (const [name, base] of TARGETS) {
     assert.equal(byId.get('prompt-title').model, 'deepseek-reasoner');
 
     assert.equal(byId.get('titled').title, 'Fix ACP catalog');
-    assert.equal(byId.get('titled').updatedAt, 5000);
+    assert.equal(byId.get('titled').updatedAt, 8000);
     assert.equal(byId.get('titled').createdAt, 1000);
     assert.equal(byId.get('titled').model, 'deepseek-chat');
 

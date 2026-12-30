@@ -141,7 +141,7 @@
   "phoneDndSuiFor": "Magisk 또는 KernelSU에 Sui 모듈 설치됨",
   "phoneDndRootFor": "root 권한이 있는 휴대폰",
   "phoneDndAdbFor": "별도 앱 없이 무선 디버깅 사용",
-  "phoneDndStateInUse": "사용 중",
+  "phoneDndStateInUse": "연결됨",
   "phoneDndStateNotReady": "준비 안 됨",
   "phoneDndStateUsable": "사용 가능",
   "phoneDndStateNeedsGrant": "권한 필요",
@@ -407,9 +407,9 @@
   "phoneAppRulesLoosenTitle": "DSH가 '{app}' 앱을 조작하도록 허용할까요?",
   "phoneAppRulesSkipStepsTitle": "'{app}' 앱에서 매 단계 확인을 끌까요?",
   "phoneDndBrowserFailed": "브라우저를 열 수 없어요. URL: {url}",
-  "phoneDndChannelReady": "{channel} · 사용 가능",
+  "phoneDndChannelReady": "{channel} · 백그라운드 채널 연결됨",
   "phoneDndChannelStatus": "{channel} · {reason}",
-  "phoneDndUsing": "사용 중: {channel}",
+  "phoneDndUsing": "{channel} 연결됨",
   "phoneDndEnableWith": "{mode, select, shizuku{Shizuku로 켜기} sui{Sui로 켜기} root{Root로 켜기} adb{직접 ADB로 켜기} other{방해 금지 모드 켜기}}",
   "phoneDndSwitchTo": "{mode, select, shizuku{Shizuku로 전환} sui{Sui로 전환} root{Root로 전환} adb{직접 ADB로 전환} other{이 채널로 전환}}",
   "phoneControlWorkingApp": "'{app}' 제어 중",
@@ -510,7 +510,7 @@
   "phoneResumeTaskFailed": "아직 재개하지 못했어요. 이전 작업이 마무리되는 중일 수 있어요.",
   "phoneStoppedTask": "휴대폰 작업 {task} 중지됨",
   "phoneTaskDrainingHint": "이전 작업이 종료되고 백그라운드 화면이 정리되길 기다리고 있어요.",
-  "phoneTaskCleanupFailedHint": "백그라운드 화면 정리가 확인되지 않아 휴대폰 제어가 잠시 잠겨 있어요.",
+  "phoneTaskCleanupFailedHint": "해제를 확인하지 못했습니다. 같은 리소스를 쓰는 작업은 기다려야 합니다.",
   "phoneFinishingTask": "휴대폰 작업 {task} 마무리 중",
   "phoneCleanupRetry": "정리 다시 시도",
   "phoneCleanupRetryFailed": "이전 백그라운드 화면 정리가 여전히 확인되지 않아 화면 점유가 유지되고 있어요.",
@@ -624,5 +624,7 @@
   "phonePreviewHd": "고화질 미리보기",
   "phonePreviewHdDescription": "앱에서 최대 540 × 1200으로 표시합니다. 배터리 사용량이 늘 수 있습니다. 프레임이 너무 크면 화질을 낮춥니다.",
   "phoneOperatorReviewProvider": "선택한 사용자 지정 모델을 사용할 수 없습니다. 이 기기에서 제공업체를 확인하세요. URL, 프로토콜 또는 헤더를 변경했다면 이 기기에서 API 키를 다시 입력하고 저장하세요.",
-  "phoneAdbPortInputHint": "IP:포트 붙여넣기 시 포트만 사용"
+  "phoneAdbPortInputHint": "IP:포트 붙여넣기 시 포트만 사용",
+  "phoneDndRouting": "백그라운드 화면을 지정하지 않으면 기본 화면을 사용할 수 있습니다.",
+  "phoneTaskStoppedAccessibility": "접근성 서비스 연결이 끊겼습니다. 연결 상태를 확인하세요."
 }

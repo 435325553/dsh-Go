@@ -328,5 +328,9 @@
   "shellChooseShareChatTitle": "どのチャットに共有内容を追加しますか？",
   "shellDrawerShowTimes": "チャットの時刻を表示",
   "shellMovePinUp": "固定したチャットを上へ移動",
-  "shellMovePinDown": "固定したチャットを下へ移動"
+  "shellMovePinDown": "固定したチャットを下へ移動",
+  "shellAgentHideHere": "この端末でのみ非表示",
+  "shellAgentHiddenHere": "この端末で非表示",
+  "shellAgentUnhide": "再表示",
+  "shellAgentDeleteConfirm": "ホストの Claude 履歴からこの会話とサブエージェントの記録を削除します。同じホストのすべての端末に反映され、ここからは元に戻せません。"
 }

@@ -345,6 +345,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     if (task.retiring || task.draining || task.finishing || task.pendingCalls > 0) return l10n.phoneTaskDrainingHint;
     final reason = switch (task.stopSource) {
       'SCREEN_OFF' => l10n.phoneTaskStoppedScreenOff,
+      'ACCESSIBILITY' => l10n.phoneTaskStoppedAccessibility,
       'ENVIRONMENT' => l10n.phoneTaskStoppedEnvironment,
       _ => null,
     };
@@ -575,7 +576,10 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             ],
           ),
         ],
-        for (final stopped in [...stoppedSessions.values, ...status.parkedCleanupTasks.values]) ...[
+        for (final stopped in [
+          ...stoppedSessions.values.where((t) => !t.cleanupFailed),
+          ...status.cleanupTasks.values,
+        ]) ...[
           const SizedBox(height: 12),
           ListPageCard(
             children: [

@@ -3276,6 +3276,9 @@ class L10nJa extends L10n {
   String get agentImagesTooLarge => '画像のサイズまたは枚数が大きすぎるため一度に送信できません。枚数を減らしてお試しください';
 
   @override
+  String get agentGatewayFallback => '一致しない場合のゲートウェイモデル';
+
+  @override
   String get agentCustomTitle => 'カスタムエージェント';
 
   @override
@@ -3968,6 +3971,19 @@ class L10nJa extends L10n {
 
   @override
   String get agentCodexServerCrash => 'Codex サーバーが異常終了しました（SIGSEGV / 139）。ホストの CLI バージョンと起動環境を確認し、報告時に発生時刻を添えてください。';
+
+  @override
+  String get agentRemoveComponent => 'コンポーネントを削除';
+
+  @override
+  String get agentRemoveSdk => 'Claude SDK を削除';
+
+  @override
+  String get agentRemoveSdkConfirm =>
+      'このホスト上で DSH Go がインストールした Claude SDK と付属プログラムのみを削除します。別途インストールした CLI、ログイン情報、チャンネル、会話履歴は残ります。後から再インストールできます。';
+
+  @override
+  String get agentComponentBusy => 'コンポーネントを使用中です。該当するセッションを閉じ、ログインまたはインストールの完了後にもう一度お試しください。';
 
   @override
   String get agentSlashGroupApp => 'アプリ';
@@ -8106,6 +8122,15 @@ class L10nJa extends L10n {
       'ホストでコード用サンドボックスを起動できず、run_code は実行されませんでした。新しい会話でツールを直接呼び出せるプリセットを選ぶか、コード用サンドボックスに対応したホストに切り替えてください。';
 
   @override
+  String get chatTranslateNewReplies => '新しい返信を自動翻訳';
+
+  @override
+  String get chatTranslateNewRepliesHint => 'このチャットを離れるまで、新しい返信の本文をホストの翻訳サービスに送信します。';
+
+  @override
+  String get chatTranslateNewRepliesOff => '自動翻訳を停止';
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override
@@ -11163,6 +11188,13 @@ class L10nJa extends L10n {
   String companionScreenLastRead(String time) {
     return '前回の画面読み取り $time';
   }
+
+  @override
+  String get companionScreenDetail => '画像を高精細にする';
+
+  @override
+  String get companionScreenDetailHint =>
+      'ホストとモデルが対応する場合、画面とアルバムの画像の長辺を 512 から最大 1024 ピクセルにします。小さな文字が読みやすくなりますが、通信量やメモリ使用量が増え、料金も上がることがあります。';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -21070,7 +21102,7 @@ class L10nJa extends L10n {
   String get phoneDndAdbFor => '追加アプリ不要・ワイヤレスデバッグを使用';
 
   @override
-  String get phoneDndStateInUse => '使用中';
+  String get phoneDndStateInUse => '接続済み';
 
   @override
   String get phoneDndStateNotReady => '未準備';
@@ -21894,7 +21926,7 @@ class L10nJa extends L10n {
 
   @override
   String phoneDndChannelReady(String channel) {
-    return '$channel · 利用可能';
+    return '$channel · バックグラウンド接続済み';
   }
 
   @override
@@ -21904,7 +21936,7 @@ class L10nJa extends L10n {
 
   @override
   String phoneDndUsing(String channel) {
-    return '使用中：$channel';
+    return '$channel で接続中';
   }
 
   @override
@@ -22268,7 +22300,7 @@ class L10nJa extends L10n {
   String get phoneTaskDrainingHint => '直前の操作の終了とバックグラウンド画面のクリーンアップを待機中です。';
 
   @override
-  String get phoneTaskCleanupFailedHint => 'バックグラウンド画面のクリーンアップを確認できなかったため、スマホ操作を一時ロックしています。';
+  String get phoneTaskCleanupFailedHint => '解放を確認できません。同じリソースを使うタスクは待機します。';
 
   @override
   String phoneFinishingTask(int task) {
@@ -22741,6 +22773,12 @@ class L10nJa extends L10n {
 
   @override
   String get phoneAdbPortInputHint => 'IP:ポートを貼り付けるとポートのみ使用';
+
+  @override
+  String get phoneDndRouting => 'バックグラウンド画面を指定しないと、メイン画面が使われる場合があります。';
+
+  @override
+  String get phoneTaskStoppedAccessibility => 'ユーザー補助の接続が切れました。サービスの接続を確認してください。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -30293,6 +30331,18 @@ class L10nJa extends L10n {
 
   @override
   String get shellMovePinDown => '固定したチャットを下へ移動';
+
+  @override
+  String get shellAgentHideHere => 'この端末でのみ非表示';
+
+  @override
+  String get shellAgentHiddenHere => 'この端末で非表示';
+
+  @override
+  String get shellAgentUnhide => '再表示';
+
+  @override
+  String get shellAgentDeleteConfirm => 'ホストの Claude 履歴からこの会話とサブエージェントの記録を削除します。同じホストのすべての端末に反映され、ここからは元に戻せません。';
 
   @override
   String get skydiveTitle => 'Skydive';
@@ -40481,6 +40531,9 @@ class L10nJa extends L10n {
 
   @override
   String get webReopenConfirm => '未送信のテキストや添付ファイルが失われる可能性があります。このページを開き直しますか？';
+
+  @override
+  String get webPluginBootSlow => 'ウェブプラグインの読み込みがしばらく進んでいません。このまま待つか、再試行してください。';
 
   @override
   String get workshopTitle => 'ワークショップ';

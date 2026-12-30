@@ -2,7 +2,7 @@
 // weighs far more than everything else here): it is installed on the host the
 // first time someone picks Claude Code, into the bridge's own data directory,
 // and the bundled backend is pointed at it.
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { installPackages } from './package-install.js';
@@ -25,6 +25,19 @@ function manifest(dir) {
 /** Synchronous version of the host-installed Claude Agent SDK, or undefined when missing. */
 export function claudeSdkInstalledVersion(dataRoot) {
   return manifest(claudeSdkDir(dataRoot))?.version;
+}
+
+// Only the dedicated installation prefix belongs to this host. A linked
+// prefix may instead point at someone's existing project.
+export function hasManagedClaudeSdk(dataRoot) {
+  return lstatSync(claudeSdkDir(dataRoot), { throwIfNoEntry: false })?.isDirectory() === true &&
+    Boolean(claudeSdkInstalledVersion(dataRoot));
+}
+
+export function removeClaudeSdk(module, dataRoot) {
+  // Keep the package manager's manifest and lock for the next install.
+  rmSync(join(claudeSdkDir(dataRoot), 'node_modules'), { recursive: true });
+  module.useClaudeSdkModule(undefined, undefined);
 }
 
 /** The Claude Code runtime an installed SDK carries for this platform; it signs in a host that has no `claude` of its own. */

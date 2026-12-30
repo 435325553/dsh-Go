@@ -6,13 +6,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dsh_app/companion/companion_state.dart' show companionSessionFilterProvider;
 import 'package:dsh_app/links/launcher_entries.dart';
+import 'package:dsh_app/pets/pet_mood.dart' show PetEvent, PetEventKind;
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/provider_keys.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
@@ -135,8 +138,17 @@ Map<String, Object?> _item(String id, String text) => {
 };
 
 class _Harness {
-  _Harness() {
-    c = ProviderContainer(overrides: [activeConnectionProvider.overrideWith((ref) => ref.watch(_connection))]);
+  _Harness({bool room = false}) {
+    c = ProviderContainer(
+      overrides: [
+        activeConnectionProvider.overrideWith((ref) => ref.watch(_connection)),
+        if (room) ...[
+          companionSessionFilterProvider.overrideWithValue((host, session, {agentPreset}) => session == 'S'),
+          viewedChatProvider.overrideWithValue((host: HostRef.local, sessionId: 'S')),
+          petOnScreenProvider.overrideWithValue(true),
+        ],
+      ],
+    );
     c.listen(chatProvider('S'), (_, _) {});
   }
   late final ProviderContainer c;
@@ -300,6 +312,115 @@ class _RealHttp extends HttpOverrides {}
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  for (final replace in [false, true]) {
+    test('disposing a chat retires pending prompt stops without an echo (replace: $replace)', () async {
+      final h = _Harness();
+      final first = h.client('engine-A');
+      await h.use(first);
+      await h.running(first);
+      final retire = h.chat.stopPrompt('waiting-one');
+      h.chat.stopPrompt('waiting-two');
+      if (replace) {
+        final next = h.client('engine-B');
+        await h.use(next);
+        await h.running(next);
+        expect(next.wire.cancels, isEmpty);
+      }
+      await h.close();
+      retire(); // A late release by the old room remains harmless.
+      expect(first.wire.cancels, isEmpty);
+    });
+  }
+
+  for (final scenario in [
+    'completed',
+    'failed',
+    'no marker',
+    'rejected',
+    'same id on new client',
+    'other prompt',
+    'viewed',
+    'muted',
+    'off',
+  ]) {
+    test('only an echoed task sent from the room full chat nudges the pet once ($scenario)', () async {
+      final h = _Harness(room: true);
+      addTearDown(h.close);
+      final first = h.client('engine-A');
+      await h.use(first);
+      await h.running(first);
+      final events = <PetEvent>[];
+      final sub = h.c.read(petEventBusProvider).events.listen(events.add);
+      addTearDown(sub.cancel);
+      h.c.read(appForegroundProvider.notifier).set(scenario == 'viewed');
+      final prefs = h.c.read(notifyPrefsProvider.notifier);
+      await prefs.setDone(scenario != 'off');
+      if (scenario == 'muted') await prefs.setResultMuted(resultMuteKey(HostRef.local, 'S'), true);
+      late String request;
+      final sent = await h.chat.send(
+        'private prompt',
+        mode: SendMode.queue,
+        beforeDeliver: (id) async {
+          request = id;
+          if (scenario != 'no marker') h.chat.followRoomTask(id);
+          return scenario != 'rejected';
+        },
+      );
+      expect(sent, scenario != 'rejected');
+      var client = first;
+      if (scenario == 'same id on new client') {
+        client = h.client('engine-B');
+        await h.use(client);
+        await h.running(client);
+      }
+      final rows = <Map<String, Object?>>[];
+      void add(String type, Map<String, Object?> data) => rows.add({
+        'event': {'type': type, 'seq': rows.length, 'time': 1795260000123 + rows.length, 'data': data},
+      });
+      void replay() => client.streams['S']!.add(
+        parseFollowFrame('S', {
+          'type': 'snapshot',
+          'cursor': rows.length - 1,
+          'records': rows,
+          'hasMore': false,
+          'assistantStream': {'revision': 0},
+        }, isResync: true),
+      );
+      // It was queued. The previous turn must not consume this marker.
+      add('turn/start', {'turn': 1});
+      add('turn/end', {
+        'turn': 1,
+        'reason': {'kind': 'completed'},
+      });
+      add('turn/start', {'turn': 2});
+      add('user/message', {
+        ..._item('own', 'private prompt'),
+        'source': {'kind': 'user', 'rpcId': scenario == 'other prompt' ? 'other' : request},
+      });
+      replay();
+      await flush();
+      expect(events, isEmpty);
+      add('turn/end', {
+        'turn': 2,
+        'reason': {'kind': scenario == 'failed' ? 'error' : 'completed'},
+      });
+      replay();
+      replay();
+      await flush();
+      if (scenario == 'completed' || scenario == 'failed') {
+        final event = events.single;
+        expect(event.kind, scenario == 'completed' ? PetEventKind.done : PetEventKind.failed);
+        expect(event.bubble, isTrue);
+        expect(event.sessionId, 'S');
+        expect(event.title, isNull);
+        expect(event.preview, isNull);
+      } else {
+        expect(events, isEmpty);
+      }
+      expect(client.watched, ['S']);
+    });
+  }
 
   testWidgets('running fixture waits for a delayed status publication', (tester) async {
     var publications = 0;

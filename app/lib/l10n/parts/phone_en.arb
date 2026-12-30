@@ -148,7 +148,7 @@
   "phoneDndSuiFor": "Sui module on Magisk or KernelSU",
   "phoneDndRootFor": "Rooted phones",
   "phoneDndAdbFor": "No extra app, uses wireless debugging",
-  "phoneDndStateInUse": "In use",
+  "phoneDndStateInUse": "Connected",
   "phoneDndStateNotReady": "Not ready",
   "phoneDndStateUsable": "Ready",
   "phoneDndStateNeedsGrant": "Needs permission",
@@ -414,9 +414,9 @@
   "phoneAppRulesLoosenTitle": "Let DSH operate “{app}”?",
   "phoneAppRulesSkipStepsTitle": "Stop confirming each step in “{app}”?",
   "phoneDndBrowserFailed": "Can’t open the browser. URL: {url}",
-  "phoneDndChannelReady": "{channel} · Ready",
+  "phoneDndChannelReady": "{channel} · Background channel connected",
   "phoneDndChannelStatus": "{channel} · {reason}",
-  "phoneDndUsing": "Using {channel}",
+  "phoneDndUsing": "Connected via {channel}",
   "phoneDndEnableWith": "{mode, select, shizuku{Turn on with Shizuku} sui{Turn on with Sui} root{Turn on with Root} adb{Turn on with Direct ADB} other{Turn on}}",
   "phoneDndSwitchTo": "{mode, select, shizuku{Switch to Shizuku} sui{Switch to Sui} root{Switch to Root} adb{Switch to Direct ADB} other{Switch to this channel}}",
   "phoneControlWorkingApp": "Operating “{app}”",
@@ -531,7 +531,7 @@
   "phoneResumeTaskFailed": "Could not resume. The previous action may still be finishing.",
   "phoneStoppedTask": "Phone task {task} stopped",
   "phoneTaskDrainingHint": "Waiting for the previous action and background screen cleanup to finish.",
-  "phoneTaskCleanupFailedHint": "Background screen cleanup unconfirmed—phone control stays blocked.",
+  "phoneTaskCleanupFailedHint": "Release is unconfirmed. Tasks that need the same resource must wait.",
   "phoneFinishingTask": "Phone task {task} is finishing",
   "phoneCleanupRetry": "Retry cleanup",
   "phoneCleanupRetryFailed": "Previous background screen cleanup still unconfirmed—screen stays reserved.",
@@ -762,5 +762,7 @@
   "phonePreviewHd": "HD preview",
   "phonePreviewHdDescription": "Show up to 540 × 1200 in the app. This may use more battery. Large frames switch to lower quality.",
   "phoneOperatorReviewProvider": "The selected custom model is unavailable. Check the provider on this phone. If the URL, protocol, or headers changed, re-enter and save your API key here.",
-  "phoneAdbPortInputHint": "Paste IP:port to use just the port"
+  "phoneAdbPortInputHint": "Paste IP:port to use just the port",
+  "phoneDndRouting": "Ask to use the background display, or tasks may use the main screen.",
+  "phoneTaskStoppedAccessibility": "Accessibility was interrupted. Check that the service is connected."
 }

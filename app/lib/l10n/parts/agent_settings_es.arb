@@ -95,5 +95,9 @@
   "agentLimitsMax": "Máximo simultáneo",
   "agentLimitsNote": "Solo se finalizan sesiones inactivas que no estén abiertas; las que trabajan o esperan tu confirmación no se cierran.",
   "agentLimitsFailed": "No se pudo cambiar: {detail}",
-  "agentCodexServerCrash": "El servidor de Codex se cerró inesperadamente (SIGSEGV / 139). Comprueba la versión de la CLI y el entorno de inicio en el equipo. Indica la hora del fallo al informar."
+  "agentCodexServerCrash": "El servidor de Codex se cerró inesperadamente (SIGSEGV / 139). Comprueba la versión de la CLI y el entorno de inicio en el equipo. Indica la hora del fallo al informar.",
+  "agentRemoveComponent": "Desinstalar componente",
+  "agentRemoveSdk": "Desinstalar el SDK de Claude",
+  "agentRemoveSdkConfirm": "Se eliminarán solo el SDK de Claude y el entorno que DSH Go instaló en este equipo. Se conservan la CLI independiente, los datos de acceso, los canales y el historial. Puedes reinstalar el SDK más tarde.",
+  "agentComponentBusy": "El componente está en uso. Cierra las sesiones activas y espera a que termine el inicio de sesión o la instalación."
 }

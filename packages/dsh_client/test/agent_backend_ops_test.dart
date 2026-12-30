@@ -483,6 +483,27 @@ void main() {
     expect(socket.sent.single, {'id': 1, 'op': 'session-archive', 'backend': 'codex', 'sessionId': 's1', 'cwd': '/work'});
   });
 
+  test('only a host advertising a private component can offer its removal', () async {
+    final info = AgentBackendInfo.fromJson({'id': 'claude', 'canRemoveComponent': true});
+    expect(AgentBackendInfo.fromJson(info.toSummaryJson()).canRemoveComponent, isTrue);
+    expect(AgentBackendInfo.fromJson({'id': 'claude', 'installed': true}).canRemoveComponent, isFalse);
+    final (socket, channel) = fixture();
+    socket.result = {};
+    await channel.removeComponent('claude');
+    expect(socket.sent.single, {'id': 1, 'op': 'remove-component', 'backend': 'claude'});
+  });
+
+  test('deletion is independent from archiving and preserves the selected project', () async {
+    final info = AgentBackendInfo.fromJson({'id': 'claude', 'canDeleteSessions': true});
+    expect(AgentBackendInfo.fromJson(info.toSummaryJson()).canDeleteSessions, isTrue);
+    expect(info.canArchiveSessions, isFalse);
+    expect(AgentBackendInfo.fromJson({'id': 'codex', 'canArchiveSessions': true}).canDeleteSessions, isFalse);
+    final (socket, channel) = fixture();
+    socket.result = {};
+    await channel.deleteSession('claude', 's1', cwd: '/work');
+    expect(socket.sent.single, {'id': 1, 'op': 'session-delete', 'backend': 'claude', 'sessionId': 's1', 'cwd': '/work'});
+  });
+
   test('a preview is the saved history; null says the Host could not read it, not that it is empty', () async {
     final (socket, channel) = fixture();
     socket.result = {'events': [{'type': 'user.message', 'id': 'u1', 'text': 'hi'}], 'hasEarlier': true};
@@ -1004,6 +1025,16 @@ void main() {
           viaChannel.activeChannel?.protocol, viaChannel.activeChannel?.host),
       ('deepseek', 'DeepSeek', 'gateway', 'anthropic', 'api.deepseek.com'),
     );
+  });
+
+  test('the optional gateway fallback survives caching without changing older channel summaries', () {
+    const route = {'id': 'one', 'name': 'One', 'transport': 'gateway'};
+    expect(AgentActiveChannelSummary.fromJson(route).fallbackModel, isNull);
+    final backend = AgentBackendInfo.fromJson({
+      'id': 'acp:agy',
+      'activeChannel': {...route, 'fallbackModel': 'relay/standard'},
+    });
+    expect(AgentBackendInfo.fromJson(backend.toSummaryJson()).activeChannel?.fallbackModel, 'relay/standard');
   });
 
   test('new model-channel and gateway ops forward cleanly over remote carrier', () async {

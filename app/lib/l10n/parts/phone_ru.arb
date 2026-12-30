@@ -141,7 +141,7 @@
   "phoneDndSuiFor": "Модуль Sui для Magisk или KernelSU",
   "phoneDndRootFor": "Для телефонов с правами Root",
   "phoneDndAdbFor": "Без сторонних приложений, через беспроводную отладку",
-  "phoneDndStateInUse": "Используется",
+  "phoneDndStateInUse": "Подключено",
   "phoneDndStateNotReady": "Не готово",
   "phoneDndStateUsable": "Доступно",
   "phoneDndStateNeedsGrant": "Нужно разрешение",
@@ -407,9 +407,9 @@
   "phoneAppRulesLoosenTitle": "Разрешить DSH работу с «{app}»?",
   "phoneAppRulesSkipStepsTitle": "Не подтверждать каждый шаг в «{app}»?",
   "phoneDndBrowserFailed": "Не удалось открыть браузер. URL: {url}",
-  "phoneDndChannelReady": "{channel} · Готово",
+  "phoneDndChannelReady": "{channel} · Фоновый канал подключён",
   "phoneDndChannelStatus": "{channel} · {reason}",
-  "phoneDndUsing": "Используется: {channel}",
+  "phoneDndUsing": "Подключение через {channel}",
   "phoneDndEnableWith": "{mode, select, shizuku{Включить через Shizuku} sui{Включить через Sui} root{Включить через Root} adb{Включить через прямой ADB} other{Включить режим без помех}}",
   "phoneDndSwitchTo": "{mode, select, shizuku{Перейти на Shizuku} sui{Перейти на Sui} root{Перейти на Root} adb{Перейти на прямой ADB} other{Перейти на этот канал}}",
   "phoneControlWorkingApp": "Управление: «{app}»",
@@ -510,7 +510,7 @@
   "phoneResumeTaskFailed": "Пока не удалось возобновить — предыдущее действие ещё завершается.",
   "phoneStoppedTask": "Задача на телефоне {task} остановлена",
   "phoneTaskDrainingHint": "Ожидание завершения прошлого действия и очистки фонового экрана.",
-  "phoneTaskCleanupFailedHint": "Очистка фонового экрана не подтверждена — управление телефоном временно заблокировано.",
+  "phoneTaskCleanupFailedHint": "Освобождение ресурса не подтверждено. Задачи, которым он нужен, будут ждать.",
   "phoneFinishingTask": "Задача на телефоне {task} завершается",
   "phoneCleanupRetry": "Повторить очистку",
   "phoneCleanupRetryFailed": "Очистка прошлого фонового экрана всё ещё не подтверждена — экран остаётся занятым.",
@@ -624,5 +624,7 @@
   "phonePreviewHd": "Предпросмотр в HD",
   "phonePreviewHdDescription": "В приложении доступно разрешение до 540 × 1200. Расход заряда может возрасти. Для слишком больших кадров качество снижается.",
   "phoneOperatorReviewProvider": "Выбранная модель недоступна. Проверьте настройки провайдера на этом телефоне. Если вы меняли адрес, протокол или заголовки, заново введите и сохраните ключ API на этом устройстве.",
-  "phoneAdbPortInputHint": "Вставьте IP:порт. Используется только порт."
+  "phoneAdbPortInputHint": "Вставьте IP:порт. Используется только порт.",
+  "phoneDndRouting": "Укажите фоновый экран, иначе задача может использовать основной.",
+  "phoneTaskStoppedAccessibility": "Соединение со службой специальных возможностей прервано. Проверьте подключение."
 }

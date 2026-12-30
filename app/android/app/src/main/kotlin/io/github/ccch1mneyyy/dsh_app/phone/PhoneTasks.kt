@@ -91,7 +91,12 @@ class PhoneTasks(
     val stopHoldMs: Long = 30_000L,
     private val idSource: (() -> Long)? = null,
 ) {
-    enum class StopSource { USER, SCREEN_OFF, ENVIRONMENT }
+    enum class StopSource(val message: String) {
+        USER(STOPPED_MESSAGE),
+        SCREEN_OFF(SCREEN_OFF_MESSAGE),
+        ACCESSIBILITY(ACCESSIBILITY_STOPPED_MESSAGE),
+        ENVIRONMENT(ENV_STOPPED_MESSAGE),
+    }
 
     data class Snapshot(
         val id: Long,
@@ -168,7 +173,7 @@ class PhoneTasks(
             if (now < stoppedUntil) {
                 // An earlier queued call reports the current stop, but never renews it.
                 if (!stale && stopSource == StopSource.USER) stoppedUntil = now + stopHoldMs
-                return Begin.Refused(if (stopSource == StopSource.USER) STOPPED_MESSAGE else ENV_STOPPED_MESSAGE)
+                return Begin.Refused(stopSource?.message ?: ENV_STOPPED_MESSAGE)
             }
             if (stale) return Begin.Refused(STOPPED_MESSAGE)
             interrupted = false
@@ -576,11 +581,7 @@ class PhoneTasks(
             }
             // Accept a stop reason only from the first transition out of this exact lifetime.
             if (taskId == owner.taskId && lifecycle == owner.lifecycle + 1 && clock() < stoppedUntil) {
-                when (stopSource) {
-                    StopSource.USER -> return (STOPPED_MESSAGE + "。") to "stopped"
-                    StopSource.ENVIRONMENT, StopSource.SCREEN_OFF -> return (ENV_STOPPED_MESSAGE + "。") to "interrupted"
-                    null -> Unit
-                }
+                stopSource?.let { return (it.message + "。") to if (it == StopSource.USER) "stopped" else "interrupted" }
             }
             // l10n:keep agent interruption result
             "原任务或本次调用已失效，本次操作没有继续执行。" to "interrupted"
@@ -701,9 +702,12 @@ class PhoneTasks(
         // l10n:keep agent cancel protocol
         const val CANCELLED_MESSAGE = "这一条手机动作已取消，没有执行；本轮其他手机操作不受影响"
 
-        /** 熄屏 / 无障碍断开 stopped this turn (not the person). */
         // l10n:keep agent environment-stop protocol
-        const val ENV_STOPPED_MESSAGE = "手机操控被系统中断（熄屏或无障碍断开），本轮不再执行手机动作；恢复后下一轮会重新向你确认"
+        const val ENV_STOPPED_MESSAGE = "运行环境变化中断了手机操控，本轮不再执行手机动作；恢复后下一轮会重新向你确认"
+        // l10n:keep agent screen-off protocol
+        const val SCREEN_OFF_MESSAGE = "熄屏中断了手机操控，本轮不再执行手机动作；恢复后下一轮会重新向你确认"
+        // l10n:keep agent accessibility-disconnect protocol
+        const val ACCESSIBILITY_STOPPED_MESSAGE = "无障碍连接中断，本轮不再执行手机动作；请检查无障碍服务是否仍已连接，恢复后下一轮会重新向你确认"
 
         /** The call reached its pause wait deadline without observing a resume. */
         // l10n:keep agent pause timeout protocol

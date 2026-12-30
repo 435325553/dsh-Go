@@ -34,13 +34,14 @@
   const PACK = new URL('../pack/', location.href).href;
   const CHARACTER = `${PACK}character/`;
   const SHADERS = `${PACK}runtime/shaders/`;
-  const MAX_TEXTURE = Number(query.get('maxTexture')) || 4096;
   let REDUCED = query.get('reduceMotion') === '1';
   // Both draw at the screen's own density (phones are about 3x): a 2x buffer
   // stretched over a 3x screen reads as out of focus. The room sheds resolution
   // itself when frames can't keep up (`quality` below). A device budget from the
   // app (`dpr`, iOS) caps both canvases, this one and scene.js's.
   const LOW_GPU = query.get('gpuBudget') === 'low';
+  // On the floating window's single recovery load, cut atlas area as well as the framebuffer.
+  const MAX_TEXTURE = Math.min(Number(query.get('maxTexture')) || 4096, FLOAT && LOW_GPU ? 1024 : Infinity);
   const BUDGET_DPR = Number(query.get('dpr'));
   const DPR_CAP = Math.min(FLOAT ? (LOW_GPU ? 2 : 4) : 3, BUDGET_DPR > 0 ? Math.max(0.5, BUDGET_DPR) : Infinity);
   // Clip masks: the renderer packs them into textures of four channels, at
@@ -705,20 +706,37 @@
     return found;
   }
 
+  // PNG stores its dimensions in IHDR. Avoid keeping a full-size ImageBitmap
+  // just to measure an atlas the floating window is about to downscale.
+  async function floatPngSize(blob) {
+    if (!FLOAT || blob.type !== 'image/png' || blob.size < 24) return null;
+    const header = new DataView(await blob.slice(0, 24).arrayBuffer());
+    if (header.getUint32(0) !== 0x89504e47 || header.getUint32(4) !== 0x0d0a1a0a ||
+        header.getUint32(8) !== 13 || header.getUint32(12) !== 0x49484452) return null;
+    const width = header.getUint32(16), height = header.getUint32(20);
+    return width && height ? { width, height } : null;
+  }
+
   async function loadTexture(gl, url, sizes) {
     const blob = await (await fetch(url, { signal: floatAbort?.signal })).blob();
     const options = { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' };
-    // One decode when it fits; only an oversized image is decoded again, scaled.
-    let bitmap = await createImageBitmap(blob, options);
-    if (floatDisposed) { bitmap.close(); throw new Error('float_disposed'); }
-    sizes?.push([bitmap.width, bitmap.height]);
+    const dimensions = await floatPngSize(blob);
+    if (floatDisposed) throw new Error('float_disposed');
+    let bitmap = dimensions ? null : await createImageBitmap(blob, options);
+    if (floatDisposed) { bitmap?.close(); throw new Error('float_disposed'); }
+    const { width, height } = dimensions || bitmap;
+    sizes?.push([width, height]);
     const limit = Math.min(MAX_TEXTURE, gl.getParameter(gl.MAX_TEXTURE_SIZE));
-    const scale = limit / Math.max(bitmap.width, bitmap.height);
+    const scale = limit / Math.max(width, height);
     if (scale < 1) {
-      const resizeWidth = Math.round(bitmap.width * scale);
-      const resizeHeight = Math.round(bitmap.height * scale);
-      bitmap.close();
-      bitmap = await createImageBitmap(blob, { ...options, resizeWidth, resizeHeight, resizeQuality: 'high' });
+      bitmap?.close();
+      bitmap = null;
+      options.resizeWidth = Math.max(1, Math.round(width * scale));
+      options.resizeHeight = Math.max(1, Math.round(height * scale));
+      options.resizeQuality = 'high';
+    }
+    if (!bitmap) {
+      bitmap = await createImageBitmap(blob, options);
       if (floatDisposed) { bitmap.close(); throw new Error('float_disposed'); }
     }
     const texture = gl.createTexture();

@@ -64,7 +64,9 @@ internal class CompanionFloatFrames(
 internal class CompanionFloatRecovery {
     enum class Failure { RETRY, FALLBACK, IGNORE }
     private var selection: String? = null
-    private var retried = false
+    // Keep the smaller texture budget across window recreation after a successful retry.
+    var retried = false
+        private set
     var fallback = false
         private set
 

@@ -328,5 +328,9 @@
   "shellChooseShareChatTitle": "В какой чат добавить полученное?",
   "shellDrawerShowTimes": "Показывать время чатов",
   "shellMovePinUp": "Переместить закреплённый чат вверх",
-  "shellMovePinDown": "Переместить закреплённый чат вниз"
+  "shellMovePinDown": "Переместить закреплённый чат вниз",
+  "shellAgentHideHere": "Скрыть на этом устройстве",
+  "shellAgentHiddenHere": "Скрытые на этом устройстве",
+  "shellAgentUnhide": "Показать снова",
+  "shellAgentDeleteConfirm": "Чат и записи его субагентов будут удалены из истории Claude на хосте. Изменение затронет все подключённые устройства. Отменить его здесь нельзя."
 }

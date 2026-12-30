@@ -27,10 +27,14 @@ class CompanionComposer extends StatelessWidget {
     required this.onVoice,
     this.onUserInput,
     this.onCall,
+    this.onPhotos,
+    this.hasPhotos = false,
   });
 
   /// 语音通话 with her; null hides the key.
   final VoidCallback? onCall;
+  final VoidCallback? onPhotos;
+  final bool hasPhotos;
 
   /// The person tapped into the field or typed: not text set by the page.
   final VoidCallback? onUserInput;
@@ -59,7 +63,7 @@ class CompanionComposer extends StatelessWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
-    final written = input.text.trim().isNotEmpty;
+    final written = hasPhotos || input.text.trim().isNotEmpty;
     final (key, icon, label, onTap) = switch (null) {
       _ when written => ('send', AppIcons.send, l10n.companionSend, busy ? null : onSend),
       _ when running => ('stop', AppIcons.stopGenerating, l10n.companionStop, onStop),
@@ -133,6 +137,8 @@ class CompanionComposer extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
+                if (onPhotos case final pick? when !listening)
+                  _RoundKey(id: 'photos', icon: AppIcons.gallery, label: l10n.chatGallery, onTap: busy ? null : pick),
                 // The call steps aside for what is being written.
                 if (onCall case final call?)
                   _Aside(

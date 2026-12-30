@@ -58,7 +58,17 @@
   if (legacy) send('legacyWebView');
   // Some Android WebViews parse optional chaining but still lack APIs
   // used by the client loader. Report only on a failed or empty boot.
-  var missingAbort = chrome && (!window.AbortSignal || typeof window.AbortSignal.prototype.throwIfAborted !== 'function');
+  var abort = window.AbortSignal || {};
+  var missingAbort = chrome && typeof (abort.prototype || {}).throwIfAborted !== 'function';
+  function missingBootApi(error) {
+    if (!chrome) return false;
+    if (missingAbort && error.includes('throwIfAborted is not a function')) return true;
+    return ['any', 'timeout'].some(function (key) {
+      return typeof abort[key] !== 'function' && error.includes('AbortSignal.' + key + ' is not a function');
+    }) || ['findLast', 'toSorted', 'toReversed'].some(function (key) {
+      return typeof Array.prototype[key] !== 'function' && error.includes('.' + key + ' is not a function');
+    });
+  }
   var missingClone = typeof window.structuredClone !== 'function';
   var reported = false;
   function bootNotice(reason) {
@@ -71,12 +81,41 @@
   // or an in-progress plugin boot. A late mount can still finish normally.
   if (!legacy && !frame()) {
     window.setTimeout(function () {
-      if (document.hidden || frame()) return;
+      if (document.hidden || frame() || document.querySelector('[data-dsh-boot]')) return;
       var root = document.getElementById('root');
       if (root && !root.firstElementChild && !root.textContent.trim()) {
         bootNotice(missingAbort || (chrome && missingClone) ? 'legacyWebView' : 'emptyRoot');
       }
     }, 10000);
+  }
+  // A plugin can stay pending without raising an error. The official loader
+  // updates the spinner's inline arc as plugins activate. Count visible time
+  // since that changed, then offer a retry without interrupting the boot.
+  var spinner = null;
+  var slowNotice = false;
+  var slowTimer;
+  var progress = new MutationObserver(armRetry);
+  function armRetry() {
+    window.clearTimeout(slowTimer);
+    if (!spinner || document.hidden) return;
+    slowTimer = window.setTimeout(function () {
+      if (document.hidden || reported || frame()) return;
+      slowNotice = true;
+      watchSpinner(null);
+      send('pluginBootSlow');
+    }, 30000);
+  }
+  function watchSpinner(next) {
+    if (spinner === next) return;
+    spinner = next;
+    progress.disconnect();
+    if (spinner) {
+      progress.observe(spinner, { attributes: true, attributeFilter: ['style'] });
+      document.addEventListener('visibilitychange', armRetry);
+    } else {
+      document.removeEventListener('visibilitychange', armRetry);
+    }
+    armRetry();
   }
   var checkBoot = !legacy;
   var frameObserver = new MutationObserver(report);
@@ -84,13 +123,17 @@
     var f = frame();
     // A failed plugin boot leaves the official loader in place instead of
     // mounting a frame. Only send a fixed signal, never the page's text.
-    if (checkBoot && f) checkBoot = false;
+    if (checkBoot && f) {
+      checkBoot = false;
+      watchSpinner(null);
+    }
     if (checkBoot && !reported) {
       var boot = document.querySelector('[data-dsh-boot]');
+      if (!slowNotice) watchSpinner(boot && boot.querySelector('[data-dsh-boot-spinner]'));
       if (boot && boot.textContent.includes('Failed to load plugins')) {
         if (missingClone && boot.textContent.includes('structuredClone is not defined')) {
           bootNotice('missingStructuredClone');
-        } else if (missingAbort && boot.textContent.includes('throwIfAborted is not a function')) {
+        } else if (missingBootApi(boot.textContent)) {
           bootNotice('legacyWebView');
         } else if (boot.textContent.includes('web boot:') && boot.textContent.includes(': import failed')) {
           bootNotice('pluginImportFailed');

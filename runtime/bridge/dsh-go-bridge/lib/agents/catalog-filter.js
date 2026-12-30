@@ -125,8 +125,10 @@ async function enrichDshRows(rawRows, home, cache) {
       || firstPrompt
       || (row.title?.source === 'fallback' ? '' : (row.title?.text ?? ''));
     const createdAt = positiveTimestamp(row.createdAt) ?? positiveTimestamp(record?.identity?.createdAt);
-    const updatedAt = positiveTimestamp(r?.sessionListMetadata?.val?.lastPromptAt)
-      ?? positiveTimestamp(r?.timeContext?.val?.lastMessageTime)
+    const activity = r?.sessionListMetadata?.val;
+    const updatedAt = positiveTimestamp(Math.max(
+      positiveTimestamp(activity?.lastPromptAt) ?? 0, positiveTimestamp(activity?.lastReplyAt) ?? 0,
+    )) ?? positiveTimestamp(r?.timeContext?.val?.lastMessageTime)
       ?? positiveTimestamp(row.updatedAt);
     const model = modelNameOf(r?.modelSelection?.val?.lastUsed)
       ?? modelNameOf(r?.compactionAnsweredRoute?.val?.model)

@@ -1,5 +1,6 @@
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/chat/assistant_text.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/widgets/assistant_message.dart';
 import 'package:dsh_app/ui/chat/widgets/foldable_message.dart';
@@ -75,6 +76,19 @@ void main() {
     ]) {
       await show(tester, message);
       expect(find.text('展开全文'), findsNothing);
+    }
+  });
+
+  test('automatic speech and translation skip hidden-only replies and preserve examples', () {
+    const snapshot =
+        'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n'
+        'Current working directory: "/private"';
+    const close = '</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>';
+    for (final raw in ['<thinking>private</thinking>', snapshot, close]) {
+      expect(AssistantText(raw).automaticBody, isEmpty);
+    }
+    for (final raw in ['Example:\n$close', 'See <thinking>example</thinking>', '```text\n$snapshot\n```']) {
+      expect(AssistantText(raw).automaticBody, raw);
     }
   });
 

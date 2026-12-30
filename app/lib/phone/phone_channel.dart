@@ -451,7 +451,7 @@ class PhoneTaskStatus {
   /// value of the wrong type is false, never a reason to guess.
   final bool? interrupted;
 
-  /// USER, SCREEN_OFF or ENVIRONMENT; null only when absent on older native.
+  /// USER, SCREEN_OFF, ACCESSIBILITY or ENVIRONMENT; null only when absent on older native.
   final String? stopSource;
 
   /// 本任务免确认 was granted: the rest of this task asks nothing.
@@ -744,6 +744,23 @@ class PhoneStatus {
   final List<PhoneTaskStatus> tasks;
   /// Failed parked screens remain addressable after their run records retire.
   final Map<int, PhoneTaskStatus> parkedCleanupTasks;
+
+  /// Cleanup is per physical task. A parked display can also appear on its retiring task.
+  Map<int, PhoneTaskStatus> get cleanupTasks => {
+    for (final t in tasks)
+      if (t.cleanupFailed && t.id != null && !idleBackgroundDisplays.contains(t.id)) t.id!: t,
+    ...parkedCleanupTasks,
+  };
+
+  /// Anonymous task facts for diagnostics. A retained screen grants no permission to act.
+  ({int active, int waived, int waiting, int stopped})? get taskCounts => taskProtocol != 1
+      ? null
+      : (
+          active: tasks.where((t) => t.active).length,
+          waived: tasks.where((t) => t.active && t.waived).length,
+          waiting: tasks.where((t) => t.waitingForResources).length,
+          stopped: tasks.where((t) => t.stopped).length,
+        );
 
   /// Physical task IDs for retained screens the user can close directly.
   final Set<int> idleBackgroundDisplays;

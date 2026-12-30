@@ -878,5 +878,7 @@
   "companionBindSessionStale": "No se puede vincular este chat. Elige la conversación original en lugar de una bifurcación.",
   "companionBindSessionFailed": "No se pudo vincular. Inténtalo de nuevo más tarde.",
   "companionBlankFrame": "Si no ves a tu acompañante, cambia la opción Compatibilidad de vista web en Ajustes y vuelve a entrar en la sala.",
-  "companionScreenLastRead": "Última lectura de pantalla el {time}"
+  "companionScreenLastRead": "Última lectura de pantalla el {time}",
+  "companionScreenDetail": "Más detalle en las imágenes",
+  "companionScreenDetailHint": "Si el host y el modelo lo permiten, el lado largo de las capturas y fotos del álbum puede pasar de 512 a 1024 píxeles. El texto pequeño se lee mejor, pero el consumo de datos y memoria y el coste pueden aumentar."
 }

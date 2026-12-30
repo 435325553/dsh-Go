@@ -339,7 +339,7 @@ void main() {
     expect(client.cancelled, isEmpty);
   });
 
-  for (final source in <Object?>['SCREEN_OFF', 'ENVIRONMENT', 'UNKNOWN', null, 7]) {
+  for (final source in <Object?>['SCREEN_OFF', 'ACCESSIBILITY', 'ENVIRONMENT', 'UNKNOWN', null, 7]) {
     test('legacy ambient stop does not cancel either running conversation (source=$source)', () async {
       Map<String, Object?> status(bool stopped, Object? reason) {
         final base = phoneStatus(taskActive: !stopped, taskStopped: stopped);

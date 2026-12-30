@@ -166,9 +166,11 @@ class CompanionScreenBridge(context: Context, private val control: PhoneControl,
             return if (pkg == null) status("unknown_application")
                 else status("active") + mapOf("package_name" to pkg)
         }
-        if (args != null && args.isNotEmpty() && (args.keys.any { it !in setOf("image", "generation") } ||
+        if (args != null && args.isNotEmpty() && (args.keys.any { it !in setOf("image", "generation", "max_side", "max_bytes") } ||
             args["image"] !is Boolean)) return status("invalid_arguments")
         val image = args?.get("image") == true
+        val limits = if (image) CompanionImageLimits.read(args, shared.visionDetail)
+            ?: return status("invalid_arguments") else null
         val requestedGeneration = args?.get("generation")
         if (image && ((requestedGeneration as? Number)?.toLong() != generation ||
             requestedGeneration !is Int && requestedGeneration !is Long)) return status("stale")
@@ -178,7 +180,7 @@ class CompanionScreenBridge(context: Context, private val control: PhoneControl,
         val sampleId = UUID.randomUUID().toString()
         latest = null
         val service = screenReader()
-        val result = if (service != null) service.companionScreenSample(control, shared.excluded, ::live, sampleId, image)
+        val result = if (service != null) service.companionScreenSample(control, shared.excluded, ::live, sampleId, limits)
             else CompanionScreenProjectionService.sample(app, control, shared.excluded, ::live, sampleId)
         if (!live()) return status("inactive")
         if (result["status"] != "observed") {
@@ -276,6 +278,8 @@ private class ScreenSettings(private val app: Context) {
         private set
     @Volatile var visionEnabled = prefs.getBoolean("vision_enabled", false)
         private set
+    @Volatile var visionDetail = prefs.getBoolean("vision_detail", false)
+        private set
     @Volatile var visionSelection = readVisionSelection(prefs.getString("vision_selection", null))
         private set
     @Volatile var visionHost = prefs.getString("vision_host", null)?.takeIf { validChoice(it, 512) }
@@ -369,9 +373,11 @@ private class ScreenSettings(private val app: Context) {
     fun configure(args: Map<*, *>): Boolean {
         val result = synchronized(lock) {
             if (args.keys.any { it !in setOf("op", "enabled", "frequency", "excluded_packages", "serious_per_hour",
-                    "vision_enabled", "vision_selection", "vision_host") }) return false
+                    "vision_enabled", "vision_detail", "vision_selection", "vision_host") }) return false
             val on = args["enabled"] ?: enabled
             val pictures = args["vision_enabled"] ?: visionEnabled
+            val detail = args["vision_detail"] ?: visionDetail
+            if (detail !is Boolean) return false
             val selected = if (args.containsKey("vision_selection"))
                 readVisionSelection(args["vision_selection"]) ?: return false else visionSelection
             val host = args["vision_host"] ?: visionHost
@@ -385,11 +391,11 @@ private class ScreenSettings(private val app: Context) {
             val selectedHost = host as String?
             val saved = prefs.edit().putBoolean("enabled", on).putString("frequency", mode as String)
                 .putBoolean("vision_enabled", pictures).putString("vision_selection", selected?.let { JSONObject(it).toString() })
-                .putString("vision_host", selectedHost)
+                .putString("vision_host", selectedHost).putBoolean("vision_detail", detail)
                 .putStringSet("excluded_packages", packages).putInt("serious_per_hour", limit).commit()
             if (!saved) { enabled = false; generation++; captureGeneration++; return@synchronized false }
             if (enabled != on) captureGeneration++
-            visionEnabled = pictures; visionSelection = selected; visionHost = selectedHost
+            visionEnabled = pictures; visionSelection = selected; visionHost = selectedHost; visionDetail = detail
             enabled = on; frequency = mode; excluded = packages; seriousPerHour = limit; generation++
             true
         }
@@ -500,7 +506,8 @@ private class ScreenSettings(private val app: Context) {
         // A request without a known price leaves the rest counted: the total is then a floor.
         val estimated = values.filterIsInstance<Number>().sumOf { it.toDouble() }
         mapOf("enabled" to enabled, "generation" to generation, "resident_active" to (residentOwner != null),
-            "vision_enabled" to visionEnabled, "vision_selection" to visionSelection, "vision_host" to visionHost,
+            "vision_enabled" to visionEnabled, "vision_detail" to visionDetail,
+            "vision_selection" to visionSelection, "vision_host" to visionHost,
             "frequency" to frequency, "excluded_packages" to excluded.sorted(), "serious_per_hour" to seriousPerHour,
             "muted_until_ms" to mutedUntil,
             "last_observed_at_ms" to lastObservedAt,

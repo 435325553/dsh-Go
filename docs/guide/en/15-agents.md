@@ -8,6 +8,8 @@ A subagent is a child conversation launched from the current chat with its own c
 
 Tap the capsule to view the lineage tree of tasks and states, and tap a row to open that conversation. If none were sent, it shows **No subagents sent**.
 
+The parent chat’s usage panel and context tab show each task’s last model and cumulative tokens when reported by the host. Input includes cache reads and writes. The model shown is the one used for the last request. A pending selection stays out of the figures. The child’s own usage panel also shows its last model and gives an estimate when the billing model and rates are known.
+
 ## Finding subagents
 
 - Chat header capsule: shows the team when Agent Teams is on, otherwise the number of subagents sent.
@@ -67,11 +69,25 @@ To delete the entire room, choose Delete room from the room card menu and confir
 
 If you select Use the current DSH chat when creating a room, the seat keeps the chat's context and settings. Other members can read new messages in that chat after it joins.
 
+## Uninstalling or reinstalling the Claude SDK
+
+Open Claude Code in the selected host’s agent list. For an SDK installed by DSH Go, choose Uninstall Claude SDK at the bottom of the page. Close its active sessions and let any install or sign-in finish first. The host keeps an independently installed CLI, sign-ins, channels and saved conversations.
+
+If the bundled runtime is missing, you can reinstall the component on the same page after uninstalling. All devices using this host share the component and need it installed to start sessions with it.
+
 ## Refreshing external agent history and models
 
 Select the host and agent, then pull down on the chat list to refresh its history. You can filter by an existing project folder. ACP history depends on the agent's support for listing sessions. Reading it may start the agent on the host.
 
+To clean up history, hold a saved conversation in the sidebar or right-click it on a computer. Close any active session first. Codex hosts that support archiving offer **Archive**. Claude hosts with deletion support offer **Delete permanently**. Confirming deletes the conversation and its subagent transcripts on the host for all clients.
+
+If archiving is unavailable, **Hide on this device** keeps the conversation on the host. To bring it back, expand **Hidden on this device** at the bottom of that host and agent’s list and select **Show again**. Open and running conversations stay visible.
+
+A new chat may show a cached model list. If the host changed its providers, open the model picker and start an empty session to check the current choices before sending anything. Drafts and attachments stay unsent. DSH can use different profiles for ACP and the web. Refreshing reads only the active profile.
+
 In a connected external agent chat, open the model picker and tap Refresh available models. Codex bypasses the model list cache, Claude Code asks its SDK again, and ACP uses the options most recently reported by the session. If the refresh fails or returns no models, the previous list stays available. Refreshing leaves the selected model and any unsent draft unchanged.
+
+Multiple Claude slots can use the same model. The picker prefixes duplicate names with the slot ID and switches by slot. Antigravity lists its ACP server’s options. When the host reports a gateway model for unmatched requests, the picker also shows that fallback.
 
 With a custom channel, the Codex menu shows models added to that channel. Refreshing the menu leaves the context limit of a running chat unchanged. To apply a new limit, wait for the current task to finish and restart the chat. See [Model settings](02-models.md).
 

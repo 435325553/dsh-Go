@@ -18,6 +18,7 @@ import 'package:dsh_app/ui/chat/chat_header.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
 import 'package:dsh_app/ui/chat/model_sheet.dart';
+import 'package:dsh_app/ui/chat/usage_sheet.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
@@ -95,6 +96,44 @@ void main() {
   });
   setUp(() => runClock = () => agentsNow);
   tearDown(() => runClock = DateTime.now);
+
+  testWidgets('#3756 usage lists reported child models and totals separately from the parent', (tester) async {
+    usePhoneView(tester);
+    final sessions = sampleAgentSessions();
+    final child = sessions[reviewerId]!;
+    sessions[reviewerId] = child.copyWith(
+      projections: SessionProjections(11, {
+        ...child.projections.values,
+        'modelSelection': {
+          'lastUsed': {'provider': 'custom', 'model': 'vendor/last-model'},
+          'next': {'provider': 'custom', 'model': 'future-model'},
+        },
+        'tokenUsage': {'uncachedInputTokens': 200, 'cacheReadTokens': 300, 'cacheWriteTokens': 400, 'outputTokens': 100},
+      }),
+    );
+    for (final id in [parentId, reviewerId]) {
+      await tester.pumpWidget(
+        testApp(
+          Consumer(builder: (_, ref, _) {
+            ref.watch(hostSessionsProvider);
+            return Scaffold(body: UsageSheet(sessionId: id));
+          }),
+          overrides: [..._harness(id).overrides, ...agentsOverrides(sessions)],
+        ),
+      );
+      await pumpFrames(tester);
+      expect(find.textContaining('vendor/last-model'), findsOneWidget);
+      expect(find.textContaining('future-model'), findsNothing);
+      if (id == parentId) {
+        expect(find.text('审查改动'), findsOneWidget);
+        expect(find.textContaining('已用 1K tokens'), findsOneWidget);
+      } else {
+        expect(find.text('审查改动'), findsNothing);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
 
   testWidgets('lineage shows reported child usage and last request, never a pending model', (tester) async {
     usePhoneView(tester);

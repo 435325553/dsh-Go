@@ -230,6 +230,11 @@ void _phone(StringBuffer b, DiagnosticsSnapshot s) {
     if (s.iosLink == null) {
       if (phone.confirmMode case final mode?) b.writeln('- 屏幕确认方式（设置值）：${mode.name}');
       b.writeln('- 无障碍开关：${phone.a11y.enabled} · 服务已连接：${phone.a11y.serviceConnected}');
+      if (phone.taskCounts case final tasks?) {
+        b.writeln(
+          '- 活跃任务：${tasks.active} · 其中本轮免确认：${tasks.waived} · 等待资源：${tasks.waiting} · 已停止：${tasks.stopped}',
+        );
+      }
       if (phone.parkedDisplayCounts case final parked?) {
         final bg = phone.background;
         b.writeln('- 后台屏通道：${bg.effectiveMode.name} · 就绪：${bg.effectiveReady}（不代表本轮已授权）');
@@ -238,7 +243,7 @@ void _phone(StringBuffer b, DiagnosticsSnapshot s) {
           if (slots.reason case final reason?) b.write(' · $reason');
           b.writeln();
         }
-        b.writeln('- 暂存：${parked.total} · 回收中：${parked.releasing} · 清理失败：${phone.parkedCleanupTasks.length}');
+        b.writeln('- 暂存：${parked.total} · 回收中：${parked.releasing} · 清理失败：${phone.cleanupTasks.length}');
       }
     }
   }

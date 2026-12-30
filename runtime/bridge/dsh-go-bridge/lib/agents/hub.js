@@ -31,7 +31,7 @@ import { accessSync, constants, statSync } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
-import { bundledClaude, claudeSdkInstalledVersion, missingClaudeRuntime, useInstalledClaudeSdk } from './claude-sdk.js';
+import { bundledClaude, claudeSdkInstalledVersion, hasManagedClaudeSdk, missingClaudeRuntime, removeClaudeSdk, useInstalledClaudeSdk } from './claude-sdk.js';
 import { CliEnvironmentManager, dshCliEnv, fallbackLocateExecutable, normalizeEnv, pathKeyOf, splitPathEnv } from './cli-env.js';
 import { CliPaths } from './cli-paths.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
@@ -130,6 +130,8 @@ const withTimeout = (promise, ms, fallback) => {
 
 const canArchiveSessions = backend => backend?.id === 'codex' &&
   backend.catalog?.deleteAction === 'archive' && typeof backend.catalog.delete === 'function';
+const canDeleteSessions = backend => backend?.id === 'claude' &&
+  typeof backend.catalog?.info === 'function' && typeof backend.catalog.delete === 'function';
 const kindOf = id => (id.startsWith('acp:') ? 'acp' : 'native');
 const optional = (name, value) => (value === undefined ? {} : { [name]: value });
 const levelOf = level => ({ id: level.id, label: level.label, ...optional('description', level.description) });
@@ -715,6 +717,8 @@ export class AgentHub {
         activeChannel,
         oauth,
         ...(canArchiveSessions(backend) ? { canArchiveSessions: true } : {}),
+        ...(backend.id === 'claude' && hasManagedClaudeSdk(this.#dataRoot) ? { canRemoveComponent: true } : {}),
+        ...(canDeleteSessions(backend) ? { canDeleteSessions: true } : {}),
         // ACP detection may clear its catalog while another list uses the previous result.
         resumable: kindOf(backend.id) === 'acp' ? detection?.installed === true : backend.catalog !== undefined,
       };
@@ -1191,6 +1195,22 @@ export class AgentHub {
     }
   }
 
+  removeComponent(backendId) {
+    return this.#withOpening(async () => {
+      const { module } = await this.#backends();
+      if (backendId !== 'claude' || !hasManagedClaudeSdk(this.#dataRoot)) {
+        throw new AgentError('unsupported', 'no managed component to remove');
+      }
+      if (this.#liveCount(backendId) || this.#installing.has(backendId) || this.#login.signingIn(backendId)) {
+        throw new AgentError('busy', 'the component is still in use');
+      }
+      removeClaudeSdk(module, this.#dataRoot);
+      this.#invalidateDetection(backendId);
+      this.#catalogs.delete(backendId);
+      module.invalidateScanCache?.();
+    });
+  }
+
   /** Each backend owns one install job; joining callers share only that job's progress. */
   async install(backendId, onProgress) {
     const { module, backends } = await this.#backends();
@@ -1266,14 +1286,23 @@ export class AgentHub {
   }
 
   // Share the open queue so a concurrent resume cannot mount the thread
-  // between checking its owner and handing it to Codex for archiving.
-  archiveSession(backendId, sessionId, cwd) {
+  // between checking its owner and handing the row to its own backend.
+  removeSession(action, backendId, sessionId, cwd) {
     return this.#withOpening(async () => {
       const backend = (await this.#backends()).backends.get(backendId);
       if (this.#disposed) throw new AgentError('disposed', 'agent hub is closed');
-      if (!canArchiveSessions(backend)) throw new AgentError('unsupported', 'session archiving is unavailable');
+      const supported = action === 'archive' ? canArchiveSessions(backend) : action === 'delete' && canDeleteSessions(backend);
+      if (!supported) throw new AgentError('unsupported', `session ${action} is unavailable`);
       if (this.#live.has(`${backendId}/${sessionId}`)) {
-        throw new AgentError('session-live', 'cannot archive a live session');
+        throw new AgentError('session-live', `cannot ${action} a live session`);
+      }
+      if (action === 'delete') {
+        // Claude can fall back to a global lookup when the folder misses.
+        // Never turn a stale row into deletion from a different project.
+        const row = await backend.catalog.info(sessionId, cwd);
+        if (row?.id !== sessionId || (cwd && row.cwd !== cwd)) {
+          throw new AgentError('session-not-found', 'the saved session is no longer in this folder');
+        }
       }
       await backend.catalog.delete(sessionId, cwd);
       this.#catalogs.delete(backendId);

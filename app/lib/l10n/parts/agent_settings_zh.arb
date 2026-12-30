@@ -200,5 +200,9 @@
       "detail": { "type": "String" }
     }
   },
-  "agentCodexServerCrash": "Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。"
+  "agentCodexServerCrash": "Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。",
+  "agentRemoveComponent": "卸载组件",
+  "agentRemoveSdk": "卸载 Claude SDK",
+  "agentRemoveSdkConfirm": "只移除这台主机上由 DSH Go 安装的 Claude SDK 和随附程序。独立安装的 CLI、登录信息、渠道和历史会话都会保留。之后可以重新安装。",
+  "agentComponentBusy": "组件正在使用中。请先关闭相关会话，等登录或安装结束后再试。"
 }

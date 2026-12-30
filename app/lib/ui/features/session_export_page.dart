@@ -1,6 +1,6 @@
 // Native mirror of the official session-log download
 // (`dsh-session-log-export`: the session header's "下载 Session 日志" and
-// `/export`): the conversation tree as a ZIP, shared or saved to Downloads.
+// `/export`): the conversation tree as a ZIP, shared or saved to a file.
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +17,7 @@ import '../theme/app_icons.dart';
 import 'feature_widgets.dart';
 import '../common/brief_notice.dart';
 
-enum _Action { share, save }
+enum _Action { share, save, choose }
 
 class SessionExportPage extends ConsumerStatefulWidget {
   const SessionExportPage({super.key, required this.sessionId}) : webOrigin = null, _webClient = null;
@@ -57,17 +57,23 @@ class _SessionExportPageState extends ConsumerState<SessionExportPage> {
     final exporter = ref.read(sessionLogExporterProvider);
     if (_busy != null || !_matchesSource(exporter)) return;
     final route = ModalRoute.of(context);
-    bool isCurrent() => route?.isCurrent != false && _matchesSource(ref.read(sessionLogExporterProvider));
+    bool isCurrent() {
+      final current = ref.read(sessionLogExporterProvider);
+      return route?.isCurrent != false &&
+          identical(current.connection?.client, exporter.connection?.client) &&
+          _matchesSource(current);
+    }
+
     bool canPresent() => mounted && isCurrent();
     setState(() => _busy = action);
     try {
       switch (action) {
         case _Action.share:
-          await exporter.share(widget.sessionId, canPresent: widget.webOrigin == null ? null : canPresent);
-        case _Action.save:
-          final where = widget.webOrigin == null
-              ? await exporter.saveToDownloads(widget.sessionId)
-              : await exporter.saveAs(widget.sessionId, canPresent: canPresent);
+          await exporter.share(widget.sessionId, canPresent: canPresent);
+        case _Action.save || _Action.choose:
+          final where = action == _Action.choose || widget.webOrigin != null
+              ? await exporter.saveAs(widget.sessionId, canPresent: canPresent)
+              : await exporter.saveToDownloads(widget.sessionId);
           if (mounted && isCurrent()) {
             showBriefNotice(context, savedInChosenPlace(where) ? l10n.harmonySaved : l10n.featuresExportSavedTo(where));
           }
@@ -95,7 +101,8 @@ class _SessionExportPageState extends ConsumerState<SessionExportPage> {
     final exporter = ref.watch(sessionLogExporterProvider);
     final sourceMatches = _matchesSource(exporter);
     final idle = _busy == null;
-    final chooseLocation = widget.webOrigin != null || ref.watch(operatingSystemProvider) == 'ohos';
+    final os = ref.watch(operatingSystemProvider);
+    final chooseLocation = widget.webOrigin != null || os == 'ohos';
     return AppPage.list(
       title: l10n.featuresExportTitle,
       subtitle: Text(l10n.featuresExportSubtitle),
@@ -142,6 +149,15 @@ class _SessionExportPageState extends ConsumerState<SessionExportPage> {
                 chevron: _busy != _Action.save,
                 onTap: idle ? () => _run(_Action.save) : null,
               ),
+              if (!chooseLocation && os == 'android')
+                ListPageRow(
+                  icon: AppIcons.folder,
+                  title: l10n.harmonySaveToFile,
+                  subtitle: l10n.harmonySaveChooseLocation,
+                  trailing: _spinner(_Action.choose),
+                  chevron: _busy != _Action.choose,
+                  onTap: idle ? () => _run(_Action.choose) : null,
+                ),
             ],
           ),
           FeatureNote(l10n.featuresExportContents),

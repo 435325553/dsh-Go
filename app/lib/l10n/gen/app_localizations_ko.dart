@@ -3274,6 +3274,9 @@ class L10nKo extends L10n {
   String get agentImagesTooLarge => '이미지가 너무 많거나 용량이 커서 한 번에 보낼 수 없어요. 장수를 줄여서 다시 시도해 주세요';
 
   @override
+  String get agentGatewayFallback => '일치하는 항목이 없을 때 사용할 게이트웨이 모델';
+
+  @override
   String get agentCustomTitle => '사용자 지정 에이전트';
 
   @override
@@ -3973,6 +3976,19 @@ class L10nKo extends L10n {
   @override
   String get agentCodexServerCrash =>
       'Codex 서버가 비정상 종료되었습니다(SIGSEGV / 139). 호스트에서 CLI 버전과 실행 환경을 확인하세요. 문제를 보고할 때 발생 시간을 알려 주세요.';
+
+  @override
+  String get agentRemoveComponent => '구성 요소 제거';
+
+  @override
+  String get agentRemoveSdk => 'Claude SDK 제거';
+
+  @override
+  String get agentRemoveSdkConfirm =>
+      '이 호스트에서 DSH Go가 설치한 Claude SDK와 함께 제공된 프로그램만 제거합니다. 별도 설치한 CLI, 로그인 정보, 채널, 대화 기록은 유지됩니다. 나중에 다시 설치할 수 있습니다.';
+
+  @override
+  String get agentComponentBusy => '구성 요소를 사용 중입니다. 해당 세션을 닫고 로그인 또는 설치가 끝난 후 다시 시도하세요.';
 
   @override
   String get agentSlashGroupApp => '앱';
@@ -8122,6 +8138,15 @@ class L10nKo extends L10n {
       '호스트에서 코드 샌드박스를 시작할 수 없어 run_code가 실행되지 않았습니다. 새 대화에서 도구를 직접 호출하는 프리셋을 선택하거나 코드 샌드박스를 지원하는 호스트로 전환하세요.';
 
   @override
+  String get chatTranslateNewReplies => '새 답변 자동 번역';
+
+  @override
+  String get chatTranslateNewRepliesHint => '대화를 나갈 때까지 새 답변 본문을 호스트의 번역 서비스로 보냅니다.';
+
+  @override
+  String get chatTranslateNewRepliesOff => '자동 번역 중지';
+
+  @override
   String get commonCancel => '취소';
 
   @override
@@ -11187,6 +11212,13 @@ class L10nKo extends L10n {
   String companionScreenLastRead(String time) {
     return '마지막 화면 읽기 $time';
   }
+
+  @override
+  String get companionScreenDetail => '이미지 해상도 높이기';
+
+  @override
+  String get companionScreenDetailHint =>
+      '호스트와 모델이 지원하면 화면과 앨범 이미지의 긴 쪽을 512에서 최대 1024픽셀로 늘립니다. 작은 글씨가 더 잘 보이지만 데이터와 메모리 사용량이 늘고 비용이 증가할 수 있습니다.';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -21102,7 +21134,7 @@ class L10nKo extends L10n {
   String get phoneDndAdbFor => '별도 앱 없이 무선 디버깅 사용';
 
   @override
-  String get phoneDndStateInUse => '사용 중';
+  String get phoneDndStateInUse => '연결됨';
 
   @override
   String get phoneDndStateNotReady => '준비 안 됨';
@@ -21928,7 +21960,7 @@ class L10nKo extends L10n {
 
   @override
   String phoneDndChannelReady(String channel) {
-    return '$channel · 사용 가능';
+    return '$channel · 백그라운드 채널 연결됨';
   }
 
   @override
@@ -21938,7 +21970,7 @@ class L10nKo extends L10n {
 
   @override
   String phoneDndUsing(String channel) {
-    return '사용 중: $channel';
+    return '$channel 연결됨';
   }
 
   @override
@@ -22303,7 +22335,7 @@ class L10nKo extends L10n {
   String get phoneTaskDrainingHint => '이전 작업이 종료되고 백그라운드 화면이 정리되길 기다리고 있어요.';
 
   @override
-  String get phoneTaskCleanupFailedHint => '백그라운드 화면 정리가 확인되지 않아 휴대폰 제어가 잠시 잠겨 있어요.';
+  String get phoneTaskCleanupFailedHint => '해제를 확인하지 못했습니다. 같은 리소스를 쓰는 작업은 기다려야 합니다.';
 
   @override
   String phoneFinishingTask(int task) {
@@ -22776,6 +22808,12 @@ class L10nKo extends L10n {
 
   @override
   String get phoneAdbPortInputHint => 'IP:포트 붙여넣기 시 포트만 사용';
+
+  @override
+  String get phoneDndRouting => '백그라운드 화면을 지정하지 않으면 기본 화면을 사용할 수 있습니다.';
+
+  @override
+  String get phoneTaskStoppedAccessibility => '접근성 서비스 연결이 끊겼습니다. 연결 상태를 확인하세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -30347,6 +30385,19 @@ class L10nKo extends L10n {
 
   @override
   String get shellMovePinDown => '고정한 대화 아래로 이동';
+
+  @override
+  String get shellAgentHideHere => '이 기기에서만 숨기기';
+
+  @override
+  String get shellAgentHiddenHere => '이 기기에서 숨긴 대화';
+
+  @override
+  String get shellAgentUnhide => '다시 표시';
+
+  @override
+  String get shellAgentDeleteConfirm =>
+      '호스트의 Claude 기록에서 이 대화와 하위 에이전트의 기록을 삭제합니다. 같은 호스트를 쓰는 모든 기기에 적용되며 여기에서는 되돌릴 수 없습니다.';
 
   @override
   String get skydiveTitle => 'Skydive';
@@ -40543,6 +40594,9 @@ class L10nKo extends L10n {
 
   @override
   String get webReopenConfirm => '전송하지 않은 텍스트와 첨부 파일이 사라질 수 있어요. 이 페이지를 다시 열까요?';
+
+  @override
+  String get webPluginBootSlow => '웹 플러그인 로딩이 한동안 진행되지 않았습니다. 계속 기다리거나 다시 시도하세요.';
 
   @override
   String get workshopTitle => '워크숍';

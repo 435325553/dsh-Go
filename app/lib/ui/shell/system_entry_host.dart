@@ -41,6 +41,7 @@ import '../../state/attachments.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/draft_store.dart';
 import '../../state/hosts_state.dart';
+import '../../state/notify_state.dart' show voiceCallOpenProvider;
 import '../../state/phone_skill_draft_target.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
@@ -261,6 +262,9 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       totalAttachmentBytes(ref.read(draftStoreProvider).drafts['new']?.attachments ?? const []);
 
   Future<void> _onEntry(LauncherEntry entry) async {
+    // A call can start after Android has launched a return but before the intent is delivered.
+    bool keepCall() => entry.phoneReturn && ref.read(voiceCallOpenProvider);
+    if (keepCall()) return;
     final generation = ++_entryGeneration;
     var selection = entry is OpenChatEntry && entry.draftId != null
         ? ref.read(currentSessionProvider.notifier).selectionRevision
@@ -268,6 +272,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     if (selection != null) _lastDraftEntry = generation;
     bool current() =>
         mounted &&
+        !keepCall() &&
         generation >= _lastDraftEntry &&
         (selection == null ||
             (generation == _entryGeneration &&
@@ -346,7 +351,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         if (mounted) await openCompanionAssistant(context, ref, entry);
       case OpenCompanionEntry(:final room):
         // Never _showChat: closing the room would end her turn, and she is no chat.
-        if (room && mounted) await showCompanionRoom(context, ref);
+        if (room && mounted && !keepCall()) await showCompanionRoom(context, ref);
     }
   }
 

@@ -8,12 +8,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/agents_state.dart';
 import '../../state/balance_state.dart';
 import '../../state/commands_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/format_units.dart' show formatPercent;
 import '../../state/hosts_state.dart';
 import '../../state/models_state.dart';
+import '../../state/sessions_state.dart' show sessionsProvider;
 import '../../state/usage_state.dart';
 import '../common/app_sheet.dart';
 import '../common/sheet_title_bar.dart';
@@ -142,6 +144,7 @@ class UsageSheet extends ConsumerWidget {
             SheetTitleBar(l10n.activityUsage),
             SessionUsageSections(usage: usage, pricing: pricing, speed: speed, sheet: true, margin: _margin),
             if (editable != null) TokenPriceButton(model: editable),
+            SubagentUsageSection(sessionId: sessionId, margin: _margin),
             const SizedBox(height: 16),
             if (compact != null)
               TextButton.icon(
@@ -167,6 +170,52 @@ class UsageSheet extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Reuse the host's session projections. Child usage belongs to that
+/// session, never to the parent's selected route or price estimate.
+class SubagentUsageSection extends ConsumerWidget {
+  const SubagentUsageSection({super.key, required this.sessionId, this.margin});
+
+  final String sessionId;
+  final EdgeInsets? margin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    // Opening a standalone usage view must not start a session list subscription.
+    if (!ref.exists(hostSessionsProvider) && !ref.exists(sessionsProvider)) return const SizedBox.shrink();
+    final self = ref.watch(hostSessionsProvider.select((all) => all[sessionId]));
+    final model = self?.isSubagent == true ? self!.projections.lastUsedModel?.model : null;
+    final nodes = ref.watch(subagentLineageProvider(sessionId));
+    final rows = [
+      for (final root in nodes)
+        for (final node in root.flattened)
+          if (node.totalTokens != null || node.lastUsedModel != null)
+            ListTile(
+              title: Text(node.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: Text(
+                [
+                  if (node.lastUsedModel case final used?) '${l10n.activityUsageLastRequest} · ${used.model}',
+                  if (node.totalTokens case final n?) l10n.shellPanelTokensUsed(formatTokens(n)),
+                ].join('\n'),
+              ),
+            ),
+    ];
+    if (model == null && rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (model != null)
+          Padding(
+            padding: margin ?? const EdgeInsets.symmetric(horizontal: 16),
+            child: Text('${l10n.activityUsageLastRequest} · $model', style: Theme.of(context).textTheme.bodySmall),
+          ),
+        if (rows.isNotEmpty) SheetGroup(title: l10n.botsSubagents, margin: margin, children: rows),
+      ],
     );
   }
 }

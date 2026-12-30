@@ -303,6 +303,33 @@ AlertDelivery deliveryFor(
   return petOnScreen ? AlertDelivery.pet : AlertDelivery.banner;
 }
 
+/// A task explicitly sent in the room's full chat can nudge the pet when
+/// finished. Keep the room title, reply and system notifications private.
+void petRoomTaskEnded(Ref ref, String sessionId, TurnEndedEvent end) {
+  final host = ref.read(activeHostProvider);
+  if (!ref.read(companionSessionFilterProvider)(host, sessionId) || resultMuted(ref, host, sessionId)) return;
+  final prefs = ref.read(notifyPrefsProvider);
+  if (!prefs.loaded) return;
+  final alert = ChatAlert(
+    host: host,
+    sessionId: sessionId,
+    kind: TurnOutcome(seq: end.seq, reason: end.reason).kind,
+    key: turnKey,
+    title: untitledSession,
+    text: '',
+    turnEndKind: end.reason.kind,
+    cancelCause: end.reason.cancelCause,
+  );
+  final delivery = deliveryFor(
+    alert,
+    prefs: prefs,
+    foreground: ref.read(appForegroundProvider),
+    viewed: ref.read(viewedChatProvider),
+    petOnScreen: ref.read(petOnScreenProvider),
+  );
+  if (delivery == AlertDelivery.pet || delivery == AlertDelivery.system) petHearAlert(ref, alert, bubble: true);
+}
+
 /// Whether [host]'s [sessionId] is the conversation being looked at ([viewedChatProvider]). Its
 /// alerts aren't delivered; the chat page feels them itself (lib/ui/chat/chat_screen.dart).
 bool isViewedChat(ChatTarget? viewed, HostRef host, String sessionId) =>

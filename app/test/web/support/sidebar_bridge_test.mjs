@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../../assets/web/dsh_web_sidebar.js', import.meta.url), 'utf8');
 
-function page({ mounted = true, collapsed = true, layout = '', clone = true, userAgent = '', abort = true } = {}) {
+function page({ mounted = true, collapsed = true, layout = '', clone = true, userAgent = '', abort = true, arrays = true } = {}) {
   const observers = [];
   const messages = [];
   function element(parent, attrs = {}) {
@@ -22,10 +22,18 @@ function page({ mounted = true, collapsed = true, layout = '', clone = true, use
   let current = root ? frame(root, collapsed) : null;
   let boot = null;
   const app = { textContent: '' };
-  let delayed;
+  const timers = new Map();
+  let now = 0;
+  let visibilityChange;
   const document = { documentElement: html, getElementById(id) {
     assert.equal(id, 'root');
     return app;
+  }, addEventListener(type, fn) {
+    assert.equal(type, 'visibilitychange');
+    visibilityChange = fn;
+  }, removeEventListener(type, fn) {
+    assert.equal(type, 'visibilitychange');
+    if (visibilityChange === fn) visibilityChange = null;
   }, querySelector(selector) {
     if (selector === '[data-dsh-boot]') return boot;
     if (selector === '[data-slot="root"]') return root;
@@ -52,15 +60,32 @@ function page({ mounted = true, collapsed = true, layout = '', clone = true, use
     mutate(target, 'attributes', name);
   }
   const context = vm.createContext({ document, MutationObserver,
-    window: { setTimeout(fn) { delayed = fn; }, navigator: { userAgent }, structuredClone: clone ? structuredClone : undefined,
+    window: { setTimeout(fn, delay) { timers.set(fn, now + delay); return fn; },
+      clearTimeout(fn) { timers.delete(fn); }, navigator: { userAgent }, structuredClone: clone ? structuredClone : undefined,
       AbortSignal: abort ? AbortSignal : function AbortSignal() {},
       DshAppSidebar: { postMessage(value) { messages.push(value); } } } });
+  if (!arrays) vm.runInContext(
+    'delete Array.prototype.findLast; delete Array.prototype.toSorted; delete Array.prototype.toReversed;', context);
   const inject = () => vm.runInContext(source, context);
   inject();
   return { messages, inject, app, document,
-    tick() { const fn = delayed; delayed = undefined; fn?.(); },
-    boot(textContent) {
-      boot = { textContent };
+    tick(ms = 10000) {
+      now += ms;
+      for (const [fn, due] of timers) {
+        if (due > now) continue;
+        timers.delete(fn);
+        fn();
+      }
+    },
+    hide(hidden) { document.hidden = hidden; visibilityChange?.(); },
+    progress() { attr(boot.spinner, 'style', true); },
+    boot(textContent, loading = false) {
+      boot = { ...element(html), textContent, querySelector(selector) {
+        assert.equal(selector, '[data-dsh-boot-spinner]');
+        return this.spinner;
+      } };
+      boot.spinner = loading ? element(boot) : null;
+      app.firstElementChild = boot;
       mutate(html, 'childList');
     },
     toggle(folded) { attr(current, 'data-sidebar-collapsed', folded); },
@@ -138,6 +163,60 @@ test('no empty-page warning if there is content, another diagnosis or a late mou
   assert.deepEqual(old.messages, ['legacyWebView']);
 });
 
+test('a stalled plugin loader offers a single retry notice after 30 visible seconds without progress', () => {
+  const p = page({ mounted: false });
+  p.boot('HARNESSLoading plugins… private progress details', true);
+  p.tick(25000);
+  p.progress();
+  p.tick(29000);
+  assert.deepEqual(p.messages, []);
+  p.tick(1000);
+  p.progress();
+  p.tick(30000);
+  assert.deepEqual(p.messages, ['pluginBootSlow']);
+  p.mount(false);
+  assert.deepEqual(p.messages, ['pluginBootSlow', 'open']);
+});
+
+test('an official loader outside the empty app root is still loading', () => {
+  const p = page({ mounted: false });
+  p.boot('HARNESSLoading plugins…', true);
+  p.app.firstElementChild = null;
+  p.tick();
+  assert.deepEqual(p.messages, []);
+  p.tick(20000);
+  assert.deepEqual(p.messages, ['pluginBootSlow']);
+});
+
+test('background time does not count toward a stalled plugin warning', () => {
+  const p = page({ mounted: false });
+  p.boot('HARNESSLoading plugins…', true);
+  p.tick(25000);
+  p.hide(true);
+  p.tick(50000);
+  p.hide(false);
+  p.tick(29000);
+  assert.deepEqual(p.messages, []);
+  p.tick(1000);
+  assert.deepEqual(p.messages, ['pluginBootSlow']);
+});
+
+test('ignore ordinary page text, a replaced spinner, a failure or a late mount', () => {
+  for (const change of [
+    p => p.boot('HARNESSLoading plugins…'),
+    p => p.boot('HARNESSLoading plugins…', true),
+    p => p.boot('Failed to load plugins'),
+    p => p.mount(),
+  ]) {
+    const p = page({ mounted: false });
+    p.boot('HARNESSLoading plugins…', true);
+    p.tick(25000);
+    change(p);
+    p.tick(10000);
+    assert.deepEqual(p.messages, []);
+  }
+});
+
 test('a newer Chromium shell still reports missing frontend APIs only after a failed boot', () => {
   const old = { mounted: false, userAgent: 'Mobile wv Chrome/87.0 private-device', abort: false };
   const slow = page(old);
@@ -155,6 +234,23 @@ test('a newer Chromium shell still reports missing frontend APIs only after a fa
   const modern = page({ ...old, abort: true });
   modern.boot('Failed to load plugins: signal.throwIfAborted is not a function');
   assert.deepEqual(modern.messages, []);
+});
+
+test('newer APIs require both a missing implementation and a matching loader error', () => {
+  const old = { mounted: false, userAgent: 'Mobile wv Chrome/104.0', abort: false, arrays: false };
+  for (const api of ['AbortSignal.any', 'AbortSignal.timeout', 'a.findLast', 'a.toSorted', 'a.toReversed']) {
+    const message = 'Failed to load plugins: ' + api + ' is not a function (private context)';
+    const p = page(old);
+    p.app.textContent = message;
+    p.boot('Loading plugins… ' + api + ' is not a function');
+    p.boot('Failed to load plugins: unrelated error');
+    assert.deepEqual(p.messages, []);
+    p.boot(message);
+    assert.deepEqual(p.messages, ['legacyWebView'], api);
+    const current = page({ ...old, abort: true, arrays: true });
+    current.boot(message);
+    assert.deepEqual(current.messages, [], api);
+  }
 });
 
 test('a boot notice is not followed by a second empty-page notice', () => {
@@ -191,6 +287,12 @@ test('a plugin import failure reports a fixed signal only inside a failed boot',
   p.boot(message);
   p.inject();
   assert.deepEqual(p.messages, ['pluginImportFailed']);
+
+  const slow = page({ mounted: false });
+  slow.boot('HARNESSLoading plugins…', true);
+  slow.tick(30000);
+  slow.boot(message);
+  assert.deepEqual(slow.messages, ['pluginBootSlow', 'pluginImportFailed']);
 
   const mounted = page();
   mounted.boot(message);

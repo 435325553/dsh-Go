@@ -74,14 +74,19 @@ async function installAgy({ signal, onProgress }) {
     const payload = join(dir, 'payload');
     const hash = createHash('sha512');
     let received = 0, reported = 0;
-    await pipeline(Readable.fromWeb(response.body), async function* (chunks) {
+    const input = Readable.fromWeb(response.body);
+    const output = createWriteStream(payload);
+    // Abort can reject pipeline before the pending file open completes.
+    // Wait for close so cleanup cannot race a newly created payload.
+    const closed = new Promise(resolve => output.once('close', resolve));
+    await pipeline(input, async function* (chunks) {
       for await (const chunk of chunks) {
         hash.update(chunk);
         received += chunk.length;
         if (received - reported >= 8 * MB) line(`Downloaded ${size(reported = received)}`);
         yield chunk;
       }
-    }, createWriteStream(payload), { signal });
+    }, output, { signal }).finally(() => closed);
     if (hash.digest('hex') !== sha512.toLowerCase()) {
       line('The download does not match the release checksum; nothing was installed.');
       return { code: 1, tail };

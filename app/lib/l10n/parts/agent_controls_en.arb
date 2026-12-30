@@ -76,5 +76,6 @@
   "agentDshAcpModels": "This chat uses the host’s DSH acp profile. The web model settings usually change only the web profile, so the available models may differ.",
   "agentAgyGatewayModels": "Antigravity’s ACP server provides the available models and thinking levels. Switching gateways does not add channel models automatically. If models are missing, check the ACP gateway settings on the host and reopen the session.",
   "agentImagesUnsupported": "This chat with {name} can't take pictures",
-  "agentImagesTooLarge": "Too many large pictures to send at once. Try fewer."
+  "agentImagesTooLarge": "Too many large pictures to send at once. Try fewer.",
+  "agentGatewayFallback": "Gateway model when there’s no match"
 }

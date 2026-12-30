@@ -126,7 +126,7 @@ void main() {
     await settlePhone(tester);
     expect(phoneOf(tester).status.task.id, 7);
     expect(find.text(appL10n.phoneDndUsing('Shizuku')), findsNothing);
-    expect(find.text(appL10n.phoneReady), findsNothing);
+    expect(find.text(appL10n.phoneDndRouting), findsNothing);
     expect(find.text(appL10n.commonRetry), findsOneWidget);
     expect(tester.widget<ListPageRow>(previewRow).onTap, isNull);
     expect(button(tester, appL10n.commonClose).onPressed, isNull);
@@ -236,7 +236,8 @@ void main() {
     await tester.tap(find.text('用 Shizuku 开启'));
     await tester.pumpAndSettle();
     expect(h.native!.callsOf('setBackgroundMode').single.arguments, {'mode': 'shizuku'});
-    expect(find.text('正在使用：Shizuku'), findsOneWidget);
+    expect(find.text('已连接 Shizuku'), findsOneWidget);
+    expect(find.text('请明确指定后台屏，否则任务可能使用主屏。'), findsOneWidget);
     expect(find.text('Shizuku 已启动并授权，接下来连接后台屏。'), findsNothing);
     expect(find.text('自连 ADB'), findsNothing);
   });
@@ -450,14 +451,14 @@ void main() {
     await pumpPhone(tester, const PhoneDndPage(), native: native);
     final label = appL10n.phoneBackgroundParallelBusy;
     expect(find.text(label), findsOneWidget);
-    expect(find.text(appL10n.phoneReady), findsNothing);
+    expect(find.text(appL10n.phoneDndRouting), findsNothing);
     expect(find.text(appL10n.phoneDndUsing('Shizuku')), findsNothing);
     expect(find.text(appL10n.phoneDndChannelStatus('Shizuku', appL10n.phoneDndStateNotReady)), findsOneWidget);
     expect(dndSummary(phoneOf(tester).status.background), contains(label));
     native.push(status(busy: false));
     await settlePhone(tester);
     expect(find.text(label), findsNothing);
-    expect(find.text(appL10n.phoneReady), findsOneWidget);
+    expect(find.text(appL10n.phoneDndRouting), findsOneWidget);
     expect(acting(native), isEmpty);
   });
 
@@ -654,7 +655,7 @@ void main() {
 
   test('the main page line follows the channel actually in use', () {
     PhoneBackgroundStatus bg(Map<String, Object?> status) => PhoneStatus.fromMap(status).background;
-    expect(dndSummary(bg(privilegedStatus(mode: 'sui', ready: true, provider: 'sui'))), 'Sui · 可以用了');
+    expect(dndSummary(bg(privilegedStatus(mode: 'sui', ready: true, provider: 'sui'))), 'Sui · 后台通道已连接');
     expect(
       dndSummary(bg(privilegedStatus(mode: 'root', reason: 'root 未能启动，请检查 root 管理器与授权'))),
       'Root · root 未能启动，请检查 root 管理器与授权',

@@ -15,6 +15,7 @@ import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/compose_inbox.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/notify_state.dart' show voiceCallOpenProvider;
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/ui_mode_state.dart';
@@ -297,6 +298,29 @@ void main() {
     );
     expect(native.callsOf('skills.accept'), isEmpty);
     expect(native.callsOf('skills.discard'), isEmpty);
+    await _unmount(tester);
+  });
+
+  testWidgets('#3822 a late automatic return leaves a call on screen but a tap still opens the chat', (tester) async {
+    natives(tester);
+    final scope = await _pump(
+      tester,
+      ChatHarness(session: 's1', states: {for (final id in ['s1', 's2']) id: const ChatState(loading: false)}),
+    );
+    final navigator = Navigator.of(tester.element(find.byType(SystemEntryHost)), rootNavigator: true);
+    unawaited(navigator.push<void>(MaterialPageRoute(builder: (_) => const Scaffold(body: Text('active call')))));
+    await tester.pumpAndSettle();
+    scope.read(voiceCallOpenProvider.notifier).set(true);
+    const tap = {'kind': 'chat', 'sessionId': 's2'};
+    await _entries.push({...tap, 'phoneReturn': true});
+    await pumpFrames(tester);
+    expect(find.text('active call'), findsOneWidget);
+    expect(scope.read(currentSessionProvider), 's1');
+    await _entries.push(tap);
+    await _settle(tester, () => scope.read(currentSessionProvider) == 's2');
+    await tester.pumpAndSettle();
+    expect(find.text('active call'), findsNothing);
+    expect(scope.read(currentSessionProvider), 's2');
     await _unmount(tester);
   });
 

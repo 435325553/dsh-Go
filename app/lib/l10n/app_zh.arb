@@ -2018,6 +2018,7 @@
     }
   },
   "agentImagesTooLarge": "图片太多太大，一次发不过去，少放几张再发",
+  "agentGatewayFallback": "未匹配时使用的网关模型",
   "agentCustomTitle": "自定义 Agent",
   "agentCustomIntro": "任何支持 ACP 的命令行 agent 都能加进来，在这台主机上运行。",
   "agentCustomEmpty": "还没有自定义 Agent",
@@ -2474,6 +2475,10 @@
     }
   },
   "agentCodexServerCrash": "Codex 服务进程崩溃了（SIGSEGV / 139）。请在主机上核对 CLI 版本和启动环境，反馈时附上崩溃时间。",
+  "agentRemoveComponent": "卸载组件",
+  "agentRemoveSdk": "卸载 Claude SDK",
+  "agentRemoveSdkConfirm": "只移除这台主机上由 DSH Go 安装的 Claude SDK 和随附程序。独立安装的 CLI、登录信息、渠道和历史会话都会保留。之后可以重新安装。",
+  "agentComponentBusy": "组件正在使用中。请先关闭相关会话，等登录或安装结束后再试。",
   "agentSlashGroupApp": "App",
   "agentSlashModelHint": "换模型和思考深度",
   "agentSlashDetailsLabel": "详情",
@@ -5047,6 +5052,9 @@
   "chatErrModelCertificate": "无法验证模型服务的证书，请检查域名和主机时间",
   "chatTawcCommandStartHint": "先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。",
   "chatCodeSandboxHint": "主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。",
+  "chatTranslateNewReplies": "自动翻译新回复",
+  "chatTranslateNewRepliesHint": "将后续回复正文发给主机配置的翻译服务，离开此对话后关闭。",
+  "chatTranslateNewRepliesOff": "停止自动翻译",
   "commonCancel": "取消",
   "commonRetry": "重试",
   "commonClose": "关闭",
@@ -6649,6 +6657,8 @@
       }
     }
   },
+  "companionScreenDetail": "提高看图清晰度",
+  "companionScreenDetailHint": "主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。",
   "companionHiveLineDecide": "「{room}」那边等你拿个主意：{question}",
   "@companionHiveLineDecide": {
     "placeholders": {
@@ -12471,7 +12481,7 @@
   "phoneDndSuiFor": "Magisk 或 KernelSU 装了 Sui 模块",
   "phoneDndRootFor": "已 root 的手机",
   "phoneDndAdbFor": "不装别的 App，用无线调试",
-  "phoneDndStateInUse": "使用中",
+  "phoneDndStateInUse": "已连接",
   "phoneDndStateNotReady": "未就绪",
   "phoneDndStateUsable": "可以用",
   "phoneDndStateNeedsGrant": "待授权",
@@ -12803,7 +12813,7 @@
       }
     }
   },
-  "phoneDndChannelReady": "{channel} · 可以用了",
+  "phoneDndChannelReady": "{channel} · 后台通道已连接",
   "@phoneDndChannelReady": {
     "placeholders": {
       "channel": {
@@ -12822,7 +12832,7 @@
       }
     }
   },
-  "phoneDndUsing": "正在使用：{channel}",
+  "phoneDndUsing": "已连接 {channel}",
   "@phoneDndUsing": {
     "placeholders": {
       "channel": {
@@ -13083,7 +13093,7 @@
     }
   },
   "phoneTaskDrainingHint": "正在等待上一动作退出并清理后台屏。",
-  "phoneTaskCleanupFailedHint": "后台屏清理未确认，手机操控暂被锁定。",
+  "phoneTaskCleanupFailedHint": "资源释放尚未确认，使用同一资源的任务仍需等待。",
   "phoneFinishingTask": "手机任务 {task} 正在收尾",
   "@phoneFinishingTask": {
     "placeholders": {
@@ -13322,6 +13332,8 @@
   "phonePreviewHdDescription": "应用内预览最高 540 × 1200，可能更耗电。画面过大时自动降低清晰度。",
   "phoneOperatorReviewProvider": "所选自定义模型暂不可用。请核对本机渠道。改过地址、协议或请求头后，请在本机重新输入 API Key 并保存。",
   "phoneAdbPortInputHint": "可粘贴 IP:端口，只取端口",
+  "phoneDndRouting": "请明确指定后台屏，否则任务可能使用主屏。",
+  "phoneTaskStoppedAccessibility": "无障碍连接中断，请检查服务是否仍已连接。",
   "phoneTaskResultReady": "任务完成 · 查看结果",
   "phoneTaskEndedResult": "任务已结束 · 查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",
@@ -18213,6 +18225,10 @@
   "shellDrawerShowTimes": "显示对话时间",
   "shellMovePinUp": "上移置顶对话",
   "shellMovePinDown": "下移置顶对话",
+  "shellAgentHideHere": "仅在本机隐藏",
+  "shellAgentHiddenHere": "本机已隐藏",
+  "shellAgentUnhide": "恢复显示",
+  "shellAgentDeleteConfirm": "将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。",
   "skydiveTitle": "Skydive",
   "skydiveSignIn": "登录 ChatGPT",
   "skydiveLoginHint": "需要支持 Skydive 的订阅，登录凭据加密保存在本机",
@@ -25207,6 +25223,7 @@
   "webPluginImportFailed": "网页插件加载失败。请重试，或在原生界面检查插件是否有更新。",
   "webReopenPage": "重新打开网页",
   "webReopenConfirm": "未发送的文字和附件可能会丢失。确定要重新打开当前网页吗？",
+  "webPluginBootSlow": "网页插件加载进度长时间没有变化。可以继续等待或重试。",
   "workshopTitle": "创意工坊",
   "workshopSubtitle": "大家做的主题、宠物和伙伴，挑喜欢的装上",
   "workshopEntrySubtitle": "找别人做的宠物和伙伴",

@@ -419,7 +419,11 @@ void main() {
       expect(find.textContaining('网页仍未显示内容'), findsNothing);
     });
 
-    for (final (signal, notice) in const [('emptyRoot', '网页仍未显示内容'), ('pluginImportFailed', '网页插件加载失败')]) {
+    for (final (signal, notice) in const [
+      ('emptyRoot', '网页仍未显示内容'),
+      ('pluginImportFailed', '网页插件加载失败'),
+      ('pluginBootSlow', '网页插件加载进度长时间没有变化'),
+    ]) {
       testWidgets('$signal offers an explicit retry without showing the URL', (tester) async {
         await _pump(tester, _phonePortrait);
         final web = _platform.controller;

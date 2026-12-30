@@ -293,13 +293,21 @@ void main() {
       expect(exporter.calls, ['choose s1', 'share s1']);
     });
 
-    for (final action in ['保存到文件', '分享']) {
-      testWidgets('a slow web ZIP cannot start $action after leaving the page', (tester) async {
+    for (final (origin, action, switchHost) in const [
+      ('web', '保存到文件', false),
+      ('web', '分享', false),
+      ('android', '保存到文件', false),
+      ('android', '分享', false),
+      ('android', '保存到文件', true),
+    ]) {
+      final change = switchHost ? 'switching hosts' : 'leaving the page';
+      testWidgets('a slow $origin ZIP cannot start $action after $change', (tester) async {
         final zip = _DelayedZip();
-        final connection = fakeHost(DshClient(zip));
+        var connection = fakeHost(DshClient(zip));
+        final source = Provider<HostConnection>((ref) => connection);
         final handoffs = <String>[];
-        final exporter = SessionLogExporter(
-          connection: connection,
+        SessionLogExporter exporter(HostConnection host) => SessionLogExporter(
+          connection: host,
           channel: const FilesChannel(),
           share: (_) async => handoffs.add('share'),
           cacheRoot: () async {
@@ -309,16 +317,23 @@ void main() {
         );
         await _pump(
           tester,
-          webOrigin: zip.baseUri.origin,
+          webOrigin: origin == 'web' ? zip.baseUri.origin : null,
           overrides: [
-            activeConnectionProvider.overrideWithValue(AsyncData(connection)),
-            sessionLogExporterProvider.overrideWithValue(exporter),
+            operatingSystemProvider.overrideWithValue('android'),
+            activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(source))),
+            sessionLogExporterProvider.overrideWith((ref) => exporter(ref.watch(source))),
           ],
         );
         await tester.tap(find.text(action));
         await tester.pump();
         expect(zip.downloads, 1);
-        await tester.pumpWidget(const SizedBox());
+        if (switchHost) {
+          connection = fakeHost(DshClient(DshConnection(zip.baseUri)));
+          ProviderScope.containerOf(tester.element(find.byType(SessionExportPage)), listen: false).invalidate(source);
+          await pumpFrames(tester);
+        } else {
+          await tester.pumpWidget(const SizedBox());
+        }
         zip.response.complete(DshHttpResponse(200, 'application/zip', Uint8List.fromList(_zip)));
         await tester.pump();
         expect(handoffs, isEmpty);
@@ -326,27 +341,32 @@ void main() {
       });
     }
 
-    testWidgets('the previous host cannot report a late web ZIP error on a reconnected page', (tester) async {
-      final zip = _DelayedZip();
-      var active = fakeHost(DshClient(zip));
-      final source = Provider<HostConnection>((ref) => active);
-      await _pump(
-        tester,
-        webOrigin: zip.baseUri.origin,
-        overrides: [activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(source)))],
-      );
-      await tester.tap(find.text('保存到文件'));
-      await tester.pump();
-      expect(zip.downloads, 1);
-      active = fakeHost(DshClient(DshConnection(zip.baseUri)));
-      ProviderScope.containerOf(tester.element(find.byType(SessionExportPage)), listen: false).invalidate(source);
-      await pumpFrames(tester);
-      zip.response.complete(DshHttpResponse(500, 'text/plain', Uint8List(0)));
-      await pumpFrames(tester);
-      expect(find.text('主机已切换，未执行'), findsOneWidget);
-      expect(find.byType(SnackBar), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+    for (final sourceName in ['web', 'android']) {
+      testWidgets('a pending $sourceName ZIP cannot report a late error after switching hosts', (tester) async {
+        final zip = _DelayedZip();
+        var active = fakeHost(DshClient(zip));
+        final source = Provider<HostConnection>((ref) => active);
+        await _pump(
+          tester,
+          webOrigin: sourceName == 'web' ? zip.baseUri.origin : null,
+          overrides: [
+            operatingSystemProvider.overrideWithValue('android'),
+            activeConnectionProvider.overrideWith((ref) => AsyncData(ref.watch(source))),
+          ],
+        );
+        await tester.tap(find.text('保存到文件'));
+        await tester.pump();
+        expect(zip.downloads, 1);
+        active = fakeHost(DshClient(DshConnection(zip.baseUri)));
+        ProviderScope.containerOf(tester.element(find.byType(SessionExportPage)), listen: false).invalidate(source);
+        await pumpFrames(tester);
+        zip.response.complete(DshHttpResponse(500, 'text/plain', Uint8List(0)));
+        await pumpFrames(tester);
+        if (sourceName == 'web') expect(find.text('主机已切换，未执行'), findsOneWidget);
+        expect(find.byType(SnackBar), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('a web request cannot use another active host for the same session id', (tester) async {
       final exporter = _Recording(fakeConnection);
@@ -380,6 +400,28 @@ void main() {
       expect(exporter.calls, ['share s1', 'save s1']);
       expect(find.text('已存到 Download/DSH-Go/dsh-session-s1.zip'), findsOneWidget);
       expect(find.text('存进 下载/DSH-Go'), findsOneWidget);
+    });
+
+    testWidgets('#2514 Android can choose a ZIP destination and keep one-tap Downloads', (tester) async {
+      final exporter = _Recording(fakeConnection);
+      await _pump(
+        tester,
+        overrides: [
+          operatingSystemProvider.overrideWithValue('android'),
+          activeConnectionProvider.overrideWithValue(AsyncData(fakeConnection)),
+          sessionLogExporterProvider.overrideWithValue(exporter),
+        ],
+      );
+      expect(find.text('存到「下载」'), findsOneWidget);
+      expect(find.text('选择保存位置'), findsOneWidget);
+      await tester.tap(find.text('保存到文件'));
+      await pumpFrames(tester);
+      expect(exporter.calls, ['choose s1']);
+      expect(find.text('已保存'), findsOneWidget);
+      expect(find.textContaining('content://'), findsNothing);
+      await tester.tap(find.text('存到「下载」'));
+      await pumpFrames(tester);
+      expect(exporter.calls, ['choose s1', 'save s1']);
     });
 
     List<Override> onHarmony(_Recording exporter) => [

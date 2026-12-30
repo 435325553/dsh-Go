@@ -4,36 +4,54 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../state/chat_error_text.dart';
+import '../../../state/chat_reveal.dart';
+import '../../../state/chat_state.dart';
 import '../../../state/session_detail_state.dart';
 import '../../../state/sessions_state.dart';
 import '../../common/app_sheet.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
+import '../run_info.dart' show formatClock;
+import '../widgets/live_clock.dart';
 import '../widgets/question_card.dart';
 import 'dock_pill.dart';
 
-/// A timed question no longer owns the composer. Keep a route back to
-/// its answers without turning an unrelated new message into an answer.
+/// Keep the live form in the list, where it already owns keyboard focus
+/// and its draft. A continued question has a separate, explicit reply path.
 class QuestionDockSlot extends ConsumerWidget {
-  const QuestionDockSlot({super.key, required this.sessionId});
+  const QuestionDockSlot({super.key, required this.sessionId}) : waiting = false;
+  const QuestionDockSlot.waiting({super.key, required this.sessionId}) : waiting = true;
 
   final String sessionId;
+  final bool waiting;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cards = ref.watch(sessionPanelsProvider(sessionId).select((s) => s.continuedQuestions));
-    if (cards.isEmpty) return const DockSlot(key: ValueKey('continued'), child: null);
-    final title = context.l10n.chatQuestionContinued;
+    final cards = waiting
+        ? ref.watch(chatProvider(sessionId).select((s) => s.questions))
+        : ref.watch(sessionPanelsProvider(sessionId).select((s) => s.continuedQuestions));
+    final slot = ValueKey(waiting ? 'waiting' : 'continued');
+    if (cards.isEmpty) return DockSlot(key: slot, child: null);
+    final title = waiting ? context.l10n.activityWaitingAnswer : context.l10n.chatQuestionContinued;
+    final timer = waiting && cards.length == 1 && cards.single.timed
+        ? ref.watch(questionWaitProvider(cards.single)).value
+        : null;
     final count = cards.fold(0, (sum, card) => sum + card.questions.length);
-    final summary = count == 1 ? cards.single.questions.first.question : context.l10n.chatQuestionsTitle(count);
+    final summary = count == 1 && cards.length == 1
+        ? cards.single.questions.first.question
+        : context.l10n.chatQuestionsTitle(count);
     return DockSlot(
-      key: const ValueKey('continued'),
+      key: slot,
       child: GlassSurface(
         tier: GlassTier.chrome,
         borderRadius: DockMetrics.shape,
         grouped: true,
         onTap: () {
+          if (waiting) {
+            ref.read(chatRevealProvider.notifier).reveal(sessionId);
+            return;
+          }
           final bucket = PageStorage.of(context);
           showAppSheet<void>(
             context,
@@ -55,7 +73,21 @@ class QuestionDockSlot extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: DockGlyph.icon(AppIcons.more, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          trailing: timer == null
+              ? DockGlyph.icon(
+                  waiting ? AppIcons.scrollToBottom : AppIcons.more,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                )
+              : LiveElapsed(
+                  since: timer.since,
+                  builder: (context, elapsed) {
+                    final left = timer.budget - elapsed!;
+                    return Text(
+                      formatClock(Duration(seconds: (left.inMilliseconds / 1000).ceil())),
+                      style: DockText.title(context),
+                    );
+                  },
+                ),
         ),
       ),
     );

@@ -45,7 +45,7 @@ class _SessionsCarrier extends DshCarrier {
         lists++;
         if (listGate != null) await listGate!.future;
       }
-      if (request['op'] == 'session-archive') {
+      if (request['op'] == 'session-archive' || request['op'] == 'session-delete') {
         archives.add(request);
         await archiveGate?.future;
         if (reject) throw const DshTransportException('busy');
@@ -208,6 +208,7 @@ void main() {
       WidgetTester tester,
       String host, {
       bool supported = true,
+      String backendId = 'codex',
       bool projects = false,
       bool canRename = false,
       HostConnection? Function()? replacement,
@@ -231,10 +232,11 @@ void main() {
         hasDsh: !projects,
       );
       final backend = AgentBackendInfo.fromJson({
-        'id': 'codex',
-        'label': 'Codex',
+        'id': backendId,
+        'label': backendId == 'codex' ? 'Codex' : 'Claude',
         'installed': true,
-        if (supported) 'canArchiveSessions': true,
+        if (supported && backendId == 'codex') 'canArchiveSessions': true,
+        if (supported && backendId == 'claude') 'canDeleteSessions': true,
       });
       await tester.pumpWidget(
         ProviderScope(
@@ -245,16 +247,16 @@ void main() {
               workspacesProvider.overrideWith(_NoRegistry.new),
               activeConnectionProvider.overrideWithValue(AsyncData(conn)),
             ],
-            activeAgentBackendProvider.overrideWithValue('codex'),
+            activeAgentBackendProvider.overrideWithValue(backendId),
             drawerProjectsProvider.overrideWithValue(const []),
             selectedWorkspaceProvider.overrideWithValue(null),
             agentBackendsProvider.overrideWith(
               (ref) async => AgentBackendsSnapshot(
                 backends: [backend],
-                live: const [
+                live: [
                   AgentLiveSession(
-                    key: 'codex/live',
-                    backendId: 'codex',
+                    key: '$backendId/live',
+                    backendId: backendId,
                     sessionId: 'live',
                     cwd: '/work',
                     status: 'idle',
@@ -266,10 +268,10 @@ void main() {
               () => _FixedAgentChat(
                 canRename
                     ? AgentChatView(
-                        backendId: 'codex',
-                        session: const AgentLiveSession(
-                          key: 'codex/now',
-                          backendId: 'codex',
+                        backendId: backendId,
+                        session: AgentLiveSession(
+                          key: '$backendId/now',
+                          backendId: backendId,
                           sessionId: 'now',
                           cwd: '/work',
                           status: 'idle',
@@ -277,7 +279,7 @@ void main() {
                         ),
                         capabilities: const AgentSessionCapabilities(rename: true),
                       )
-                    : AgentChatView(backendId: 'codex', saved: (sessionId: 'now', cwd: '/work', title: 'Current')),
+                    : AgentChatView(backendId: backendId, saved: (sessionId: 'now', cwd: '/work', title: 'Current')),
               ),
             ),
           ],
@@ -555,7 +557,97 @@ void main() {
       expect(app.read(agentSessionsProvider(null)).sessions.single.title, 'New host title');
     });
 
-    testWidgets('an older host exposes only the session id action', (tester) async {
+    testWidgets('#4077 only a confirmed saved Claude row issues a deletion on its own host', (tester) async {
+      final carrier = await drawer(tester, 'delete-claude', backendId: 'claude');
+      for (final title in ['Current', 'Mounted']) {
+        await tester.longPress(find.text(title));
+        await tester.pumpAndSettle();
+        expect(find.text(appL10n.shellDeletePermanently), findsNothing);
+        await tester.tap(find.text(appL10n.commonCancel));
+        await tester.pumpAndSettle();
+      }
+      Future<void> confirm() async {
+        await tester.longPress(find.text('Earlier'));
+        await tester.pumpAndSettle();
+        expect(find.text(appL10n.shellArchive), findsNothing);
+        await tester.tap(find.text(appL10n.shellDeletePermanently));
+        await tester.pumpAndSettle();
+        expect(find.text(appL10n.shellAgentDeleteConfirm), findsOneWidget);
+      }
+      await confirm();
+      await tester.tap(find.text(appL10n.commonCancel));
+      await tester.pumpAndSettle();
+      expect(carrier.archives, isEmpty);
+      await confirm();
+      await tester.tap(find.text(appL10n.shellDeletePermanently));
+      await tester.pumpAndSettle();
+      final action = carrier.archives.single;
+      expect(action['op'], 'session-delete');
+      expect(action['backend'], 'claude');
+      expect(action['sessionId'], 'past');
+      expect(action['cwd'], '/work');
+      expect(find.text('Earlier'), findsNothing);
+    });
+
+    testWidgets('#4077 a switch while the delete dialog is open invalidates the selection', (tester) async {
+      final carrier = await drawer(tester, 'delete-owner', backendId: 'claude');
+      final app = ProviderScope.containerOf(tester.element(find.byType(AgentSessionDrawerList)));
+      await tester.longPress(find.text('Earlier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(appL10n.shellDeletePermanently));
+      await tester.pumpAndSettle();
+      app.read(activeHostProvider.notifier).select(const HostRef.computer('replacement'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(appL10n.shellDeletePermanently));
+      await tester.pumpAndSettle();
+      expect(carrier.archives, isEmpty);
+    });
+
+    testWidgets('#4077 hide on this device survives a refresh and restart without an archive', (tester) async {
+      const host = 'local-hide';
+      final carrier = await drawer(tester, host, supported: false);
+      final app = ProviderScope.containerOf(tester.element(find.byType(AgentSessionDrawerList)));
+      await tester.longPress(find.text('Earlier'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('仅在本机隐藏'));
+      await tester.pumpAndSettle();
+      expect(carrier.archives, isEmpty);
+      expect(find.text('Earlier'), findsNothing);
+      await app.read(agentSessionsProvider(null).notifier).refresh();
+      await tester.pumpAndSettle();
+      expect(app.read(agentSessionRowsProvider(null)).map((row) => row.session.id), isNot(contains('past')));
+      expect(app.read(agentSessionsProvider(null)).sessions.map((s) => s.id), contains('past'));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await drawer(tester, 'other-hidden', supported: false);
+      expect(find.text('Earlier'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      final after = await drawer(tester, host, supported: false);
+      expect(find.text('Earlier'), findsNothing);
+      await tester.tap(find.text('本机已隐藏'));
+      await tester.pumpAndSettle();
+      expect(find.text('Earlier'), findsOneWidget);
+      await tester.tap(find.text('恢复显示'));
+      await tester.pumpAndSettle();
+      expect(find.text('本机已隐藏'), findsNothing);
+      expect(find.text('Earlier'), findsOneWidget);
+      expect(after.archives, isEmpty);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await drawer(tester, host, supported: false);
+      expect(find.text('Earlier'), findsOneWidget);
+    });
+
+    testWidgets('#4077 no local hiding for a current or mounted session', (tester) async {
+      await drawer(tester, 'hide-live', supported: false);
+      for (final title in ['Current', 'Mounted']) {
+        await tester.longPress(find.text(title));
+        await tester.pumpAndSettle();
+        expect(find.text('仅在本机隐藏'), findsNothing);
+        await tester.tap(find.text(appL10n.commonCancel));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('an older host offers local hiding, never archive', (tester) async {
       await drawer(tester, 'archive-old', supported: false);
       await tester.longPress(find.text('Earlier'));
       await tester.pumpAndSettle();

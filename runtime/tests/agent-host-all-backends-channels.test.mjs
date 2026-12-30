@@ -347,6 +347,7 @@ test('acp:agy injects custom GOOGLE_GEMINI_BASE_URL, cleans agy-auth.json on unb
   const on = await f.run({ op: 'channel-use', channelId: 'gemini-proxy', backend: 'acp:agy', on: true });
   assert.equal(on.ok, true);
 
+  assert.equal((await f.hub.list()).find(r => r.id === 'acp:agy').activeChannel.fallbackModel, undefined);
   // Open real ACP child -> gets channel key AND custom GOOGLE_GEMINI_BASE_URL.
   const liveKey = await f.hub.start({ backendId: 'acp:agy', target: { kind: 'create', cwd: f.root } });
   const newCall = f.calls().filter(c => c.tag === 'agy' && c.method === 'session/new').at(-1);
@@ -364,6 +365,7 @@ test('acp:agy injects custom GOOGLE_GEMINI_BASE_URL, cleans agy-auth.json on unb
     key: KEY_B,
   });
   assert.equal((await f.run({ op: 'channel-use', channelId: 'agy-gateway', backend: 'acp:agy', on: true })).ok, true);
+  assert.equal((await f.hub.list()).find(r => r.id === 'acp:agy').activeChannel.fallbackModel, 'gpt-5');
   const gwKey = await f.hub.start({ backendId: 'acp:agy', target: { kind: 'create', cwd: f.root } });
   const gwCall = f.calls().filter(c => c.tag === 'agy' && c.method === 'session/new').at(-1);
   assert.equal(gwCall.env.GEMINI_API_KEY, 'gwloopbacktoken0123456789abcdef');

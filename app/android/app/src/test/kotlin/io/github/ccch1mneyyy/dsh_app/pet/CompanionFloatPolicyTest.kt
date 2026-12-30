@@ -98,11 +98,15 @@ class CompanionFloatPolicyTest {
         assertEquals(CompanionFloatRecovery.Failure.IGNORE, policy.failed())
         policy.select(page)
         assertEquals(CompanionFloatRecovery.Failure.RETRY, policy.failed())
-        repeat(30) { policy.select(page) } // Ordinary pushes, resumes and window replacement.
+        repeat(30) { // Ordinary pushes, resumes and window replacement.
+            policy.select(page)
+            assertTrue(policy.retried)
+        }
         assertEquals(CompanionFloatRecovery.Failure.FALLBACK, policy.failed())
         assertTrue(policy.fallback)
         repeat(30) { assertEquals(CompanionFloatRecovery.Failure.IGNORE, policy.failed()) }
         policy.select(null)
+        assertFalse(policy.retried)
         assertFalse(policy.fallback)
         assertEquals(CompanionFloatRecovery.Failure.IGNORE, policy.failed())
         policy.select(page)

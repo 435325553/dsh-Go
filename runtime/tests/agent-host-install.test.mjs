@@ -324,17 +324,30 @@ for (const bridge of [false, true]) {
       response.writeHead(200, { 'content-length': bytes.length }).write(bytes.subarray(0, 16));
     } });
     const r = await fixture(`
+      // Delay opening this one file until cancellation. A pipeline can reject
+      // on abort while the destination still has an outstanding open(2).
+      const writeStream = fs.default.createWriteStream;
+      let payloadClosed = false;
+      fs.default.createWriteStream = (path, options) => {
+        if (!path.endsWith('payload')) return writeStream(path, options);
+        return writeStream(path, {
+          ...options,
+          fs: { ...fs.default, open: (...args) => setImmediate(() => fs.open(...args)) },
+        }).once('close', () => { payloadClosed = true; });
+      };
+      (await import('node:module')).syncBuiltinESMExports();
       let downloading; const started=new Promise(resolve=>{downloading=resolve;});
       const stages=[];
       const installing=hub.install('acp:agy',event=>{stages.push(event.stage);if(event.text?.startsWith('Downloading'))downloading();});
       await started;
       await hub.dispose();
       const result=await installing;
-      console.log(JSON.stringify({result,stages,installed:fs.existsSync(agyDir),temp:fs.readdirSync(join(root,'tmp'))}));
+      console.log(JSON.stringify({result,stages,installed:fs.existsSync(agyDir),payloadClosed,temp:fs.readdirSync(join(root,'tmp'))}));
     `, { bridge, agy });
     assert.equal(r.result.ok, false);
     assert.equal(r.stages.at(-1), 'failed');
     assert.match(r.result.tail.join('\n'), /cancelled/);
+    assert.equal(r.payloadClosed, true, 'the temporary file must be closed before reporting cancellation');
     assert.deepEqual([r.installed, r.temp], [false, []]);
   });
 }

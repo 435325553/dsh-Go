@@ -1024,6 +1024,7 @@ class _WebViewPageState extends State<WebViewPage> {
     final notice = switch (message.message) {
       'emptyRoot' => context.l10n.webPageBlank,
       'pluginImportFailed' => context.l10n.webPluginImportFailed,
+      'pluginBootSlow' => context.l10n.webPluginBootSlow,
       'legacyWebView' when defaultTargetPlatform == TargetPlatform.android => context.l10n.webLegacyEngine,
       'missingStructuredClone' when defaultTargetPlatform == TargetPlatform.android =>
         context.l10n.webMissingStructuredClone,

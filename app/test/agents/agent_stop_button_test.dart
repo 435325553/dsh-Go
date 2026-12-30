@@ -966,6 +966,38 @@ void main() {
     }, backend: 'acp:dsh');
   });
 
+  testWidgets('#4077 repeated model labels keep distinguishable slot IDs and select the requested slot', (tester) async {
+    await withSleepingChat(tester, 'shared-model', (host, container) async {
+      host.onOpen = (req, socket) => socket.send({
+        'id': req['id'],
+        'ok': true,
+        'result': {
+          ...host.attachView(feed: false),
+          'capabilities': {
+            'models': {
+              'current': 'opus',
+              'options': [
+                {'id': 'opus', 'label': 'custom/shared'},
+                {'id': 'sonnet', 'label': 'custom/shared'},
+                {'id': 'haiku', 'label': 'custom/small'},
+              ],
+            },
+          },
+        },
+      });
+      await container.read(agentChatProvider.notifier).wake();
+      await pumpFrames(tester);
+      unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
+      await pumpFrames(tester);
+      expect(find.text('opus · custom/shared'), findsOneWidget);
+      expect(find.text('sonnet · custom/shared'), findsOneWidget);
+      expect(find.text('custom/small'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('sonnet')));
+      await pumpFrames(tester);
+      expect(host.requests.singleWhere((req) => req['op'] == 'model')['model'], 'sonnet');
+    });
+  });
+
   for (final transport in ['gateway', 'direct']) {
     testWidgets('#4046 Antigravity explains gateway options without replacing ACP models ($transport)', (tester) async {
       await withSleepingChat(
@@ -982,11 +1014,14 @@ void main() {
           unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
           await pumpFrames(tester);
           expect(find.textContaining('Antigravity 的 ACP'), transport == 'gateway' ? findsOneWidget : findsNothing);
+          expect(find.textContaining('mapped/model'), transport == 'gateway' ? findsOneWidget : findsNothing);
           expect(find.text('Small'), findsOneWidget);
           expect(host.requests.where((req) => req['op'] == 'model' || req['op'] == 'channel-use'), isEmpty);
         },
         backend: 'acp:agy',
-        activeChannel: AgentActiveChannelSummary(id: 'one', name: 'One', transport: transport),
+        activeChannel: AgentActiveChannelSummary.fromJson({
+          'id': 'one', 'name': 'One', 'transport': transport, 'fallbackModel': 'mapped/model',
+        }),
       );
     });
   }
@@ -1470,6 +1505,38 @@ void main() {
     });
   });
 
+  testWidgets('#3941 a cached ACP menu can read a new host catalog before sending a message', (tester) async {
+    await withSleepingChat(tester, 'acp-cache', (host, container) async {
+      final chat = container.read(agentChatProvider.notifier);
+      await chat.newChat();
+      final defaults = container.read(agentChatDefaultsProvider(host.backend).notifier);
+      await defaults.learn(
+        const AgentSessionCapabilities(
+          models: [AgentOption(id: 'old-default', label: 'Old default')],
+        ),
+      );
+      await defaults.pick(model: 'old-default');
+      await pumpFrames(tester);
+      await tester.tap(find.byType(AgentModelChip));
+      await pumpFrames(tester);
+      expect(find.byKey(const ValueKey('old-default')), findsOneWidget);
+      expect(host.requests.where((r) => r['op'] == 'open'), isEmpty);
+      host.onOpen = (req, socket) => socket.send({
+        'id': req['id'],
+        'ok': true,
+        'result': {...host.attachView(feed: false), 'capabilities': selectable},
+      });
+      const read = '启动空会话并读取模型';
+      await tester.tap(find.text(read));
+      await pumpFrames(tester);
+      expect(host.requests.singleWhere((r) => r['op'] == 'open')['target'], {'kind': 'create'});
+      expect(find.byKey(const ValueKey('old-default')), findsNothing);
+      expect(find.byKey(const ValueKey('small')), findsOneWidget);
+      expect(find.text(read), findsNothing);
+      expect(host.requests.where((r) => r['op'] == 'model' || r['op'] == 'submit'), isEmpty);
+    }, backend: 'acp:dsh');
+  });
+
   testWidgets('#4395 starts only on request, preserves the draft and picks models for this session', (tester) async {
     await withSleepingChat(tester, 'pc-models', (host, container) async {
       final controller = container.read(agentChatProvider.notifier);
@@ -1522,7 +1589,8 @@ void main() {
       await pumpFrames(tester);
       unawaited(showAgentModelSheet(chat));
       await pumpFrames(tester);
-      expect(find.text(start), findsNothing); // learned defaults
+      expect(find.byKey(const ValueKey('small')), findsOneWidget); // learned defaults
+      expect(find.text(start), findsOneWidget); // no automatic session for a cached menu
       expect(host.requests.where((r) => r['op'] == 'open'), hasLength(1));
       expect(host.requests.where((r) => r['op'] == 'submit' || r['op'] == 'put-file'), isEmpty);
     });

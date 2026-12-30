@@ -436,7 +436,7 @@ void main() {
       );
     }
 
-    void message(int step, String text, String phase) {
+    void message(int step, String text, String phase, {String? progress}) {
       event('step/start', {'turn': 1, 'step': step});
       event('assistant/message', {
         'turn': 1,
@@ -445,6 +445,7 @@ void main() {
           'id': 'reply-$step',
           'role': 'assistant',
           'content': [
+            if (progress != null) {'type': 'text', 'text': progress},
             {'type': 'text', 'text': text},
           ],
           'source': {
@@ -454,6 +455,11 @@ void main() {
             'replayState': {
               'response': {'kind': 'pi-ai', 'version': 2},
               'blocks': [
+                if (progress != null)
+                  {
+                    'type': 'text',
+                    'textSignature': jsonEncode({'v': 1, 'id': 'progress-$step', 'phase': 'commentary'}),
+                  },
                 {
                   'type': 'text',
                   'textSignature': jsonEncode({'v': 1, 'id': 'text-$step', 'phase': phase}),
@@ -485,16 +491,18 @@ void main() {
         'source': {'kind': kind},
       });
     }
-    message(3, 'Additional detail', 'final_answer');
+    message(3, 'Additional detail', 'final_answer', progress: 'Checking the later result');
     event('turn/end', {
       'turn': 1,
       'reason': {'kind': 'completed'},
     });
     expect(transcript.items.whereType<UserChatItem>(), hasLength(1));
-    expect(transcript.items.whereType<AssistantChatItem>().map((m) => m.isFinalAnswer), [false, true, true]);
+    expect(transcript.items.whereType<AssistantChatItem>().map((m) => m.isFinalAnswer), [false, true, false, true]);
     final rows = deriveRows(items: transcript.items, turns: transcript.turns, foldTurns: true);
     expect(_visibleText(rows), ['Full answer', 'Additional detail']);
-    expect(rows.whereType<TurnProcessRow>().single.messages, 1);
+    final process = rows.whereType<TurnProcessRow>().single;
+    expect(process.messages, 2);
+    expect(_visibleText(process.rows), ['Checking', 'Checking the later result']);
     expect(rows.whereType<AssistantRow>().last.footnote, same(transcript.turns.single));
     _expectUniqueKeys(rows);
   });

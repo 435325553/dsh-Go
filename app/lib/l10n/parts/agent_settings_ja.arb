@@ -95,5 +95,9 @@
   "agentLimitsMax": "最大同時実行数",
   "agentLimitsNote": "待機中でかつどこでも開かれていないセッションのみ自動終了します。作業中や確認待ちのセッションは終了しません。",
   "agentLimitsFailed": "変更できませんでした：{detail}",
-  "agentCodexServerCrash": "Codex サーバーが異常終了しました（SIGSEGV / 139）。ホストの CLI バージョンと起動環境を確認し、報告時に発生時刻を添えてください。"
+  "agentCodexServerCrash": "Codex サーバーが異常終了しました（SIGSEGV / 139）。ホストの CLI バージョンと起動環境を確認し、報告時に発生時刻を添えてください。",
+  "agentRemoveComponent": "コンポーネントを削除",
+  "agentRemoveSdk": "Claude SDK を削除",
+  "agentRemoveSdkConfirm": "このホスト上で DSH Go がインストールした Claude SDK と付属プログラムのみを削除します。別途インストールした CLI、ログイン情報、チャンネル、会話履歴は残ります。後から再インストールできます。",
+  "agentComponentBusy": "コンポーネントを使用中です。該当するセッションを閉じ、ログインまたはインストールの完了後にもう一度お試しください。"
 }

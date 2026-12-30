@@ -347,7 +347,9 @@ class PhoneTurnEndController extends Notifier<void> {
         !identical(client?.mux.generation, generation)) {
       return;
     }
-    if (result.opened && result.launched && !appOnly) ref.read(chatRevealProvider.notifier).reveal(session);
+    if (result.opened && result.launched && !appOnly && !ref.read(voiceCallOpenProvider)) {
+      ref.read(chatRevealProvider.notifier).reveal(session);
+    }
     if (result.closed && reopen && !result.opened && !result.notified && !bot && !ref.read(appForegroundProvider)) {
       await ref.read(notifyChannelProvider).tryShow(
         NotifyPost(group: notifyGroup(HostRef.local, session), key: 'phone-$id', attention: true,
@@ -507,7 +509,7 @@ class PhoneTurnEndController extends Notifier<void> {
         return result.retired();
       }
       if (result.busy) link.refused(alert.sessionId, taskId);
-      if (result.opened && result.launched && !bot && !inCall && ref.mounted && link.taskId == taskId) {
+      if (result.opened && result.launched && !bot && !inCall && !scope.read(voiceCallOpenProvider)) {
         ref.read(chatRevealProvider.notifier).reveal(alert.sessionId);
       }
       if (result.closed && reopen && !result.opened && !result.notified && !bot && !scope.read(appForegroundProvider)) {

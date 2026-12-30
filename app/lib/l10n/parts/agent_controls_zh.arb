@@ -163,5 +163,6 @@
       "name": { "type": "String" }
     }
   },
-  "agentImagesTooLarge": "图片太多太大，一次发不过去，少放几张再发"
+  "agentImagesTooLarge": "图片太多太大，一次发不过去，少放几张再发",
+  "agentGatewayFallback": "未匹配时使用的网关模型"
 }

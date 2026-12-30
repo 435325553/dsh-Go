@@ -141,7 +141,7 @@
   "phoneDndSuiFor": "Módulo Sui en Magisk o KernelSU",
   "phoneDndRootFor": "Teléfonos con acceso root",
   "phoneDndAdbFor": "Sin apps extra, mediante depuración inalámbrica",
-  "phoneDndStateInUse": "En uso",
+  "phoneDndStateInUse": "Conectado",
   "phoneDndStateNotReady": "No listo",
   "phoneDndStateUsable": "Disponible",
   "phoneDndStateNeedsGrant": "Pendiente de permiso",
@@ -407,9 +407,9 @@
   "phoneAppRulesLoosenTitle": "¿Permitir que DSH opere \"{app}\"?",
   "phoneAppRulesSkipStepsTitle": "¿Dejar de confirmar cada paso en \"{app}\"?",
   "phoneDndBrowserFailed": "No se pudo abrir el navegador. URL: {url}",
-  "phoneDndChannelReady": "{channel} · Listo",
+  "phoneDndChannelReady": "{channel} · Canal de fondo conectado",
   "phoneDndChannelStatus": "{channel} · {reason}",
-  "phoneDndUsing": "Usando: {channel}",
+  "phoneDndUsing": "Conexión por {channel}",
   "phoneDndEnableWith": "{mode, select, shizuku{Activar con Shizuku} sui{Activar con Sui} root{Activar con Root} adb{Activar con ADB directo} other{Activar modo sin interrupciones}}",
   "phoneDndSwitchTo": "{mode, select, shizuku{Cambiar a Shizuku} sui{Cambiar a Sui} root{Cambiar a Root} adb{Cambiar a ADB directo} other{Cambiar a este canal}}",
   "phoneControlWorkingApp": "Operando \"{app}\"",
@@ -510,7 +510,7 @@
   "phoneResumeTaskFailed": "No se pudo reanudar; es posible que la acción anterior siga finalizando.",
   "phoneStoppedTask": "Tarea del teléfono {task} detenida",
   "phoneTaskDrainingHint": "Esperando a que termine la acción anterior y se limpie la pantalla en segundo plano.",
-  "phoneTaskCleanupFailedHint": "No se confirmó la limpieza de la pantalla en segundo plano; Control del teléfono sigue bloqueado.",
+  "phoneTaskCleanupFailedHint": "No se ha confirmado la liberación. Las tareas que necesitan el mismo recurso deben esperar.",
   "phoneFinishingTask": "Finalizando tarea del teléfono {task}",
   "phoneCleanupRetry": "Reintentar limpieza",
   "phoneCleanupRetryFailed": "Sigue sin confirmarse la limpieza de la pantalla en segundo plano anterior; el bloqueo se mantiene.",
@@ -624,5 +624,7 @@
   "phonePreviewHd": "Vista previa en HD",
   "phonePreviewHdDescription": "Muestra hasta 540 × 1200 en la app. Puede gastar más batería. La calidad se reduce si el fotograma es demasiado grande.",
   "phoneOperatorReviewProvider": "El modelo personalizado elegido no está disponible. Revisa el proveedor en este teléfono. Si cambiaste la URL, el protocolo o las cabeceras, vuelve a introducir y guardar la clave API aquí.",
-  "phoneAdbPortInputHint": "Pega IP:puerto para usar solo el puerto"
+  "phoneAdbPortInputHint": "Pega IP:puerto para usar solo el puerto",
+  "phoneDndRouting": "Pide usar la pantalla en segundo plano o la tarea podría usar la principal.",
+  "phoneTaskStoppedAccessibility": "Se interrumpió la conexión de accesibilidad. Comprueba el servicio."
 }

@@ -133,6 +133,13 @@ abstract final class DiagnosticsBundle {
           'enabled': s.phone.enabled,
           'bridgeListening': s.phone.bridgeListening,
           if (s.iosLink == null) 'confirmMode': ?s.phone.confirmMode?.name,
+          if (s.phone.taskCounts case final tasks? when s.iosLink == null)
+            'tasks': {
+              'active': tasks.active,
+              'waived': tasks.waived,
+              'waiting': tasks.waiting,
+              'stopped': tasks.stopped,
+            },
           if (s.phone.parkedDisplayCounts case final parked? when s.iosLink == null)
             'background': {
               'mode': s.phone.background.effectiveMode.name,
@@ -144,7 +151,7 @@ abstract final class DiagnosticsBundle {
               },
               'parked': parked.total,
               'releasing': parked.releasing,
-              'cleanupFailed': s.phone.parkedCleanupTasks.length,
+              'cleanupFailed': s.phone.cleanupTasks.length,
             },
           if (s.iosLink == null)
             'a11y': {'enabled': s.phone.a11y.enabled, 'serviceConnected': s.phone.a11y.serviceConnected},

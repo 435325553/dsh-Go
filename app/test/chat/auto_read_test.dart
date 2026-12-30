@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dsh_app/companion/companion_state.dart' show companionSessionFilterProvider;
 import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/read_aloud.dart';
@@ -25,6 +26,10 @@ class _Prompts extends FakeChatController {
   _Prompts(String session) : super(session, const ChatState(loading: false));
   bool armed = false;
   Completer<void>? syncing;
+  String? roomTask;
+
+  @override
+  void followRoomTask(String requestId) => roomTask = requestId;
 
   @override
   Future<bool> send(
@@ -44,13 +49,18 @@ class _Prompts extends FakeChatController {
   }
 }
 
-ChatState _completed({String requestId = 'my-prompt', String reason = 'completed', bool streaming = false}) {
+ChatState _completed({
+  String requestId = 'my-prompt',
+  String reason = 'completed',
+  bool streaming = false,
+  String text = '新回复。',
+}) {
   final start = DateTime.utc(2026);
   return ChatState(
     loading: false,
     items: [
       UserChatItem(seq: 12, time: start, requestId: requestId, text: 'ask', images: const [], files: const []),
-      AssistantChatItem(id: 'a13', seq: 13, text: '新回复。', reasoning: '别读推理', streaming: streaming),
+      AssistantChatItem(id: 'a13', seq: 13, text: text, reasoning: '别读推理', streaming: streaming),
     ],
     turns: [
       TurnTrace(
@@ -84,6 +94,34 @@ Future<void> _send(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  for (final bound in [false, true]) {
+    testWidgets('only a bound room marks the full chat prompt with silent reading off ($bound)', (tester) async {
+      final old = debugDesktop;
+      debugDesktop = false;
+      addTearDown(() => debugDesktop = old);
+      usePhoneView(tester);
+      mockClipboard(tester);
+      final harness = ChatHarness(session: 's1');
+      final chat = _Prompts('s1');
+      await tester.pumpWidget(
+        testApp(
+          const ChatScreen(),
+          overrides: [
+            ...harness.overrides.take(harness.overrides.length - 1),
+            chatProvider.overrideWith2((id) => chat),
+            companionSessionFilterProvider.overrideWithValue(
+              (host, session, {agentPreset}) => bound && session == 's1',
+            ),
+            speechAudioProvider.overrideWithValue(FakeAudio()),
+          ],
+        ),
+      );
+      await pumpFrames(tester);
+      await _send(tester);
+      expect(chat.roomTask, bound ? 'my-prompt' : null);
+    });
+  }
+
   test('read only a committed reply to our prompt in the latest successful turn', () {
     final complete = _completed();
     AssistantChatItem? read(ChatState s) => completedReplyFor(s.items, s.turns.last, 'my-prompt');
@@ -162,7 +200,11 @@ void main() {
           await pumpFrames(tester);
           await _send(tester);
       }
-      chats['s1']!.emit(_completed());
+      const tagged =
+          '<thinking>隐藏推理</thinking>\n新回复。\n'
+          'user\nCurrent runtime context. This snapshot supersedes earlier runtime-context snapshots.\n'
+          'Current working directory: "/private"';
+      chats['s1']!.emit(_completed(text: scenario == 'fresh' ? tagged : '新回复。'));
       await pumpFrames(tester);
       expect(spoken, scenario == 'fresh' ? ['新回复。'] : isEmpty);
       if (scenario == 'background during sync') {

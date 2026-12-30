@@ -60,7 +60,13 @@ extension CompanionAgentScreenClassifier on CompanionAgent {
       // Discovery sends no image/model request. An unavailable route can keep
       // the original text path, provided the captured scope is still current.
     }
-    return CompanionScreenVisionRoute._(route.client, route.selection, route.isCurrent, capability);
+    return CompanionScreenVisionRoute._(
+      route.client,
+      route.selection,
+      route.isCurrent,
+      capability,
+      capability?.imageLimits(detailed: settings['vision_detail'] == true) ?? CompanionImageLimits.standard,
+    );
   }
 
   /// Reads the existing physical receipt estimate, including a sent request's
@@ -441,9 +447,9 @@ extension CompanionAgentScreenClassifier on CompanionAgent {
   /// when what she thinks with reads pictures itself, else to the same
   /// selected picture model as screen images. The 「允许发送屏幕图片」 switch is
   /// about watching on her own and does not apply.
-  Future<CompanionPhotoSight> describePhoto({
+  Future<CompanionPhotoSight?> describePhoto({
     required CompanionMemoryOwner owner,
-    required CompanionScreenImage image,
+    required CompanionReadPhoto read,
     required String question,
     required bool Function() isCurrent,
     CompanionMind? mind,
@@ -458,7 +464,12 @@ extension CompanionAgentScreenClassifier on CompanionAgent {
     CompanionPhotoSight sight(String? text) => text == null || text.trim().isEmpty
         ? const CompanionPhotoSight.failed()
         : CompanionPhotoSight.seen(text.trim());
-    if (mind != null) return sight(await _ownLook(owner, mind, image, system, input, turn));
+    if (mind != null) {
+      final image = await read(CompanionImageLimits.standard);
+      if (image == null) return null;
+      if (!isCurrent() || turn?.cancelled == true) return const CompanionPhotoSight.failed();
+      return sight(await _ownLook(owner, mind, image, system, input, turn));
+    }
     Object? state;
     try {
       state = await const MethodChannel('dsh/phone').invokeMethod<Object?>('companionScreenState');
@@ -469,6 +480,8 @@ extension CompanionAgentScreenClassifier on CompanionAgent {
     final vision = await prepareScreenVision({...Map<String, Object?>.from(state), 'vision_enabled': true});
     if (!isCurrent()) return const CompanionPhotoSight.failed();
     if (vision == null || !vision.available) return const CompanionPhotoSight.noModel();
+    final image = await read(vision.limits);
+    if (image == null) return null;
     final text = await _visionText(
       owner: owner,
       vision: vision,
@@ -748,7 +761,14 @@ CompanionUsage _screenImageUsage(Map<String, Object?> raw, ModelSelection select
 /// The only image destination is the selected client/model captured before
 /// dispatch. No late callback resolves a new Host or ordinary chat selection.
 class CompanionScreenVisionRoute {
-  CompanionScreenVisionRoute._(this.client, this.selection, this.isCurrent, [this.capability]);
+  CompanionScreenVisionRoute._(
+    this.client,
+    this.selection,
+    this.isCurrent, [
+    this.capability,
+    this.limits = CompanionImageLimits.standard,
+  ]);
+  final CompanionImageLimits limits;
   final DshClient client;
   final ModelSelection selection;
   final bool Function() isCurrent;

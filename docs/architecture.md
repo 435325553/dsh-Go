@@ -121,11 +121,14 @@ app/lib/main.dart (帧探针 -> preloadFirstFrame 并行加载语言/LaunchContr
 - 路由为分散式（页面自行 `Navigator.of(context).push`，转场走 `app/lib/ui/theme/page_transitions.dart`），仅深链（`app/lib/links/page_links.dart`）、设置索引（`app/lib/ui/settings/index/spots.dart`）和功能目录（`app/lib/ui/features/feature_catalog.dart`）有集中表。
 - 原生对话由 `app/lib/ui/shell/system_entry_host.dart` 接收 `dshgo://ask?q=…`，只将文本送入当前草稿。目的对话由 App 决定，链接不能指定会话、调用语音或发送消息。
 - HAP 以构建标识 `DSH_OHOS_BUILD` 和 `appOperatingSystem` 识别鸿蒙。iOS、鸿蒙的首帧并行预载共用 `StartupTrace.step` 的单项时限，启动页超时后丢弃迟到的遮罩。只有 iOS 上报 `dsh/startup`。鸿蒙本机和 SSH 连接在当前 isolate 读取列表。其他平台的 SSH 连接仅将 `session/list` 交给后台 isolate，通过原有的本地端口转发读取，保留主机地址与会话身份。
+- Android 的 `dsh/phone.finishTask` 只在自动返回对话时给 `dsh/shortcuts` 的 `chat` 事件附上 `phoneReturn: true`。Flutter 在入口路由和任务回执到达时复核通话状态，保留刚开始的通话。用户点通知、悬浮条或桌面快捷方式仍按原入口打开。
 - Android 的 `dsh/app.setTaskScreenOn` 由当前可见、执行回合中的原生聊天页按需调用。性能设置默认关闭此项。MainActivity 只释放自己设置的视图常亮请求，保留通话的窗口标记。
 - `dsh/app` 的 `recentsPreviewHidden` 仅 Android 13 及以上支持，按 Activity 保存最近任务预览开关。Android 的 `recentsTaskHidden` 独立控制主任务卡片，重建 Activity 时按需恢复，不停止前台服务。应用设置文件由 `app_settings_backup.dart` 选择可迁移项，SSH 地址默认排除，不还原凭据、主机信任或命令。
 - **平台通道按域分组**（完整覆盖与未实现降级见 `tooling/ios/CHANNEL_COVERAGE.md` 和 `app/ohos/README.md`）：
   - **核心跨端**：`dsh/runtime`（+ `/events`）、`dsh/app`、`dsh/files`、`dsh/media`、`dsh/native-files`、`dsh/native-media`（+ `/events`）、`dsh/notify`（+ `/actions`、`/taps`）、`dsh/links`、`dsh/share`、`dsh/shortcuts`、`dsh/launch`、`dsh/launch_clip`、`dsh/launcher_icon`、`dsh/islands`、`dsh/performance`（+ `/events`）、`dsh/diagnostics`、`dsh/usage`、`dsh/voice`（+ `/events`）、`dsh/speech`、`dsh/companion_voice`、`dsh/companion_widget`。
   - 内置 DSH Web 的同源 `/api/session.export` 会话树下载由原生导出页确认。原生侧从下载地址提取会话 ID，导出时核对当前连接，沿用 Host 的 ZIP 接口。`dsh/files` 的 `saveToDownloads` 在传入 `chooseLocation: true` 时让用户选择保存位置，再将缓存中的 ZIP 复制过去。取消返回 `cancelled`，写入完成后才清理源文件。未传时沿用 Android 下载目录、iOS 应用文稿目录和鸿蒙系统选点。网页上传仍走文件选择回调。
+  - Android 原生会话导出页可直接存入下载目录，也可用同一文件通道另选位置。分享或打开保存窗口前会复核当前页面和主机连接。
+  - 内置 DSH Web 每次加载完成后由 `app/lib/ui/web/web_view_page.dart` 注入 `app/assets/web/dsh_web_sidebar.js`。官方插件加载指示器在前台连续 30 秒没有进度时，`DshAppSidebar` 只传回 `pluginBootSlow` 标记，页面继续加载，由用户选择是否重试。
   - **Android 专有/特权**：`dsh/phone`（+ `/events`、`/preview`、`/operator`、`/trace`）、`dsh/update`、`dsh/root`（+ `/events`，插件门控 Root：门控状态、审批策略与 UID 0 PTY）、`dsh/pet_overlay`（iOS 仅支持 PiP 子集）、`dsh/dynamic_color`、`dsh/companion`、`dsh/companion/always_on`、`dsh/companion_embeddings`、`dsh/companion_maps`、`dsh/companion_reminders`、`dsh/companion_screen/state`、`dsh/feel`（iOS 亦有）、`dsh/media_video`（OHOS 亦有）、`dsh/picture_shortcut`（OHOS 亦有）、`dsh/web-files`（OHOS 亦有），以及 `io.github.ccch1mneyyy.dsh_app/remote_background`。
   - **Android 选中文字**经 `ShareActivity` 接收 `ACTION_PROCESS_TEXT`，只取 `EXTRA_PROCESS_TEXT`，沿用 `dsh/share` 的待发送文字草稿，不改来源应用的选区。网页模式由 `DshWebLink` 等待打开页面的脚本就绪，再按顺序传入目标和草稿。`dsh_web_open.js` 返回的 `DshAppCompose` 回执按 `requestId` 分别确认每次粘贴。
   - Android 的 `dsh/runtime.backupHome` 仅在 Ubuntu 维护模式下可用。经用户确认后由系统选择 ZIP 目的地。Android `HomeBackup` 和 `SafHomeArchive` 复用共享目录的维护代次、停机状态和文件访问规则，按文件流式导出，返回保存及跳过数量。取消返回空值。iOS 和鸿蒙不提供这个入口。
@@ -251,9 +254,15 @@ DeepSeek 对话导入由 `packages/dsh_client/lib/src/deepseek_import_api.dart` 
 
 Codex 自定义渠道在新建或恢复会话时由两份 `lib/agents/codex-models.js` 读取渠道 `/models` 或手填的 `DSH_GO_CODEX_MODEL_WINDOWS`（可在渠道高级配置中逐模型编辑输入上限），在当前 CLI 的内置目录上补充缺失模型。子进程的 `CODEX_HOME` 或用户目录下已有 `model_catalog_json` 时优先使用用户配置。`channel-use` 的可选字段 `catalogRestartRequired` 表示网关已切换，但运行中的 Codex 须重启才能重新加载目录。目录按内容写入 Host 数据目录，在启动参数中传给 app-server。对应验证见 `runtime/tests/agent-host-codex-models.test.mjs`。
 
+Antigravity 网关渠道的 `activeChannel.fallbackModel` 是首选渠道未匹配模型时的默认值。显式默认槽位优先，跨协议转换才默认使用渠道第一个模型。该字段只用于解释模型菜单，不重写 ACP 选项 ID，也不代表故障转移后的实际用量。
+
 Agent 切换模型的 `model` 响应可以携带 `effort`，其中 `current` 和 `levels` 取自切换后的后端。只有主机声明 `sessionFork` 时，才可在空闲时通过 `AgentChannel.forkSession(key)` 调用 `session-fork`。同一连接上同一对话的并发点击共用一次请求，返回 `backendId` 与 `sessionId`，当前窗口仍留在原对话。旧版的 `fork` 字段只说明后端能力。
 
 Codex 目录声明归档能力时，AgentHub 公布 `canArchiveSessions`。Dart 的 `AgentChannel.archiveSession` 经 `session-archive` 传入 backend、sessionId 及可选 cwd，两份 `lib/agents/commands.js` 共用同一语义。Hub 将归档与打开会话串行处理，拒绝仍在挂载的会话，调用目录的 `thread/archive` 后清除各个 cwd 下的历史缓存。
+
+独立主机和内置桥接仅对自己安装的 Claude SDK 公布 `canRemoveComponent`。确认卸载时，`AgentChannel.removeComponent` 发送 `remove-component`。主机复用会话启动队列，确认没有该后端的活动会话、登录或安装任务，仅清理私有安装目录内的 `node_modules`，重置模块和扫描缓存。登录配置、外部 CLI、历史目录和全局安装包不在卸载范围内。
+
+Claude 目录同时提供查询和删除时，主机通过 `canDeleteSessions` 公布删除能力。Dart 的 `AgentChannel.deleteSession` 通过独立的 `session-delete` 发送后端、会话 ID 和项目目录。两份主机均复用打开会话的队列，拒绝仍挂载的会话，通过目录核对 ID 和路径后才调用 SDK 的 `deleteSession`。确认后清除各目录缓存。归档和删除能力互不推断。仅本机隐藏的 ID 单独按主机、SSH 目标和后端保存在偏好中，不改动主机上的目录。
 
 独立主机的 `acp:dsh` 会话先由 `lib/agents/catalog-filter.js` 读取投影缓存。缺失的标题和时间、预览及 ACP 恢复时未回放的历史由 `lib/agents/dsh-history.js` 只读本机 DSH v4 日志补齐，见 `runtime/tests/agent-host-dsh-history.test.mjs`。托管 Web 的探测与复用见 `runtime/agent-host/lib/dsh.js` 和 `runtime/tests/agent-host-dsh.test.mjs`。
 

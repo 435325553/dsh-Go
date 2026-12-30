@@ -5,6 +5,7 @@
 //
 //   flutter test test/drawer/drawer_geometry_test.dart
 
+import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/quick_panel_state.dart';
@@ -33,6 +34,15 @@ import '../shell/golden_harness.dart';
 import '../workspace/support.dart';
 import 'support.dart';
 
+class _NoEndpoint extends FakeRuntime {
+  _NoEndpoint() : super(const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.running)));
+
+  int refreshes = 0;
+
+  @override
+  Future<void> refreshStatus() async => refreshes++;
+}
+
 const _eps = 0.01;
 
 Matcher _near(double v) => closeTo(v, _eps);
@@ -44,6 +54,8 @@ Future<ProviderContainer> _pump(
   Map<String, PendingKind> pending = const {},
   double textScale = 1,
   Set<RuntimeStorageIssue> storageIssues = const {},
+  FakeRuntime? runtime,
+  bool connectionFailed = false,
 }) async {
   SharedPreferences.setMockInitialValues(storedView(view));
   usePhoneSurface(tester);
@@ -55,8 +67,12 @@ Future<ProviderContainer> _pump(
       home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
       overrides: [
         localRuntimeProvider.overrideWith(
-          () => FakeRuntime(LocalRuntimeState(loaded: true, status: runningStatus, storageIssues: storageIssues)),
+          () =>
+              runtime ??
+              FakeRuntime(LocalRuntimeState(loaded: true, status: runningStatus, storageIssues: storageIssues)),
         ),
+        if (connectionFailed)
+          activeConnectionProvider.overrideWithValue(AsyncError(StateError('offline'), StackTrace.empty)),
         sessionsProvider.overrideWith(() => FakeSessions(sessions ?? sampleSessions())),
         currentSessionProvider.overrideWith(() => FakeCurrentSession('s2')),
         pendingInteractionsProvider.overrideWith(() => FixedPending(pending)),
@@ -334,6 +350,31 @@ void main() {
       expect(find.textContaining('无法读取的对话文件'), findsOneWidget);
       expect(find.text('重试'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed local connection offers to retry while the engine is running', (tester) async {
+      final scope = await _pump(
+        tester,
+        sessions: const [],
+        view: const DrawerView(loaded: true),
+        connectionFailed: true,
+      );
+      expect(find.text('还没有对话'), findsNothing);
+      expect(find.text('没能连上引擎'), findsOneWidget);
+      final attempt = scope.read(localConnectionProvider.future);
+      await tester.tap(find.text('重试'));
+      await tester.pump();
+      expect(scope.read(localConnectionProvider.future), isNot(same(attempt)));
+    });
+
+    testWidgets('a running engine missing its endpoint refreshes native status on retry', (tester) async {
+      final runtime = _NoEndpoint();
+      await _pump(tester, sessions: const [], view: const DrawerView(loaded: true), runtime: runtime);
+      expect(find.text('还没有对话'), findsNothing);
+      expect(find.text('没能连上引擎'), findsOneWidget);
+      await tester.tap(find.text('重试'));
+      await tester.pump();
+      expect(runtime.refreshes, 1);
     });
 
     testWidgets('no conversations: no filters, the empty view centred in the drawer', (tester) async {

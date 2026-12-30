@@ -1467,5 +1467,7 @@
   "companionBindSessionStale": "This chat cannot be linked. Choose the original chat instead of a fork.",
   "companionBindSessionFailed": "Couldn’t bind that chat. Try again later.",
   "companionBlankFrame": "If your companion is missing, toggle Web display compatibility in Settings and reopen the room.",
-  "companionScreenLastRead": "Last screen read {time}"
+  "companionScreenLastRead": "Last screen read {time}",
+  "companionScreenDetail": "Higher image detail",
+  "companionScreenDetailHint": "When the host and model support it, screen and album images can use up to 1024 pixels on the long side instead of 512. Small text is clearer, but data use, memory use and costs may increase."
 }

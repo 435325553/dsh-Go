@@ -212,6 +212,53 @@ void main() {
     expect(sends, 0);
   });
 
+  testWidgets('#2156 Android missing Shift up must not extend a new selection', (tester) async {
+    final (input, _) = await pump(tester, text: 'abcde');
+    input.selection = const TextSelection.collapsed(offset: 2);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    try {
+      await androidKey(tester, LogicalKeyboardKey.arrowRight, 22, meta: 0x41);
+      expect(input.selection, const TextSelection(baseOffset: 2, extentOffset: 3));
+      await androidKey(tester, LogicalKeyboardKey.arrowRight, 22, meta: 0x41);
+      expect(input.selection.textInside(input.text), 'cd');
+      await androidKey(tester, LogicalKeyboardKey.arrowLeft, 21, meta: 0x41);
+      expect(input.selection.textInside(input.text), 'c');
+      input.selection = const TextSelection.collapsed(offset: 2);
+      // The input method changed without a key-up. This DPAD event has no Shift.
+      await androidKey(tester, LogicalKeyboardKey.arrowRight, 22);
+      expect(input.selection, const TextSelection.collapsed(offset: 3));
+      await androidKey(tester, LogicalKeyboardKey.arrowLeft, 21);
+      expect(input.selection, const TextSelection.collapsed(offset: 2));
+    } finally {
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    }
+  });
+
+  testWidgets('#2156 physical Ctrl+Shift+Left still selects a word', (tester) async {
+    final (input, _) = await pump(tester, text: 'first second');
+    input.selection = TextSelection.collapsed(offset: input.text.length);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    try {
+      await androidKey(tester, LogicalKeyboardKey.arrowLeft, 21, device: 9, meta: 0x3041);
+      expect(input.selection.textInside(input.text), 'second');
+    } finally {
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    }
+  });
+
+  testWidgets('#2156 Android generic Shift moves by a whole grapheme', (tester) async {
+    const cluster = '👩‍🔬';
+    final (input, _) = await pump(tester, text: 'a${cluster}b');
+    input.selection = const TextSelection.collapsed(offset: 1);
+    await androidKey(tester, LogicalKeyboardKey.arrowRight, 22, meta: 1);
+    expect(input.selection.textInside(input.text), cluster);
+    await androidKey(tester, LogicalKeyboardKey.arrowLeft, 21, meta: 1);
+    expect(input.selection.extentOffset, 1);
+    expect(input.selection.isCollapsed, isTrue);
+  });
+
   testWidgets('Android virtual arrows carry Shift in the arrow metadata only', (tester) async {
     final (input, _) = await pump(tester, text: 'abcde\n${'draft ' * 30}\nlast');
     const anchor = 10;

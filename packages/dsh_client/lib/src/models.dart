@@ -241,30 +241,46 @@ class Message {
   /// Concatenated visible text (text parts only).
   String get text => parts.whereType<TextPart>().map((p) => p.text).join();
 
-  /// Explicit final-answer text in the known pi-ai v2 replay format.
-  /// Text blocks are joined for display, so any final block keeps the message.
-  bool get isFinalAnswer {
-    if (role != MessageRole.assistant || source.kind != 'model') return false;
+  bool get isFinalAnswer => answerPhase.isFinal;
+
+  /// Offset in [text] after an explicitly tagged progress prefix. Only
+  /// split a contiguous run of commentary followed by final-answer text.
+  /// Mixed, missing and unknown tags preserve the original joined message.
+  ({bool isFinal, int start}) get answerPhase {
+    const unmarked = (isFinal: false, start: 0);
+    if (role != MessageRole.assistant || source.kind != 'model') return unmarked;
     final replay = asMap(source.raw['replayState']);
     final response = asMap(replay?['response']);
     final blocks = asList(replay?['blocks']);
     if (response?['kind'] != 'pi-ai' || response?['version'] != 2 || blocks == null || blocks.length != parts.length) {
-      return false;
+      return unmarked;
     }
+    var isFinal = false;
+    var ordered = true;
+    var hasProgress = false;
+    var prefix = 0;
     for (var i = 0; i < parts.length; i++) {
       final part = parts[i];
-      if (part is! TextPart || part.text.trim().isEmpty) continue;
+      if (part is! TextPart) continue;
+      if (part.text.trim().isEmpty) {
+        if (!isFinal) prefix += part.text.length;
+        continue;
+      }
       final block = asMap(blocks[i]);
-      if (block?['type'] != 'text') continue;
-      final signature = asString(block?['textSignature']);
-      final metadata = signature == null ? null : asMap(tryDecodeJson(signature));
-      if (metadata?['v'] == 1 &&
-          metadata?['phase'] == 'final_answer' &&
-          (asString(metadata?['id'])?.isNotEmpty ?? false)) {
-        return true;
+      final signature = block?['type'] == 'text' ? asString(block?['textSignature']) : null;
+      final tag = signature == null ? null : asMap(tryDecodeJson(signature));
+      if (tag?['v'] != 1 || (asString(tag?['id'])?.trim().isEmpty ?? true)) {
+        ordered = false;
+      } else if (tag?['phase'] == 'final_answer') {
+        isFinal = true;
+      } else if (!isFinal && tag?['phase'] == 'commentary') {
+        hasProgress = true;
+        prefix += part.text.length;
+      } else {
+        ordered = false;
       }
     }
-    return false;
+    return (isFinal: isFinal, start: isFinal && ordered && hasProgress ? prefix : 0);
   }
 
   String get reasoning => parts.whereType<ReasoningPart>().map((p) => p.text).join();

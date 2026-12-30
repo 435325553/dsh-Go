@@ -328,5 +328,9 @@
   "shellChooseShareChatTitle": "¿A qué chat quieres añadir el contenido?",
   "shellDrawerShowTimes": "Mostrar horas de chats",
   "shellMovePinUp": "Subir chat fijado",
-  "shellMovePinDown": "Bajar chat fijado"
+  "shellMovePinDown": "Bajar chat fijado",
+  "shellAgentHideHere": "Ocultar en este dispositivo",
+  "shellAgentHiddenHere": "Ocultos en este dispositivo",
+  "shellAgentUnhide": "Volver a mostrar",
+  "shellAgentDeleteConfirm": "Se eliminarán del historial de Claude en el host esta conversación y los registros de sus subagentes. Afectará a todos los dispositivos que usan ese host. No podrás deshacerlo aquí."
 }
