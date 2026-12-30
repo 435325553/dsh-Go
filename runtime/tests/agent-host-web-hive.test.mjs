@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { AgentHub } from '../agent-host/lib/agents/hub.js';
+import { watchFrames } from '../agent-host/lib/agents/link.js';
 import { createDsh } from '../agent-host/lib/dsh.js';
 import { createWebHive } from '../agent-host/lib/web-hive.js';
 import { apply } from '../agent-host/lib/web-hive-plugin.js';
@@ -151,6 +152,24 @@ test('WebDSH joins only invited chats, both sides can ask and wait, ACP returns 
   page.dispose();
   await until(() => !hive.driver.available());
   assert.deepEqual((await available()).filter(id => id.endsWith('dsh')), ['acp:dsh']);
+});
+
+test('a phone linked after WebDSH started sees the ACP fallback when WebDSH exits', async t => {
+  const { dataRoot, hive, hub } = await setup(t);
+  const page = web(dataRoot);
+  t.after(page.dispose);
+  await until(hive.driver.available);
+  const link = watchFrames(hub, 'phone');
+  t.after(() => link.return());
+  await link.next();
+  const advertised = () => [...hub.node.feed('hive').entries.values()]
+    .map(([, body]) => body.here).findLast(Boolean)?.agents.map(a => a.id) ?? [];
+  await until(() => advertised().includes('codex') && advertised().includes('dsh'));
+  assert.ok(!advertised().includes('acp:dsh'));
+  page.dispose();
+  await until(() => !hive.driver.available());
+  await until(() => advertised().includes('acp:dsh'));
+  assert.ok(!advertised().includes('dsh'));
 });
 
 test('a newly created Desktop DSH room member receives peer tools and the full direct message', async t => {

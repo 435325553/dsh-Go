@@ -1207,6 +1207,86 @@ void main() {
     },
   );
 
+  test('a reachable neighbour retries a missing hive feed until published, disconnected or disposed', () {
+    fakeAsync((async) {
+      final desktop = _Host()..here(false);
+      final observer = HiveWatch(AgentChannel(() async => _Socket(desktop)));
+      final opens = <String>[];
+      void Function() connect(HiveNode peer) {
+        late HiveLink incoming;
+        final outgoing = desktop.node.link(peer.id, (frame) {
+          if (frame.first == 'open' && frame[2] == '${peer.id}/hive') opens.add(peer.id);
+          scheduleMicrotask(() => incoming.receive(frame));
+        });
+        incoming = peer.link(desktop.node.id, (frame) => scheduleMicrotask(() => outgoing.receive(frame)));
+        return () {
+          outgoing.down();
+          incoming.down();
+        };
+      }
+
+      final phone = HiveNode('phone');
+      connect(phone);
+      unawaited(observer.start());
+      async.flushMicrotasks();
+      expect(opens, ['phone']);
+      expect(observer.view.neighbours, isEmpty);
+
+      // Another sync must neither spin nor leave the failed entry stuck.
+      unawaited(observer.start());
+      async.elapse(const Duration(seconds: 1));
+      expect(opens, ['phone']);
+      async.elapse(const Duration(seconds: 1));
+      expect(opens, ['phone', 'phone']);
+      phone.append('hive', {
+        'here': {
+          'id': 'late-phone',
+          'phone': true,
+          'agents': [
+            {'id': 'dsh'},
+          ],
+        },
+      });
+      async.elapse(const Duration(seconds: 4));
+      expect(observer.view.neighbours, isEmpty);
+      async.elapse(const Duration(milliseconds: 1100));
+      expect(opens, ['phone', 'phone', 'phone']);
+      expect(observer.view.neighbours.single.id, 'late-phone');
+      expect(observer.view.neighbours.single.agents.single.id, 'dsh');
+
+      final disconnect = connect(HiveNode('offline'));
+      async.flushMicrotasks();
+      expect(opens.last, 'offline');
+      disconnect();
+      async.elapse(const Duration(seconds: 12));
+      expect(opens, hasLength(4));
+
+      // A relay-only node that never publishes a hive feed stops polling after 3 retries (2s, 5s, 10s),
+      // and resumes cleanly if its route drops and returns.
+      final relayOnly = HiveNode('relay-only');
+      var dropRelay = connect(relayOnly);
+      async.flushMicrotasks();
+      expect(opens.where((id) => id == 'relay-only'), hasLength(1));
+      async.elapse(const Duration(seconds: 18));
+      expect(opens.where((id) => id == 'relay-only'), hasLength(4));
+      async.elapse(const Duration(seconds: 60));
+      expect(opens.where((id) => id == 'relay-only'), hasLength(4));
+      dropRelay();
+      async.flushMicrotasks();
+      dropRelay = connect(relayOnly);
+      async.flushMicrotasks();
+      expect(opens.where((id) => id == 'relay-only'), hasLength(5));
+      dropRelay();
+
+      connect(HiveNode('pending'));
+      async.flushMicrotasks();
+      expect(opens.last, 'pending');
+      unawaited(observer.dispose());
+      async.flushMicrotasks();
+      expect(async.pendingTimers, isEmpty);
+    });
+  });
+
   test('shared HiveNode only surfaces neighbours routed behind each watch\'s own Host', () async {
     void linkNodes(HiveNode a, HiveNode b) {
       late HiveLink linkA;

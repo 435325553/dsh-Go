@@ -220,6 +220,14 @@ export function activeApiKey(dir, backend) {
   return channel === undefined ? undefined : { id: channel.id, name: channel.name || channel.id };
 }
 
+/** Check only the selected key. A restored channel file need not have its matching token. */
+export function hasActiveApiKey(module, backend, dir, debug) {
+  const stores = storesOf(module, backend, dir, debug);
+  const { active, channels } = stores.channels.read();
+  const ref = channels.find(channel => channel.id === active)?.tokenRef;
+  return Boolean(ref && stores.tokens.read(ref));
+}
+
 /** A missing selected credential is an error, never an account/key fallback. */
 export function agyApiKeyEnv(module, dir, debug) {
   const stores = storesOf(module, 'acp:agy', dir, debug);

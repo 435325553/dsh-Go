@@ -184,7 +184,14 @@ export function serve(connection, hub) {
       const peer = str(message.node, 64);
       if (!peer) throw new AgentError('bad-request', 'node is required');
       // The reply names this node before its first frame goes out.
-      return { v: 1, node: hub.node.id, [SNAPSHOT]: { current: () => !closed, release() { link?.down(); link = hub.node.link(peer, push); } } };
+      return { v: 1, node: hub.node.id, [SNAPSHOT]: {
+        current: () => !closed,
+        release() {
+          link?.down();
+          link = hub.node.link(peer, push);
+          if (hub.peers) hub.rooms.look({ discover: true });
+        },
+      } };
     },
     detach(message) {
       const key = str(message.key, 1024) ?? '';

@@ -196,7 +196,7 @@ class HiveHostView {
 }
 
 class _NeighbourWatch {
-  _NeighbourWatch(this.nodeId);
+  _NeighbourWatch(this.nodeId, [this.retry = 0]);
 
   final String nodeId;
   final feeds = <String, FeedSubscription>{};
@@ -204,7 +204,7 @@ class _NeighbourWatch {
   final deletedRooms = <String>{};
   List<HiveTalk> talk = [];
   JsonMap here = const {};
-  bool gone = false;
+  int retry;
 
   void close() {
     for (final feed in feeds.values) {
@@ -248,6 +248,8 @@ class HiveWatch {
   final _rooms = <String, RoomLog>{};
   final _deletedRooms = <String>{};
   final _neighbours = <String, _NeighbourWatch>{};
+  final _neighbourRetries = <String, Timer>{};
+  final _exhaustedNeighbours = <String, String?>{};
   List<HiveTalk> _talk = [];
   JsonMap _here = const {};
   String? _host;
@@ -324,10 +326,7 @@ class HiveWatch {
       feed.close();
     }
     _feeds.clear();
-    for (final neighbour in _neighbours.values) {
-      neighbour.close();
-    }
-    _neighbours.clear();
+    _clearNeighbours();
     // A replacement node replays its own snapshot. Reusing a RoomLog here
     // would merge equal room/record ids across otherwise independent hosts.
     _saving?.cancel();
@@ -415,12 +414,30 @@ class HiveWatch {
     return supported.future.timeout(const Duration(seconds: 20), onTimeout: () => true);
   }
 
+  void _clearNeighbours() {
+    for (final timer in _neighbourRetries.values) {
+      timer.cancel();
+    }
+    _neighbourRetries.clear();
+    _exhaustedNeighbours.clear();
+    for (final neighbour in _neighbours.values) {
+      neighbour.close();
+    }
+    _neighbours.clear();
+  }
+
   /// Discovers reachable Hosts behind [_host] over [_channel]'s [HiveNode] mesh,
   /// mirroring `lib/agents/neighbours.js`, and cleans up any that become unreachable.
   void _syncNeighbours() {
     final host = _host;
     if (_closed || host == null) return;
     final node = _channel._feeds.node;
+    _neighbourRetries.removeWhere((id, timer) {
+      if (node.nextHop(id) == host) return false;
+      timer.cancel();
+      return true;
+    });
+    _exhaustedNeighbours.removeWhere((id, boot) => node.nextHop(id) != host || node.cards[id]?.boot != boot);
     var changed = false;
     for (final id in _neighbours.keys.toList(growable: false)) {
       if (node.nextHop(id) == host) continue;
@@ -431,7 +448,9 @@ class HiveWatch {
     }
     for (final id in node.cards.keys.toList(growable: false)) {
       if (id == node.id || id == host || _neighbours.containsKey(id)) continue;
-      if (node.nextHop(id) != host) continue;
+      if (_neighbourRetries.containsKey(id) || _exhaustedNeighbours.containsKey(id) || node.nextHop(id) != host) {
+        continue;
+      }
       final neighbour = _neighbours[id] = _NeighbourWatch(id);
       _followNeighbour(neighbour);
     }
@@ -458,6 +477,7 @@ class HiveWatch {
             neighbour.here = here;
             final hostId = asString(here['id']) ?? '';
             if (hostId.isNotEmpty) {
+              neighbour.retry = 0;
               // If this Host restarted under a new node id, drop its stale node entry.
               for (final other in _neighbours.values.toList(growable: false)) {
                 if (!identical(other, neighbour) && asString(other.here['id']) == hostId) {
@@ -486,11 +506,28 @@ class HiveWatch {
         _tell();
       },
       onGone: () {
+        final id = neighbour.nodeId;
+        if (!identical(_neighbours[id], neighbour)) return;
+        _neighbours.remove(id);
         final hadHost = (asString(neighbour.here['id']) ?? '').isNotEmpty;
-        neighbour.gone = true;
-        neighbour.here = const {};
         neighbour.close();
         if (hadHost) _tell();
+        // A route can be advertised before its hive feed. Relay-only nodes
+        // never publish one, so cap retries until the route drops or the node reboots.
+        final host = _host;
+        if (_closed || host == null || node.nextHop(id) != host) return;
+        const delays = [2, 5, 10];
+        final retry = neighbour.retry;
+        if (retry >= delays.length) {
+          _exhaustedNeighbours[id] = node.cards[id]?.boot;
+          return;
+        }
+        _neighbourRetries[id] = Timer(Duration(seconds: delays[retry]), () {
+          _neighbourRetries.remove(id);
+          if (_closed || _host != host || node.nextHop(id) != host) return;
+          final next = _neighbours[id] = _NeighbourWatch(id, retry + 1);
+          _followNeighbour(next);
+        });
       },
     );
   }
@@ -797,7 +834,6 @@ class HiveWatch {
     final seenHosts = <String>{if (ownId.isNotEmpty) ownId};
     final neighbours = <HiveHostView>[];
     for (final neighbour in _neighbours.values) {
-      if (neighbour.gone) continue;
       final id = asString(neighbour.here['id']) ?? '';
       if (id.isEmpty || !seenHosts.add(id)) continue;
       neighbours.add(_viewOf(neighbour.here, neighbour.rooms, neighbour.talk, deletedRooms: neighbour.deletedRooms));
@@ -1171,10 +1207,7 @@ class HiveWatch {
     for (final feed in _feeds.values) {
       feed.close();
     }
-    for (final neighbour in _neighbours.values) {
-      neighbour.close();
-    }
-    _neighbours.clear();
+    _clearNeighbours();
     // Stop the link deadline now, even when a paused listener delays close().
     await Future.wait([?flush, ?_pushes?.cancel(), _changes.close(), _channel.dispose()]);
   }

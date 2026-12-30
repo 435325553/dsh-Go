@@ -31,7 +31,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { accessSync, constants, statSync } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { bundledClaude, claudeSdkInstalledVersion, hasManagedClaudeSdk, missingClaudeRuntime, removeClaudeSdk, useInstalledClaudeSdk } from './claude-sdk.js';
 import { CliEnvironmentManager, dshCliEnv, fallbackLocateExecutable, normalizeEnv, pathKeyOf, splitPathEnv } from './cli-env.js';
 import { CliPaths } from './cli-paths.js';
@@ -39,7 +39,7 @@ import { WslScanner, indexWslMatches } from './wsl-scan.js';
 import { hasManagedAgy, hasManagedNpm, installationOf, installAgent, removeManagedAgy, removeManagedNpm } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
-import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
+import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, hasActiveApiKey, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
 import { codexCatalogOrigin, codexModelCatalog, codexModelIds } from './codex-models.js';
 import { attachCustomAcpEnv, attachPresetAcpChannel, channelHomeSlug, cleanChannelHome, resolveAcpChannelEnv, resolveQwenArgs } from './acp-env.js';
 import { detectOAuth, nativeProtocolOf } from './oauth-detect.js';
@@ -186,6 +186,13 @@ function commandExistsOnPath(command, env = process.env) {
   return false;
 }
 
+// Discovery uses an augmented PATH. Keep the terminal PATH hint on fallback hits.
+function withTerminalPath(detection, envSnapshot) {
+  if (detection.source === 'env' || detection.source === 'override') return detection;
+  return detection.executablePath && envSnapshot?.fallbackDirs?.has(dirname(detection.executablePath))
+    ? { ...detection, offPath: true } : detection;
+}
+
 export class AgentHub {
   #dataRoot;
   #logger;
@@ -226,14 +233,7 @@ export class AgentHub {
   #installTimeoutMs;
   #stopInstall = new AbortController();
   #login = new AgentLogin({
-    onComplete: id => {
-      if (id === 'acp:agy') {
-        this.#agyOauthStatus = undefined;
-        this.#backendMap?.get(id)?.resetAgyLogin?.();
-      }
-      this.#invalidateDetection(id);
-      this.#catalogs.delete(id);
-    },
+    onComplete: id => this.#loginComplete(id),
     bundledClaude: () => bundledClaude(this.#dataRoot),
     resolveOverride: id => this.#cliPaths.getSync(id),
     resolveEnv: () => {
@@ -285,7 +285,8 @@ export class AgentHub {
    * `peers`: its sessions may talk to each other, and to those of these further drivers (peers.js).
    */
   constructor({ dataRoot, logger, appVersion, maxLive, idleMs, installTimeoutMs, load, gatewayFactory, mcpServers, mcpLenders, onSessionEvent, peers, cliEnv, wslScanner } = {}) {
-    // Native phone launchers set these paths; an observer's platform cannot identify this host.
+    // Android sets RUNTIME_ROOT; iOS and OHOS share the native library launcher.
+    // An observer's platform cannot identify this host.
     this.#phone = Boolean(process.env.DSH_GO_RUNTIME_ROOT?.trim() || process.env.DSH_GO_OHOS_NATIVE_LIBRARY_DIR?.trim());
     // Phone launchers run inside the OS app sandbox, even when parent Node has a non-root UID
     // (Android Direct mode spawns native CLIs under proot -0 fake root). Claude Code refuses
@@ -665,6 +666,11 @@ export class AgentHub {
     return envSnapshot;
   }
 
+  #visibleBackends(backends, only) {
+    // Keep ACP registered for existing handles and for the next Web disconnect.
+    return [...backends.values()].filter(backend => backend.id !== 'acp:dsh' || !this.#webDsh?.() || only?.includes(backend.id));
+  }
+
   /** Every backend with detection and optional WSL snapshot (`routes.js`, `commands.js`). */
   async listSnapshot({ locale, refresh = false, cwd = process.cwd(), only, mode, wsl } = {}) {
     if (only !== undefined && (!Array.isArray(only) || only.some(id => typeof id !== 'string' || !id || id.length > 128))) {
@@ -703,8 +709,7 @@ export class AgentHub {
       }))
       : Promise.resolve(undefined);
 
-    // Keep ACP registered for existing handles and for the next Web disconnect.
-    const visible = [...backends.values()].filter(backend => backend.id !== 'acp:dsh' || !this.#webDsh?.() || only?.includes(backend.id));
+    const visible = this.#visibleBackends(backends, only);
     const rowsPromise = Promise.all(visible.map(async backend => {
       const host = this.#host(backend.id, cwd, locale, undefined, { envSnapshot });
       const lang = host.locale();
@@ -715,7 +720,7 @@ export class AgentHub {
       let detection = cached?.detection;
       if (selected && !cacheFresh) {
         if (fast) {
-          detection = this.#locateFast(backend, module, envSnapshot);
+          detection = withTerminalPath(this.#locateFast(backend, module, envSnapshot), envSnapshot);
         } else {
           detection = await this.#detect(backend, host, { refresh, cwd, locale: lang, envSnapshot, module });
         }
@@ -860,7 +865,8 @@ export class AgentHub {
     const key = `${backend.id}\0${cwd}\0${locale}`;
     const existing = refresh ? undefined : this.#detectPending.get(key);
     if (existing !== undefined) return existing;
-    const pending = this.#probe(backend, host, { envSnapshot, module }).then(detection => {
+    const pending = this.#probe(backend, host, { envSnapshot, module }).then(result => {
+      const detection = withTerminalPath(result, envSnapshot);
       if (!this.#disposed && this.#latestDetection.get(backend.id) === pending) {
         this.#detected.set(backend.id, { at: Date.now(), cwd, locale, detection });
       }
@@ -883,6 +889,7 @@ export class AgentHub {
     const wrapped = this.#wrapCustomSpec(module, spec);
     const backend = module.createAcpBackend(wrapped);
     backends.set(backend.id, backend);
+    this.#peers?.rooms.look({ discover: true });
     return customAgentRow(spec);
   }
 
@@ -895,6 +902,7 @@ export class AgentHub {
     cleanChannelHome(this.#dataRoot, id);
     this.#invalidateDetection(id);
     this.#catalogs.delete(id);
+    this.#peers?.rooms.look();
   }
 
   /** The supported backend's host-managed keys (api-keys.js). */
@@ -920,6 +928,7 @@ export class AgentHub {
     // Detection read the route this change replaced.
     this.#invalidateDetection(backendId);
     this.#catalogs.delete(backendId);
+    this.#peers?.rooms.look({ discover: true });
     return result;
   }
 
@@ -1222,6 +1231,7 @@ export class AgentHub {
         this.#invalidateDetection(id);
         this.#catalogs.delete(id);
       }
+      this.#peers?.rooms.look({ discover: true });
     }
   }
 
@@ -1252,6 +1262,7 @@ export class AgentHub {
       this.#invalidateDetection(backendId);
       this.#catalogs.delete(backendId);
       module.invalidateScanCache?.();
+      this.#peers?.rooms.look({ discover: true });
     });
   }
 
@@ -1270,6 +1281,7 @@ export class AgentHub {
         this.#invalidateDetection(backendId);
         this.#catalogs.delete(backendId);
         this.#installing.delete(backendId);
+        this.#peers?.rooms.look({ discover: true });
       });
     }
     if (onProgress) {
@@ -2253,16 +2265,28 @@ export class AgentHub {
     return { live, scope: live.instructionFiles.get(path) };
   }
 
+  #loginComplete(id) {
+    if (id === 'acp:agy') {
+      this.#agyOauthStatus = undefined;
+      this.#backendMap?.get(id)?.resetAgyLogin?.();
+    }
+    this.#invalidateDetection(id);
+    this.#catalogs.delete(id);
+    this.#peers?.rooms.look({ discover: true });
+  }
+
   /** Sign-in state, or start the backend's own login flow (its prompts arrive as questions). */
   async auth(key, action) {
     const auth = this.#capability(key, 'auth', 'reports no sign-in state');
     const login = typeof auth.login === 'function';
     // Claude signs in through a browser callback on the host itself.
-    const onHost = !login && this.#require(key).backendId === 'claude';
+    const { backendId } = this.#require(key);
+    const onHost = !login && backendId === 'claude';
     if (action === 'status') return { ...await auth.status(), login, ...(onHost ? { command: 'claude login' } : {}) };
     if (onHost) throw new AgentError('login-required', 'run claude login on the host, then close and resume this session');
     if (!login) throw new AgentError('unsupported', 'this session has no login flow');
     await auth.login();
+    this.#loginComplete(backendId);
     return {};
   }
 
@@ -2637,12 +2661,47 @@ export class AgentHub {
   /** This hub's sessions as peers. */
   #driver() {
     const live = key => this.#live.get(key);
+    const missingOrStale = async () => {
+      const { backends } = await this.#backends();
+      const now = Date.now();
+      return this.#visibleBackends(backends).map(({ id }) => id).filter(id => {
+        const cached = this.#detected.get(id);
+        return !cached || now - cached.at >= DETECT_TTL_MS;
+      });
+    };
+    const available = row => {
+      if (!row.installed) return false;
+      if (row.auth !== 'missing') return true;
+      if (!row.apiKey && !row.activeChannel) return false;
+      // Check a bound route once per detection. Key and channel changes invalidate it.
+      const cached = this.#detected.get(row.id);
+      if (!cached) return false;
+      return cached.hasRoute ??= row.apiKey
+        ? hasActiveApiKey(this.#vendor, row.id, this.#dataDir(row.id), this.#debug)
+        : Boolean(this.#getChannels(this.#vendor).resolveForBackend(row.id));
+    };
     const agents = async ({ passive = false } = {}) => {
-      // Detecting an agent may start it, so what was last seen is good enough.
-      // Passive presence refreshes (`rooms.look()` -> `peers.around()`) never trigger a cold scan.
-      let rows = await this.list({ only: [] });
-      if (!passive && rows.every(row => row.installed === undefined)) rows = await this.list();
-      return rows.filter(row => row.installed && row.auth !== 'missing').map(({ id, label }) => ({ id, label }));
+      // Cold presence must not even wait for the vendor module to load.
+      if (this.#disposed || (passive && !this.#detected.size)) return [];
+      const rows = await this.list({ only: passive ? [] : await missingOrStale() });
+      return rows.filter(available).map(({ id, label }) => ({ id, label }));
+    };
+    let discovering, requested;
+    const discover = () => {
+      if (this.#disposed) return;
+      // A mutation during a probe may invalidate a result or add a new backend.
+      // Coalesce requests, then check the cache again before doing any more work.
+      if (discovering) { requested = true; return; }
+      discovering = missingOrStale().then(only => {
+        if (!this.#disposed && only.length) return this.list({ only });
+      }).catch(error => {
+        if (!this.#disposed) this.#debug(`Hive discovery failed: ${error.message}`);
+      }).finally(() => {
+        this.#detecting.delete(discovering);
+        discovering = undefined;
+        if (requested) { requested = false; discover(); }
+      });
+      this.#detecting.add(discovering);
     };
     const describe = ({ key, backendId, label, title, model, effort, session, asks, desiredMode, syntheticBypass }) => {
       const asked = asks.list();
@@ -2671,6 +2730,7 @@ export class AgentHub {
     return {
       owns: key => !nativeDshKey(key),
       agents,
+      discover,
       open: async (backendId, cwd, sessionId, { mode, model, effort, requesterKey } = {}) => {
         const key = await this.start({
           backendId,

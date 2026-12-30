@@ -107,7 +107,7 @@ async function fixture(body, options = {}) {
       const diagnostics = [];
       const dataRoot = join(root,'data');
       const diagnosticLog = createDiagnosticLog(dataRoot,{debug:line=>diagnostics.push(line),warn:line=>diagnostics.push(line)});
-      const hub = new AgentHub({dataRoot,logger:diagnosticLog,load:async()=>({
+      const hub = new AgentHub({dataRoot,logger:diagnosticLog,peers:${options.hive ? '[]' : 'undefined'},load:async()=>({
         CLAUDE_SDK_VERSION:'0.3.346',claudeBackend:backend('claude'),codexBackend:backend('codex'),
         ACP_PRESETS:[{key:'pi',label:'Pi'},{key:'agy',label:'Antigravity'},MINIMAX_AGENT],createAcpBackend:spec=>backend('acp:'+spec.key),
         useClaudeSdkModule(){},
@@ -182,6 +182,26 @@ for (const bridge of [false, true]) test(`${bridge ? 'bridge' : 'host'}: install
 
 for (const bridge of [false, true]) {
   const label = bridge ? 'bridge' : 'host';
+  test(`#4421 ${label} updates an idle Hive after install and removal without a settings rescan`, async () => {
+    const { afterInstall, afterRemoval } = await fixture(`
+      await hub.rooms.ready;
+      const advertised = () => [...hub.node.feed('hive').entries.values()]
+        .map(([, body]) => body.here).findLast(Boolean)?.agents.some(agent => agent.id === 'codex');
+      const published = async expected => {
+        for (let i = 0; i < 200 && advertised() !== expected; i++) {
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        return advertised();
+      };
+      await hub.install('codex');
+      const afterInstall = await published(true);
+      await hub.removeComponent('codex');
+      console.log(JSON.stringify({ afterInstall, afterRemoval: await published(false) }));
+    `, { bridge, hive: true });
+    assert.equal(afterInstall, true);
+    assert.equal(afterRemoval, false);
+  });
+
   test(`#4421 ${label} removes only npm packages installed here, including undetectable CLIs`, async () => {
     const result = await fixture(`
       const rows = async () => (await hub.list()).filter(row => row.canRemoveComponent).map(row => row.id).sort();
