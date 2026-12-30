@@ -245,6 +245,43 @@ void main() {
     await _unmount(tester);
   });
 
+  testWidgets('external drafts and shares follow an edited SSH account even with the same session ID', (tester) async {
+    natives(tester);
+    const alice = SshHostConfig(id: 'lab', name: 'Work', host: 'lab.invalid', user: 'alice');
+    final bob = alice.copyWith(user: 'bob');
+    SharedPreferences.setMockInitialValues({
+      ActiveHostController.prefsKey: const HostRef.ssh('lab').encode(),
+      HostsController.prefsKey: jsonEncode([alice.toJson()]),
+      DraftStore.preferenceKey: jsonEncode({
+        'agent:ssh.lab:external:external/s1': {'t': 'Alice only', 'at': 1},
+      }),
+    });
+    final scope = await _pump(tester, ChatHarness(), agent: _SharedAgent());
+    Future<void> edit(SshHostConfig host) async {
+      await scope.read(hostsProvider.notifier).saveSsh(host);
+      await pumpFrames(tester);
+    }
+
+    expect(_composerText(tester), 'Alice only');
+    await edit(alice.copyWith(name: 'Renamed'));
+    expect(_composerText(tester), 'Alice only');
+    await edit(bob);
+    expect(_composerText(tester), isEmpty);
+    await edit(alice);
+    expect(_composerText(tester), 'Alice only');
+    await edit(bob);
+    expect(_composerText(tester), isEmpty);
+    await _shares.push({'text': 'For Bob'});
+    await pumpFrames(tester);
+    expect(_composerText(tester), 'For Bob');
+    await edit(alice);
+    expect(_composerText(tester), isEmpty);
+    await edit(bob);
+    expect(_composerText(tester), 'For Bob');
+    expect(scope.read(draftStoreProvider).drafts['agent:ssh.lab:external:external/s1']?.text, 'Alice only');
+    await _unmount(tester);
+  });
+
   testWidgets('external chat keeps the draft and shows an unreadable image error', (tester) async {
     natives(tester);
     final agent = _SharedAgent();

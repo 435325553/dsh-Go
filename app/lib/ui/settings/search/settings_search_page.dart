@@ -331,6 +331,7 @@ final _searchIndexProvider = Provider.autoDispose.family<SettingsSearchIndex, _I
     en: lookupL10n(AppLocale.en),
     androidFeatures: key.androidFeatures,
     ios: !key.desktop && ref.watch(operatingSystemProvider) == 'ios',
+    harmony: !key.desktop && !key.androidFeatures && ref.watch(operatingSystemProvider) == 'ohos',
     desktop: key.desktop,
   ),
 );

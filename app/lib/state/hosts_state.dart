@@ -146,6 +146,16 @@ Future<String> hostViewKey(Ref ref, String Function(HostRef) baseKey) async {
   return controller._viewKey(host.id, key);
 }
 
+/// Synchronous cache keys for an open chat use the same saved SSH origin as
+/// its workspace. Returning to the original account still finds legacy files.
+final hostViewOwnerProvider = Provider<String>((ref) {
+  final host = ref.watch(activeHostProvider);
+  final key = '${host.kind.name}.${host.id}';
+  if (host.kind != HostKind.ssh) return key;
+  ref.watch(hostsProvider);
+  return ref.read(hostsProvider.notifier)._viewKey(host.id, key);
+});
+
 /// Saved SSH hosts: configs in SharedPreferences, secrets in [SecretStore].
 class HostsController extends Notifier<HostsState> {
   static const prefsKey = 'remote_ssh_hosts';

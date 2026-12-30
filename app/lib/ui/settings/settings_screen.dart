@@ -130,7 +130,8 @@ class SettingsScreen extends ConsumerWidget {
     final colors = DshColors.of(context);
     final notifier = ref.read(settingsProvider.notifier);
     final android = !desktop && ref.watch(androidSystemFeaturesProvider);
-    final ios = !desktop && ref.watch(operatingSystemProvider) == 'ios';
+    final os = ref.watch(operatingSystemProvider);
+    final ios = !desktop && os == 'ios';
     final uiMode = ref.watch(uiModeProvider.select((s) => s.mode));
     final slim = ref.watch(slimModeProvider);
     final host = ref.watch(activeHostProvider);
@@ -249,7 +250,7 @@ class SettingsScreen extends ConsumerWidget {
                   value: text(phoneValue, color: phoneValue == l10n.hubValueOneStep ? colors.warning : null),
                   onTap: () => _push(context, const PhoneControlScreen()),
                 )
-              else
+              else if (os == 'ohos')
                 SettingsTile(
                   icon: AppIcons.phoneControl,
                   tint: SettingsHues.abilities,
@@ -273,7 +274,7 @@ class SettingsScreen extends ConsumerWidget {
               spot: SettingsIndex.entry(SettingsPageId.media),
               onTap: () => _push(context, const MediaSettingsPage()),
             ),
-            if (ref.watch(operatingSystemProvider) == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
+            if (os == 'ohos') const LinuxEnvironmentTile(tint: SettingsHues.abilities),
             SettingsTile(
               icon: AppIcons.plugin,
               tint: SettingsHues.abilities,

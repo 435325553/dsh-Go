@@ -97,7 +97,7 @@ native.state = { strdup("invalid") }
 precondition(native.currentState().isEmpty && native.releases == 19)
 History().check()
 
-let parent = URL(fileURLWithPath: CommandLine.arguments[1]).resolvingSymlinksInPath()
+let parent = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 let root = parent.appendingPathComponent("guest")
 let output = root.appendingPathComponent("root/workspace/DSH-Go")
 let manager = FileManager.default
@@ -109,7 +109,9 @@ try manager.createSymbolicLink(at: output.appendingPathComponent("escape"), with
 try manager.createSymbolicLink(at: output.appendingPathComponent("alias"), withDestinationURL: output.appendingPathComponent("f"))
 private let files = LocalEngineFiles(guestRoot: root)
 let rows = files.outputs(depth: 2)
-precondition(rows.map { $0["path"] as! String } == ["f", "sub/a", "z"].map { output.path + "/" + $0 })
+let paths = rows.map { $0["path"] as! String }
+let expected = ["f", "sub/a", "z"].map { output.path + "/" + $0 }
+precondition(paths == expected, "Expected \(expected), got \(paths)")
 precondition(rows[1]["bytes"] as? Int64 == 5)
 let roots = calls[root.path]
 precondition(files.outputs(depth: 1).count == 2)
@@ -119,7 +121,8 @@ precondition(idleParses == 1 && roots == 1, "idle JSON: \(idleParses), roots: \(
 '''
 
 with tempfile.TemporaryDirectory() as folder:
-    base = Path(folder)
+    # Match the engine's realpath. Foundation can shorten /private/var to /var on macOS.
+    base = Path(folder).resolve()
     (base / 'main.swift').write_text(program)
     subprocess.run(['swiftc', '-swift-version', '5', 'main.swift', '-o', 'check'], cwd=base, check=True)
     subprocess.run([str(base / 'check'), str(base)], cwd=base, check=True)

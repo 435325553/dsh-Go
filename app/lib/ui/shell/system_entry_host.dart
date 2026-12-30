@@ -208,8 +208,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
     bool current() => ref.read(agentShareTargetProvider) == target;
     if (discard != null) await _showChat(current: current);
     if (!mounted) return discard?.call();
-    final key = agentDraftKey(target.owner.host, target.backend, null);
-    final draft = ref.read(draftStoreProvider).drafts[key];
+    final draft = ref.read(draftStoreProvider).drafts[target.draftKey];
     final request = await read(totalAttachmentBytes(draft?.attachments ?? const []));
     if (!mounted) return;
     if (discard == null && current()) await _showChat(current: current);

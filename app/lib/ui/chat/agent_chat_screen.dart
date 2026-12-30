@@ -32,7 +32,7 @@ import '../../state/composer_quote.dart';
 import '../../state/connection_state.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/draft_store.dart';
-import '../../state/hosts_state.dart' show activeHostProvider, hostLabel;
+import '../../state/hosts_state.dart' show activeHostProvider, hostLabel, hostViewOwnerProvider;
 import '../../state/mention_state.dart';
 import '../../state/run_activity.dart';
 import '../../state/session_search.dart' show folderLabel;
@@ -360,7 +360,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
   // 草稿
 
   /// [backend]'s conversation [session] on the active Host (null: its new chat).
-  String _keyOf(String backend, String? session) => agentDraftKey(ref.read(activeHostProvider), backend, session);
+  String _keyOf(String backend, String? session) => agentDraftKey(ref.read(hostViewOwnerProvider), backend, session);
 
   void _saveDraft() => _draftStore.save(_draftKey, _input.text, _drafts);
 
@@ -1015,7 +1015,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
     ref.listen(composerInsertProvider, (_, next) {
       if (next != null) _takeComposerInsert();
     });
-    ref.listen(activeHostProvider, (_, _) {
+    ref.listen(hostViewOwnerProvider, (_, _) {
       final view = ref.read(agentChatProvider);
       _switchDraft(_keyOf(view.backendId, view.conversationKey));
     });

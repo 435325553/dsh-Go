@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -24,7 +25,9 @@ import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
+import io.github.ccch1mneyyy.dsh_app.BuildConfig
 import io.github.ccch1mneyyy.dsh_app.runtime.PhoneStorage
+import io.github.ccch1mneyyy.dsh_app.share.ShareActivity
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -32,6 +35,22 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.MessageDigest
 import kotlin.concurrent.thread
+
+internal fun pickDownloadLocation(requested: Boolean, remoteChat: Boolean, sdk: Int): Boolean =
+    requested || (remoteChat && sdk < Build.VERSION_CODES.Q)
+
+/** The document importer also matches VIEW. Neither installed variant is a reader. */
+internal fun fileViewerIntent(
+    view: Intent, chooser: Boolean, resolved: ComponentName?, handlers: List<ComponentName>,
+): Intent? {
+    if (resolved == null) return null
+    val (imports, readers) = handlers.partition { it.className == ShareActivity::class.java.name }
+    if (imports.isEmpty()) return if (chooser) Intent.createChooser(view, null) else view
+    if (readers.isEmpty()) return null
+    if (!chooser && resolved in readers) return view
+    if (!chooser && readers.size == 1) return Intent(view).setComponent(readers.single())
+    return Intent.createChooser(view, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, imports.toTypedArray())
+}
 
 /**
  * Files the agent made for the user (chat deliverables / artifacts):
@@ -45,8 +64,8 @@ import kotlin.concurrent.thread
  * - `open {path, mime, name, chooser}` → ACTION_VIEW through this app's FileProvider.
  * - `saveToDownloads {path, name, mime}` → shown location (`Download/DSH-Go/x.pdf`):
  *   MediaStore Downloads on API 29+, the public Downloads directory before
- *   (asks for the storage permission when needed). With `chooseLocation`
- *   the system picker supplies a document URI instead, or `cancelled`.
+ *   (asks for the storage permission when needed). With `chooseLocation` or
+ *   when the chat build would need storage permission, the picker supplies a URI.
  *
  * - `pdfInfo {path}` → page sizes; `pdfPage {path, page, width}` → PNG bytes;
  *   `pdfClose` (in-app PDF preview, [PdfPages]).
@@ -150,10 +169,11 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             .setDataAndType(uri, mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         view.clipData = ClipData.newRawUri(name, uri)
-        if (view.resolveActivity(context.packageManager) == null) {
-            return result.error("no_app", "no app opens $mime", null)
-        }
-        val launch = if (call.argument<Boolean>("chooser") == true) Intent.createChooser(view, null) else view
+        val manager = context.packageManager
+        val handlers = manager.queryIntentActivities(view, PackageManager.MATCH_DEFAULT_ONLY)
+            .map { it.activityInfo }.filter { it.exported }.map { ComponentName(it.packageName, it.name) }
+        val launch = fileViewerIntent(view, call.argument<Boolean>("chooser") == true, view.resolveActivity(manager), handlers)
+            ?: return result.error("no_app", "no app opens $mime", null)
         val host: Activity? = activity?.activity
         try {
             if (host != null) {
@@ -192,7 +212,7 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
         if (!file.isFile) return result.error("missing", "no such file", null)
         val name = safeName(call.argument<String>("name") ?: file.name)
         val mime = mimeOf(call.argument<String>("mime"), name)
-        if (call.argument<Boolean>("chooseLocation") == true) {
+        if (pickDownloadLocation(call.argument<Boolean>("chooseLocation") == true, BuildConfig.DSH_REMOTE_CHAT, Build.VERSION.SDK_INT)) {
             return chooseDocument(file, name, mime, result)
         }
         saveOrAsk(file, name, mime, result, asked = false)
@@ -257,6 +277,7 @@ class FilesPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                 val refused = error is SecurityException || (error is FilesError && error.code == "permission")
                 when {
                     error == null -> result.success(outcome.getOrNull())
+                    refused && BuildConfig.DSH_REMOTE_CHAT -> chooseDocument(file, name, mime, result)
                     refused && !asked && activity != null -> ask(result, retry)
                     else -> fail(result, error)
                 }

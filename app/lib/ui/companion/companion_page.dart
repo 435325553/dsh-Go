@@ -431,6 +431,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   // reports what it is reading, else the text's own rhythm.
   late final CompanionSpeaker _speaker;
   StreamSubscription<CompanionVoiceEvent>? _ttsEvents;
+  StreamSubscription<void>? _ttsStops;
   String? _voiceNotice;
   Timer? _voiceNoticeTimer;
   bool _fallbackNoted = false;
@@ -625,6 +626,13 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _agentEvents = ref.read(petEventBusProvider).events.listen(_onAgentEvent);
     _speaker = ref.read(companionSpeakerProvider);
     _ttsEvents = _speaker.events.listen(_onTts);
+    // A voice change may discard downloads before native playback knows their IDs.
+    _ttsStops = _speaker.stops.listen((_) {
+      if (_ttsPending.isEmpty) return;
+      _ttsPending.clear();
+      _stage.command('quiet');
+      _queueObserve();
+    });
     _agent = ref.read(companionAgentProvider);
     _packRoot = widget.storeOverride != null
         ? Future.value(widget.storeOverride!.root)
@@ -754,6 +762,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     unawaited(_muxStates?.cancel());
     _signals.leave();
     unawaited(_ttsEvents?.cancel());
+    unawaited(_ttsStops?.cancel());
     unawaited(_phoneStops?.cancel());
     _voiceNoticeTimer?.cancel();
     _agentPillTimer?.cancel();
@@ -1916,16 +1925,8 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       _hush();
       return;
     }
-    final previous = _ttsSource;
     _ttsSource = settings.source;
-    final preparing = _speaker.ready(settings);
-    // ready's source setter already stops the old queue. Retire this page's
-    // IDs too, including fetched lines that never reached the native player.
-    if (previous != null && previous != settings.source && _ttsPending.isNotEmpty) {
-      _ttsPending.clear();
-      _stage.command('quiet');
-    }
-    final ready = await preparing;
+    final ready = await _speaker.ready(settings);
     // Only the latest preparation decides. Binding her or another role starts
     // a new room but changes nothing about whether her voice can speak.
     if (_attachment.isAttached && attempt == _ttsAttempt) _ttsReady = ready;
@@ -1935,16 +1936,15 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   /// mouth keeps the text's rhythm). [flush] replaces whatever she is saying.
   bool _speakAloud(String text, {bool flush = false}) {
     if (!_attachment.isAttached || !_voiceOn || text.trim().isEmpty) return false;
-    final replaceQueue = flush && companionSpokenContent.hasMatch(text);
-    if (replaceQueue) _ttsPending.clear();
     // Native completion can follow the old window's stop after a new window
     // speaks. Reuse the room identity so its receipt cannot consume our ID.
     final parts = _ttsSource == CompanionVoiceSource.system ? companionSystemSpeechParts(text) : [text];
-    var replace = replaceQueue;
+    var replace = flush && companionSpokenContent.hasMatch(text);
     for (final part in parts) {
       final id = 'v$_page-${++_ttsSerial}';
-      _ttsPending[id] = part.length;
+      // A flush synchronously announces the old queue's stop before admitting this ID.
       _speaker.speak(id, part, flush: replace);
+      _ttsPending[id] = part.length;
       replace = false;
     }
     return true;
@@ -1964,12 +1964,9 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     }
   }
 
-  /// She stops talking at once: the person is typing, talking, stopping her or leaving.
+  /// Sending, using the microphone, stopping her or leaving cuts off speech.
   void _hush() {
-    if (_ttsPending.isEmpty) return;
-    _ttsPending.clear();
-    _speaker.stop();
-    _stage.command('quiet');
+    if (_ttsPending.isNotEmpty) _speaker.stop();
   }
 
   void _onTts(CompanionVoiceEvent event) {

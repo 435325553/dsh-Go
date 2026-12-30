@@ -462,7 +462,7 @@ void main() {
           (_) {},
         );
 
-    testWidgets('her lines are read aloud, her mouth follows the voice, typing silences her', (tester) async {
+    testWidgets('her mouth follows the replacement voice while typing', (tester) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(_channel, (call) async {
         calls.add(call);
         return switch (call.method) {
@@ -522,17 +522,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       final line = calls.where((c) => c.method == 'speak').single.arguments as Map;
       expect(find.text(line['text'] as String), findsOneWidget);
-      // Her mouth waits for the voice, not the text.
+      expect(line['flush'], isTrue);
+      expect(calls.where((c) => c.method == 'stop'), hasLength(1));
+      expect(commands.where((c) => c.$1 == 'quiet'), hasLength(1));
+      // The greeting's late start must not animate the replacement line.
+      await event(tester, {'type': 'start', 'id': greeting['id']});
+      await tester.pump();
       expect(commands.where((c) => c.$1 == 'say'), isEmpty);
       await event(tester, {'type': 'start', 'id': line['id']});
+      await tester.pump();
+
+      calls.clear();
+      await tester.enterText(find.byType(TextField), '等等');
+      await tester.pump();
+      expect(calls.where((c) => c.method == 'stop'), isEmpty);
       await event(tester, {'type': 'range', 'id': line['id'], 'start': 0, 'end': 2});
       await tester.pump();
       expect(commands.where((c) => c.$1 == 'say').map((c) => c.$2['chars']), [line['text'].toString().length, 2]);
-
-      // The person types: she stops.
-      await tester.enterText(find.byType(TextField), '等等');
-      await tester.pump();
-      expect(calls.map((c) => c.method), contains('stop'));
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 10));

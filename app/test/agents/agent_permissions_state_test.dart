@@ -160,6 +160,124 @@ void main() {
     );
   });
 
+  test('SSH agent restore keeps the chat and transcript with the saved account', () async {
+    const host = HostRef.ssh('pc-retarget');
+    const first = SshHostConfig(id: 'pc-retarget', name: 'Lab', host: 'lab.invalid', user: 'alice');
+    SharedPreferences.setMockInitialValues({
+      HostsController.prefsKey: jsonEncode([first.toJson()]),
+      'agent_session.ssh.pc-retarget.claude': jsonEncode({'sessionId': 'same', 'cwd': '/alice', 'title': 'Alice'}),
+    });
+    final cache = AgentTranscriptCache(root: () => Future.error('memory-only'));
+    cache.write('ssh.pc-retarget', 'claude/same', [
+      {'type': 'user.message', 'id': 'u1', 'text': 'Alice only'},
+    ]);
+    addTearDown(cache.flush);
+    final alice = _FakeAgentServer(), bob = _FakeAgentServer();
+    HostConnection connect(_FakeAgentServer server) {
+      server.handlers['attach'] = (req, s) => s.push({
+        'id': req['id'],
+        'ok': false,
+        'error': {'code': 'not-live', 'message': 'session closed'},
+      });
+      final client = server.client();
+      addTearDown(client.close);
+      return HostConnection(client: client, isLocal: false, kind: HostKind.ssh, hostId: host.id);
+    }
+
+    final a = connect(alice), b = connect(bob);
+    var returning = false;
+    final scope = ProviderContainer.test(
+      overrides: [
+        activeHostProvider.overrideWith(() => _FixedHost(host)),
+        agentBackendChoiceProvider.overrideWith(() => _FixedChoice('claude')),
+        agentTranscriptCacheProvider.overrideWithValue(cache),
+        activeConnectionProvider.overrideWith((ref) {
+          final user = ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.user));
+          if (user == 'bob') return AsyncData(b);
+          // ignore: invalid_use_of_internal_member
+          if (returning) return const AsyncLoading<HostConnection?>().copyWithPrevious(AsyncData(b));
+          return AsyncData(a);
+        }),
+      ],
+    );
+    final hosts = scope.read(hostsProvider.notifier);
+    await hosts.ready;
+    final chat = scope.listen(agentChatProvider, (_, _) {});
+    Future<void> settle() async {
+      await scope.pump();
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    await settle();
+    expect(chat.read().saved?.cwd, '/alice');
+    expect(chat.read().items, isNotEmpty);
+    await hosts.saveSsh(first.copyWith(name: 'Renamed'));
+    await settle();
+    expect(chat.read().saved?.title, 'Alice');
+    expect(alice.requests.where((r) => r['op'] == 'attach'), hasLength(1));
+
+    await hosts.saveSsh(first.copyWith(user: 'bob'));
+    await settle();
+    expect(bob.requests.where((r) => r['op'] == 'attach' || r['op'] == 'preview'), isEmpty);
+    expect(chat.read().sessionId, isNull);
+    await scope
+        .read(agentChatProvider.notifier)
+        .resume(const AgentSessionSummary(id: 'same', cwd: '/bob', title: 'Bob'), attachOnly: true);
+    expect(chat.read().items, isEmpty);
+    expect(chat.read().saved?.cwd, '/bob');
+
+    returning = true;
+    await hosts.saveSsh(first);
+    await settle();
+    expect(bob.requests.where((r) => r['op'] == 'attach'), hasLength(1));
+    expect(chat.read().sessionId, isNull);
+    returning = false;
+    scope.invalidate(activeConnectionProvider);
+    await settle();
+    expect(chat.read().saved?.cwd, '/alice');
+    expect(chat.read().items, isNotEmpty);
+  });
+
+  test('a cold notification for an edited SSH account does not replace the original selection', () async {
+    const host = HostRef.ssh('pc-cold');
+    const first = SshHostConfig(id: 'pc-cold', name: 'Lab', host: 'lab.invalid', user: 'alice');
+    const original = 'agent_session.ssh.pc-cold.claude';
+    final saved = jsonEncode({'sessionId': 'old', 'cwd': '/alice', 'title': 'Alice'});
+    SharedPreferences.setMockInitialValues({
+      HostsController.prefsKey: jsonEncode([first.toJson()]),
+      original: saved,
+    });
+    final previous = ProviderContainer.test();
+    await previous.read(hostsProvider.notifier).saveSsh(first.copyWith(user: 'bob'));
+    final server = _FakeAgentServer();
+    server.handlers['attach'] = (req, s) =>
+        s.push({'id': req['id'], 'ok': true, 'result': _attachment('claude', 'new')});
+    final client = server.client();
+    addTearDown(client.close);
+    final scope = ProviderContainer.test(
+      overrides: [
+        activeHostProvider.overrideWith(() => _FixedHost(host)),
+        agentBackendChoiceProvider.overrideWith(() => _FixedChoice('claude')),
+        activeConnectionProvider.overrideWith(
+          (ref) => ref.watch(hostsProvider).loaded
+              ? AsyncData(HostConnection(client: client, isLocal: false, kind: HostKind.ssh, hostId: host.id))
+              : const AsyncLoading(),
+        ),
+      ],
+    );
+    final chat = scope.listen(agentChatProvider, (_, _) {});
+    scope.read(agentChatProvider.notifier).openNotification('new');
+    await scope.read(hostsProvider.notifier).ready;
+    await scope.pump();
+    await Future<void>.delayed(Duration.zero);
+    expect((await SharedPreferences.getInstance()).getString(original), saved);
+    expect(chat.read().sessionId, 'new');
+    await scope.read(hostsProvider.notifier).saveSsh(first.copyWith(user: 'bob', name: 'Renamed'));
+    await scope.pump();
+    await Future<void>.delayed(Duration.zero);
+    expect(server.requests.where((r) => r['op'] == 'attach').map((r) => r['key']), ['claude/new']);
+  });
+
   test('asleep chat stores pending mode without mutating global defaults and applies it on resume', () async {
     const host = HostRef.ssh('pc-asleep');
     final tempDir = await Directory.systemTemp.createTemp('agent_perm_test_');

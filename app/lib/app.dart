@@ -20,6 +20,7 @@ import 'performance/performance_state.dart';
 import 'performance/refresh_rate.dart';
 import 'plugins/native/native_state.dart' show emitNativeLifecycleEvent;
 import 'remote/remote_background.dart';
+import 'state/android_features.dart' show remoteChatBuild;
 import 'state/app_info.dart';
 import 'state/exec_host_bridge_state.dart' show execHostBridgeStatusProvider;
 import 'state/appearance_state.dart';
@@ -259,8 +260,8 @@ class _DshAppState extends ConsumerState<DshApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (widget.home == null) ref.watch(remoteBackgroundProvider);
-    // Only Android's native phone control knows her sessions.
-    if (Platform.isAndroid) {
+    // DshFlutterEngine omits the phone and root plugins from the chat package.
+    if (Platform.isAndroid && !remoteChatBuild) {
       ref.watch(companionPhoneSessionsBridgeProvider);
       ref.watch(phoneOperatorBridgeProvider);
       ref.watch(localRootSyncProvider);

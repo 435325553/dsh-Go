@@ -30,6 +30,15 @@ import { managerCommand } from '../agent-host/lib/agents/package-install.js';
 
 const WINDOWS = process.platform === 'win32';
 
+function clearExecutableOverrides(t) {
+  for (const key of ['CODEX_EXECUTABLE', 'CLAUDE_CODE_EXECUTABLE']) {
+    const value = process.env[key];
+    if (value === undefined) continue;
+    delete process.env[key];
+    t.after(() => { process.env[key] = value; });
+  }
+}
+
 function makeTempDir(t, prefix = 'cli-scan-test-') {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
@@ -346,6 +355,7 @@ function makeHubFixture(t, Hub, commandsFactory, routesFactory, {
   wslScanner,
 } = {}) {
   const root = makeTempDir(t, 'hub-scan-');
+  clearExecutableOverrides(t);
   const detectCalls = [];
   const openCalls = [];
   const specs = new Map();
@@ -690,6 +700,8 @@ test('real vendored agent-backends.mjs exports discovery API and drives mode=fas
     platform: process.platform,
     home: root,
     execPath: process.execPath,
+    // A login shell on a developer machine can prepend another real CLI to the fixture PATH.
+    spawnImpl: () => fakeChildProcess({ exitCode: 1 }),
     runReg: async args => (args[1].startsWith('HKCU')
       ? `\r\nHKEY_CURRENT_USER\\Environment\r\n    Path    REG_SZ    "${fakeNpmDir}"\r\n`
       : ''),
@@ -697,14 +709,11 @@ test('real vendored agent-backends.mjs exports discovery API and drives mode=fas
   });
 
   const savedPath = process.env.PATH;
-  const savedCodexExec = process.env.CODEX_EXECUTABLE;
-  delete process.env.CODEX_EXECUTABLE;
+  clearExecutableOverrides(t);
   // On POSIX, simulate PATH containing the fake npm dir; on Windows, cliEnv injects it from registry!
   process.env.PATH = WINDOWS ? '' : fakeNpmDir;
   t.after(() => {
     process.env.PATH = savedPath;
-    if (savedCodexExec !== undefined) process.env.CODEX_EXECUTABLE = savedCodexExec;
-    else delete process.env.CODEX_EXECUTABLE;
   });
 
   const hub = new HostHub({ dataRoot: root, cliEnv });

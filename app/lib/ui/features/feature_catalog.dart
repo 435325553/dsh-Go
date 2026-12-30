@@ -465,9 +465,8 @@ final featureSections = <FeatureSection>[
   ], id: settingsFeatureSection),
 ];
 
-/// [featureSections] with HarmonyOS's own page where 手机操控 isn't there
-/// (androidSystemFeaturesProvider).
-final _sectionsWithoutAndroid = <FeatureSection>[
+/// Only HarmonyOS replaces phone control with system actions.
+List<FeatureSection> _withoutPhone({required bool harmony}) => [
   for (final section in featureSections)
     section.items.any((item) => item.id == 'phone')
         ? FeatureSection.localized(
@@ -476,7 +475,7 @@ final _sectionsWithoutAndroid = <FeatureSection>[
               for (final item in section.items)
                 if (item.id != 'phone')
                   item
-                else
+                else if (harmony)
                   FeatureItem.localized(
                     id: 'system-actions',
                     title: (l10n) => l10n.catalogSystemActions,
@@ -549,7 +548,10 @@ List<FeatureSection> _withoutDsh(List<FeatureSection> sections, {required bool e
 /// at the end of 插件, and without 社区 when 精简模式 put it away. Exactly
 /// [featureSections] without either (on Android).
 final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref) {
-  final base = ref.watch(androidSystemFeaturesProvider) ? featureSections : _sectionsWithoutAndroid;
+  final os = ref.watch(operatingSystemProvider);
+  final base = ref.watch(androidSystemFeaturesProvider) || os == 'ios'
+      ? featureSections
+      : _withoutPhone(harmony: os == 'ohos');
   final community = ref.watch(slimModeProvider.select((s) => s.shows(SlimFeature.community)));
   final sections = community ? base : _withoutCommunity(base);
   if (!ref.watch(dshFeaturesAvailableProvider)) {

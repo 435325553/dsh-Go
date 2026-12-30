@@ -222,19 +222,23 @@ final composeInboxProvider = NotifierProvider<ComposeInbox, List<ComposeRequest>
 
 /// A share stays on the external backend and host chosen at intake, even
 /// when reading a provider-backed file outlives a switch to another chat.
-typedef AgentShareTarget = ({ChatDraftOwner owner, String backend});
+typedef AgentShareTarget = ({ChatDraftOwner owner, String backend, String draftKey});
 
 final agentShareTargetProvider = Provider<AgentShareTarget?>((ref) {
   final backend = ref.watch(activeAgentBackendProvider);
-  return backend == null ? null : (owner: ref.watch(chatDraftOwnerProvider), backend: backend);
+  if (backend == null) return null;
+  return (
+    owner: ref.watch(chatDraftOwnerProvider),
+    backend: backend,
+    draftKey: agentDraftKey(ref.watch(hostViewOwnerProvider), backend, null),
+  );
 });
 
 final agentShareInboxProvider = NotifierProvider.family<ComposeInbox, List<ComposeRequest>, AgentShareTarget>(
   (_) => ComposeInbox(),
 );
 
-String agentDraftKey(HostRef host, String backend, String? session) =>
-    'agent:${host.kind.name}.${host.id}:$backend:${session ?? 'new'}';
+String agentDraftKey(String owner, String backend, String? session) => 'agent:$owner:$backend:${session ?? 'new'}';
 
 /// The next fill once the composer can take it: the saved drafts are in, so
 /// their arrival can't overwrite what was put there.

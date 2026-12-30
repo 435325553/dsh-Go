@@ -129,7 +129,7 @@ function makeFakeSession(backendId, sessionId, cwd) {
   };
 }
 
-function fixture(t, { realAcp = false, gatewayOpts, onOpen } = {}) {
+function fixture(t, { realAcp = false, gatewayOpts, onOpen, onSessionEvent } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'agent-all-channels-'));
   const home = join(root, 'home');
   const bin = join(root, 'bin');
@@ -186,6 +186,7 @@ function fixture(t, { realAcp = false, gatewayOpts, onOpen } = {}) {
     "  if (msg.method === 'initialize') send(msg.id, { protocolVersion: 1, agentCapabilities: {}, authMethods: [{ id: 'gemini-api-key', name: 'Gemini API key' }] });",
     "  if (msg.method === 'authenticate') send(msg.id, {});",
     "  if (msg.method === 'session/new') send(msg.id, { sessionId: process.argv[3] + '-' + process.pid });",
+    "  if (msg.method === 'session/prompt') send(msg.id, { stopReason: 'end_turn' });",
     "});",
   ].join('\n'));
 
@@ -225,6 +226,7 @@ function fixture(t, { realAcp = false, gatewayOpts, onOpen } = {}) {
   const makeHub = (customDataRoot = dataRoot, customGw = gw) => {
     const hub = new AgentHub({
       dataRoot: customDataRoot,
+      onSessionEvent,
       gatewayFactory: async () => customGw.module,
       load: async () => ({
         ...vendor,
@@ -464,6 +466,41 @@ test('acp:pi preserves OAuth in gateway mode (loopback token only) and backs up/
   await f.run({ op: 'channel-use', channelId: 'pi-deepseek-direct', backend: 'acp:pi', on: false });
   assert.deepEqual(f.piAuth().deepseek, { type: 'oauth', access: 'legacy-ds-oauth' });
   assert.equal(existsSync(legacyBackupFile), false, 'legacy oauth-backup.json must be removed once restored');
+});
+
+test('#4424 new Gemini sessions deliver prompts with a large device login journal', { timeout: 25_000 }, async t => {
+  let end;
+  const f = fixture(t, {
+    realAcp: true,
+    onSessionEvent(_, event) {
+      if (event.type === 'turn.end') end.resolve(event.reason);
+    },
+  });
+  await f.run({ op: 'channel-save', name: 'Journal', endpoints: { gemini: 'https://gemini.example.invalid/v1beta' },
+    models: ['test-model'], key: KEY_A });
+  await f.run({ op: 'channel-use', channelId: 'journal', backend: 'acp:gemini', on: true });
+
+  // Keep the channel refs behind the device mapping, as in the reported 35k-line file.
+  const file = join(process.env.DSH_HOME, '.credentials.yaml');
+  const devices = Array.from({ length: 7033 }, (_, i) => [
+    '        synthetic-device-' + i + ':',
+    '          deviceId: 00000000-1111-2222-3333-' + String(i).padStart(12, '0'),
+    '          expiresAt: 1912345678900',
+    '          directory: desktop-session-' + (i % 3),
+    '          revoked: false',
+  ].join('\r\n'));
+  const journal = ['records:', '  sample:', '    payload:', '      credentials:', ...devices, readFileSync(file, 'utf8')].join('\r\n');
+  writeFileSync(file, journal);
+  for (let i = 0; i < 2; i++) {
+    end = Promise.withResolvers();
+    const key = await f.hub.start({ backendId: 'acp:gemini', target: { kind: 'create', cwd: f.root } });
+    const result = await f.hub.submit(key, { text: 'hello', clientMessageId: 'journal-' + i });
+    assert.equal(result.accepted, true);
+    assert.equal((await end.promise).kind, 'completed');
+    await f.hub.close(key);
+  }
+  assert.deepEqual(f.calls().filter(c => c.method === 'session/prompt').map(c => c.env.GEMINI_API_KEY), [KEY_A, KEY_A]);
+  assert.ok(readFileSync(file, 'utf8') === journal, 'starting sessions must not rewrite device logins');
 });
 
 test('acp:gemini, acp:opencode, acp:qwen, and acp:custom-* inject isolated env/config/args without touching user OAuth', { timeout: 25_000 }, async t => {

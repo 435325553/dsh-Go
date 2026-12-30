@@ -574,7 +574,7 @@ class AgentChatView {
 /// first send or explicit [startForModelSelection]. In the background an idle
 /// conversation is detached so the Host can count it idle and close it.
 class AgentChatController extends Notifier<AgentChatView> {
-  static String _keyPref(HostRef host, String backend) => 'agent_session.${host.kind.name}.${host.id}.$backend';
+  static String _keyPref(String owner, String backend) => 'agent_session.$owner.$backend';
 
   /// The remembered conversations as last read or written (by [_keyPref]):
   /// going back to an engine shows its conversation without a wait.
@@ -606,7 +606,9 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// The running turn as last seen: what 停止 names.
   AgentTurnTarget? _turn;
   late HostRef _host;
+  late String _hostKey;
   late String _backend;
+  String? _earlyNotification;
   late AgentTranscriptCache _cache;
 
   /// The log [_transcript] was made of, and the conversation it is of (as
@@ -648,17 +650,16 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// Transient lines (a retry, a reconnect) for a snack bar.
   Stream<String> get toasts => _toasts.stream;
 
-  String get _hostKey => '${_host.kind.name}.${_host.id}';
-
   @override
   AgentChatView build() {
-    final backend = ref.watch(activeAgentBackendProvider);
-    final connection = ref.watch(agentBackendsConnectionProvider);
-    final host = ref.watch(activeHostProvider);
-    if ((_awaitingRecord || _unconfirmedId != null) && _host == host && _backend == backend) {
+    final (:host, :backend, :client, sshTarget: _) = ref.watch(agentHistoryScopeProvider);
+    final owner = ref.watch(hostViewOwnerProvider);
+    if ((_awaitingRecord || _unconfirmedId != null) && _hostKey == owner && _backend == backend) {
       _toasts.add(appL10n.agentSubmitUnsure);
     }
+    if (_earlyNotification != null && (_host != host || _backend != backend)) _earlyNotification = null;
     _host = host;
+    _hostKey = owner;
     _backend = backend ?? '';
     _cache = ref.read(agentTranscriptCacheProvider);
     // The notifier outlives a rebuild: nothing of the last engine or Host stays.
@@ -667,9 +668,12 @@ class AgentChatController extends Notifier<AgentChatView> {
     _parked = false;
     _attaching = null;
     _blank();
-    if (backend == null || connection == null) return _fresh();
+    if (_earlyNotification case final id? when ref.watch(hostsProvider.select((s) => s.loaded))) {
+      openNotification(id);
+    }
+    if (backend == null || client == null) return _fresh();
 
-    final channel = connection.client.openAgentChannel();
+    final channel = client.openAgentChannel();
     _channel = channel;
     _pushes = channel.pushes.listen(_onPush);
     final lifecycle = AppLifecycleListener(onResume: () => unawaited(_reattach()), onPause: _park);
@@ -683,7 +687,7 @@ class AgentChatController extends Notifier<AgentChatView> {
       unawaited(channel.dispose());
       if (identical(_channel, channel)) _channel = null;
     });
-    final name = _keyPref(_host, backend);
+    final name = _keyPref(_hostKey, backend);
     final known = _recalled.containsKey(name);
     final saved = _recalled[name];
     if (known && saved == null) return _fresh();
@@ -773,7 +777,7 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// it still runs, else asleep.
   Future<void> _restore(AgentChannel channel, int generation) async {
     final backend = _backend;
-    final name = _keyPref(_host, backend);
+    final name = _keyPref(_hostKey, backend);
     if (!_recalled.containsKey(name)) {
       try {
         final stored = (await SharedPreferences.getInstance()).getString(name);
@@ -808,7 +812,7 @@ class AgentChatController extends Notifier<AgentChatView> {
   }
 
   Future<void> _remember(AgentConversation? saved) async {
-    final name = _keyPref(_host, _backend);
+    final name = _keyPref(_hostKey, _backend);
     if (_recalled.containsKey(name) && _recalled[name] == saved) return;
     _recalled[name] = saved;
     try {
@@ -824,7 +828,7 @@ class AgentChatController extends Notifier<AgentChatView> {
 
   /// [session] as its list would name it, to open it again.
   AgentConversation _conversationOf(AgentLiveSession session) {
-    final known = _recalled[_keyPref(_host, _backend)];
+    final known = _recalled[_keyPref(_hostKey, _backend)];
     final same = known != null && known.sessionId == session.sessionId;
     final title = _transcript.title;
     return (
@@ -2112,7 +2116,13 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// A notification can arrive before the connection is ready. Keep that
   /// selection for the regular cold restore, without waking an idle process.
   void openNotification(String id) {
-    final known = _recalled[_keyPref(_host, _backend)];
+    // Before the first SSH config read, the legacy key may belong to a previous account.
+    if (_host.kind == HostKind.ssh && !ref.read(hostsProvider).loaded) {
+      _earlyNotification = id;
+      return;
+    }
+    _earlyNotification = null;
+    final known = _recalled[_keyPref(_hostKey, _backend)];
     final saved = known?.sessionId == id ? known! : (sessionId: id, cwd: '', title: '');
     if (_channel == null) {
       unawaited(_remember(saved));
@@ -2296,11 +2306,13 @@ final agentDraftProvider = NotifierProvider<AgentDraft, String?>(AgentDraft.new)
 /// Opens [backend] on a fresh chat with [text] in the composer; nothing is
 /// sent until the user sends it.
 Future<void> continueInAgent(WidgetRef ref, String backend, String text) async {
-  final name = AgentChatController._keyPref(ref.read(activeHostProvider), backend);
+  final owner = ref.read(hostViewOwnerProvider);
+  final name = AgentChatController._keyPref(owner, backend);
   AgentChatController._recalled[name] = null;
   try {
     (await SharedPreferences.getInstance()).remove(name);
   } catch (_) {}
+  if (!ref.context.mounted || ref.read(hostViewOwnerProvider) != owner) return;
   ref.read(agentDraftProvider.notifier).put(text);
   await ref.read(agentBackendChoiceProvider.notifier).select(backend);
 }
