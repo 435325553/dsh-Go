@@ -311,22 +311,8 @@ RunActivity? runActivityOf(ChatState s) {
     return null;
   }
 
-  if (s.questions.isNotEmpty) {
-    final question = s.questions.first.questions.firstOrNull?.promptText(appL10n) ?? '';
-    return make(
-      ActivityKind.question,
-      appL10n.commonWaitingAnswer,
-      detail: question.trim().replaceAll(RegExp(r'\s+'), ' '),
-      since: openSince((sp) => sp.kind == TraceKind.question),
-    );
-  }
-
-  final asking = [
-    for (final a in s.approvals)
-      if (!s.autoAnswered.contains(a.eventId)) a,
-  ];
-  if (asking.isNotEmpty) {
-    final request = asking.first;
+  final request = s.openApproval;
+  if (request != null) {
     final tool = request.callId == null
         ? null
         : s.items.whereType<ToolChatItem>().lastWhere(
@@ -349,6 +335,16 @@ RunActivity? runActivityOf(ChatState s) {
       since: openSince(
         (sp) => sp.kind == TraceKind.approval && (request.callId == null || sp.callId == request.callId),
       ),
+    );
+  }
+
+  if (s.questions.isNotEmpty) {
+    final question = s.questions.first.questions.firstOrNull?.promptText(appL10n) ?? '';
+    return make(
+      ActivityKind.question,
+      appL10n.commonWaitingAnswer,
+      detail: question.trim().replaceAll(RegExp(r'\s+'), ' '),
+      since: openSince((sp) => sp.kind == TraceKind.question),
     );
   }
 

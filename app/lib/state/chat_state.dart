@@ -514,6 +514,8 @@ enum _QuestionReceipt { saved, different, expired }
 
 enum _WatchEnd { retryable, stopped }
 
+enum _PromptHold { unknown, openingTimeout, retired }
+
 /// Folds `DshClient.watch(sessionId)` into [ChatState] through [ChatTranscript].
 class ChatController extends Notifier<ChatState> {
   final _interactions = <Object, bool Function()>{};
@@ -633,7 +635,7 @@ class ChatController extends Notifier<ChatState> {
   /// Retained for retry, even when an opening timeout sent no bytes.
   /// Retrying its draft reuses the request id, which DSH dedups; on iOS a
   /// replacement attachment is a new submission even with the same name.
-  ({String content, String requestId, bool unknown})? _unsettled;
+  ({String content, String requestId, _PromptHold cause})? _unsettled;
 
   /// Device minus Host clock; null until a live event was seen (and always
   /// null on the on-device engine, which shares the clock).
@@ -1782,7 +1784,11 @@ class ChatController extends Notifier<ChatState> {
     // one) keeps its request id for the next try, so the Host takes it once.
     bool retire({bool uncertain = false}) {
       if ((uncertain || retrying) && ref.mounted && identical(_client, operation.client)) {
-        _unsettled = (content: content, requestId: requestId, unknown: uncertain || wasUnknown);
+        _unsettled = (
+          content: content,
+          requestId: requestId,
+          cause: uncertain || wasUnknown ? _PromptHold.unknown : _PromptHold.retired,
+        );
       }
       return _retireSend(requestId);
     }
@@ -1914,7 +1920,11 @@ class ChatController extends Notifier<ChatState> {
       // An opening timeout sent no bytes on this attempt. Retain the
       // id as well, since an earlier retry may already have reached the Host.
       if (unknown || e is DshTransportException && e.timeoutStage == DshHttpTimeoutStage.opening) {
-        _unsettled = (content: content, requestId: requestId, unknown: unknown || wasUnknown);
+        _unsettled = (
+          content: content,
+          requestId: requestId,
+          cause: unknown || wasUnknown ? _PromptHold.unknown : _PromptHold.openingTimeout,
+        );
       }
       _pending = List.unmodifiable(_pending.where((p) => p.requestId != requestId));
       final failure = _sendFailure(e);
@@ -2491,7 +2501,11 @@ class ChatController extends Notifier<ChatState> {
   bool awaitingPromptOutcome(String requestId) => _unsettled?.requestId == requestId;
 
   /// An opening timeout cannot resolve an earlier send of this same prompt.
-  bool promptOutcomeUnknown(String requestId) => awaitingPromptOutcome(requestId) && _unsettled!.unknown;
+  bool promptOutcomeUnknown(String requestId) =>
+      awaitingPromptOutcome(requestId) && _unsettled!.cause == _PromptHold.unknown;
+
+  bool promptOpeningTimedOut(String requestId) =>
+      awaitingPromptOutcome(requestId) && _unsettled!.cause == _PromptHold.openingTimeout;
 
   /// The stop key. What waits in the inbox then goes right away, as if the
   /// turn had ended: DSH keeps the inbox across a stop but starts no turn
@@ -2655,7 +2669,7 @@ class ChatController extends Notifier<ChatState> {
           _unsettled = (
             content: _contentKey(prompt.text, prompt.attachments),
             requestId: prompt.requestId,
-            unknown: true,
+            cause: _PromptHold.unknown,
           );
         }
       } finally {
@@ -3161,9 +3175,8 @@ class ChatController extends Notifier<ChatState> {
     if (cut == null && item.seq > 0) {
       // The prompt opens the loaded window: read what came right before it.
       try {
-        final page = await client.history(sessionId, throughSeq: item.seq - 1, turnWindow: const TurnWindow(4, 2));
+        cut = await client.readForkPointBeforePrompt(sessionId, item.seq, current: () => _currentOperation(operation));
         if (!_currentOperation(operation)) return null;
-        cut = forkPointBeforePrompt(page.events, item.seq);
       } catch (e) {
         if (!_currentOperation(operation)) return null;
         _showError(chatError(e, action: appL10n.stateChatEarlierHistoryFailed));

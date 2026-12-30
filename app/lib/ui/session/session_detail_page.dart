@@ -59,6 +59,7 @@ import '../theme/theme.dart';
 import '../workspace/text_prompt.dart';
 import 'conversation_panes.dart';
 import 'session_tab.dart';
+import 'trajectory_search.dart';
 
 export 'session_tab.dart';
 
@@ -901,6 +902,17 @@ class TrajectoryTab extends ConsumerWidget {
       if (ref.read(chatProvider(sessionId)).items.contains(prompt)) open(prompt);
     }
 
+    Future<void> searchLoaded() async {
+      final host = ref.read(activeHostProvider);
+      final hit = await Navigator.of(context).push<ChatItem>(
+        MaterialPageRoute(builder: (_) => TrajectorySearch(sessionId: sessionId, host: host)),
+      );
+      if (!context.mounted || hit == null || ref.read(activeHostProvider) != host) return;
+      if (!ref.read(chatProvider(sessionId)).items.contains(hit)) return;
+      final id = hit is AssistantChatItem ? hit.id : hit.key;
+      ref.read(chatRevealProvider.notifier).reveal(sessionId, messageId: id, toTurn: true);
+    }
+
     Future<void> jumpByTurn() async {
       final host = ref.read(activeHostProvider);
       final oldest = turns.first.turn;
@@ -935,11 +947,11 @@ class TrajectoryTab extends ConsumerWidget {
     return ListView(
       padding: _listPadding(context),
       children: [
-        if (turns.length > 1 || firstByDay.length > 1 || (turns.isNotEmpty && more.$1))
+        if (turns.isNotEmpty || firstByDay.isNotEmpty)
           Wrap(
             alignment: WrapAlignment.center,
             children: [
-              if (turns.isNotEmpty)
+              if (turns.length > 1 || (turns.isNotEmpty && more.$1))
                 TextButton.icon(
                   onPressed: jumpByTurn,
                   icon: const Icon(AppIcons.trajectory),
@@ -951,6 +963,11 @@ class TrajectoryTab extends ConsumerWidget {
                   icon: const Icon(AppIcons.calendar),
                   label: Text(l10n.hubSessionJumpByDate),
                 ),
+              IconButton(
+                onPressed: searchLoaded,
+                icon: const Icon(AppIcons.search),
+                tooltip: l10n.hubSessionSearchLoaded,
+              ),
             ],
           ),
         for (final (i, trace) in ordered.indexed)

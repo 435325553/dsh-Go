@@ -248,7 +248,7 @@ When the server supports it, you can also choose **Pair a computer by scanning**
 
 After returning to Wi-Fi, tap the host’s network label and select **Reconnect** to try the current route preferences immediately. This briefly interrupts traffic.
 
-If mobile connections often stall, turn on **Relay only on mobile data**. The next connection over mobile data skips direct and TURN attempts. Wi-Fi and Ethernet use automatic routing. Choosing Skip TURN, TURN first or Relay only replaces this combination. Changing the setting leaves an active session running.
+If mobile connections often stall, turn on **Relay only on mobile data**. The next connection over mobile data skips direct and TURN attempts. Wi-Fi and Ethernet keep the selected connection mode. For example, choose **Skip TURN** with this switch on to try direct connections on Wi-Fi and use only Relay on mobile data. Changing the setting leaves an active session running.
 
 Tap the route label on the connection card or beside a Host to see the actual route, connection time, available round-trip latency and fallback reason. WebRTC routes also show the selected ICE candidates' phone/Host IPv4 or IPv6 and UDP or TCP, never raw IP addresses. Unmeasured or unconfirmed values are not presented as known results.
 
@@ -281,7 +281,7 @@ Remote currently connects to one host at a time, so copying uses backup-to-phone
 
 ## Remote inbox
 
-When the connected DSH Remote host supports it, tap **Remote inbox** in the native chat list. Questions and approvals come first, followed by running tasks and unread results. Tap a DSH chat to open it. For other backends, check the source, workspace and summary or copy the session ID. **Mark as read** applies only to completed or failed results and never grants an approval.
+When the connected DSH Remote host supports it, tap **Remote inbox** in the native chat list. Questions and approvals come first, followed by running tasks and unread results. Tap a DSH chat to open it. For other backends, check the source, workspace and summary or copy the session ID. When several results are unread, tap **Mark all read** at the top right to clear the completed and failed results in the current list. Questions and approvals stay pending.
 
 With live activities enabled, Android can show pending requests even when their chats are closed. On iOS, other requests count towards the badge on an existing live activity. A running chat and its first pending request count once. Bots keep their own alerts. Updates require an active connection. After a disconnect or host change, reopen the inbox for the new connection.
 

@@ -1,5 +1,23 @@
 part of 'chat_list.dart';
 
+/// A result can point into the middle of a folded turn. Resolve its key
+/// before grouping the rows so the exact message can stay in the list.
+String? _messageRowKey(List<ChatItem> items, String id) {
+  for (final item in items) {
+    switch (item) {
+      case AssistantChatItem() when item.id == id || item.rowKey == id || '${item.seq}' == id:
+        return item.key;
+      case UserChatItem() when item.requestId == id || item.key == id || '${item.seq}' == id:
+        return UserRow(item).key;
+      case ToolChatItem() when item.callId == id || '${item.seq}' == id:
+        return item.key;
+      default:
+        break;
+    }
+  }
+  return null;
+}
+
 /// Host content hits carry the displayed excerpt, not a message id. Match
 /// complete excerpts exactly so "Prompt 3" cannot land on "Prompt 30".
 String? _searchRowKey(List<ChatItem> items, Iterable<SessionLogEvent> events, String snippet, int? before) {

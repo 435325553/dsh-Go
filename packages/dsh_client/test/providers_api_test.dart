@@ -440,6 +440,39 @@ void main() {
       expect(() => client.updateProvider('custom-mygw'), throwsArgumentError);
     });
 
+    test('retry edits set zero, clear the count and preserve advanced host settings', () async {
+      const policy = {
+        'mode': 'normal',
+        'retryableCodes': ['SERVER'],
+        'backoff': {'maxDelayMs': 3000},
+      };
+      final original = ProviderProfile.fromJson('gw', {'retryPolicy': policy});
+      expect(original.toJson()['retryPolicy'], policy);
+      expect(const ProviderProfile(route: 'gw').toJson(), isNot(contains('retryPolicy')));
+      final client = await connect();
+      await client.updateProvider('custom-mygw', maxRetries: (value: 0), expectedRevision: 4);
+      expect(mutations.single['ops'], [
+        {
+          'op': 'set',
+          'path': ['providers', 'custom-mygw', 'retryPolicy', 'mode'],
+          'value': 'normal',
+        },
+        {
+          'op': 'set',
+          'path': ['providers', 'custom-mygw', 'retryPolicy', 'maxRetries'],
+          'value': 0,
+        },
+      ]);
+      expect(mutations.single['expectedRevision'], 4);
+      await client.updateProvider('custom-mygw', maxRetries: (value: null));
+      expect(mutations.last['ops'], [
+        {
+          'op': 'unset',
+          'path': ['providers', 'custom-mygw', 'retryPolicy', 'maxRetries'],
+        },
+      ]);
+    });
+
     test('route token limits set or reset independently in one settings write', () async {
       final client = await connect();
       await client.updateProvider(

@@ -2822,12 +2822,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     aside: typing,
                     child: BackdropGroup(
                       child: DockStack(
+                        requestId: approval?.eventId ?? question?.eventId,
                         cards: [
                           ...nativeDockSlots(sessionId: sessionId, backend: 'dsh', visible: !readOnly),
                           if (sessionId != null) ...[
                             TimelineDockSlot(sessionId: sessionId),
                             TodoDockSlot(sessionId: sessionId),
                             GoalDockSlot(sessionId: sessionId),
+                          ],
+                          // Keep the live plugin card reachable behind the activity or question.
+                          if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: true),
+                          if (!readOnly && sessionId != null) QuestionDockSlot(sessionId: sessionId),
+                          if (sessionId != null) ...[
                             // While an answer is pending, make the waiting row itself
                             // lead back to the form instead of stacking two waiting rows.
                             if (!readOnly && approval == null && question != null)
@@ -2840,9 +2846,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                 todoProgress: ref.watch(dockFoldedProvider),
                               ),
                           ],
-                          // It gives the activity strip its place while a reply generates.
-                          if (!readOnly) ComposerStripSlot(sessionId: sessionId, visible: !running),
-                          if (!readOnly && sessionId != null) QuestionDockSlot(sessionId: sessionId),
                         ],
                         accessory: pillsBesideStrip
                             ? _stripRisk(sessionId, autoApprove: chat?.autoApprove ?? false)

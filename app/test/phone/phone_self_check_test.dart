@@ -695,6 +695,62 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('#1812 a failed first status read can be retried without starting a check', (tester) async {
+    final calls = <String>[];
+    final status = Completer<Object?>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_phone, (call) async {
+      calls.add(call.method);
+      if (calls.length == 1) throw PlatformException(code: 'disconnected');
+      return status.future;
+    });
+    await tester.pumpWidget(
+      goldenApp(
+        brightness: Brightness.light,
+        home: const Scaffold(body: SingleChildScrollView(child: PhoneSelfCheckPanel())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    const retry = ValueKey('self-check-retry');
+    const start = ValueKey('self-check-start');
+    expect(find.byKey(retry), findsOneWidget);
+    await tester.tap(find.byKey(retry));
+    await tester.tap(find.byKey(retry));
+    await tester.pump();
+    expect(calls, ['phoneSelfCheckStatus', 'phoneSelfCheckStatus']);
+    status.complete(_reply('idle'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(retry), findsNothing);
+    expect(tester.widget<FilledButton>(find.byKey(start)).onPressed, isNotNull);
+    expect(calls, ['phoneSelfCheckStatus', 'phoneSelfCheckStatus']);
+  });
+
+  testWidgets('#1812 explain start preconditions separately without replaying the request', (tester) async {
+    final reasons = {'foregroundRequired': 'foreground', 'receiverUnavailable': 'receiver'};
+    var starts = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_phone, (call) async {
+      if (call.method == 'phoneSelfCheckStatus') return _reply('idle');
+      expect(call.method, 'startPhoneSelfCheck');
+      return _reply('idle', reason: reasons.keys.elementAt(starts++))..['accepted'] = false;
+    });
+    await tester.pumpWidget(
+      goldenApp(
+        brightness: Brightness.light,
+        home: const Scaffold(body: SingleChildScrollView(child: PhoneSelfCheckPanel())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = tester.element(find.byType(PhoneSelfCheckPanel)).l10n;
+    for (final reason in reasons.entries) {
+      await tester.tap(find.byKey(const ValueKey('self-check-start')));
+      await tester.pumpAndSettle();
+      expect(phoneSelfCheckReasonGroup(reason.key), reason.value);
+      expect(find.text(l10n.phoneSelfCheckReason(reason.value)), findsOneWidget);
+      expect(find.text(l10n.phoneSelfCheckReason('other')), findsNothing);
+      expect(find.byKey(const ValueKey('self-check-cancel')), findsNothing);
+    }
+    expect(starts, 2);
+  });
+
   testWidgets('panel only queries until a person starts or explicitly saves', (tester) async {
     final calls = <String>[];
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(_phone, (call) async {

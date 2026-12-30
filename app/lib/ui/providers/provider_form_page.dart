@@ -68,7 +68,7 @@ class ProviderFormPage extends ConsumerStatefulWidget {
 }
 
 /// The fields that can carry an error, in page order.
-enum _F { baseUrl, key, headers, context, maxOutput, models }
+enum _F { baseUrl, key, headers, context, maxOutput, retries, models }
 
 class _HeaderDraft {
   _HeaderDraft(this.name, this.value, {this.locked = false});
@@ -98,6 +98,9 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   late final _defaultOutput = TextEditingController(
     text: _original.maxTokens == piAiDefaultMaxTokens ? '' : _original.maxTokens.toString(),
   );
+
+  late final _retries = TextEditingController(text: _editing?.maxRetries?.toString() ?? '');
+  bool get _canEditRetries => _editing?.canEditRetries ?? true;
 
   ModelDefaults get _original => _editing?.defaults ?? const ModelDefaults();
   ModelDefaults get _defaults => ModelDefaults(
@@ -215,7 +218,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _modelsError = null;
   });
 
-  late final Listenable _edits = Listenable.merge([_name, _baseUrl, _key, _defaultContext, _defaultOutput]);
+  late final Listenable _edits = Listenable.merge([_name, _baseUrl, _key, _defaultContext, _defaultOutput, _retries]);
   late String _clean;
 
   String _signature() => jsonEncode([
@@ -227,6 +230,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _headersSignature(),
     _defaultContext.text,
     _defaultOutput.text,
+    _retries.text,
     [for (final model in _models) model.toJson()],
   ]);
 
@@ -243,6 +247,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     _key.dispose();
     _defaultContext.dispose();
     _defaultOutput.dispose();
+    _retries.dispose();
     super.dispose();
   }
 
@@ -260,7 +265,9 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
     setState(() {
       _errors = errors;
       if (errors.containsKey(_F.headers)) _headersOpen = true;
-      if (errors.containsKey(_F.context) || errors.containsKey(_F.maxOutput)) _limitsOpen = true;
+      if (errors.containsKey(_F.context) || errors.containsKey(_F.maxOutput) || errors.containsKey(_F.retries)) {
+        _limitsOpen = true;
+      }
     });
     if (errors.isEmpty) return;
     final first = _F.values.firstWhere(errors.containsKey);
@@ -398,6 +405,8 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
   }
 
   Future<void> _save() async {
+    final retryText = _retries.text.trim();
+    final retries = int.tryParse(retryText, radix: 10);
     FocusManager.instance.primaryFocus?.unfocus();
     final key = normalizeProviderKey(_key.text);
     final errors = <_F, String>{
@@ -406,6 +415,9 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
       _F.headers: ?_headersError(),
       _F.context: ?tokenCountError(_defaultContext.text),
       _F.maxOutput: ?tokenCountError(_defaultOutput.text),
+      // The engine uses a non-negative JavaScript safe integer.
+      if (_canEditRetries && retryText.isNotEmpty && (retries == null || retries < 0 || retries > 9007199254740991))
+        _F.retries: context.l10n.engineProviderRetryInvalid,
       if (_models.isEmpty) _F.models: context.l10n.engineProviderNeedModel,
     };
     setState(() => _formError = null);
@@ -424,6 +436,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
           : _useSystemRole,
       defaultContextWindow: _limitEdit(_defaultContext, _original.contextWindow, piAiDefaultContextWindow),
       defaultMaxTokens: _limitEdit(_defaultOutput, _original.maxTokens, piAiDefaultMaxTokens),
+      maxRetries: _canEditRetries && retries != _editing?.maxRetries ? (value: retries) : null,
       models: _models,
       headers: _headersForRequest(),
     );
@@ -443,6 +456,9 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
             baseUrl: draft.baseUrl,
             models: draft.models,
             defaults: _defaults,
+            retryPolicy: draft.maxRetries == null
+                ? _editing?.retryPolicy
+                : {'mode': 'normal', 'maxRetries': ?draft.maxRetries?.value},
             headers: draft.headers ?? _editing?.headers ?? const {},
             apiKeyEnv: _editing?.keyRef ?? deriveProviderKeyRef(id),
             useSystemRole: draft.useSystemRole ?? _editing?.useSystemRole ?? false,
@@ -727,6 +743,24 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                         error: _errors[_F.maxOutput],
                         onChanged: (_) => _changeLimit(_F.maxOutput, _defaultOutput),
                         onPick: (preset) => _changeLimit(_F.maxOutput, _defaultOutput, preset),
+                      ),
+                      FormFieldBlock(
+                        key: _fieldKeys[_F.retries],
+                        label: l10n.engineProviderRetryCount,
+                        error: _errors[_F.retries],
+                        helper: _canEditRetries ? l10n.engineProviderRetryNote : null,
+                        child: _canEditRetries
+                            ? TextField(
+                                controller: _retries,
+                                enabled: !busy,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => _edited(_F.retries),
+                                decoration: InputDecoration(
+                                  hintText: l10n.commonDefault,
+                                  error: _errors[_F.retries] == null ? null : const SizedBox.shrink(),
+                                ),
+                              )
+                            : Text(l10n.engineProviderRetryManaged),
                       ),
                     ],
                   ),

@@ -73,7 +73,7 @@ import '../../state/workshop_catalog_state.dart' show WorkshopKindFilter, worksh
 import '../../usage/usage_stats.dart';
 import '../../state/artifacts.dart' show sessionArtifactsProvider;
 import '../chat/chat_screen.dart';
-import '../chat/widgets/attachments.dart' show ComposerTray;
+import '../chat/widgets/attachments.dart' show ComposerTray, showAttachMenu;
 import '../chat/widgets/plus_panel.dart' show AttachSource, pickChatAttachments;
 import '../chat/artifact_preview.dart' show PreviewHost;
 import '../chat/dsh_ui/dsh_ui_block.dart' show dshUiReplyChip;
@@ -2837,7 +2837,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     );
   }
 
-  Future<void> _pickPhotos() async {
+  Future<void> _pickPhotos({bool chooseSource = false}) async {
     if (_pickingPhotos || _sendingPhotos || _light || !_attachment.isAttached) return;
     _acted();
     _focus.unfocus();
@@ -2866,11 +2866,14 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
           owner == ref.read(chatDraftOwnerProvider) &&
           id == _sessionId &&
           identical(_photos, held) &&
+          !_light &&
           !_sendingPhotos;
+      final source = chooseSource ? await showAttachMenu(context) : AttachSource.gallery;
+      if (!mounted || source == null || !valid()) return;
       final picked = await pickChatAttachments(
         context,
         ref.read(attachmentPickerProvider),
-        AttachSource.gallery,
+        source,
         limit: limit,
         heldBytes: totalAttachmentBytes(items),
         current: valid,
@@ -3039,6 +3042,11 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       CompanionHostError(hostFailure: CompanionHostFailure.deviceConflict) => l10n.companionPhoneToolsConflict,
       CompanionHostError(hostFailure: CompanionHostFailure.retryClosed) => l10n.companionAgentRetryClosed,
       CompanionHostError(hostFailure: CompanionHostFailure.unconfirmed) => l10n.companionSendUnconfirmed,
+      CompanionHostError(hostFailure: CompanionHostFailure.connectTimeout) => l10n.companionConnectTimeout,
+      CompanionHostError(hostFailure: CompanionHostFailure.writerHeld) => l10n.stateChatWriterHeld,
+      CompanionHostError(hostFailure: CompanionHostFailure.contextRestarted) => l10n.companionMemoryHostRestarted,
+      CompanionHostError(hostFailure: CompanionHostFailure.memoryUnsupported) => l10n.companionMemoryHostUnsupported,
+      CompanionHostError(hostFailure: CompanionHostFailure.memoryChanged) => l10n.companionMemoryContextChanged,
       CompanionHostError(hostFailure: CompanionHostFailure.selectionChanged) => l10n.companionHostSelectionChanged,
       CompanionHostError(detail: 'companion/full-preset-unavailable') => l10n.companionHostPresetUnavailable,
       CompanionHostError(hostFailure: CompanionHostFailure.disconnected) when local => l10n.companionLocalDisconnected,
@@ -5331,6 +5339,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
                               busy: _sending || _sendingPhotos,
                               hasPhotos: _photos != null && !_sendingPhotos,
                               onPhotos: _light ? null : _pickPhotos,
+                              onPhotoSources: _light ? null : () => _pickPhotos(chooseSource: true),
                               listening: _voice.active,
                               voiceAvailable: voiceEntries.input && _voice.available,
                               onSend: _send,

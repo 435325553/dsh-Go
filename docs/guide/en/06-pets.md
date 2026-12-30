@@ -55,7 +55,8 @@ Under [Phone control settings](dshgo://open/phone), pet picture in picture is op
 
 ## Action wheel, screenshot questions and quick ask (Android)
 
-- Action wheel: hold the floating pet to fan out round buttons, slide to an action and release to run (slide back or outside to cancel; release in place to keep open and tap). Falls back to a scrollable list on small screens or large fonts.
+- Action wheel: hold the floating pet to fan out round buttons, slide to an action and release to run (slide back or outside to cancel; release in place to keep open and tap). A scrollable list appears on small screens, with larger fonts or when there are too many actions for the wheel.
+- With **Stay with me** on, hold the floating pet and choose **Work mode** to use **Ask**, **New chat** and app shortcuts. Choose **Room mode** to talk to her again. Both menus keep the same appearance and screen watching settings. You can pause screen watching from either menu. Turning **Stay with me** off and back on resets the menu to room mode.
 - Under **Show outside the app**, enable **Tap the floating pet to ask** to open Quick ask with one tap on a pixel pet. This is off by default. Double-tapping still opens the chat.
 - Open **App shortcuts**, select up to two apps in the order you want and tap **Save**. Hold the floating pet and tap an app icon to launch it. Deselect and reselect apps to change their order. Uninstalled apps disappear from the menu.
 - **Screenshot & ask DSH-Go**: hides the pet and wheel, captures the screen and drops the image into a new-chat draft (never sends automatically or overwrites existing drafts; stored only in private temp cache, not the gallery). Requires Android 11+ and phone control accessibility; protected screens are not bypassed.

@@ -297,6 +297,7 @@ class ProviderProfile {
     this.defaultContextWindow,
     this.defaultMaxTokens,
     this.defaultInput,
+    this.retryPolicy,
   });
 
   factory ProviderProfile.fromJson(String route, Object? json) {
@@ -323,6 +324,7 @@ class ProviderProfile {
       defaultContextWindow: asInt(map['defaultContextWindow']),
       defaultMaxTokens: asInt(map['defaultMaxTokens']),
       defaultInput: asList(map['defaultInput'])?.whereType<String>().toList(growable: false),
+      retryPolicy: asMap(map['retryPolicy']),
     );
   }
 
@@ -353,6 +355,10 @@ class ProviderProfile {
   final int? defaultMaxTokens;
   final List<String>? defaultInput;
 
+  /// Read the policy intact so newer host modes and backoff options survive.
+  /// The count editor only updates individual fields on normal policies.
+  final Map<String, Object?>? retryPolicy;
+
   ProviderApi? get protocol => ProviderApi.fromWire(api);
 
   String get label => (displayName == null || displayName!.trim().isEmpty) ? route : displayName!;
@@ -377,6 +383,7 @@ class ProviderProfile {
     'defaultContextWindow': ?defaultContextWindow,
     'defaultMaxTokens': ?defaultMaxTokens,
     'defaultInput': ?defaultInput,
+    'retryPolicy': ?retryPolicy,
   };
 }
 
@@ -573,6 +580,7 @@ extension ProvidersApi on DshClient {
     bool? useSystemRole,
     ProviderLimitEdit? defaultContextWindow,
     ProviderLimitEdit? defaultMaxTokens,
+    ProviderLimitEdit? maxRetries,
     List<ProviderModelSpec>? models,
     Map<String, String>? headers,
     int? expectedRevision,
@@ -594,6 +602,13 @@ extension ProvidersApi on DshClient {
             : SettingsOp.unset([...path, 'compat', 'supportsDeveloperRole']),
       if (defaultContextWindow != null) limit('defaultContextWindow', defaultContextWindow),
       if (defaultMaxTokens != null) limit('defaultMaxTokens', defaultMaxTokens),
+      if (maxRetries != null)
+        if (maxRetries.value == null)
+          SettingsOp.unset([...path, 'retryPolicy', 'maxRetries'])
+        else ...[
+          SettingsOp.set([...path, 'retryPolicy', 'mode'], 'normal'),
+          SettingsOp.set([...path, 'retryPolicy', 'maxRetries'], maxRetries.value),
+        ],
       if (models != null) SettingsOp.set(at('models'), [for (final m in models) m.toJson()]),
       if (headers != null) SettingsOp.set(at('headers'), headers),
     ];

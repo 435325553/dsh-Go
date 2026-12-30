@@ -11,6 +11,7 @@ The current host supplies the list of subscriptions. If Grok is listed, tap **Si
 On a phone, tap into the composer and tap the model under it; on a tablet or wider screen, tap the model capsule at the top right; or type `/model` to open **Choose model**:
 
 - With several providers, pick a provider at the top, then a model. Switching providers alone doesn't change the current model.
+- To start with the model, tap **Search models** → **By model**. Expand a name to see its channels and their original model IDs, then choose a channel and the supported thinking effort. This option appears when you have several channels.
 - Tapping a model takes effect at once. If the model has more than one level, **Thinking effort** appears below.
 
 Typing `/model` in the composer opens it too.
@@ -71,7 +72,9 @@ Tap the model name in a chat, then tap Search. Use the eye icon to hide or resto
 
 ## Model settings
 
-When adding or editing a provider, expand **Default token limits** to set the context length and max output for that provider. A limit on an individual model takes precedence. Clear a provider limit and save to restore the engine default.
+When adding or editing a provider, expand **Token limits and retries** to set the context length and max output for that provider. A limit on an individual model takes precedence. Clear a provider limit and save to restore the engine default.
+
+Use **Request retries** in the same section. For example, `2` allows up to two additional attempts after the first request fails with an error the host can retry. Enter `0` to disable normal retries for this channel. Clear the field and save to use the host setting. Existing backoff settings, error types and custom retry modes stay in place.
 
 For example, if a service allows up to 64000 output tokens, enter or select `64000`. There is a separate `65536` option. Typing 64K means 64000.
 

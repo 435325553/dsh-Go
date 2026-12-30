@@ -198,7 +198,8 @@ internal object PetOverlay {
     private var petView: PetView? = null
     private var petParams: WindowManager.LayoutParams? = null
     private var systemShown = true
-    private var companionResident = false
+    private var menuMode = PetMenuMode.PET
+    private val companionResident get() = menuMode.resident
     private var companionName = "Companion"
     private var companionBubble: PetBubble? = null
     private var companionDisplayedId: String? = null
@@ -398,7 +399,8 @@ internal object PetOverlay {
         if (!initialized) return
         companionName = PetPush.clean(name, 40) ?: "Companion"
         if (companionResident == enabled) return
-        companionResident = enabled
+        dismissMenu()
+        menuMode = if (enabled) PetMenuMode.COMPANION else PetMenuMode.PET
         companionBubble = null
         companionDisplayedId = null
         removeAsk()
@@ -1811,7 +1813,7 @@ internal object PetOverlay {
         val ticket = windows.claim(OverlayWindowOwner.Role.BUBBLE) ?: return
         val view = BubbleView(ctx) {
             if (alive(ticket)) {
-                if (b.kind == "companion") showAsk(false) else onBubbleTap(b)
+                if (b.kind == "companion") showAsk(false, companion = true) else onBubbleTap(b)
             }
         }
         view.bind(b)
@@ -2035,22 +2037,7 @@ internal object PetOverlay {
         val ticket = windows.claim(OverlayWindowOwner.Role.MENU) ?: return
         slideAnim?.cancel()
         removeBubble()
-        val menuTarget = machine.last
-        val rows = menuItems(menuTarget).mapTo(mutableListOf()) { item ->
-            PetMenuView.Row(menuLabel(item), item = item, shortLabel = wheelLabel(item)) { if (alive(ticket)) onMenu(item, ticket, menuTarget) }
-        }
-        if (!companionResident) {
-            for (pkg in appShortcuts()) {
-                val row = petAppShortcut(app, pkg) { launch ->
-                    if (alive(ticket)) {
-                        dismissMenu()
-                        launch()
-                    }
-                }
-                if (row != null) rows.add(row)
-            }
-        }
-        val view = PetMenuView(ctx, rows, onOutside = { if (alive(ticket)) dismissMenu(animated = true) }, motion = ::animationsOn)
+        val view = PetMenuView(ctx, menuRows(ticket), onOutside = { if (alive(ticket)) dismissMenu(animated = true) }, motion = ::animationsOn)
         val params = baseParams(0, 0, WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
         if (!placeMenu(view, params)) return
         try {
@@ -2087,7 +2074,7 @@ internal object PetOverlay {
     }
 
     private fun menuLabel(item: PetMenuItem): String = AppStrings.get(app, when (item) {
-        PetMenuItem.ASK -> if (companionResident) R.string.pet_companion_talk else R.string.pet_ask
+        PetMenuItem.ASK -> if (menuMode.talksToCompanion) R.string.pet_companion_talk else R.string.pet_ask
         PetMenuItem.NEW_CHAT -> R.string.pet_new_chat
         PetMenuItem.SCREENSHOT -> R.string.pet_screenshot
         PetMenuItem.STOP -> R.string.pet_stop
@@ -2095,6 +2082,7 @@ internal object PetOverlay {
         PetMenuItem.SNOOZE -> R.string.pet_snooze
         PetMenuItem.SETTINGS -> R.string.pet_settings
         PetMenuItem.ROOM -> R.string.pet_companion_room
+        PetMenuItem.SWITCH_MODE -> if (menuMode.talksToCompanion) R.string.pet_companion_to_work else R.string.pet_companion_to_room
         PetMenuItem.UNWATCH -> R.string.pet_companion_unwatch
         PetMenuItem.WATCH -> R.string.pet_companion_watch
         PetMenuItem.TUCK -> R.string.pet_companion_tuck
@@ -2102,7 +2090,7 @@ internal object PetOverlay {
     })
 
     private fun wheelLabel(item: PetMenuItem): String = AppStrings.get(app, when (item) {
-        PetMenuItem.ASK -> if (companionResident) R.string.pet_wheel_talk else R.string.pet_ask
+        PetMenuItem.ASK -> if (menuMode.talksToCompanion) R.string.pet_wheel_talk else R.string.pet_ask
         PetMenuItem.NEW_CHAT -> R.string.pet_new_chat
         PetMenuItem.SCREENSHOT -> R.string.pet_wheel_screenshot
         PetMenuItem.STOP -> R.string.pet_wheel_stop
@@ -2110,6 +2098,7 @@ internal object PetOverlay {
         PetMenuItem.SNOOZE -> R.string.pet_wheel_snooze
         PetMenuItem.SETTINGS -> R.string.pet_wheel_settings
         PetMenuItem.ROOM -> R.string.pet_wheel_room
+        PetMenuItem.SWITCH_MODE -> if (menuMode.talksToCompanion) R.string.pet_wheel_to_work else R.string.pet_wheel_to_room
         PetMenuItem.UNWATCH -> R.string.pet_wheel_unwatch
         PetMenuItem.WATCH -> R.string.pet_wheel_watch
         PetMenuItem.TUCK -> R.string.pet_wheel_tuck
@@ -2129,6 +2118,10 @@ internal object PetOverlay {
                 callDart("stop", mapOf("host" to target?.host, "sessionId" to target?.sessionId)) { evaluate() }
             }
             PetMenuItem.SWITCH_HOST -> showHosts(ticket)
+            PetMenuItem.SWITCH_MODE -> {
+                menuMode = menuMode.switched()
+                replaceMenu(ticket, menuRows(ticket), hosts = false)
+            }
             PetMenuItem.SNOOZE -> {
                 dismissMenu()
                 snoozeToday()
@@ -2166,27 +2159,46 @@ internal object PetOverlay {
         }
     }
 
-    /** Both wheels send the Android 11+ screenshot to the same unsent DSH draft. */
-    private fun menuItems(push: PetPush?): List<PetMenuItem> {
-        val screenshots = Build.VERSION.SDK_INT >= 30
-        return if (companionResident) PetMenuItem.companion(
-            push, watching = CompanionScreenBridge.isEnabled(app), tuck = petView?.companionGeometry != null,
-            screenshots = screenshots,
-        ) else PetMenuItem.of(push, screenshots = screenshots)
+    private fun menuRows(ticket: OverlayWindowOwner.Ticket): List<PetMenuView.Row> {
+        val menuTarget = machine.last
+        val items = menuMode.items(
+            menuTarget, watching = companionResident && CompanionScreenBridge.isEnabled(app),
+            tuck = petView?.companionGeometry != null, screenshots = Build.VERSION.SDK_INT >= 30,
+        )
+        val rows = items.mapTo(mutableListOf()) { item ->
+            PetMenuView.Row(menuLabel(item), item = item, shortLabel = wheelLabel(item)) { if (alive(ticket)) onMenu(item, ticket, menuTarget) }
+        }
+        if (!menuMode.talksToCompanion) {
+            for (pkg in appShortcuts()) {
+                val row = petAppShortcut(app, pkg) { launch ->
+                    if (alive(ticket)) {
+                        dismissMenu()
+                        launch()
+                    }
+                }
+                if (row != null) rows.add(row)
+            }
+        }
+        return rows
     }
 
     /** 切换主机: the menu's rows become the hosts, the one in use muted. */
     private fun showHosts(ticket: OverlayWindowOwner.Ticket) {
-        val view = menuView ?: return
-        val params = menuParams ?: return
-        view.setRows(machine.last?.hosts.orEmpty().map { h ->
+        val hosts = machine.last?.hosts.orEmpty().map { h ->
             PetMenuView.Row(h.label, muted = h.current) {
                 if (alive(ticket)) {
                     dismissMenu()
                     if (!h.current) callDart("switchHost", mapOf("host" to h.ref)) { evaluate() }
                 }
             }
-        })
+        }
+        replaceMenu(ticket, hosts, hosts = true)
+    }
+
+    private fun replaceMenu(ticket: OverlayWindowOwner.Ticket, rows: List<PetMenuView.Row>, hosts: Boolean) {
+        val view = menuView ?: return
+        val params = menuParams ?: return
+        view.setRows(rows, hosts)
         // Rows and buttons only match again once placed; a list that can't be shown goes.
         if (!placeMenu(view, params)) { dismissMenu(); return }
         update(view, params)
@@ -2313,7 +2325,7 @@ internal object PetOverlay {
      * Opens the bar beside the docked pet ([fresh]: on 「新对话」), focused, the keyboard up; asks
      * Dart where a send would go meanwhile. The resident companion is talked to instead ([showTalk]).
      */
-    private fun showAsk(fresh: Boolean, companion: Boolean = companionResident && !fresh, reply: PetBubble? = null) {
+    private fun showAsk(fresh: Boolean, companion: Boolean = menuMode.talksToCompanion && !fresh, reply: PetBubble? = null) {
         if (capture.inFlight || !interactive() || (companion && !companionResident)) return
         if (companion && talk != null) return
         removeAsk()

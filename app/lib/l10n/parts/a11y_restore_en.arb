@@ -14,5 +14,6 @@
   "a11yRestoreWaitingSui": "Allow the request in Sui",
   "a11yRestoreComputer": "Or connect to a computer and run once:",
   "a11yRestoreCopy": "Copy command",
-  "a11yRestoreCopied": "Command copied"
+  "a11yRestoreCopied": "Command copied",
+  "a11yRestoreIndependentSetup": "Set up Shizuku or pair self-ADB here. You can leave Android Shell off. Then go back to Restore accessibility automatically and tap to authorize."
 }

@@ -27,6 +27,15 @@ import 'web_target.dart';
 import 'web_view_background.dart';
 import 'web_view_guard.dart';
 
+/// Keep credentials in the identity so a new login replaces the controller,
+/// but never print them in widget trees or Flutter exception diagnostics.
+class WebLaunchKey extends ValueKey<Record> {
+  const WebLaunchKey(super.value);
+
+  @override
+  String toString() => '[WebLaunchKey]';
+}
+
 /// Full-bleed WebView with floating glass controls (back · title · reload · open).
 ///
 /// The page's own background runs edge to edge — behind the status bar, the
@@ -810,8 +819,8 @@ class _WebViewPageState extends State<WebViewPage> {
               return;
             }
             // A plugin may request the same path with its own query. Only
-            // the launch query and the clean redirect belong to local sign-in.
-            if (widget.localEngine && uri != null && uri.hasQuery && uri.query != widget.url.query) return;
+            // the launch query and the clean redirect belong to sign-in.
+            if (uri != null && uri.hasQuery && uri.query != widget.url.query) return;
             // DSH redirects the launch URL to the same path without its
             // token. Reopen that launch once if the cookie didn't stick.
             // A new controller isolates late callbacks from the error page.
@@ -844,14 +853,11 @@ class _WebViewPageState extends State<WebViewPage> {
               );
             }
             if (error.isForMainFrame ?? true) {
+              final detail = '${error.errorType?.name ?? 'WebView'} (${error.errorCode})';
+              if (widget.dshWeb) appErrorLog.record(AppErrorSource.platform, 'DSH Web $detail', StackTrace.empty);
               _set(() {
                 _finishNavigation();
-                _error = (
-                  detail: widget.dshWeb
-                      ? '${error.errorType?.name ?? 'WebView'} (${error.errorCode})'
-                      : error.description,
-                  loginRejected: false,
-                );
+                _error = (detail: widget.dshWeb ? detail : error.description, loginRejected: false);
               });
             }
           },

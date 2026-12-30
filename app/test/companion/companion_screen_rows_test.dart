@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dsh_app/companion/companion_agent.dart';
 import 'package:dsh_app/companion/companion_mind.dart';
 import 'package:dsh_app/companion/companion_screen_observer.dart';
@@ -9,6 +11,82 @@ import 'package:flutter_test/flutter_test.dart';
 import '../shell/golden_harness.dart';
 
 void main() {
+  testWidgets('screen settings show only the current skip reason and ignore retired captures', (tester) async {
+    const phone = MethodChannel('dsh/phone');
+    const states = MethodChannel('dsh/companion_screen/state');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var generation = 1;
+    var resident = false;
+    final oldCapture = Completer<String>();
+    var pending = true;
+    var status = 'phone_busy';
+    messenger.setMockMethodCallHandler(states, (_) async => null);
+    messenger.setMockMethodCallHandler(phone, (call) async {
+      final args = call.arguments as Map?;
+      if (call.method == 'companionScreenState') {
+        if (args?['op'] == 'resident') resident = args?['active'] == true;
+        return {
+          'generation': generation,
+          'enabled': true,
+          'resident_active': resident,
+          'accessibility': true,
+          'frequency': 'live',
+        };
+      }
+      if (call.method == 'companionScreenSample') {
+        if (pending) {
+          pending = false;
+          return {'status': await oldCapture.future};
+        }
+        return {'status': status, 'package_name': 'private.example', 'window_title': 'private title'};
+      }
+      return null;
+    });
+    final agent = CompanionAgent(
+      client: () => throw StateError('a skipped capture must not request a model'),
+      mind: () => const CompanionMind.deepseek(),
+    );
+    final screen = CompanionScreenObserver(agent: agent);
+    try {
+      screen.start();
+      await tester.pumpWidget(goldenApp(
+        brightness: Brightness.light,
+        home: Scaffold(body: CompanionScreenRow(screen: screen, around: true, onTap: () {})),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      expect(pending, isFalse);
+      for (final entry in const {
+        'phone_busy': '上次正在操控手机，已跳过看屏',
+        'protected': '上次跳过了受保护或不适合读取的画面',
+        'ocr_unavailable': '上次未读到可用文字，请检查本机文字识别',
+      }.entries) {
+        generation++;
+        status = entry.key;
+        await screen.refresh();
+        expect(screen.captureIssue.value, isNull);
+        await tester.pump(const Duration(seconds: 2));
+        if (!oldCapture.isCompleted) oldCapture.complete('ocr_unavailable');
+        await tester.pump();
+        expect(find.textContaining(entry.value), findsOneWidget);
+        expect(find.textContaining('private'), findsNothing);
+        expect(screen.captureIssue.value, entry.key);
+      }
+      screen.stop();
+      await tester.pump();
+      expect(screen.captureIssue.value, isNull);
+      expect(find.textContaining('上次未读到'), findsNothing);
+    } finally {
+      if (!oldCapture.isCompleted) oldCapture.complete('unchanged');
+      await tester.pumpWidget(const SizedBox());
+      screen.dispose();
+      agent.dispose();
+      await tester.pump();
+      messenger.setMockMethodCallHandler(phone, null);
+      messenger.setMockMethodCallHandler(states, null);
+    }
+  });
+
   testWidgets('watching via projection requires usage access, accessibility does not', (tester) async {
     const channel = MethodChannel('dsh/phone');
     final messenger = tester.binding.defaultBinaryMessenger;

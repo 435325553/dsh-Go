@@ -67,8 +67,17 @@ class _Inbox extends ConsumerWidget {
     }
     final provider = remoteAttentionItemsProvider(session);
     final data = ref.watch(provider);
+    final unread = data.asData?.value.where((item) => item.unread).toList();
     return AppPage.list(
       title: l.remoteAttentionTitle,
+      actions: [
+        if (unread != null && unread.length > 1)
+          GlassIconButton(
+            icon: AppIcons.markAllRead,
+            tooltip: l.remoteForumMarkAllRead,
+            onPressed: () => _read(context, ref, unread),
+          ),
+      ],
       children: data.when(
         loading: () => [const Center(child: CircularProgressIndicator())],
         error: (_, _) => [
@@ -81,6 +90,15 @@ class _Inbox extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _read(BuildContext context, WidgetRef ref, List<RemoteAttentionItem> items) async {
+    if (!_current(ref, session)) return;
+    try {
+      await session.markAttentionResultsRead(items);
+    } on Object {
+      if (context.mounted && _current(ref, session)) showBriefNotice(context, context.l10n.commonFailedTryAgain);
+    }
   }
 
   Widget _tile(BuildContext context, WidgetRef ref, RemoteAttentionItem item) {
@@ -126,14 +144,7 @@ class _Inbox extends ConsumerWidget {
             IconButton(
               icon: const Icon(AppIcons.done),
               tooltip: l.remoteAttentionRead,
-              onPressed: () async {
-                if (!_current(ref, session)) return;
-                try {
-                  await session.markAttentionRead(item);
-                } on Object {
-                  if (context.mounted && _current(ref, session)) showBriefNotice(context, l.commonFailedTryAgain);
-                }
-              },
+              onPressed: () => _read(context, ref, [item]),
             ),
           if (!canOpen)
             IconButton(

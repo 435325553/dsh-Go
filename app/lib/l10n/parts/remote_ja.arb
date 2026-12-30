@@ -606,7 +606,7 @@
   "remoteTransportSkipTurn": "TURN なし",
   "remoteTransportSkipTurnHint": "次回は LAN または P2P で直接接続を試し、失敗したら Relay を使用します。",
   "remoteCellularRelay": "モバイル通信では Relay のみ使用",
-  "remoteCellularRelayHint": "次回からモバイル通信では直接接続と TURN をスキップします。Wi-Fi と有線 LAN は自動のままです。",
+  "remoteCellularRelayHint": "次回からモバイル通信では直接接続と TURN をスキップします。Wi-Fi と有線 LAN では選択した接続方式を使います。",
   "remoteSshNoCredentials": "なし",
   "remoteSshNoCredentialsHelp": "ユーザー名だけでログインできるサーバー専用です。保存すると、このホストの SSH パスワードと秘密鍵が削除されます。",
   "remoteSshCredentialsRequired": "このサーバーには SSH 認証が必要です。パスワードか秘密鍵を選んでください。",

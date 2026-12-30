@@ -14,5 +14,6 @@
   "a11yRestoreWaitingSui": "Sui で許可してください",
   "a11yRestoreComputer": "パソコンに接続して1回実行することもできます：",
   "a11yRestoreCopy": "コマンドをコピー",
-  "a11yRestoreCopied": "コマンドをコピーしました"
+  "a11yRestoreCopied": "コマンドをコピーしました",
+  "a11yRestoreIndependentSetup": "ここで Shizuku を設定するか、自己接続 ADB をペアリングします。Android Shell をオンにする必要はありません。設定後はユーザー補助の自動復元に戻り、タップして権限を付与してください。"
 }

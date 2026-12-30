@@ -97,7 +97,7 @@
   "iosPhoneLinkErrorPairingRejected": "기기에서 이 페어링 자격 증명을 수락하지 않았어요. 새로 생성해 다시 가져와 주세요.",
   "iosPhoneLinkErrorDdiNeeded": "개발자 디스크 이미지를 먼저 마운트하세요. 연결 확인 중에는 다운로드하거나 마운트하지 않습니다.",
   "iosPhoneLinkErrorDdiDownload": "이미지 다운로드에 실패했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.",
-  "iosPhoneLinkErrorDdiIntegrity": "다운로드한 이미지가 무결성 검증을 통과하지 못해 삭제했어요.",
+  "iosPhoneLinkErrorDdiIntegrity": "이미지를 검증하지 못했습니다. 이미지 캐시를 다시 다운로드하면 파일을 검사해 유효한 파일을 재사용합니다.",
   "iosPhoneLinkErrorDdiUnsupported": "이 기기 모델이나 iOS 버전에 맞는 이미지가 없어요.",
   "iosPhoneLinkErrorDdiMount": "개발자 디스크 이미지를 마운트할 수 없습니다.",
   "iosPhoneLinkErrorDdiPersonalization": "이미지 개인화에 실패했습니다. 네트워크를 확인하고 다시 시도하세요.",

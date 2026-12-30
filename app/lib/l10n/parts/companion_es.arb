@@ -880,5 +880,15 @@
   "companionBlankFrame": "Si no ves a tu acompañante, cambia la opción Compatibilidad de vista web en Ajustes y vuelve a entrar en la sala.",
   "companionScreenLastRead": "Última lectura de pantalla el {time}",
   "companionScreenDetail": "Más detalle en las imágenes",
-  "companionScreenDetailHint": "Si el host y el modelo lo permiten, el lado largo de las capturas y fotos del álbum puede pasar de 512 a 1024 píxeles. El texto pequeño se lee mejor, pero el consumo de datos y memoria y el coste pueden aumentar."
+  "companionScreenDetailHint": "Si el host y el modelo lo permiten, el lado largo de las capturas y fotos del álbum puede pasar de 512 a 1024 píxeles. El texto pequeño se lee mejor, pero el consumo de datos y memoria y el coste pueden aumentar.",
+  "companionAssistantCalendarDenied": "Se denegó el acceso al calendario. Puedes permitirlo en los permisos de la aplicación del sistema.",
+  "companionAssistantPermissionsMissing": "No se pudieron abrir los permisos. Busca DSH Go en los ajustes del sistema y revisa los permisos de la aplicación.",
+  "companionConnectTimeout": "Se agotó el tiempo de conexión al host. Comprueba el host y la red y vuelve a intentarlo.",
+  "companionMemoryContextChanged": "La memoria de esta conversación cambió. Vuelve a la habitación, revisa el chat actual e inténtalo de nuevo.",
+  "companionMemoryAutoOrganize": "Organizar chats automáticamente",
+  "companionMemoryAutoOrganizeHint": "El modelo extrae recuerdos y los organiza por día para todos los compañeros del dispositivo. En pausa puedes añadir, editar y borrar tarjetas. Al reanudar se procesan los chats pendientes.",
+  "companionPhotoSources": "Fotos. Mantén pulsado para elegir el origen de la imagen",
+  "companionScreenLastProtected": "La última pantalla estaba protegida o no se podía leer",
+  "companionScreenLastOcr": "No se pudo leer texto la última vez. Revisa el reconocimiento de texto del dispositivo",
+  "companionScreenLastPhoneBusy": "Se omitió la última lectura porque el control del teléfono estaba activo"
 }

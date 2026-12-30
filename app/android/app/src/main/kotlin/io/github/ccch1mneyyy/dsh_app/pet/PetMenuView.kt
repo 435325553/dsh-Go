@@ -137,12 +137,12 @@ internal class PetMenuView(
     /** The widest short label as drawn: [PetWheelGeometry.fit] keeps that much room past the buttons. */
     fun labelWidth(): Float = rows.maxOfOrNull { labelPaint.measureText(it.shortLabel) } ?: 0f
 
-    fun setRows(next: List<Row>) {
+    fun setRows(next: List<Row>, hosts: Boolean) {
         gesture = null
         selection = null
         chosen = null
         pointing = false
-        hosts = true
+        this.hosts = hosts
         rows = next
         amounts = FloatArray(next.size)
         geometry = null
@@ -627,6 +627,10 @@ private class PetWheelIcons {
                 moveTo(4f, 16f); lineTo(5.4f, 16f); moveTo(10.6f, 16f); lineTo(20f, 16f)
                 addCircle(14f, 8f, 2.6f, Path.Direction.CW)
                 addCircle(8f, 16f, 2.6f, Path.Direction.CW)
+            }
+            PetMenuItem.SWITCH_MODE -> {
+                moveTo(4f, 8f); lineTo(20f, 8f); lineTo(16f, 4f)
+                moveTo(20f, 16f); lineTo(4f, 16f); lineTo(8f, 20f)
             }
             PetMenuItem.ROOM -> {
                 // A small house: roof, walls, a door.

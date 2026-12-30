@@ -16,7 +16,6 @@ String transportHint(L10n l10n, RemoteTransportPreference? preference, {bool det
   RemoteTransportPreference.skipTurn => l10n.remoteTransportSkipTurnHint,
   RemoteTransportPreference.turnFirst => l10n.remoteTransportTurnHint,
   RemoteTransportPreference.relayOnly => l10n.remoteTransportRelayHint,
-  RemoteTransportPreference.cellularRelay => l10n.remoteCellularRelayHint,
   _ => details ? l10n.remoteNetworkAutomatic : l10n.remoteTransportAutoHint,
 };
 
@@ -75,11 +74,15 @@ class _RemoteNetworkDetailsSheetState extends ConsumerState<RemoteNetworkDetails
     final relay = widget.host.kind == HostKind.relay;
     // No WebRTC there (hostsProvider's peer connector): the relay isn't a fallback.
     final ohos = ref.watch(operatingSystemProvider) == 'ohos';
+    final policy = relay && !ohos ? ref.watch(remoteTransportProvider).value : null;
     final routeHint = !relay
         ? l10n.hostDetailsSshNetworkHint
         : ohos
         ? l10n.harmonyNetworkRelayOnly
-        : transportHint(l10n, ref.watch(remoteTransportProvider).value, details: true);
+        : [
+            transportHint(l10n, policy?.mode, details: true),
+            if (policy?.cellularRelay == true) l10n.remoteCellularRelayHint,
+          ].join(' ');
     final connected = status.isConnected;
     final network = connected && relay ? status.network : null;
     final path = connected && relay ? network?.path ?? status.path : null;

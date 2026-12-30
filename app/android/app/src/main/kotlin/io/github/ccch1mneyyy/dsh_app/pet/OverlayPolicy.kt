@@ -100,7 +100,7 @@ enum class PetMenuItem {
     ASK, NEW_CHAT, SCREENSHOT, STOP, SWITCH_HOST, SNOOZE, SETTINGS,
 
     /** Hers in 「一直在」: her room, stop or start looking at the screen, tuck to the edge, away for an hour. */
-    ROOM, UNWATCH, WATCH, TUCK, HIDE_HOUR;
+    ROOM, UNWATCH, WATCH, TUCK, HIDE_HOUR, SWITCH_MODE;
 
     companion object {
         /**
@@ -127,6 +127,30 @@ enum class PetMenuItem {
             if ((push?.hosts?.size ?: 0) > 1) add(SWITCH_HOST)
             add(SNOOZE)
             add(SETTINGS)
+        }
+    }
+}
+
+/** The office wheel changes where 问一句 goes, not the resident, her look or screen consent. */
+internal enum class PetMenuMode {
+    PET, COMPANION, OFFICE;
+
+    val resident get() = this != PET
+    val talksToCompanion get() = this == COMPANION
+
+    fun switched() = when (this) {
+        PET -> PET
+        COMPANION -> OFFICE
+        OFFICE -> COMPANION
+    }
+
+    fun items(push: PetPush?, watching: Boolean, tuck: Boolean, screenshots: Boolean) = when (this) {
+        PET -> PetMenuItem.of(push, screenshots)
+        COMPANION -> PetMenuItem.companion(push, watching, tuck, screenshots) + PetMenuItem.SWITCH_MODE
+        OFFICE -> buildList {
+            addAll(PetMenuItem.of(push, screenshots))
+            if (watching) add(PetMenuItem.UNWATCH)
+            add(PetMenuItem.SWITCH_MODE)
         }
     }
 }

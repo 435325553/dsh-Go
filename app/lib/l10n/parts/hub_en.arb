@@ -443,5 +443,7 @@
   "hubDetailPanelStartHint": "Applies when you open a chat on a wide screen. You can still show or hide the panel.",
   "hubPanelRemember": "Remember",
   "hubSettingsLiveProcessCount": "Steps to keep visible while generating",
-  "hubSettingsLiveProcessCountHint": "Keep the most recent completed steps and fold earlier ones into one row. Enter 0 to show only active steps and the answer."
+  "hubSettingsLiveProcessCountHint": "Keep the most recent completed steps and fold earlier ones into one row. Enter 0 to show only active steps and the answer.",
+  "hubSessionSearchLoaded": "Search loaded messages",
+  "hubSessionSearchLoadedEmpty": "No matches in the loaded questions and replies."
 }

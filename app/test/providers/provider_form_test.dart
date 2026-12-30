@@ -528,13 +528,94 @@ void main() {
       ],
     );
 
+    testWidgets('normal retry count accepts zero and restores the host without replacing backoff', (tester) async {
+      const backoff = {'initialDelayMs': 700, 'maxDelayMs': 4100};
+      final saved = ProviderProfile.fromJson(profile.route, {
+        ...profile.toJson(),
+        'retryPolicy': {
+          'mode': 'normal',
+          'maxRetries': 3,
+          'retryableCodes': ['TIMEOUT'],
+          'backoff': backoff,
+        },
+      });
+      final backend = FakeProviderBackend(profiles: [saved]);
+      await _open(tester, backend, existing: CustomProvider.fromProfile(saved));
+      await _tapVisible(tester, find.text('容量与重试'));
+      expect(tester.widget<TextField>(_field('请求重试次数')).controller!.text, '3');
+      await _type(tester, '请求重试次数', '0');
+      await _tapVisible(tester, find.text('保存'));
+      expect(backend.profiles.single.retryPolicy, {...saved.retryPolicy!, 'maxRetries': 0});
+    });
+
+    testWidgets('clear the retry count without touching the other policy options', (tester) async {
+      final original = ProviderProfile.fromJson(profile.route, {
+        ...profile.toJson(),
+        'retryPolicy': {
+          'mode': 'normal',
+          'maxRetries': 0,
+          'backoff': {'jitterRatio': 0.2},
+        },
+      });
+      final backend = FakeProviderBackend(profiles: [original]);
+      await _open(tester, backend, existing: CustomProvider.fromProfile(original));
+      await _tapVisible(tester, find.text('容量与重试'));
+      expect(tester.widget<TextField>(_field('请求重试次数')).controller!.text, '0');
+      await _type(tester, '请求重试次数', '');
+      await _tapVisible(tester, find.text('保存'));
+      expect(backend.profiles.single.retryPolicy, {
+        'mode': 'normal',
+        'backoff': {'jitterRatio': 0.2},
+      });
+      expect(backend.calls.lastWhere((c) => c.$1 == 'update').$2, containsPair('maxRetries', null));
+    });
+
+    for (final mode in ['always', 'host-specific']) {
+      testWidgets('saving another field preserves the host retry mode $mode', (tester) async {
+        final original = ProviderProfile.fromJson(profile.route, {
+          ...profile.toJson(),
+          'retryPolicy': {
+            'mode': mode,
+            'backoff': {'jitterRatio': 0.1},
+          },
+        });
+        final backend = FakeProviderBackend(profiles: [original]);
+        await _open(tester, backend, existing: CustomProvider.fromProfile(original));
+        await _tapVisible(tester, find.text('容量与重试'));
+        expect(_field('请求重试次数'), findsNothing);
+        await _tapVisible(tester, find.text('使用 system 角色'));
+        await _tapVisible(tester, find.text('保存'));
+        expect(backend.calls.lastWhere((c) => c.$1 == 'update').$2, isNot(contains('maxRetries')));
+        expect(backend.profiles.single.retryPolicy, original.retryPolicy);
+      });
+    }
+
+    testWidgets('new gateway validates retry count and writes the requested policy', (tester) async {
+      final backend = FakeProviderBackend();
+      await _open(tester, backend);
+      await _type(tester, 'Base URL', 'https://gw.example.com/v1');
+      await _type(tester, 'API Key', 'sk-fixture');
+      await _manualModel(tester);
+      await _tapVisible(tester, find.text('容量与重试'));
+      expect(tester.widget<TextField>(_field('请求重试次数')).controller!.text, isEmpty);
+      for (final value in ['-1', '1.5', '9007199254740992']) {
+        await _type(tester, '请求重试次数', value);
+        await _tapVisible(tester, find.text('保存'));
+        expect(find.text('请输入 0 或正整数'), findsOneWidget);
+        expect(backend.profiles, isEmpty);
+      }
+      await _type(tester, '请求重试次数', '7');
+      await _tapVisible(tester, find.text('保存'));
+      expect(backend.profiles.single.retryPolicy, {'mode': 'normal', 'maxRetries': 7});
+    });
+
     testWidgets('a new gateway validates limits and accepts exact token counts', (tester) async {
       final backend = FakeProviderBackend();
       await _open(tester, backend);
       await _type(tester, 'Base URL', 'https://gw.example.com/v1');
       await _type(tester, 'API Key', 'sk-fixture');
       await _manualModel(tester);
-      await _tapVisible(tester, find.text('渠道默认容量'));
+      await _tapVisible(tester, find.text('容量与重试'));
       await _type(tester, '上下文长度', '200K');
       await _type(tester, '最大输出', '0');
       await _tapVisible(tester, find.text('保存'));
@@ -551,7 +632,7 @@ void main() {
     testWidgets('clear context and set a route output limit without replacing per-model limits', (tester) async {
       final backend = FakeProviderBackend(profiles: [profile]);
       await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
-      await _tapVisible(tester, find.text('渠道默认容量'));
+      await _tapVisible(tester, find.text('容量与重试'));
       expect(tester.widget<TextField>(_field('上下文长度')).controller!.text, '131072');
       await _type(tester, '上下文长度', '');
       await _tapVisible(tester, find.text('64000'));

@@ -662,7 +662,7 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
             "startPhoneSelfCheck" -> {
                 val host = activity?.activity
                 if (host == null || !AppVisibility.isResumed(host))
-                    control.selfCheck.refused(PhoneSelfCheckReport.Reason.UNAVAILABLE)
+                    control.selfCheck.refused(PhoneSelfCheckReport.Reason.FOREGROUND_REQUIRED)
                 else control.selfCheck.start(owner, live,
                     PhoneSelfCheckReport.Profile.parse(args?.get("profile")) ?: PhoneSelfCheckReport.Profile.PROBE_B,
                     { activity?.activity?.takeIf { live() && AppVisibility.isResumed(it) } })

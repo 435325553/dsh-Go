@@ -351,6 +351,107 @@ void main() {
       expect(_picked(tester, harness)?.model, 'volcengine-ds');
     });
 
+    testWidgets('model-first search fits a short phone above the keyboard and keeps the query after rotation', (
+      tester,
+    ) async {
+      await _openSheetAlone(tester, multiCatalog);
+      await tester.tap(find.byTooltip('搜索模型'));
+      await pumpFrames(tester, 4);
+      final search = find.byKey(const ValueKey('model-search'));
+      await tester.enterText(search, 'glm');
+      tester.view.physicalSize = const Size(1688, 780);
+      tester.view.padding = const FakeViewPadding(top: 48);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 530);
+      await pumpFrames(tester, 5);
+      expect(tester.takeException(), isNull);
+      expect(tester.getBottomLeft(search).dy, lessThanOrEqualTo(125));
+
+      tester.view.physicalSize = const Size(780, 1688);
+      tester.view.viewInsets = const FakeViewPadding();
+      await pumpFrames(tester, 5);
+      await tester.tap(find.text('按模型'));
+      await pumpFrames(tester, 5);
+      expect(tester.widget<TextField>(search).controller!.text, 'glm');
+      expect(find.byType(ExpansionTile), findsOneWidget);
+    });
+
+    testWidgets('model-first browsing groups names in natural order without merging provider routes', (tester) async {
+      const catalog = ModelCatalog(
+        defaultSelection: ModelSelection(provider: 'a', model: 'a-ten', reasoningEffort: 'high'),
+        routableProviders: ['a', 'b', 'c'],
+        groups: [
+          ProviderGroup('a', 'Proxy', [
+            ModelInfo(provider: 'a', id: 'a-ten', name: 'Atlas-10', efforts: [_high]),
+            ModelInfo(provider: 'a', id: 'a-two', name: 'Atlas-2', efforts: [_low, _high], defaultEffort: 'high'),
+          ]),
+          ProviderGroup('b', 'Proxy', [ModelInfo(provider: 'b', id: 'gateway/b-2', name: 'Atlas-2')]),
+          ProviderGroup('c', 'Other', [ModelInfo(provider: 'c', id: 'nova', name: 'Nova-1')]),
+        ],
+        failures: [],
+      );
+      final harness = await _openSheet(tester, _harness(catalog));
+      Future<void> browse() async {
+        await tester.tap(find.byTooltip('搜索模型'));
+        await pumpFrames(tester, 4);
+        await tester.tap(find.text('按模型'));
+        await pumpFrames(tester, 5);
+        expect(find.text('Atlas-2'), findsOneWidget);
+        expect(tester.getTopLeft(find.text('Atlas-2')).dy, lessThan(tester.getTopLeft(find.text('Atlas-10')).dy));
+        expect(tester.getTopLeft(find.text('Atlas-10')).dy, lessThan(tester.getTopLeft(find.text('Nova-1')).dy));
+        await tester.tap(find.text('Atlas-2'));
+        await pumpFrames(tester, 7);
+        expect(find.text('a-two'), findsOneWidget);
+        expect(find.text('gateway/b-2'), findsOneWidget);
+        expect(find.text('a-ten'), findsNothing);
+        expect(find.text('nova'), findsNothing);
+      }
+
+      final before = _picked(tester, harness);
+      await browse();
+      expect(_picked(tester, harness), before);
+      await tester.tap(find.text('a-two'));
+      await pumpFrames(tester, 6);
+      final first = _picked(tester, harness)!;
+      expect((first.provider, first.model, first.reasoningEffort), ('a', 'a-two', 'high'));
+      expect(find.text('思考深度'), findsOneWidget);
+      await browse();
+      await tester.tap(find.text('gateway/b-2'));
+      await pumpFrames(tester, 8);
+      final second = _picked(tester, harness)!;
+      expect((second.provider, second.model, second.reasoningEffort), ('b', 'gateway/b-2', null));
+      expect(find.text('思考深度'), findsNothing);
+      expect(catalog.groups.first.models.first.id, 'a-ten');
+    });
+
+    testWidgets('model-first search keeps its filter and distinct raw ids on one channel', (tester) async {
+      const catalog = ModelCatalog(
+        defaultSelection: ModelSelection(provider: 'custom', model: 'v1'),
+        routableProviders: ['custom', 'backup'],
+        groups: [
+          ProviderGroup('custom', 'Relay', [
+            ModelInfo(provider: 'custom', id: 'v1', name: 'Shared'),
+            ModelInfo(provider: 'custom', id: 'v2', name: 'Shared'),
+          ]),
+          ProviderGroup('backup', 'Backup', [ModelInfo(provider: 'backup', id: 'v3', name: 'Shared')]),
+        ],
+        failures: [],
+      );
+      final harness = await _openSheet(tester, _harness(catalog));
+      await tester.tap(find.byTooltip('搜索模型'));
+      await pumpFrames(tester, 4);
+      await tester.enterText(find.byKey(const ValueKey('model-search')), 'relay shared');
+      await tester.tap(find.text('按模型'));
+      await pumpFrames(tester, 5);
+      await tester.tap(find.descendant(of: find.byType(ExpansionTile), matching: find.text('Shared')));
+      await pumpFrames(tester, 7);
+      expect(find.text('v1'), findsOneWidget);
+      expect(find.text('v2'), findsOneWidget);
+      expect(find.text('v3'), findsNothing);
+      await tester.tap(find.text('v2'));
+      await pumpFrames(tester, 5);
+      expect(_picked(tester, harness)?.model, 'v2');
+    });
+
     testWidgets('one channel: a label, no filter; cards and efforts', (tester) async {
       await _openSheet(tester, _harness(testCatalog));
       expect(find.text('选择模型'), findsOneWidget);

@@ -606,7 +606,7 @@
   "remoteTransportSkipTurn": "Без TURN",
   "remoteTransportSkipTurnHint": "При следующем подключении сначала попробовать LAN или P2P. При неудаче перейти к Relay.",
   "remoteCellularRelay": "Только Relay в мобильной сети",
-  "remoteCellularRelayHint": "При следующем подключении через мобильную сеть пропускать прямое соединение и TURN. В Wi-Fi и Ethernet сохранится автовыбор.",
+  "remoteCellularRelayHint": "При следующем подключении через мобильную сеть пропускать прямое соединение и TURN. В сетях Wi-Fi и Ethernet будет использоваться выбранный режим.",
   "remoteSshNoCredentials": "Нет",
   "remoteSshNoCredentialsHelp": "Только для серверов, принимающих одно имя пользователя. При сохранении пароль и закрытый ключ SSH этого хоста будут удалены.",
   "remoteSshCredentialsRequired": "Сервер требует учётные данные SSH. Выберите пароль или закрытый ключ.",

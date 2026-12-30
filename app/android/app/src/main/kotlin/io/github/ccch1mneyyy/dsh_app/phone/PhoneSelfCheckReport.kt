@@ -25,6 +25,7 @@ internal class PhoneSelfCheckReport(val profile: Profile = Profile.PROBE_B) {
     enum class Reason(val wire: String) {
         BUSY("busy"), UNAVAILABLE("unavailable"), UNSUPPORTED("unsupported"),
         CANCELLED("cancelled"), RETIRED("retired"), PHONE_DISABLED("phoneDisabled"), LOCKED("locked"),
+        FOREGROUND_REQUIRED("foregroundRequired"), RECEIVER_UNAVAILABLE("receiverUnavailable"),
         CHANNEL_UNAVAILABLE("channelUnavailable"), UNSUPPORTED_PEER("unsupportedPeer"),
         INVALID_RESPONSE("invalidResponse"), CLEANUP_FAILED("cleanupFailed"),
         INVALID_ARGUMENTS("invalidArguments"), IDENTITY_CHANGED("identityChanged"),

@@ -347,6 +347,12 @@ object Reasons {
         "scopeModeMismatch" -> "后台服务仍采用原兼容模式，请先清理并关闭通道，再显式重新连接"
         // l10n:keep agent resource protocol
         "scopeIdentityUnavailable" -> "后台回复归属未确认，请保留原任务并尝试清理，不要重发动作"
+        // l10n:keep agent resource protocol
+        "releasePending" -> "后台屏清理还在进行，请等待原任务收尾，不要重复刚才的动作"
+        // l10n:keep agent resource protocol
+        "releaseUnconfirmed", "releaseFailed", "releaseQueryFailed" -> "无法确认后台屏清理完成，请检查原任务的清理状态，不要重复刚才的动作"
+        // l10n:keep agent resource protocol
+        "releaseReceiptRequired" -> "后台屏清理需要回执，请更新并重新连接后台服务"
         // l10n:keep agent background protocol
         "viewportUnsupported" -> "当前特权端不支持所选视口，请更新并重新连接或改用竖屏；未打开应用"
         // l10n:keep agent background protocol

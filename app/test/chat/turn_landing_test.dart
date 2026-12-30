@@ -187,6 +187,16 @@ void main() {
         expect(glow.id, 'm1.$step');
         expect(glow.glow.value, glow.id);
       }
+
+      // The same text occurs twice. The local search selected the second
+      // message by its committed id, even though this turn is folded.
+      container.read(chatRevealProvider.notifier).reveal('p1', messageId: 'a2', toTurn: true);
+      await pumpFrames(tester, 12);
+      final match = find.text('Checking').hitTestable();
+      expect(match, findsOneWidget);
+      final target = tester.widget<LandingGlow>(find.ancestor(of: match, matching: find.byType(LandingGlow)));
+      expect(target.id, 'm1.2');
+      expect(target.glow.value, target.id);
     });
 
     testWidgets('a tool-only search hit exposes the matching call in a folded run', (tester) async {

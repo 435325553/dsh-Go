@@ -21,6 +21,40 @@ class PetWheelTest {
         assertFalse(fit(items.size).list)
     }
 
+    @Test fun onlyTheResidentCompanionCanSwitchMenusWithoutChangingScreenApproval() {
+        val busy = PetPush.fromMap(mapOf("packId" to "deepy-whale"), 100).copy(
+            canStop = true, hosts = listOf(PetHost("a", "A", true), PetHost("b", "B", false)),
+        )
+        fun entries(mode: PetMenuMode, watching: Boolean) =
+            mode.items(busy, watching = watching, tuck = true, screenshots = true)
+        val normal = PetMenuItem.of(busy, screenshots = true)
+        assertEquals(PetMenuMode.PET, PetMenuMode.PET.switched())
+        assertEquals(normal, entries(PetMenuMode.PET, true))
+
+        val room = PetMenuMode.COMPANION
+        val office = room.switched()
+        assertTrue(room.talksToCompanion)
+        assertFalse(office.talksToCompanion)
+        assertTrue(office.resident)
+        assertEquals(room, office.switched())
+        assertEquals(PetMenuItem.companion(busy, true, true, true) + PetMenuItem.SWITCH_MODE, entries(room, true))
+        assertEquals(normal + PetMenuItem.SWITCH_MODE, entries(office, false))
+        assertEquals(normal + PetMenuItem.UNWATCH + PetMenuItem.SWITCH_MODE, entries(office, true))
+        assertTrue(PetMenuItem.WATCH in entries(office.switched(), false))
+        assertTrue(PetMenuItem.UNWATCH in entries(office.switched(), true))
+        // The usual room still fits the fan. With more actions and two
+        // app shortcuts, the list retains every item at full touch size.
+        assertFalse(fit(room.items(null, watching = false, tuck = true, screenshots = true).size).list)
+        for (count in entries(room, true).size..entries(office, true).size + 2) {
+            for (side in Side.entries) {
+                val menu = fit(count, side)
+                assertTrue(menu.list)
+                assertTrue(menu.bounds.height >= count * 52)
+                assertNull(menu.tap(menu.centerX, menu.centerY, 9f) { 100f })
+            }
+        }
+    }
+
     @Test fun everyActionIsReachableAndSidesAreExactMirrors() {
         for (count in 5..7) {
             val left = fit(count)

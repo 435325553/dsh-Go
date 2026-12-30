@@ -339,5 +339,7 @@
   "hubDetailPanelStartHint": "Se aplica al abrir un chat en una pantalla ancha. Puedes mostrar u ocultar el panel después.",
   "hubPanelRemember": "Recordar",
   "hubSettingsLiveProcessCount": "Pasos visibles durante la generación",
-  "hubSettingsLiveProcessCountHint": "Conserva los últimos pasos completados y agrupa los anteriores en una fila. Escribe 0 para mostrar solo los pasos en curso y la respuesta."
+  "hubSettingsLiveProcessCountHint": "Conserva los últimos pasos completados y agrupa los anteriores en una fila. Escribe 0 para mostrar solo los pasos en curso y la respuesta.",
+  "hubSessionSearchLoaded": "Buscar en mensajes cargados",
+  "hubSessionSearchLoadedEmpty": "No hay coincidencias en las preguntas y respuestas cargadas."
 }

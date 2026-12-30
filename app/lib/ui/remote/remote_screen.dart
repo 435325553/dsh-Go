@@ -169,9 +169,8 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
     final direct = ref.watch(directHostsProvider);
     final transport = ref.watch(webRtcAvailableProvider)
-        ? ref.watch(remoteTransportProvider).value ?? RemoteTransportPreference.automatic
+        ? ref.watch(remoteTransportProvider).value ?? automaticRemoteTransport
         : null;
-    final cellularRelay = transport == RemoteTransportPreference.cellularRelay;
     final readFailed = ref.watch(hostsProvider.select((s) => s.readError != null));
     watchRelayPresence(context, ref);
     final active = ref.watch(activeHostProvider);
@@ -297,29 +296,23 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
               SettingsSegmentTile<RemoteTransportPreference>(
                 key: const ValueKey('remote-transport'),
                 spot: Spots.remoteTransport,
-                selected: cellularRelay ? RemoteTransportPreference.automatic : transport,
+                selected: transport.mode,
                 segments: [
                   PillSegment(RemoteTransportPreference.automatic, l10n.remoteTransportAuto),
                   PillSegment(RemoteTransportPreference.skipTurn, l10n.remoteTransportSkipTurn),
                   PillSegment(RemoteTransportPreference.turnFirst, l10n.remoteTransportTurn),
                   PillSegment(RemoteTransportPreference.relayOnly, l10n.remoteTransportRelay),
                 ],
-                subtitle: transportHint(l10n, transport),
-                onChanged: (value) => unawaited(ref.read(remoteTransportProvider.notifier).set(value)),
+                subtitle: transportHint(l10n, transport.mode),
+                onChanged: (value) => unawaited(ref.read(remoteTransportProvider.notifier).set(mode: value)),
               ),
             if (transport != null)
               SettingsSwitchTile(
                 key: const ValueKey('remote-cellular-relay'),
                 spot: Spots.remoteCellularRelay,
-                subtitle: cellularRelay || transport == RemoteTransportPreference.automatic
-                    ? null
-                    : l10n.remoteCellularRelayHint,
-                value: cellularRelay,
-                onChanged: (value) => unawaited(
-                  ref
-                      .read(remoteTransportProvider.notifier)
-                      .set(value ? RemoteTransportPreference.cellularRelay : RemoteTransportPreference.automatic),
-                ),
+                subtitle: transport.cellularRelay ? l10n.remoteCellularRelayHint : null,
+                value: transport.cellularRelay,
+                onChanged: (value) => unawaited(ref.read(remoteTransportProvider.notifier).set(cellularRelay: value)),
               ),
             SettingsSwitchTile(
               key: const ValueKey('remote-retain-ssh'),

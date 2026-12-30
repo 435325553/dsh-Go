@@ -60,6 +60,10 @@ class L10nRu extends L10n {
   String get a11yRestoreCopied => 'Команда скопирована';
 
   @override
+  String get a11yRestoreIndependentSetup =>
+      'Настройте Shizuku или выполните сопряжение с локальным ADB. Включать Android Shell не нужно. Затем вернитесь к автоматическому восстановлению спецвозможностей и нажмите кнопку выдачи разрешения.';
+
+  @override
   String get accessPickTitle => 'С чем вам помочь в DSH Go?';
 
   @override
@@ -12239,6 +12243,42 @@ class L10nRu extends L10n {
       'Если хост и модель поддерживают, длинная сторона снимков экрана и фото из альбома увеличится с 512 до 1024 пикселей. Мелкий текст станет разборчивее, но расход трафика и памяти вырастет, а стоимость может увеличиться.';
 
   @override
+  String get companionAssistantCalendarDenied =>
+      'Доступ к календарю не предоставлен. Его можно включить в системных разрешениях приложения.';
+
+  @override
+  String get companionAssistantPermissionsMissing =>
+      'Не удалось открыть разрешения. Найдите DSH Go в системных настройках и проверьте разрешения приложения.';
+
+  @override
+  String get companionConnectTimeout =>
+      'Время подключения к хосту истекло. Проверьте хост и сеть, затем повторите попытку.';
+
+  @override
+  String get companionMemoryContextChanged =>
+      'Память этого чата изменилась. Вернитесь в комнату, проверьте текущий чат и повторите попытку.';
+
+  @override
+  String get companionMemoryAutoOrganize => 'Автоматически разбирать чаты';
+
+  @override
+  String get companionMemoryAutoOrganizeHint =>
+      'Модель извлекает воспоминания из чатов и упорядочивает их по дням для всех напарников на устройстве. На паузе можно добавлять, менять и удалять карточки вручную. После включения будут обработаны и отложенные чаты.';
+
+  @override
+  String get companionPhotoSources => 'Фото. Удерживайте, чтобы выбрать источник изображения';
+
+  @override
+  String get companionScreenLastProtected => 'Последний экран был защищён или недоступен для чтения';
+
+  @override
+  String get companionScreenLastOcr =>
+      'В прошлый раз не удалось прочитать текст. Проверьте распознавание текста на устройстве';
+
+  @override
+  String get companionScreenLastPhoneBusy => 'Последняя проверка экрана пропущена из-за управления телефоном';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return 'В «$room» ждут твоего решения: $question';
   }
@@ -15148,7 +15188,7 @@ class L10nRu extends L10n {
   String get engineAccountNickname => 'Псевдоним';
 
   @override
-  String get engineProviderLimits => 'Лимиты токенов по умолчанию';
+  String get engineProviderLimits => 'Лимиты токенов и повторы';
 
   @override
   String get engineProviderLimitsHint =>
@@ -15228,6 +15268,26 @@ class L10nRu extends L10n {
 
   @override
   String get engineGuestDnsInvalid => 'Укажите от 1 до 3 адресов IPv4 или IPv6';
+
+  @override
+  String get engineProviderBrowseByChannel => 'По каналам';
+
+  @override
+  String get engineProviderBrowseByModel => 'По моделям';
+
+  @override
+  String get engineProviderRetryCount => 'Число повторов запроса';
+
+  @override
+  String get engineProviderRetryNote =>
+      'Только для ошибок, при которых хост допускает повтор. Укажите 0, чтобы отключить повторы, или оставьте поле пустым для настройки хоста.';
+
+  @override
+  String get engineProviderRetryManaged =>
+      'Канал использует особую политику повторов на хосте. При сохранении она останется без изменений.';
+
+  @override
+  String get engineProviderRetryInvalid => 'Введите 0 или положительное целое число';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
@@ -19505,6 +19565,12 @@ class L10nRu extends L10n {
       'Оставьте последние завершённые шаги, а предыдущие сверните в одну строку. Введите 0, чтобы видеть только текущие шаги и ответ.';
 
   @override
+  String get hubSessionSearchLoaded => 'Поиск в загруженных сообщениях';
+
+  @override
+  String get hubSessionSearchLoadedEmpty => 'В загруженных вопросах и ответах совпадений нет.';
+
+  @override
   String get iosSaveToFiles => 'Сохранить в «Файлы»';
 
   @override
@@ -19836,7 +19902,8 @@ class L10nRu extends L10n {
   String get iosPhoneLinkErrorDdiDownload => 'Не удалось скачать образ. Проверьте сеть и попробуйте снова.';
 
   @override
-  String get iosPhoneLinkErrorDdiIntegrity => 'Загруженный образ не прошёл проверку целостности и был удалён.';
+  String get iosPhoneLinkErrorDdiIntegrity =>
+      'Образ не прошёл проверку. Загрузите кэш заново. Проверенные исправные файлы будут использованы повторно.';
 
   @override
   String get iosPhoneLinkErrorDdiUnsupported => 'Для этой модели телефона или версии iOS нет подходящего образа.';
@@ -22416,7 +22483,7 @@ class L10nRu extends L10n {
 
   @override
   String get performanceKeepScreenOnHint =>
-      'Экран остаётся включённым, пока вы смотрите выполняющийся чат. При выходе из чата, смене приложения или завершении задачи снова действует системный тайм-аут.';
+      'Экран не гаснет, пока вы смотрите выполняющийся чат или просматриваете фоновый экран в реальном времени. При выходе, смене приложения или завершении задачи снова действует системный тайм-аут.';
 
   @override
   String get performanceSlowConnect => 'Увеличить ожидание соединения локального движка';
@@ -24341,6 +24408,8 @@ class L10nRu extends L10n {
       'cleanup': 'Очистка ресурсов не подтверждена. Переподключите канал и проверьте снова.',
       'denied': 'Система отклонила это действие.',
       'timeout': 'Время ожидания истекло; отправленная задача всё ещё может завершиться.',
+      'foreground': 'Проверку нужно запускать на переднем плане. Вернитесь на эту страницу и повторите попытку.',
+      'receiver': 'Не удалось запустить проверку, так как отключение экрана нельзя отследить. Откройте приложение заново и повторите попытку.',
       'channel': 'Выбранный канал недоступен для проверки. Проверьте подключение в разделе «Режим без помех».',
       'unavailable': 'Локальное состояние или выбранный канал недоступны.',
       'target_unavailable': 'Не удалось проверить фиксированную цель. Сначала завершите очистку, затем повторите.',
@@ -30384,7 +30453,7 @@ class L10nRu extends L10n {
 
   @override
   String get remoteCellularRelayHint =>
-      'При следующем подключении через мобильную сеть пропускать прямое соединение и TURN. В Wi-Fi и Ethernet сохранится автовыбор.';
+      'При следующем подключении через мобильную сеть пропускать прямое соединение и TURN. В сетях Wi-Fi и Ethernet будет использоваться выбранный режим.';
 
   @override
   String get remoteSshNoCredentials => 'Нет';

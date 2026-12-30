@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {
@@ -102,6 +103,7 @@ void main() {
   testWidgets('memory page pauses readiness recheck when offstage or backgrounded and avoids unchanged rebuilds', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
     const channel = MethodChannel('test/companion_memory_page_recheck');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => true);
@@ -178,6 +180,21 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(memory.readinessChecks, checksBg + 1);
+
+      // A user pause also stops probes but keeps manual cards accessible.
+      db.trace = null;
+      final toggle = find.byKey(const ValueKey('memory-auto-organize'));
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(memory.autoOrganize, isFalse);
+      expect(find.text('喜欢海边散步'), findsOneWidget);
+      final paused = memory.readinessChecks;
+      await tester.pump(const Duration(seconds: 12));
+      expect(memory.readinessChecks, paused);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(memory.autoOrganize, isTrue);
+      expect(memory.readinessChecks, paused + 1);
     } finally {
       db.trace = null;
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);

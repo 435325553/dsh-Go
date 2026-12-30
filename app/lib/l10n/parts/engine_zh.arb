@@ -742,7 +742,7 @@
   "engineAccountAppearance": "本机头像与昵称",
   "engineAccountAppearanceHint": "仅在这台设备上显示，不会同步到 DeepSeek 账号。清空昵称可恢复原名。",
   "engineAccountNickname": "昵称",
-  "engineProviderLimits": "渠道默认容量",
+  "engineProviderLimits": "容量与重试",
   "engineProviderLimitsHint": "单独设置的模型优先。留空用引擎默认值，可填精确值如 64000。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。",
   "engineSkippedSessionFiles": "本机引擎跳过了无法读取的对话文件。若对话缺失，请保留原件和备份，在本机引擎页查看日志。",
   "engineProviderSwitchOpenAi": "填写服务商提供的基础地址，通常含 /v1，不含 /chat/completions 或 /responses。",
@@ -780,5 +780,11 @@
   "engineGuestDns": "本机引擎 DNS",
   "engineGuestDnsAuto": "跟随当前网络",
   "engineGuestDnsHelp": "填入最多 3 个可信的 DNS 服务器 IP，用空格或逗号分隔。切换网络后仍会使用，可能影响内网解析。留空可恢复自动设置。",
-  "engineGuestDnsInvalid": "请填入 1 至 3 个 IPv4 或 IPv6 地址"
+  "engineGuestDnsInvalid": "请填入 1 至 3 个 IPv4 或 IPv6 地址",
+  "engineProviderBrowseByChannel": "按渠道",
+  "engineProviderBrowseByModel": "按模型",
+  "engineProviderRetryCount": "请求重试次数",
+  "engineProviderRetryNote": "仅在主机判定为可重试时生效。填 0 关闭重试，留空沿用主机设置。",
+  "engineProviderRetryManaged": "此渠道使用主机的自定义重试策略，保存时将保留该策略。",
+  "engineProviderRetryInvalid": "请输入 0 或正整数"
 }

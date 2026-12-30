@@ -21,6 +21,7 @@ const _runStates = {'idle', 'running', 'cleaning', 'done', 'cancelled'};
 const _stepStates = {'not_run', 'running', 'pass', 'fail', 'skipped', 'unknown', 'cancelled'};
 const _reasons = {
   'busy', 'unavailable', 'unsupported', 'cancelled', 'retired', 'phoneDisabled', 'locked',
+  'foregroundRequired', 'receiverUnavailable',
   'channelUnavailable', 'unsupportedPeer', 'invalidResponse', 'cleanupFailed', 'invalidArguments',
   'identityChanged', 'selfCheckAlreadyStarted', 'displayUnsupported', 'displayMissing',
   'releasePending', 'releaseUnconfirmed', 'releaseFailed', 'releaseQueryFailed', 'releaseReceiptRequired',
@@ -64,6 +65,8 @@ String phoneSelfCheckReasonGroup(String? reason) => switch (reason) {
   'mainSamplesUnchanged' => 'main_unchanged',
   'mainSamplesIncomplete' => 'main_incomplete',
   'notInstalled' => 'not_installed',
+  'foregroundRequired' => 'foreground',
+  'receiverUnavailable' => 'receiver',
   'channelUnavailable' => 'channel',
   'unavailable' || 'deviceUnavailable' => 'unavailable',
   _ => 'other',

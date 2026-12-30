@@ -8,6 +8,7 @@ import 'package:dsh_app/state/ios_phone_link_state.dart';
 import 'package:dsh_app/ui/phone/ios_phone_link_section.dart';
 import 'package:dsh_app/ui/phone/phone_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart';
@@ -321,6 +322,39 @@ void main() {
     }, variant: ios);
   }
 
+  testWidgets('#1609 copy only the fixed DDI error and respect an outstanding clipboard restore', (tester) async {
+    final copied = <String>[];
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied.add(call.arguments['text'] as String);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    link = _Link(_status(paired: true, enabled: true));
+    await show(tester);
+    expect(find.text('复制'), findsNothing);
+    link.nextCode = 'ERR_PHONE_DDI_DOWNLOAD';
+    await tapAndSettle(tester, find.text('下载'));
+    expect(find.text('ERR_PHONE_DDI_DOWNLOAD'), findsOneWidget);
+    await tester.ensureVisible(find.text('复制'));
+    await tapAndSettle(tester, find.text('复制'));
+    expect(copied, ['ERR_PHONE_DDI_DOWNLOAD']);
+    expect(link.calls, ['downloadDDI']);
+    link.nextCode = 'ERR_PHONE_DDI_INTEGRITY';
+    link.next = _status(paired: true, enabled: true, clipboard: true);
+    await tester.ensureVisible(find.text('下载'));
+    await tapAndSettle(tester, find.text('下载'));
+    expect(find.text('ERR_PHONE_DDI_INTEGRITY'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '复制')).onPressed, isNull);
+    expect(copied, ['ERR_PHONE_DDI_DOWNLOAD']);
+    link.nextCode = 'ERR_PHONE_CANCELLED';
+    link.next = _status(paired: true, enabled: true);
+    await tester.ensureVisible(find.text('下载'));
+    await tapAndSettle(tester, find.text('下载'));
+    expect(find.text('复制'), findsNothing);
+    expect(find.text('ERR_PHONE_DDI_INTEGRITY'), findsNothing);
+  }, variant: ios);
+
   testWidgets('split download caches first without VPN, then offers mount and shows row-local errors', (tester) async {
     link = _Link(_status(paired: true, enabled: true));
     await show(tester);
@@ -350,7 +384,8 @@ void main() {
       link.nextCode = code;
       await tapAndSettle(tester, find.text('挂载'));
       expect(link.calls.last, 'mountDDI');
-      expect(find.text('$message\n$code'), findsOneWidget);
+      expect(find.text(message), findsOneWidget);
+      expect(find.text(code), findsOneWidget);
     }
 
     link.next = _status(

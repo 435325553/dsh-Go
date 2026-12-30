@@ -129,6 +129,20 @@ class ForkOutcome {
 }
 
 extension MessageActions on DshClient {
+  /// Resolve an edit outside the loaded window. A small relay page may hold
+  /// only the events that delivered the prompt, so continue from that prefix.
+  Future<int?> readForkPointBeforePrompt(String sessionId, int promptSeq, {required bool Function() current}) async {
+    final window = HistoryWindow(turnWindow: const TurnWindow(4, 2));
+    int? before;
+    while (current()) {
+      final page = await window.read(this, sessionId, throughSeq: promptSeq - 1, beforeSeq: before, current: current);
+      final prefix = _promptPrefix(page.events, before ?? promptSeq);
+      if (!page.hasMore || prefix.before == null) return prefix.cut;
+      before = prefix.before;
+    }
+    return null;
+  }
+
   /// `session/fork` through event [atSeq] (inclusive), tidied up like a branch
   /// the person made by hand:
   /// * prompts the fork inherited from the source inbox (sent while the cut
@@ -307,7 +321,10 @@ int? forkPointAfterReply(Iterable<SessionLogEvent> events, int replySeq) {
 /// `null` when the events right before [promptSeq] are not in [events] (load
 /// older history and ask again) or there is nothing before the prompt.
 /// [events] must be in seq order.
-int? forkPointBeforePrompt(Iterable<SessionLogEvent> events, int promptSeq) {
+int? forkPointBeforePrompt(Iterable<SessionLogEvent> events, int promptSeq) => _promptPrefix(events, promptSeq).cut;
+
+// Only a contiguous run of delivery events can be continued on the next page.
+({int? cut, int? before}) _promptPrefix(Iterable<SessionLogEvent> events, int promptSeq) {
   final before = [
     for (final event in events)
       if (event.seq < promptSeq) event,
@@ -316,11 +333,11 @@ int? forkPointBeforePrompt(Iterable<SessionLogEvent> events, int promptSeq) {
   for (var i = before.length - 1; i >= 0; i--) {
     final event = before[i];
     // A gap means the walk would skip events it has not seen.
-    if (event.seq != expected) return null;
+    if (event.seq != expected) return (cut: null, before: null);
     expected--;
-    if (!_deliversPrompt(event)) return event.seq;
+    if (!_deliversPrompt(event)) return (cut: event.seq, before: null);
   }
-  return null;
+  return (cut: null, before: before.firstOrNull?.seq);
 }
 
 bool _deliversPrompt(SessionLogEvent event) =>

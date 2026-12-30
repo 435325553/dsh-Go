@@ -275,6 +275,8 @@ class FakePhoneNative {
     final args = call.arguments is Map ? (call.arguments as Map).cast<String, Object?>() : const <String, Object?>{};
     if (call.method.startsWith('skills.')) return _skill(call.method, args);
     switch (call.method) {
+      case 'androidShellStatus' when results.containsKey(call.method):
+        return results[call.method];
       case 'status':
         return onStatus?.call() ?? status;
       case 'setEnabled':

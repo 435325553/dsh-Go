@@ -395,6 +395,7 @@ class _FirstScreenVisit {
     int? snapshotLimit,
     Future<void> Function()? beforeHistory,
     int Function()? historyStatus,
+    int? historyLimit,
     bool hive = false,
     bool hiveAdmin = false,
     void Function(Set<String>)? offered,
@@ -420,6 +421,14 @@ class _FirstScreenVisit {
         final query = Map<String, Object?>.from(args['request']! as Map);
         historyReads.add(query);
         await beforeHistory?.call();
+        if (historyLimit != null && (query['maxMessages'] as int) > historyLimit) {
+          request.response.write(jsonEncode({
+            'type': 'server-response', 'rpcId': envelope['rpcId'],
+            'result': {'ok': false, 'error': {'code': 'RESPONSE_TOO_LARGE', 'message': 'limit'}},
+          }));
+          await request.response.close();
+          return;
+        }
         final status = historyStatus?.call() ?? 200;
         if (status != 200) {
           request.response.statusCode = status;
@@ -11712,7 +11721,7 @@ void main() {
       const session = 'first-screen-session';
       final historyReady = Completer<void>();
       final fixture = await _FirstScreenVisit.open(
-        commitScreenLines: true, snapshotLimit: 2, beforeHistory: () => historyReady.future,
+        commitScreenLines: true, snapshotLimit: 2, historyLimit: 250, beforeHistory: () => historyReady.future,
       );
       fixture.bindings.binding = const CompanionBinding(session);
       final seen = [fixture.screen(1, _now - 3000, host: session), fixture.screen(2, _now - 2000, host: session)];
@@ -11737,7 +11746,8 @@ void main() {
         expect(fixture.peer.prompts, isEmpty);
         historyReady.complete();
         await pending;
-        expect(fixture.historyReads.map((query) => query['beforeSeq']), [4, 2]);
+        expect(fixture.historyReads.map((query) => query['maxMessages']), [500, 250, 250]);
+        expect(fixture.historyReads.map((query) => query['beforeSeq']), [4, 4, 2]);
         expect(fixture.historyReads.map((query) => query['throughSeq']), everyElement(5));
         expect(fixture.writes.map((row) => row['id']), [missing['id']]);
         final chat = fixture.visit.container.read(chatProvider(session));
@@ -11747,7 +11757,7 @@ void main() {
         await fixture.visit.attachment.submit('还有后来那句。');
         expect(fixture.writes.map((row) => row['id']), [missing['id'], laterMissing['id']],
             reason: 'cache every durable id on a read page, including a later phone-copy candidate');
-        expect(fixture.historyReads, hasLength(2), reason: 'already read older pages are not scanned on every send');
+        expect(fixture.historyReads, hasLength(3), reason: 'already read older pages are not scanned on every send');
         expect(fixture.peer.prompts, hasLength(2));
         expect(fixture.visit.ui.failures, isEmpty);
       } finally {

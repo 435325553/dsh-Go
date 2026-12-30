@@ -292,6 +292,17 @@ void main() {
     expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.pixel);
   });
 
+  testWidgets('retry reaches the native owner after the pixel selection failed to take effect', (tester) async {
+    FakeOverlayNative(permission: 'granted', enabled: true).install();
+    final float = _QuietFloatController(const CompanionFloatState(problem: 'companion_channel_failed'));
+    await _pump(tester, float: float, companionProblem: 'companion_missing_model');
+    expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.pixel);
+    await tester.tap(find.descendant(of: _renderer, matching: find.widgetWithText(TextButton, '重试')));
+    await settlePhone(tester);
+    expect(float.retries, 1);
+    expect(_prefs(tester).overlayRenderer, PetOverlayRenderer.pixel);
+  });
+
   testWidgets('retry a storage check without switching from pixels or reloading the overlay', (tester) async {
     FakeOverlayNative(permission: 'granted', enabled: true).install();
     final float = _QuietFloatController();

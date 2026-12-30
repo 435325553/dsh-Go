@@ -43,9 +43,10 @@ class _CompanionScreenRowState extends State<CompanionScreenRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ValueListenableBuilder<Map<String, Object?>>(
-      valueListenable: widget.screen.state,
-      builder: (context, state, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([widget.screen.state, widget.screen.captureIssue]),
+      builder: (context, _) {
+        final state = widget.screen.state.value;
         final mutedUntil = companionScreenMutedUntil(state);
         final String status;
         if (state['enabled'] != true) {
@@ -83,7 +84,17 @@ class _CompanionScreenRowState extends State<CompanionScreenRow> {
             final date = MaterialLocalizations.of(context).formatShortDate(at);
             lines.add(l10n.companionScreenLastRead('$date ${companionClockText(at)}'));
           }
-          if (last != null && state['frequency'] != 'silent') lines.add(last);
+          final skipped = switch (widget.screen.captureIssue.value) {
+            'protected' => l10n.companionScreenLastProtected,
+            'phone_busy' => l10n.companionScreenLastPhoneBusy,
+            'ocr_unavailable' => l10n.companionScreenLastOcr,
+            _ => null,
+          };
+          if (skipped != null) {
+            lines.add(skipped);
+          } else if (last != null && state['frequency'] != 'silent') {
+            lines.add(last);
+          }
           status = lines.join('\n');
         }
         return SettingsTile(

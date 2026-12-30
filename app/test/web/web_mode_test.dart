@@ -367,6 +367,7 @@ void main() {
     testWidgets('reopen from the handle keeps the page until confirmed and uses the engine entry', (tester) async {
       await _pumpHome(tester, _windows[1], session: 's1', brightness: Brightness.dark);
       final original = _page;
+      expect(tester.widget<WebViewPage>(find.byType(WebViewPage)).toStringShort(), isNot(contains('token=')));
       await askReopen(tester);
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();

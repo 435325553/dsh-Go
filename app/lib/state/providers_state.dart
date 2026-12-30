@@ -67,6 +67,7 @@ class CustomProvider {
     this.editable = true,
     this.removable = true,
     this.defaults = const ModelDefaults(),
+    this.retryPolicy,
   });
 
   factory CustomProvider.fromProfile(ProviderProfile profile, {bool removable = true}) => CustomProvider(
@@ -81,6 +82,7 @@ class CustomProvider {
     editable: profile.handDeclared,
     removable: removable,
     defaults: ModelDefaults.of(profile),
+    retryPolicy: profile.retryPolicy,
   );
 
   /// Route id: `custom-<slug>` for the ones this app creates; any id for a
@@ -107,6 +109,13 @@ class CustomProvider {
 
   /// What the engine assumes for a model that leaves a field empty.
   final ModelDefaults defaults;
+
+  final Map<String, Object?>? retryPolicy;
+  bool get canEditRetries => retryPolicy == null || retryPolicy?['mode'] == 'normal';
+  int? get maxRetries => switch (retryPolicy?['maxRetries']) {
+    final int count => count,
+    _ => null,
+  };
 
   /// Where a newly typed key goes.
   String get keyRef => apiKeyEnv ?? deriveProviderKeyRef(id);
@@ -218,6 +227,7 @@ class ProviderDraft {
     this.useSystemRole,
     this.defaultContextWindow,
     this.defaultMaxTokens,
+    this.maxRetries,
     this.models = const [],
     this.headers,
   });
@@ -234,6 +244,7 @@ class ProviderDraft {
   final bool? useSystemRole;
   final ProviderLimitEdit? defaultContextWindow;
   final ProviderLimitEdit? defaultMaxTokens;
+  final ProviderLimitEdit? maxRetries;
   final List<ProviderModelSpec> models;
 
   /// Null keeps the stored map; an empty map explicitly clears it.
@@ -724,6 +735,10 @@ class ProviderActions {
           useSystemRole: draft.useSystemRole ?? false,
           defaultContextWindow: draft.defaultContextWindow?.value,
           defaultMaxTokens: draft.defaultMaxTokens?.value,
+          retryPolicy: switch (draft.maxRetries?.value) {
+            final count? => {'mode': 'normal', 'maxRetries': count},
+            null => null,
+          },
           models: models,
           headers: draft.headers ?? const {},
         ),
@@ -749,6 +764,12 @@ class ProviderActions {
         return null;
       }
 
+      final retries = draft.maxRetries;
+      if (retries != null &&
+          (!current.canEditRetries ||
+              (existing.maxRetries != current.maxRetries && retries.value != current.maxRetries))) {
+        throw ProviderFailure(appL10n.stateProviderConflict);
+      }
       if (draft.headers != null &&
           !mapEquals(existing.headers, current.headers) &&
           !mapEquals(draft.headers, current.headers)) {
@@ -776,6 +797,7 @@ class ProviderActions {
         ),
         models: models,
         headers: draft.headers,
+        maxRetries: retries?.value == current.maxRetries ? null : retries,
         expectedRevision: before?.revision,
       );
       if (backend.isLocal) {

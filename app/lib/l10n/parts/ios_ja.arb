@@ -97,7 +97,7 @@
   "iosPhoneLinkErrorPairingRejected": "このiPhoneがペアリング認証情報を受け入れませんでした。新しく作成してインポートし直してください。",
   "iosPhoneLinkErrorDdiNeeded": "先に開発者ディスクイメージをマウントしてください。接続確認ではダウンロードもマウントも行いません。",
   "iosPhoneLinkErrorDdiDownload": "イメージのダウンロードに失敗しました。ネットワークを確認して再試行してください。",
-  "iosPhoneLinkErrorDdiIntegrity": "ダウンロードしたイメージは検証に失敗したため破棄しました。",
+  "iosPhoneLinkErrorDdiIntegrity": "イメージの検証に失敗しました。キャッシュを再ダウンロードすると、各ファイルを検証して正常なファイルを再利用します。",
   "iosPhoneLinkErrorDdiUnsupported": "このiPhoneの機種またはiOSバージョンに対応するイメージがありません。",
   "iosPhoneLinkErrorDdiMount": "開発者ディスクイメージをマウントできませんでした。",
   "iosPhoneLinkErrorDdiPersonalization": "イメージのパーソナライズに失敗しました。ネットワークを確認して再試行してください。",

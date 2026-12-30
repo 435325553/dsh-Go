@@ -9,6 +9,7 @@ import '../../state/phone_state.dart';
 import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
 import '../common/risk_notice.dart';
+import 'android_shell_page.dart';
 import 'dnd_mode_page.dart';
 
 Future<void> showA11yRestoreSheet(BuildContext context) =>
@@ -80,7 +81,13 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
   }
 
   Future<void> _setUp() async {
-    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const PhoneDndPage()));
+    // Older Android releases can share the same pairing without a virtual display.
+    final supportsDisplay = ref.read(phoneProvider).status.background.androidOk;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => supportsDisplay ? const PhoneDndPage() : const AndroidShellPage(forAccessibilityRestore: true),
+      ),
+    );
     if (mounted) await ref.read(phoneProvider.notifier).refreshStatus();
   }
 

@@ -16,6 +16,7 @@ import '../../l10n/l10n.dart';
 import '../../state/models_state.dart';
 import '../../state/provider_order_state.dart';
 import '../../state/settings_state.dart';
+import '../../state/workspace_state.dart' show naturalCompare;
 import '../common/app_sheet.dart';
 import '../common/edge_fade.dart';
 import '../common/empty_view.dart';

@@ -42,6 +42,7 @@ class CompanionMemoryPage extends ConsumerStatefulWidget {
 
 class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with WidgetsBindingObserver {
   bool _busy = false;
+  bool _savingAuto = false;
 
   /// 从通知看到的: only her notes from notifications, with where each came from.
   bool _fromNotices = false;
@@ -60,7 +61,7 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
   bool _cachedHasNotices = false;
   List<MemoryRow> _cachedCards = const [];
 
-  bool get _active => mounted && _resumed && _tickerEnabled;
+  bool get _active => mounted && _resumed && _tickerEnabled && widget.memory.autoOrganize;
 
   @override
   void initState() {
@@ -108,8 +109,9 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
 
   Future<void> _checkReadiness() async {
     if (!_active) return;
-    final readiness = await widget.memory.maintenanceReadiness();
-    if (!mounted) return;
+    final memory = widget.memory;
+    final readiness = await memory.maintenanceReadiness();
+    if (!_active || !identical(widget.memory, memory)) return;
     final nextPaused = readiness.available ? null : readiness.reason;
     if (nextPaused != _paused) setState(() => _paused = nextPaused);
     if (_paused == null || !_active) {
@@ -146,6 +148,22 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
 
   void _changed() {
     if (mounted) setState(() {});
+  }
+
+  Future<void> _changeOrganization(bool on) async {
+    final memory = widget.memory;
+    setState(() => _savingAuto = true);
+    try {
+      final saving = memory.setAutoOrganize(on);
+      _syncRecheck();
+      await saving;
+    } on Object {
+      if (mounted && identical(widget.memory, memory)) {
+        showBriefNotice(context, context.l10n.companionScreenMemoryNotSaved);
+      }
+    } finally {
+      if (mounted) setState(() => _savingAuto = false);
+    }
   }
 
   Future<void> _clearWidget() async {
@@ -385,7 +403,21 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
         CompanionUnderBar(
           sliver: SliverMainAxisGroup(
             slivers: [
-              if (banner != null) SliverToBoxAdapter(child: banner),
+              SliverToBoxAdapter(
+                child: SheetGroup(
+                  margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  children: [
+                    SettingsSwitchTile(
+                      key: const ValueKey('memory-auto-organize'),
+                      title: l10n.companionMemoryAutoOrganize,
+                      subtitle: l10n.companionMemoryAutoOrganizeHint,
+                      value: widget.memory.autoOrganize,
+                      onChanged: _savingAuto ? null : _changeOrganization,
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.memory.autoOrganize && banner != null) SliverToBoxAdapter(child: banner),
               if (hasNotices)
                 SliverToBoxAdapter(
                   child: Padding(

@@ -237,12 +237,14 @@ void main() {
     await host.goOffline();
     await host.goOnline();
     var policy = RemoteTransportPreference.turnFirst;
+    var cellular = false;
+    RemoteNetworkRoute? networkRoute;
     final backend = DshRemoteRelayBackend(
       secrets: app_secrets.MemorySecretStore(),
       serverUrl: server.url,
       peerConnector: network.connector,
-      loadTransportPreference: () async => policy,
-      resolveNetworkRoute: () async => throw StateError('No network probe available'),
+      loadTransportPreference: () async => (mode: policy, cellularRelay: cellular),
+      resolveNetworkRoute: () async => networkRoute ?? (throw StateError('No network probe available')),
     );
     addTearDown(() => backend.close().timeout(_guard));
     await backend.loginWithPassword(FakeRemoteServer.account, FakeRemoteServer.password);
@@ -264,6 +266,20 @@ void main() {
     final third = await backend.connectHost(target).timeout(_guard);
     expect(network.policies, [remote.RemoteIceTransportPolicy.relay, remote.RemoteIceTransportPolicy.all]);
     expect(backend.pathOf(third), RelayPath.relay);
+
+    // Cellular has its own override. Wi-Fi retains the selected TURN policy.
+    policy = RemoteTransportPreference.turnFirst;
+    cellular = true;
+    networkRoute = RemoteNetworkRoute.remote;
+    await backend.disconnectHost(target.id, client: third);
+    final mobile = await backend.connectHost(target).timeout(_guard);
+    expect(network.policies, hasLength(2));
+    expect(backend.pathOf(mobile), RelayPath.relay);
+    networkRoute = RemoteNetworkRoute.local;
+    await backend.disconnectHost(target.id, client: mobile);
+    final wifi = await backend.connectHost(target).timeout(_guard);
+    expect(network.policies, hasLength(3));
+    expect(backend.pathOf(wifi), RelayPath.turn);
   });
 
   test('network kicks probe a healthy data plane instead of replacing it on route changes', () async {

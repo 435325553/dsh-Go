@@ -1,11 +1,15 @@
 import 'package:dsh_app/state/phone_state.dart';
+import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/phone/a11y_restore_sheet.dart';
+import 'package:dsh_app/ui/phone/android_shell_page.dart';
+import 'package:dsh_app/ui/phone/dnd_mode_page.dart';
 import 'package:dsh_app/ui/phone/phone_control_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'android_shell/support.dart' show shellStatus;
 import 'harness.dart';
 import 'support.dart';
 
@@ -126,6 +130,45 @@ void main() {
   );
 
   const sheet = Scaffold(body: A11yRestoreSheet());
+
+  for (final sdk in [31, 33, 34]) {
+    testWidgets('#1476 setup on SDK $sdk uses an available channel and refreshes without granting', (tester) async {
+      final hasDisplay = sdk >= 34;
+      final device = {'sdkInt': sdk};
+      final n = modern(androidOk: hasDisplay);
+      n.status['device'] = device;
+      n.results['androidShellStatus'] = shellStatus(backend: 'adb');
+      await pumpPhone(tester, sheet, native: n);
+      final grant = find.byKey(const Key('a11y-restore-grant'));
+      await tester.tap(grant);
+      await tester.pumpAndSettle();
+      final setup = find.byType(hasDisplay ? PhoneDndPage : AndroidShellPage);
+      expect(setup, findsOneWidget);
+      if (!hasDisplay) {
+        expect(find.textContaining('无需打开 Android Shell'), findsOneWidget);
+        expect(tester.widget<Switch>(find.byKey(const ValueKey('android-shell-enable'))).value, isFalse);
+        final pair = find.byKey(const ValueKey('android-shell-start-pairing'));
+        expect(tester.widget<ListPageRow>(pair).onTap, isNotNull);
+      }
+
+      n.status = {
+        ...privilegedStatus(androidOk: hasDisplay, grantPath: 'adb', paired: true, wirelessDebugging: true),
+        'device': device,
+        'a11yKeeper': {'granted': false, 'path': 'setup', 'command': command},
+      };
+      Navigator.of(tester.element(setup)).pop();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, '通过自连 ADB 授予'), findsOneWidget);
+      expect(n.callsOf('setBackgroundMode'), isEmpty);
+      expect(n.callsOf('configureAndroidShell'), isEmpty);
+      expect(n.callsOf('androidShellStartPairing'), isEmpty);
+      expect(n.callsOf('grantSecureSettings'), isEmpty);
+      await tester.tap(grant);
+      await tester.pumpAndSettle();
+      expect(n.callsOf('grantSecureSettings'), hasLength(1));
+      expect(grant, findsNothing);
+    });
+  }
 
   for (final (path, label) in [
     ('shizuku', '通过 Shizuku 授予'),

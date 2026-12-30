@@ -306,6 +306,47 @@ void main() {
       expect(carrier.endpoints, isNot(contains('session/prompt')));
     });
 
+    test('editing across a relay limit follows the whole prompt prelude to the previous answer', () async {
+      final reads = <(int?, int?, int?)>[];
+      carrier.handlers['session/page'] = (request) {
+        final max = request['maxMessages'] as int?;
+        final before = request['beforeSeq'] as int?;
+        reads.add((max, before, request['throughSeq'] as int?));
+        if (max == null || max > 250) return const RpcError(DshRemoteException('RESPONSE_TOO_LARGE', 'size'));
+        return RpcOk({
+          'records': [
+            for (final e in _log)
+              if (before == null ? (e['seq'] as int) >= 14 && (e['seq'] as int) <= 16 : (e['seq'] as int) < before)
+                {'event': e},
+          ],
+          'hasMore': before == null,
+        });
+      };
+      await play(_log.where((e) => (e['seq'] as int) >= 14));
+      final result = await chat().forkBeforePrompt(prompt(17));
+      expect(reads, [(500, null, 16), (250, null, 16), (250, 14, 16)]);
+      expect(result?.sessionId, 'fork');
+      expect(carrier.last('session/fork'), {'sessionId': 's1', 'atSeq': 12});
+    });
+
+    test('editing stops at an incomplete prelude even if a duplicate hides the missing event count', () async {
+      carrier.handlers['session/page'] = (request) {
+        final split = request['beforeSeq'] == null;
+        return RpcOk({
+          'records': [
+            for (final e in _log)
+              if (split ? [14, 16].contains(e['seq']) : (e['seq'] as int) < 14) {'event': e},
+            if (split) {'event': _log.firstWhere((e) => e['seq'] == 16)},
+          ],
+          'hasMore': split,
+        });
+      };
+      await play(_log.where((e) => (e['seq'] as int) >= 14));
+      expect(await chat().forkBeforePrompt(prompt(17)), isNull);
+      expect(carrier.endpoints.where((e) => e == 'session/page'), hasLength(1));
+      expect(carrier.endpoints, isNot(contains('session/fork')));
+    });
+
     test('a prompt at the top of the loaded window reads what came before', () async {
       carrier.handlers['session/page'] = (_) => RpcOk({
         'records': [

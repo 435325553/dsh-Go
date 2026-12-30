@@ -519,10 +519,17 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       cwd,
     );
     if (_rowsInputs == inputs) {
-      // Nothing the rows are made of changed, but what they read from the
-      // controller (branch points, reply ids) may have — unless a live draft is
-      // streaming (metadata/status publishes keep its historical widgets).
-      if (changed && !(s.running && s.items.isNotEmpty && ChatRowsCache.isLiveDraft(s.items.last))) {
+      // A chunk of the same download updates the sync controls outside this list.
+      // The old transcript is still readable until the complete snapshot lands.
+      final sync = s.syncProgress;
+      final progressOnly =
+          sync != null &&
+          sync.transfer != null &&
+          !identical(sync, previous?.syncProgress) &&
+          identical(sync.epoch, previous?.syncProgress?.epoch);
+      // Other publishes can change branch points and reply ids read from the
+      // controller. A live draft retains its historical widgets as it streams.
+      if (changed && !progressOnly && !(s.running && s.items.isNotEmpty && ChatRowsCache.isLiveDraft(s.items.last))) {
         _forgetBuiltRows();
       }
       return;
@@ -937,23 +944,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
 
   String? _openingVersionKey(ChatReveal reveal, TurnTrace? target) {
     if (reveal.searchSnippet != null) return _searchKey;
-    if (reveal.messageId case final targetId?) {
-      for (final row in _rows) {
-        switch (row) {
-          case AssistantRow(:final item)
-              when item.id == targetId || item.rowKey == targetId || '${item.seq}' == targetId:
-            return row.key;
-          case UserRow(:final item)
-              when item.requestId == targetId || 'u${item.seq}' == targetId || '${item.seq}' == targetId:
-            return row.key;
-          case ToolCallRow(:final item) when item.callId == targetId || '${item.seq}' == targetId:
-            return row.key;
-          default:
-            break;
-        }
-      }
-      return null;
-    }
+    if (reveal.messageId != null) return _index.containsKey(_searchKey) ? _searchKey : null;
     String? key;
     for (final row in _rows) {
       if (row case UserRow(:final item)) {
@@ -1111,6 +1102,8 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         when !s.loading && !s.loadingOlder && !_readingVersionHistory) {
       final events = ref.read(chatProvider(widget.sessionId).notifier).events;
       _searchKey = _searchRowKey(s.items, events, snippet, _versionReadCursor);
+    } else if (_openingVersion?.messageId case final id? when !s.loading && !_readingVersionHistory) {
+      _searchKey = _messageRowKey(s.items, id);
     }
     _deriveRows(
       s,
@@ -1531,7 +1524,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
         final host? when !_hers => (host: host, sessionId: widget.sessionId),
         _ => null,
       },
-      foldAfterLines: _foldAfterLines,
+      foldAfterLines: item.key == _searchKey ? 0 : _foldAfterLines,
       olderPage: boundary != null && item.seq != null && item.seq! < boundary && item.key != _searchKey,
       showActions: showActions,
       onBranch: branchable ? () => _branch(item.id, (chat) => chat.branchAfter(item)) : null,
@@ -1856,7 +1849,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     }
     final bubble = UserBubble(
       item: item,
-      foldAfterLines: _foldAfterLines,
+      foldAfterLines: key == _searchKey ? 0 : _foldAfterLines,
       text: withoutAppNotes(item.text),
       attachments: item.images.isEmpty && item.files.isEmpty
           ? null

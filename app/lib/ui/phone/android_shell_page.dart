@@ -54,7 +54,9 @@ String androidShellErrorText(L10n l10n, String code, {AndroidShellBackend? backe
 
 /// Setup is separate from screen control; only its master switch gates enabling.
 class AndroidShellPage extends ConsumerStatefulWidget {
-  const AndroidShellPage({super.key});
+  const AndroidShellPage({super.key, this.forAccessibilityRestore = false});
+
+  final bool forAccessibilityRestore;
 
   @override
   ConsumerState<AndroidShellPage> createState() => _AndroidShellPageState();
@@ -275,6 +277,7 @@ class _AndroidShellPageState extends ConsumerState<AndroidShellPage> {
     return AppPage.list(
       title: l10n.androidShellTitle,
       children: [
+        if (widget.forAccessibilityRestore) PhoneNote(text: l10n.a11yRestoreIndependentSetup),
         PhoneNote(tone: NoteTone.warn, text: l10n.androidShellConfirmationNote),
         if (!phone.status.enabled) PhoneNote(text: l10n.androidShellMasterOff),
         ListPageCard(

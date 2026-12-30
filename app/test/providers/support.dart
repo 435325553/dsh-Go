@@ -129,6 +129,7 @@ class FakeProviderBackend implements ProviderBackend {
     bool? useSystemRole,
     ProviderLimitEdit? defaultContextWindow,
     ProviderLimitEdit? defaultMaxTokens,
+    ProviderLimitEdit? maxRetries,
     List<ProviderModelSpec>? models,
     Map<String, String>? headers,
     int? expectedRevision,
@@ -145,6 +146,7 @@ class FakeProviderBackend implements ProviderBackend {
         'useSystemRole': ?useSystemRole,
         if (defaultContextWindow != null) 'defaultContextWindow': defaultContextWindow.value,
         if (defaultMaxTokens != null) 'defaultMaxTokens': defaultMaxTokens.value,
+        if (maxRetries != null) 'maxRetries': maxRetries.value,
         'headers': ?headers,
         if (models != null) 'models': [for (final m in models) m.toJson()],
         'expectedRevision': ?expectedRevision,
@@ -164,6 +166,14 @@ class FakeProviderBackend implements ProviderBackend {
       modelOverrides: old.modelOverrides,
       defaultContextWindow: defaultContextWindow == null ? old.defaultContextWindow : defaultContextWindow.value,
       defaultMaxTokens: defaultMaxTokens == null ? old.defaultMaxTokens : defaultMaxTokens.value,
+      retryPolicy: maxRetries == null
+          ? old.retryPolicy
+          : {
+              for (final entry in (old.retryPolicy ?? const <String, Object?>{}).entries)
+                if (entry.key != 'maxRetries') entry.key: entry.value,
+              'mode': 'normal',
+              'maxRetries': ?maxRetries.value,
+            },
       defaultInput: old.defaultInput,
     );
     revision++;

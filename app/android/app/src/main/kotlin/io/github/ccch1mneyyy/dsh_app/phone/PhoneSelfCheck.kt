@@ -73,7 +73,7 @@ internal class PhoneSelfCheck(
             Starting(client, live).also { starting = it }
         }
         // Registration is on the existing main-thread entry, before the physical reservation.
-        if (!prepareReceiver()) return abandonStart(ticket, Reason.UNAVAILABLE)
+        if (!prepareReceiver()) return abandonStart(ticket, Reason.RECEIVER_UNAVAILABLE)
         val lease = sessions.tryReserveSelfCheck() ?: return abandonStart(ticket, Reason.BUSY)
         val borrow = background.tryBorrowSelfCheck()
         if (borrow == null) {

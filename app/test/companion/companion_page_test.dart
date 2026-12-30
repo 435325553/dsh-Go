@@ -9211,7 +9211,7 @@ void main() {
         'notes': notes,
       });
 
-      for (final action in ['photo only', 'caption', 'rebound']) {
+      for (final action in ['photo only', 'caption', 'rebound', 'file', 'rebound in menu']) {
         testWidgets('room photo tray keeps the selection private until send ($action)', (tester) async {
           final peer = (await tester.runAsync(NotesPeer.open))!;
           peer.respond = (request, _) => NotesPeer.json(request, {
@@ -9224,7 +9224,9 @@ void main() {
           });
           final binding = _LogBindings();
           final photo = DraftAttachment.sniff('park.png', tinyPng);
-          final picker = FakePicker()..images = [photo];
+          final picker = FakePicker()
+            ..images = [photo]
+            ..files = [photo];
           await openLight(
             tester,
             apiKey: '',
@@ -9237,8 +9239,29 @@ void main() {
             ],
           );
           final composer = find.byType(CompanionComposer);
-          await tester.tap(find.descendant(of: composer, matching: find.byIcon(AppIcons.gallery)));
-          await _settle(tester);
+          final gallery = find.descendant(of: composer, matching: find.byIcon(AppIcons.gallery));
+          if (action == 'file' || action == 'rebound in menu') {
+            await tester.longPress(gallery);
+            await _settle(tester);
+            expect(picker.calls, isEmpty);
+            expect(find.byIcon(AppIcons.camera), findsOneWidget);
+            if (action == 'rebound in menu') binding.session = 'replacement';
+            await tester.tap(find.byIcon(AppIcons.files));
+            await _settle(tester);
+            if (action == 'rebound in menu') {
+              expect(picker.calls, isEmpty);
+              expect(find.byType(ComposerTray), findsNothing);
+              expect(host.prompts, isEmpty);
+              await tester.pumpWidget(const SizedBox());
+              await tester.pump(const Duration(seconds: 16));
+              expect(tester.takeException(), isNull);
+              return;
+            }
+            expect(picker.calls, ['files']);
+          } else {
+            await tester.tap(gallery);
+            await _settle(tester);
+          }
           final tray = find.byType(ComposerTray);
           expect(tester.widget<ComposerTray>(tray).items, [photo]);
           expect(host.prompts, isEmpty);

@@ -265,10 +265,11 @@ class _CompanionFullSession {
     final wanted = {for (final row in lines) row['id']! as String};
     // The follow snapshot is a tail window. Read receipts without expanding
     // the UI transcript, and keep every screen id from each visited page.
+    final window = HistoryWindow();
     while (current() && !_screenHistoryComplete && !wanted.every(_screenReceipts.contains)) {
       final before = _screenHistoryBefore;
       try {
-        final page = await client.history(id, throughSeq: snapshot.cursor, beforeSeq: before, maxMessages: 500);
+        final page = await window.read(client, id, throughSeq: snapshot.cursor, beforeSeq: before, current: current);
         if (!current()) return null;
         _rememberScreenReceipts(page.events);
         if (!page.hasMore) {
@@ -673,6 +674,12 @@ class _CompanionFullSession {
         if (prepareError != null) throw prepareError!;
         if (handedOff && controller.promptOutcomeUnknown(requestId!)) {
           throw const CompanionHostError(CompanionHostFailure.unconfirmed);
+        }
+        if (handedOff && controller.promptOpeningTimedOut(requestId!)) {
+          throw const CompanionHostError(CompanionHostFailure.connectTimeout);
+        }
+        if (handedOff && visit.ref.read(provider).writerHeldRequestId == requestId) {
+          throw const CompanionHostError(CompanionHostFailure.writerHeld);
         }
         throw CompanionHostError(CompanionHostFailure.requestFailed, visit.ref.read(provider).error);
       }

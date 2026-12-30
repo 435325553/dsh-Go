@@ -9,6 +9,7 @@ import 'package:dsh_app/state/adaptive_layout_state.dart' show SessionDetailTabC
 import 'package:dsh_app/state/chat_reveal.dart';
 import 'package:dsh_app/state/chat_state.dart' show ChatState;
 import 'package:dsh_app/state/features_state.dart' show jobsProvider;
+import 'package:dsh_app/state/hosts_state.dart' show HostRef, activeHostProvider;
 import 'package:dsh_app/state/session_detail_state.dart';
 import 'package:dsh_app/state/usage_state.dart';
 import 'package:dsh_app/state/workspace_state.dart';
@@ -18,8 +19,9 @@ import 'package:dsh_app/ui/chat/empty_state.dart';
 import 'package:dsh_app/ui/chat/trajectory_sheet.dart' show TrajectoryList;
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
+import 'package:dsh_app/ui/session/trajectory_search.dart';
 import 'package:dsh_app/ui/session/workspace_files.dart';
-import 'package:dsh_client/dsh_client.dart' show JobInfo, TurnTrace, UserChatItem;
+import 'package:dsh_client/dsh_client.dart' show AssistantChatItem, JobInfo, TurnTrace, UserChatItem;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -224,6 +226,82 @@ void main() {
       await pumpFrames(tester);
       expect(container.read(chatRevealProvider)?.promptSeq, 290);
       expect(container.read(chatRevealProvider)?.toTurn, isTrue);
+    });
+
+    testWidgets('trajectory filters loaded text by local date and jumps to the exact reply', (tester) async {
+      usePhoneView(tester);
+      final t = DateTime(2026, 4, 2);
+      final state = ChatState(
+        loading: false,
+        hasMoreHistory: true,
+        items: [
+          UserChatItem(seq: 1, time: t.subtract(const Duration(minutes: 1)).toUtc(), text: 'Blue 灯 之前', images: const [], files: const []),
+          AssistantChatItem(id: 'a2', seq: 2, time: t.toUtc(), text: 'ＢＬＵＥ 灯 零点', reasoning: '隐含内容'),
+          UserChatItem(seq: 3, time: DateTime(2026, 4, 3, 23, 59).toUtc(), text: '灯 Blue 晚上', images: const [], files: const []),
+          AssistantChatItem(id: 'a4', seq: 4, time: DateTime(2026, 4, 4).toUtc(), text: 'Blue 灯 之后', reasoning: ''),
+          AssistantChatItem(id: 'draft', time: t, streaming: true, text: 'Blue 灯 草稿', reasoning: ''),
+        ],
+        turns: [TurnTrace(turn: 1, startSeq: 0, endSeq: 5, start: t, end: t, spans: const [])],
+      );
+      final harness = ChatHarness(session: 's1', states: {'s1': state});
+      await tester.pumpWidget(testApp(const Scaffold(body: TrajectoryTab(sessionId: 's1')), overrides: _overrides(harness)));
+      await pumpFrames(tester, 6);
+      final container = ProviderScope.containerOf(tester.element(find.byType(TrajectoryTab)));
+      await tester.tap(find.byTooltip('查找已加载的消息'));
+      await tester.pumpAndSettle();
+      final material = MaterialLocalizations.of(tester.element(find.byType(TrajectorySearch)));
+      expect(find.text('Blue 灯 草稿'), findsNothing);
+      await tester.enterText(find.byType(TextField), '隐含内容');
+      await tester.pumpAndSettle();
+      expect(find.text('已加载的提问和回复中没有匹配项。'), findsOneWidget);
+      await tester.tap(find.text('加载更早的轮次'));
+      await tester.pumpAndSettle();
+      expect(harness.controllers['s1']!.loadOlderCalls, 1);
+      await tester.enterText(find.byType(TextField), 'blue 灯');
+      await tester.pumpAndSettle();
+      expect(find.text('Blue 灯 之前'), findsOneWidget);
+      expect(find.text('Blue 灯 之后'), findsOneWidget);
+      await tester.tap(find.byTooltip(material.dateRangePickerHelpText));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2'));
+      await tester.pump();
+      await tester.tap(find.text('3'));
+      await tester.pump();
+      await tester.tap(find.text(material.saveButtonLabel));
+      await tester.pumpAndSettle();
+      expect(find.text('Blue 灯 之前'), findsNothing);
+      expect(find.text('Blue 灯 之后'), findsNothing);
+      expect(find.text('灯 Blue 晚上'), findsOneWidget);
+      await tester.tap(find.text('ＢＬＵＥ 灯 零点'));
+      await tester.pumpAndSettle();
+      expect(container.read(chatRevealProvider)?.messageId, 'a2');
+      expect(container.read(chatRevealProvider)?.toTurn, isTrue);
+    });
+
+    testWidgets('an open trajectory search never displays another host with the same session id', (tester) async {
+      usePhoneView(tester);
+      final t = DateTime(2026, 4, 1);
+      final state = ChatState(
+        loading: false,
+        items: [UserChatItem(seq: 1, time: t, text: '旧主机', images: const [], files: const [])],
+        turns: [TurnTrace(turn: 1, startSeq: 0, endSeq: 2, start: t, end: t, spans: const [])],
+      );
+      final harness = ChatHarness(session: 's1', states: {'s1': state});
+      await tester.pumpWidget(testApp(const Scaffold(body: TrajectoryTab(sessionId: 's1')), overrides: _overrides(harness)));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(TrajectoryTab)));
+      await tester.tap(find.byTooltip('查找已加载的消息'));
+      await tester.pumpAndSettle();
+      expect(find.text('旧主机'), findsOneWidget);
+      container.read(activeHostProvider.notifier).select(const HostRef.ssh('another'));
+      harness.controllers['s1']!.emit(ChatState(
+        loading: false,
+        items: [UserChatItem(seq: 1, time: t, text: '新主机', images: const [], files: const [])],
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('新主机'), findsNothing);
+      expect(find.text('旧主机'), findsNothing);
+      expect(container.read(chatRevealProvider), isNull);
     });
 
     testWidgets('trajectory calendar jumps to the first loaded prompt on a chosen local day', (tester) async {

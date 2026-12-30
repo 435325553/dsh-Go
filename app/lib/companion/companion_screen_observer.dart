@@ -32,6 +32,11 @@ class CompanionScreenObserver {
   static const _channel = MethodChannel('dsh/phone');
   static const _events = EventChannel('dsh/companion_screen/state');
   final state = ValueNotifier<Map<String, Object?>>(const {'enabled': false});
+
+  // Settings can explain a skipped read without persisting a window or app identity.
+  final _captureIssue = ValueNotifier<String?>(null);
+  ValueListenable<String?> get captureIssue => _captureIssue;
+
   final _pace = CompanionScreenPace();
   CompanionScreenHistoryScope? _quipHistoryScope;
   late final void Function(String) _userCallback;
@@ -129,6 +134,7 @@ class CompanionScreenObserver {
     if (_disposed || _interactive == value) return;
     _interactive = value;
     if (value == true) _inactive = false;
+    if (value == false) _captureIssue.value = null;
     _schedule();
   }
 
@@ -194,6 +200,7 @@ class CompanionScreenObserver {
     if (agent.onScreenVisionResult == _visionCallback) agent.onScreenVisionResult = null;
     if (agent.onScreenRouteChanged == _routeCallback) agent.onScreenRouteChanged = null;
     if (agent.onScreenCancelled == _cancelCallback) agent.onScreenCancelled = null;
+    _captureIssue.dispose();
     state.dispose();
   }
 
@@ -350,6 +357,7 @@ class CompanionScreenObserver {
       _inactive = false;
     }
     if (next['generation'] != state.value['generation'] ||
+        (state.value['resident_active'] == true && next['resident_active'] == false) ||
         next['enabled'] != true ||
         (next['muted_until_ms'] as num? ?? 0) > DateTime.now().millisecondsSinceEpoch) {
       _cancel();
@@ -434,6 +442,7 @@ class CompanionScreenObserver {
   // This callback only drops the sample; it never cancels the Agent again.
   void _retireSample() {
     _generation++;
+    _captureIssue.value = null;
     _sampling = false;
     _validating = false;
     _inFlightSample = null;
@@ -730,6 +739,10 @@ class CompanionScreenObserver {
       );
       if (!_enabled || generation != _generation) return;
       final status = sample?['status'];
+      _captureIssue.value = _interactive != false && status is String &&
+              const {'protected', 'phone_busy', 'ocr_unavailable'}.contains(status)
+          ? status
+          : null;
       // A known-inactive probe asks for text only. Native checks its live gate
       // before and after capture; a non-inactive reply restores normal ticks.
       // A missing reply is not evidence of recovery.

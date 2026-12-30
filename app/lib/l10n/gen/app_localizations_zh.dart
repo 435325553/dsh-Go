@@ -58,6 +58,9 @@ class L10nZh extends L10n {
   String get a11yRestoreCopied => '授权命令已复制';
 
   @override
+  String get a11yRestoreIndependentSetup => '在这里配置 Shizuku 或配对自连 ADB，无需打开 Android Shell。完成后返回「自动恢复无障碍」，再点按授权。';
+
+  @override
   String get accessPickTitle => '想让 DSH Go 帮你做哪些事';
 
   @override
@@ -11173,6 +11176,36 @@ class L10nZh extends L10n {
   String get companionScreenDetailHint => '主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。';
 
   @override
+  String get companionAssistantCalendarDenied => '尚未允许读取日历。如需开启，请在系统应用权限中允许访问日历。';
+
+  @override
+  String get companionAssistantPermissionsMissing => '无法打开权限页。请在系统设置中找到 DSH Go，查看应用权限。';
+
+  @override
+  String get companionConnectTimeout => '连接主机超时。请检查主机和网络后重试。';
+
+  @override
+  String get companionMemoryContextChanged => '这段对话的记忆已变更。请回到小屋确认当前对话，再试一次。';
+
+  @override
+  String get companionMemoryAutoOrganize => '自动整理聊天';
+
+  @override
+  String get companionMemoryAutoOrganizeHint => '用模型从聊天提取记忆并按天整理，适用于本机所有伙伴。暂停不影响手动增删改，重新开启后会处理待整理的聊天。';
+
+  @override
+  String get companionPhotoSources => '相册，长按选择图片来源';
+
+  @override
+  String get companionScreenLastProtected => '上次跳过了受保护或不适合读取的画面';
+
+  @override
+  String get companionScreenLastOcr => '上次未读到可用文字，请检查本机文字识别';
+
+  @override
+  String get companionScreenLastPhoneBusy => '上次正在操控手机，已跳过看屏';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '「$room」那边等你拿个主意：$question';
   }
@@ -13878,7 +13911,7 @@ class L10nZh extends L10n {
   String get engineAccountNickname => '昵称';
 
   @override
-  String get engineProviderLimits => '渠道默认容量';
+  String get engineProviderLimits => '容量与重试';
 
   @override
   String get engineProviderLimitsHint => '单独设置的模型优先。留空用引擎默认值，可填精确值如 64000。上下文长度用于估算用量和压缩时机，超长请求仍可能发送。';
@@ -13947,6 +13980,24 @@ class L10nZh extends L10n {
 
   @override
   String get engineGuestDnsInvalid => '请填入 1 至 3 个 IPv4 或 IPv6 地址';
+
+  @override
+  String get engineProviderBrowseByChannel => '按渠道';
+
+  @override
+  String get engineProviderBrowseByModel => '按模型';
+
+  @override
+  String get engineProviderRetryCount => '请求重试次数';
+
+  @override
+  String get engineProviderRetryNote => '仅在主机判定为可重试时生效。填 0 关闭重试，留空沿用主机设置。';
+
+  @override
+  String get engineProviderRetryManaged => '此渠道使用主机的自定义重试策略，保存时将保留该策略。';
+
+  @override
+  String get engineProviderRetryInvalid => '请输入 0 或正整数';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -17856,6 +17907,12 @@ class L10nZh extends L10n {
   String get hubSettingsLiveProcessCountHint => '保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。';
 
   @override
+  String get hubSessionSearchLoaded => '查找已加载的消息';
+
+  @override
+  String get hubSessionSearchLoadedEmpty => '已加载的提问和回复中没有匹配项。';
+
+  @override
   String get iosSaveToFiles => '存到「文件」';
 
   @override
@@ -18155,7 +18212,7 @@ class L10nZh extends L10n {
   String get iosPhoneLinkErrorDdiDownload => '镜像下载没成功。检查网络后再试。';
 
   @override
-  String get iosPhoneLinkErrorDdiIntegrity => '下载的镜像没通过校验，已经丢掉了。';
+  String get iosPhoneLinkErrorDdiIntegrity => '镜像未通过校验。请重新下载镜像缓存，应用会校验并复用有效文件。';
 
   @override
   String get iosPhoneLinkErrorDdiUnsupported => '没有适合这台手机型号或系统版本的镜像。';
@@ -20607,7 +20664,7 @@ class L10nZh extends L10n {
   String get performanceKeepScreenOn => '任务运行时保持屏幕常亮';
 
   @override
-  String get performanceKeepScreenOnHint => '只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。';
+  String get performanceKeepScreenOnHint => '查看运行中的对话或后台屏预览画面时保持亮屏。离开、切到后台或任务结束后恢复系统熄屏时间。';
 
   @override
   String get performanceSlowConnect => '延长本机引擎连接等待';
@@ -22401,6 +22458,8 @@ class L10nZh extends L10n {
       'cleanup': '资源清理未确认，请重连通道后再查。',
       'denied': '系统拒绝了该操作。',
       'timeout': '操作超时，已派发任务仍可能完成。',
+      'foreground': '自检需要在前台启动。请回到此页，再点开始检查。',
+      'receiver': '未能监听熄屏事件，自检未启动。请重新打开应用后再试。',
       'channel': '自检无法使用所选通道。请在「不打扰模式」中检查连接。',
       'unavailable': '本机状态或所选通道不可用。',
       'target_unavailable': '无法核实固定目标，请先完成清理再重测。',
@@ -27820,7 +27879,7 @@ class L10nZh extends L10n {
   String get remoteCellularRelay => '蜂窝网络仅用 Relay';
 
   @override
-  String get remoteCellularRelayHint => '下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网仍自动选路。';
+  String get remoteCellularRelayHint => '下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网沿用所选的连接方式。';
 
   @override
   String get remoteSshNoCredentials => '免凭据';

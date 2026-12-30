@@ -24,6 +24,13 @@ import 'support.dart';
 
 class _Rpc extends WebRpc {
   final updates = StreamController<RemoteEvent>.broadcast();
+  Object? receipt;
+
+  @override
+  Future<Object?> call(String method, Object? params, {Duration? timeout}) {
+    if (method == 'attention.ackUnread') receipt = params;
+    return super.call(method, params, timeout: timeout);
+  }
 
   @override
   Stream<RemoteEvent> get events => updates.stream;
@@ -155,6 +162,26 @@ void main() {
     await pump(tester, hostId: 'previous');
     expect(find.text(appL10n.remoteAttentionTitle), findsNothing);
     expect(rpc.calls, isEmpty);
+  });
+
+  testWidgets('mark all read sends one receipt for results, leaving questions and approvals alone', (tester) async {
+    await pump(tester);
+    await open(tester);
+    expect(find.byTooltip(appL10n.remoteForumMarkAllRead), findsNothing);
+    rpc.send({'type': 'upsert', 'item': _item('failed', 'failed_unread'), 'revision': 2});
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(appL10n.remoteForumMarkAllRead));
+    await tester.pump();
+    expect(rpc.calls, ['attention.follow', 'attention.ackUnread']);
+    expect(rpc.receipt, {
+      'itemIds': ['failed', 'done'],
+    });
+    rpc.send({'type': 'remove', 'itemId': 'done', 'revision': 3});
+    rpc.send({'type': 'remove', 'itemId': 'failed', 'revision': 3});
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(appL10n.remoteForumMarkAllRead), findsNothing);
+    expect(find.text('Title ask'), findsOneWidget);
+    expect(find.text('Title approve'), findsOneWidget);
   });
 
   testWidgets('one follower for drawer and page, read receipt is only for a result and jump is DSH only', (

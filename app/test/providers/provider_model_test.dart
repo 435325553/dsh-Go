@@ -589,6 +589,7 @@ class _RefusingBackend extends FakeProviderBackend {
     bool? useSystemRole,
     ProviderLimitEdit? defaultContextWindow,
     ProviderLimitEdit? defaultMaxTokens,
+    ProviderLimitEdit? maxRetries,
     List<ProviderModelSpec>? models,
     Map<String, String>? headers,
     int? expectedRevision,

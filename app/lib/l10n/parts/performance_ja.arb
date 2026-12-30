@@ -35,7 +35,7 @@
   "performanceFrameCacheHint": "描画がより滑らかになりますが、タッチ応答がわずかに遅れます",
   "searchKwRefreshRate": "リフレッシュレート 高リフレッシュ 120Hz 90Hz 滑らか",
   "performanceKeepScreenOn": "タスク実行中は画面を点灯したままにする",
-  "performanceKeepScreenOnHint": "実行中のチャットを開いている間だけ自動消灯を防ぎます。チャットを離れる、別のアプリに切り替える、またはタスクが終了すると、システム設定に戻ります。",
+  "performanceKeepScreenOnHint": "実行中のチャットやバックグラウンド画面のライブプレビューを見ている間、自動消灯を防ぎます。画面を離れる、アプリを切り替える、またはタスクが終了すると、システム設定に戻ります。",
   "performanceSlowConnect": "ローカルエンジンの接続待機時間を延長",
   "performanceSlowConnectHint": "低速回線で再試行が続く場合に有効にします。ローカルエンジンの再起動後、次のアドレスを試すまで最大 2 秒待ちます。IPv6 が応答しない場合は遅くなることがあります。"
 }

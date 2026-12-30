@@ -257,7 +257,7 @@ class _WebHomeState extends ConsumerState<WebHome> {
       LocalDshWeb() => LocalWebScreen(key: ObjectKey(link), handle: _handle, link: link, onSession: onSession),
       SshDshWeb(:final url, :final hostName) => WebViewPage(
         // A new forward (reconnect) or layout switch: a new page.
-        key: ValueKey((link, url, phoneLayout, hybrid)),
+        key: WebLaunchKey((link, url, phoneLayout, hybrid)),
         url: url,
         title: context.l10n.webTitle,
         subtitle: hostName,

@@ -72,6 +72,23 @@ void main() {
     expect(rpc.controller.hasListener, isFalse);
   });
 
+  test('deltas before the first snapshot keep unrelated requests and do not resurrect removed ones', () async {
+    final rows = <List<String>>[];
+    final sub = host.followAttention().listen((items) => rows.add([for (final item in items) item.id]));
+    push(3, {'type': 'remove', 'itemId': 'ask'});
+    push(4, {'type': 'remove', 'itemId': 'obsolete'});
+    push(4, {'type': 'upsert', 'item': _item('new', 'waiting_approval')});
+    await Future<void>.delayed(Duration.zero);
+    expect(rows, isEmpty, reason: 'a delta alone is not a complete inbox');
+    rpc.first.complete({
+      'revision': 3,
+      'items': [_item('ask', 'waiting_question'), _item('obsolete', 'running')],
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(rows.single, ['ask', 'new']);
+    await sub.cancel();
+  });
+
   test('same revision can remove and upsert, including multiple read receipts', () async {
     final rows = <List<RemoteAttentionItem>>[];
     final sub = host.followAttention().listen(rows.add);

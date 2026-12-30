@@ -7,11 +7,15 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/performance/performance_state.dart';
 import 'package:dsh_app/phone/phone_channel.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/ui/phone/background_preview.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../shell/golden_harness.dart';
 
@@ -557,6 +561,81 @@ void main() {
           await channel.events.close();
           expect(images.created.every((image) => image.debugDisposed), isTrue);
         } finally { images.restore(); }
+      }
+    });
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('#1873 keep the screen on only for visible frames with the task preference enabled', (tester) async {
+    await tester.runAsync<void>(() async {
+      _resume(tester);
+      final native = _NativePreview()..install();
+      final images = _Images()..install();
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('dsh/app');
+      final requests = <bool>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'setTaskScreenOn') requests.add(call.arguments['on'] as bool);
+        return null;
+      });
+      SharedPreferences.setMockInitialValues({});
+      try {
+        await tester.pumpWidget(
+          goldenApp(
+            brightness: Brightness.light,
+            overrides: [operatingSystemProvider.overrideWithValue('android')],
+            home: PhoneBackgroundPreviewDialog(channel: PhoneChannel(preview: _events), taskId: 7),
+          ),
+        );
+        await _flush(tester);
+        final context = tester.element(find.byType(PhoneBackgroundPreviewDialog));
+        final prefs = ProviderScope.containerOf(context).read(performancePrefsProvider.notifier);
+        await prefs.ready;
+        await _frame(tester, native, images, 1);
+        expect(requests, isEmpty);
+        await prefs.setKeepScreenOn(true);
+        await _flush(tester);
+        await _frame(tester, native, images, 2);
+        await _frame(tester, native, images, 3);
+        expect(requests, [true]);
+        native.emit(_event('protected', 4));
+        await _flush(tester);
+        expect(requests, [true, false]);
+        await _frame(tester, native, images, 5);
+        final navigator = Navigator.of(context);
+        unawaited(
+          navigator.push<void>(
+            PageRouteBuilder<void>(
+              opaque: false,
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+              pageBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        );
+        await _flush(tester);
+        expect(requests, [true, false, true, false]);
+        navigator.pop();
+        await _flush(tester);
+        expect(requests.last, isFalse);
+        await _frame(tester, native, images, 6);
+        _pause(tester);
+        await _flush(tester);
+        expect(requests, [true, false, true, false, true, false]);
+        _resume(tester);
+        await _flush(tester);
+        expect(requests.last, isFalse);
+        await _frame(tester, native, images, 7);
+        expect(requests.last, isTrue);
+        await _unmount(tester);
+        expect(requests.last, isFalse);
+      } finally {
+        try {
+          await _unmount(tester);
+        } finally {
+          images.restore();
+          messenger.setMockMethodCallHandler(channel, null);
+        }
       }
     });
     expect(tester.takeException(), isNull);

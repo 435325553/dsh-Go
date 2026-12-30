@@ -220,8 +220,8 @@ final performancePrefsProvider = NotifierProvider<PerformancePrefsController, Pe
   PerformancePrefsController.new,
 );
 
-/// Only a running chat on the current route watches this. Sharing the request
-/// lets two stacked chat pages hand it over without clearing each other's flag.
+/// Running chats and active preview images watch this while visible. Sharing the
+/// request lets stacked routes hand it over without clearing each other's flag.
 final taskScreenProvider = Provider.autoDispose<void>((ref) {
   if (ref.watch(operatingSystemProvider) != 'android') return;
   if (!ref.watch(performancePrefsProvider.select((s) => s.keepScreenOn))) return;

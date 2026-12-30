@@ -97,7 +97,7 @@
   "iosPhoneLinkErrorPairingRejected": "El teléfono no aceptó esta credencial de emparejamiento. Genera una nueva y vuelve a importarla.",
   "iosPhoneLinkErrorDdiNeeded": "Monta primero la imagen de desarrollador. La comprobación no la descarga ni la monta.",
   "iosPhoneLinkErrorDdiDownload": "Error al descargar la imagen. Comprueba tu red e inténtalo de nuevo.",
-  "iosPhoneLinkErrorDdiIntegrity": "La imagen descargada no pasó la verificación y se descartó.",
+  "iosPhoneLinkErrorDdiIntegrity": "No se pudo verificar la imagen. Vuelve a descargar la caché para comprobar los archivos y reutilizar los válidos.",
   "iosPhoneLinkErrorDdiUnsupported": "No hay una imagen compatible para el modelo o la versión de iOS de este teléfono.",
   "iosPhoneLinkErrorDdiMount": "No se pudo montar la imagen de desarrollador.",
   "iosPhoneLinkErrorDdiPersonalization": "Falló la personalización de la imagen. Comprueba la red y vuelve a intentarlo.",

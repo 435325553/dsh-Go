@@ -1,7 +1,6 @@
 // A plugin's status line above the composer (`composer.strip`): the plugin's
-// icon and one short line bound to its live data — 「本对话 ¥0.42 · 今日 ¥3.1」. The user can switch lines. It
-// gives way to the activity strip while a reply is generating (same place,
-// never both).
+// icon and one short line bound to its live data — 「本对话 ¥0.42 · 今日 ¥3.1」.
+// In DSH chat the line stays in the deck behind the activity or question.
 
 import 'dart:async';
 
@@ -340,8 +339,7 @@ class ComposerStripPane extends ConsumerWidget {
   );
 }
 
-/// The strip on the chat screen. [visible] false (a reply generating, read
-/// only) sinks it; without plugin lines it takes no room at all.
+/// The strip takes no room when hidden or when no plugin has a line ready.
 class ComposerStripSlot extends ConsumerStatefulWidget {
   const ComposerStripSlot({super.key, required this.sessionId, required this.visible, this.backend});
 

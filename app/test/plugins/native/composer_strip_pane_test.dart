@@ -1,7 +1,15 @@
 import 'package:dsh_app/plugins/native/native_model.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
+import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/ui/chat/chat_screen.dart';
+import 'package:dsh_app/ui/chat/composer.dart';
+import 'package:dsh_app/ui/chat/dock/dock_stack.dart';
+import 'package:dsh_app/ui/chat/dock/question_bar.dart';
+import 'package:dsh_app/ui/chat/run_info.dart';
+import 'package:dsh_app/ui/chat/widgets/activity_strip.dart';
+import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
 import 'package:dsh_app/ui/plugins/native/composer_strip.dart';
 import 'package:dsh_app/ui/plugins/native/native_panel.dart';
 import 'package:dsh_app/ui/session/conversation_panel.dart';
@@ -20,7 +28,10 @@ class _Plugins extends ConversationPaneController {
 }
 
 void main() {
-  setUpAll(loadTestFonts);
+  setUpAll(() async {
+    await loadTestFonts();
+    await WhaleSprites.load();
+  });
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   const running = ChatState(loading: false, running: true);
@@ -68,6 +79,126 @@ void main() {
       'data': {'text': text},
     });
   }
+
+  Future<(ChatHarness, FakeBridge)> openDock(WidgetTester t, {bool readOnly = false}) async {
+    usePhoneView(t);
+    mockClipboard(t);
+    final bridge = FakeBridge(
+      contributions([
+        plugin(
+          'quota',
+          strip: [
+            {'id': 'balance', 'live': true},
+          ],
+        ),
+      ]),
+    );
+    final harness = ChatHarness(
+      session: 's1',
+      states: const {'s1': idle},
+      extra: [
+        ...nativeOverrides(bridge),
+        if (readOnly)
+          subagentParentProvider('s1').overrideWithValue(
+            const SubagentParent(
+              address: SubagentAddress(parentSessionId: 'p', childSessionId: 's1', mode: SubagentMode.oneShot),
+              label: 'Child',
+              parentTitle: 'Parent',
+            ),
+          ),
+      ],
+    );
+    await t.pumpWidget(testApp(const ChatScreen(), overrides: harness.overrides));
+    await pumpFrames(t, 9);
+    if (!readOnly) {
+      push(bridge, 'balance', 'Quota');
+      await pumpFrames(t);
+    }
+    return (harness, bridge);
+  }
+
+  testWidgets('reply dock keeps a plugin card behind activity and questions with the draft intact', (t) async {
+    final (harness, bridge) = await openDock(t);
+    final line = find.byType(ComposerStripSlot);
+    final deck = find.byType(DockStack);
+    final activity = find.byType(ActivityStripSlot);
+    final field = find.descendant(of: find.byType(Composer), matching: find.byType(EditableText));
+    expect(find.text('Quota'), findsOneWidget);
+    await t.enterText(field, 'Draft for later');
+    await t.pump();
+    final controller = harness.controllers['s1']!;
+    controller.emit(running);
+    await pumpFrames(t, 9);
+    expect(t.getSize(line).height, greaterThan(0));
+    expect(t.getTopLeft(activity).dy, greaterThan(t.getTopLeft(line).dy));
+    await t.drag(deck, const Offset(0, 60));
+    await pumpFrames(t, 9);
+    expect(t.getTopLeft(line).dy, greaterThan(t.getTopLeft(activity).dy));
+    expect(t.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+    expect(t.widget<EditableText>(field).controller.text, 'Draft for later');
+
+    ChatState waitFor(String text) => ChatState(
+      loading: false,
+      running: true,
+      questions: [
+        UserQuestionRequest(
+          eventId: 'q',
+          sessionId: 's1',
+          questions: [UserQuestion(id: 'note', question: text)],
+        ),
+      ],
+    );
+    controller.emit(waitFor('Which item?'));
+    await pumpFrames(t, 9);
+    final waiting = find.byWidgetPredicate((w) => w is QuestionDockSlot && w.waiting);
+    expect(t.getTopLeft(waiting).dy, greaterThan(t.getTopLeft(line).dy));
+    expect(activity, findsNothing);
+    await t.drag(deck, const Offset(0, 60));
+    await pumpFrames(t, 9);
+    controller.emit(waitFor('Which item to keep?'));
+    await pumpFrames(t, 9);
+    expect(t.getTopLeft(line).dy, greaterThan(t.getTopLeft(waiting).dy));
+    controller.emit(idle);
+    await pumpFrames(t, 9);
+    expect(t.getSize(line).height, greaterThan(0));
+    expect(t.widget<EditableText>(field).controller.text, 'Draft for later');
+    expect(bridge.socket.sent.where((m) => m['t'] == 'sub' && m['id'] == 'balance'), hasLength(1));
+  });
+
+  testWidgets('reply dock prioritizes a new approval, then returns to the pending question', (t) async {
+    final (harness, _) = await openDock(t);
+    final controller = harness.controllers['s1']!;
+    const approval = ApprovalRequest(eventId: 'a', sessionId: 's1', toolName: 'read');
+    const question = UserQuestionRequest(
+      eventId: 'q',
+      sessionId: 's1',
+      questions: [UserQuestion(id: 'note', question: 'Which item?')],
+    );
+    controller.emit(running);
+    await pumpFrames(t, 9);
+    final deck = find.byType(DockStack);
+    final plugin = find.byType(ComposerStripSlot);
+    await t.drag(deck, const Offset(0, 60));
+    await pumpFrames(t, 9);
+    controller.emit(const ChatState(loading: false, running: true, approvals: [approval], questions: [question]));
+    await pumpFrames(t, 9);
+    expect(t.widget<ActivityStrip>(find.byType(ActivityStrip)).activity.kind, ActivityKind.approval);
+    expect(t.getTopLeft(find.byType(ActivityStripSlot)).dy, greaterThan(t.getTopLeft(plugin).dy));
+    await t.drag(deck, const Offset(0, 60));
+    await pumpFrames(t, 9);
+    controller.emit(const ChatState(loading: false, running: true, questions: [question]));
+    await pumpFrames(t, 9);
+    final waiting = find.byWidgetPredicate((w) => w is QuestionDockSlot && w.waiting);
+    expect(t.getTopLeft(waiting).dy, greaterThan(t.getTopLeft(plugin).dy));
+  });
+
+  testWidgets('reply dock omits composer strips in read-only child sessions', (t) async {
+    final (harness, bridge) = await openDock(t, readOnly: true);
+    harness.controllers['s1']!.emit(running);
+    await pumpFrames(t, 9);
+    expect(find.byType(ComposerStripSlot), findsNothing);
+    expect(bridge.sockets.where((socket) => socket.subOf('balance') != null), isEmpty);
+  });
 
   testWidgets('during a reply, the plugins pane reuses the composer feed and its tap within that session', (t) async {
     final bridge = FakeBridge(

@@ -87,7 +87,7 @@ App                                   dsh-go-bridge（宿主）                 
 |---|---|---|---|---|
 | `composer.actions` | 输入框上方胶囊行（与 ui.json `quickActions` 合并；ui.json 的排序、隐藏优先；总计显示 ≤ 8 个由 App 管） | `id`、`label`（必填）、`icon`、`effect` | 2 | `label` ≤ 10 |
 | `message.actions` | 助手/用户消息菜单与消息选词工具栏，按插件分组，组名 = 插件 `title` | `id`、`label`（必填）、`icon`、`effect` | 2 | `label` ≤ 12 |
-| `composer.strip` | 输入框上方一行（与活动条互斥，生成中让位；多插件轮流，同时 1 条，App 管） | `id`、`icon`、`text`（静态兜底）、`segments`、`shape`、`progress`、`tone`、`panel` | 1 | `text` ≤ 60 |
+| `composer.strip` | 输入框上方一行。普通对话生成回复时排在活动或待答卡片后，可滑动查看。多个插件轮流，App 同时显示 1 条 | `id`、`icon`、`text`（静态兜底）、`segments`、`shape`、`progress`、`tone`、`panel` | 1 | `text` ≤ 60 |
 | `panels` | 对话详情页「插件」页签、全部功能、聊天页面板 | `id`、`title`（必填）、`icon`、`placement`、`view` | 4 | `title` ≤ 16 |
 
 条目字段说明：

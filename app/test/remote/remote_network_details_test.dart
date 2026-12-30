@@ -252,10 +252,16 @@ void main() {
     expect(find.textContaining('下次用蜂窝网络连接时'), findsOneWidget);
     await tester.tap(find.text('跳过 TURN'));
     await frames(tester);
-    expect(tester.widget<Switch>(find.descendant(of: cellular, matching: find.byType(Switch))).value, isFalse);
+    bool cellularEnabled() => tester.widget<Switch>(find.descendant(of: cellular, matching: find.byType(Switch))).value;
+    expect(cellularEnabled(), isTrue);
     expect(find.textContaining('失败直接使用 Relay'), findsOneWidget);
     await tester.tap(find.text('TURN 优先'));
     await frames(tester);
+    expect(find.textContaining('TURN → Relay'), findsOneWidget);
+    expect(cellularEnabled(), isTrue);
+    await tester.tap(find.text('蜂窝网络仅用 Relay'));
+    await frames(tester);
+    expect(cellularEnabled(), isFalse);
     expect(find.textContaining('TURN → Relay'), findsOneWidget);
     await tester.tap(find.text('仅 Relay'));
     await frames(tester);

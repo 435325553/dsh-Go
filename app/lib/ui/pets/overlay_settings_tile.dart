@@ -213,7 +213,8 @@ class _OverlayRendererTile extends ConsumerWidget {
     final name = ref.watch(companionNameProvider);
     final selected = ref.watch(petPrefsProvider.select((p) => p.overlayRenderer)) == PetOverlayRenderer.companion;
     final available = availability is AsyncData<String?> && availability.value == null;
-    final reason = availability.hasError ? 'companion_storage' : availability.asData?.value ?? running.problem;
+    final packProblem = availability.hasError ? 'companion_storage' : availability.asData?.value;
+    final reason = selected ? packProblem ?? running.problem : running.problem ?? packProblem;
     final failed = selected && reason == null && fallback;
     final retryHint = switch (reason) {
       'companion_storage' => l10n.botsPetOverlayStorageFailed,
@@ -248,7 +249,7 @@ class _OverlayRendererTile extends ConsumerWidget {
           ? TextButton(
               onPressed: () {
                 if (!available) ref.invalidate(companionFloatAvailabilityProvider);
-                if (selected && (failed || running.problem != null)) {
+                if (failed || running.problem != null) {
                   unawaited(ref.read(companionFloatProvider.notifier).retry());
                 }
               },

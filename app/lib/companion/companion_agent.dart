@@ -493,6 +493,9 @@ class CompanionAgent extends ChangeNotifier {
   CompanionLightError _turnFailure(Object error) => switch (error) {
     CompanionLightError() => error,
     DshRemoteException(code: 'companion/agent-retry-closed') => const CompanionHostError(CompanionHostFailure.retryClosed),
+    DshRemoteException(code: 'companion/context-restarted') => const CompanionHostError(CompanionHostFailure.contextRestarted),
+    DshRemoteException(code: 'companion/phone-memory-unsupported') => const CompanionHostError(CompanionHostFailure.memoryUnsupported),
+    DshRemoteException(code: 'companion/memory-context-stale') => const CompanionHostError(CompanionHostFailure.memoryChanged),
     DshRemoteException(code: 'companion/selection-changed') => const CompanionHostError(CompanionHostFailure.selectionChanged),
     DshRemoteException(code: 'companion/model-unavailable' || 'session/model-unavailable' || 'companion/model-restore-unavailable') =>
         const CompanionHostError(CompanionHostFailure.modelUnavailable),

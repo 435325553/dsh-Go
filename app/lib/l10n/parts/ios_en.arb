@@ -98,7 +98,7 @@
   "iosPhoneLinkErrorPairingRejected": "The phone didn't accept this pairing record. Make a new one and import it.",
   "iosPhoneLinkErrorDdiNeeded": "Mount a developer disk image first. Checking the connection does not download or mount one.",
   "iosPhoneLinkErrorDdiDownload": "The download didn't work. Check the network and try again.",
-  "iosPhoneLinkErrorDdiIntegrity": "The downloaded image failed its check and was thrown away.",
+  "iosPhoneLinkErrorDdiIntegrity": "Image verification failed. Download the image cache again to check and reuse valid files.",
   "iosPhoneLinkErrorDdiUnsupported": "There's no image for this phone's model or iOS version.",
   "iosPhoneLinkErrorDdiMount": "Could not mount the developer disk image.",
   "iosPhoneLinkErrorDdiPersonalization": "Image personalization failed. Check your network and try again.",

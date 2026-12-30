@@ -58,6 +58,10 @@ class L10nKo extends L10n {
   String get a11yRestoreCopied => '권한 명령을 복사했어요';
 
   @override
+  String get a11yRestoreIndependentSetup =>
+      '여기에서 Shizuku를 설정하거나 자체 ADB를 페어링하세요. Android Shell을 켤 필요는 없습니다. 완료되면 접근성 자동 복원으로 돌아가서 권한을 부여하세요.';
+
+  @override
   String get accessPickTitle => 'DSH Go가 어떤 일을 도와드릴까요?';
 
   @override
@@ -11234,6 +11238,37 @@ class L10nKo extends L10n {
       '호스트와 모델이 지원하면 화면과 앨범 이미지의 긴 쪽을 512에서 최대 1024픽셀로 늘립니다. 작은 글씨가 더 잘 보이지만 데이터와 메모리 사용량이 늘고 비용이 증가할 수 있습니다.';
 
   @override
+  String get companionAssistantCalendarDenied => '캘린더 접근이 허용되지 않았습니다. 시스템 앱 권한에서 허용할 수 있어요.';
+
+  @override
+  String get companionAssistantPermissionsMissing => '권한 화면을 열 수 없습니다. 시스템 설정에서 DSH Go를 찾아 앱 권한을 확인하세요.';
+
+  @override
+  String get companionConnectTimeout => '호스트 연결 시간이 초과됐어요. 호스트와 네트워크를 확인하고 다시 시도하세요.';
+
+  @override
+  String get companionMemoryContextChanged => '이 대화의 기억이 변경됐어요. 방으로 돌아가 현재 대화를 확인하고 다시 시도하세요.';
+
+  @override
+  String get companionMemoryAutoOrganize => '대화 자동 정리';
+
+  @override
+  String get companionMemoryAutoOrganizeHint =>
+      '이 기기의 모든 파트너에 대해 모델이 대화에서 기억을 추출하고 날짜별로 정리해요. 일시 중지 중에도 카드를 직접 추가, 수정, 삭제할 수 있어요. 다시 켜면 대기 중인 대화도 처리해요.';
+
+  @override
+  String get companionPhotoSources => '사진. 길게 눌러 이미지 출처 선택';
+
+  @override
+  String get companionScreenLastProtected => '보호되었거나 읽을 수 없는 화면을 지난번에 건너뛰었어요';
+
+  @override
+  String get companionScreenLastOcr => '지난번에 텍스트를 읽지 못했어요. 기기의 문자 인식을 확인하세요';
+
+  @override
+  String get companionScreenLastPhoneBusy => '지난번에는 휴대전화가 제어 중이어서 화면 확인을 건너뛰었어요';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '\'$room\' 방에서 결정을 기다리고 있어요: $question';
   }
@@ -13955,7 +13990,7 @@ class L10nKo extends L10n {
   String get engineAccountNickname => '별명';
 
   @override
-  String get engineProviderLimits => '기본 토큰 한도';
+  String get engineProviderLimits => '토큰 한도 및 재시도';
 
   @override
   String get engineProviderLimitsHint =>
@@ -14030,6 +14065,24 @@ class L10nKo extends L10n {
 
   @override
   String get engineGuestDnsInvalid => 'IPv4 또는 IPv6 주소를 1~3개 입력하세요';
+
+  @override
+  String get engineProviderBrowseByChannel => '채널별';
+
+  @override
+  String get engineProviderBrowseByModel => '모델별';
+
+  @override
+  String get engineProviderRetryCount => '요청 재시도 횟수';
+
+  @override
+  String get engineProviderRetryNote => '호스트에서 재시도할 수 있는 오류에 적용됩니다. 0은 재시도 안 함, 빈칸은 호스트 설정을 사용합니다.';
+
+  @override
+  String get engineProviderRetryManaged => '이 채널의 호스트에서 지정한 재시도 정책은 저장 후에도 유지됩니다.';
+
+  @override
+  String get engineProviderRetryInvalid => '0 또는 양의 정수를 입력하세요';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -17949,6 +18002,12 @@ class L10nKo extends L10n {
   String get hubSettingsLiveProcessCountHint => '최근에 완료한 단계를 남기고 이전 단계는 한 줄로 접습니다. 0을 입력하면 진행 중인 단계와 답변만 표시됩니다.';
 
   @override
+  String get hubSessionSearchLoaded => '불러온 메시지 검색';
+
+  @override
+  String get hubSessionSearchLoadedEmpty => '불러온 질문과 답변에서 일치하는 항목이 없습니다.';
+
+  @override
   String get iosSaveToFiles => '\'파일\'에 저장';
 
   @override
@@ -18257,7 +18316,7 @@ class L10nKo extends L10n {
   String get iosPhoneLinkErrorDdiDownload => '이미지 다운로드에 실패했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.';
 
   @override
-  String get iosPhoneLinkErrorDdiIntegrity => '다운로드한 이미지가 무결성 검증을 통과하지 못해 삭제했어요.';
+  String get iosPhoneLinkErrorDdiIntegrity => '이미지를 검증하지 못했습니다. 이미지 캐시를 다시 다운로드하면 파일을 검사해 유효한 파일을 재사용합니다.';
 
   @override
   String get iosPhoneLinkErrorDdiUnsupported => '이 기기 모델이나 iOS 버전에 맞는 이미지가 없어요.';
@@ -20722,7 +20781,7 @@ class L10nKo extends L10n {
 
   @override
   String get performanceKeepScreenOnHint =>
-      '실행 중인 채팅을 보는 동안에만 화면이 자동으로 꺼지지 않습니다. 채팅을 나가거나 앱을 전환하거나 작업이 끝나면 시스템 설정으로 돌아갑니다.';
+      '실행 중인 채팅이나 백그라운드 화면의 실시간 미리보기를 보는 동안 화면이 꺼지지 않습니다. 화면을 나가거나 앱을 전환하거나 작업이 끝나면 시스템 설정으로 돌아갑니다.';
 
   @override
   String get performanceSlowConnect => '로컬 엔진 연결 대기 시간 늘리기';
@@ -22535,6 +22594,8 @@ class L10nKo extends L10n {
       'cleanup': '리소스 정리가 확인되지 않았어요. 채널을 다시 연결한 뒤 확인해 주세요.',
       'denied': '시스템이 이 작업을 거부했어요.',
       'timeout': '작업 시간이 초과됐어요. 이미 전송된 작업은 계속 완료될 수 있어요.',
+      'foreground': '화면을 앞에 띄운 상태에서 점검을 시작해야 합니다. 이 화면으로 돌아와 다시 시도하세요.',
+      'receiver': '화면 꺼짐을 감지할 수 없어 점검을 시작하지 못했습니다. 앱을 다시 열고 시도하세요.',
       'channel': '선택한 채널로 점검할 수 없어요. 방해 금지 모드에서 연결을 확인해 주세요.',
       'unavailable': '기기 상태 또는 선택한 채널을 사용할 수 없어요.',
       'target_unavailable': '고정 대상을 확인할 수 없어요. 정리를 마친 뒤 다시 점검해 주세요.',
@@ -27982,7 +28043,7 @@ class L10nKo extends L10n {
   String get remoteCellularRelay => '모바일 데이터에서는 Relay만 사용';
 
   @override
-  String get remoteCellularRelayHint => '다음 모바일 연결 시 직접 연결과 TURN을 건너뜁니다. Wi-Fi와 이더넷에서는 자동으로 선택합니다.';
+  String get remoteCellularRelayHint => '다음 모바일 연결 시 직접 연결과 TURN을 건너뜁니다. Wi-Fi와 이더넷에서는 선택한 연결 방식을 사용합니다.';
 
   @override
   String get remoteSshNoCredentials => '없음';

@@ -31,7 +31,7 @@ class DshRemoteRelayBackend
     this.peerConnector,
     bool direct = true,
     Future<RemoteNetworkRoute> Function()? resolveNetworkRoute,
-    Future<RemoteTransportPreference> Function()? loadTransportPreference,
+    Future<RemoteTransportPolicy> Function()? loadTransportPreference,
     this._loadCompactHistory,
   }) : account =
            account ??
@@ -49,26 +49,14 @@ class DshRemoteRelayBackend
            ) {
     this.direct = direct;
     if (account == null) {
-      final resolveRoute = resolveNetworkRoute ?? resolveRemoteNetworkRoute;
       // Re-evaluate for each new tunnel, without disturbing a live turn.
-      this.account.preferredTransports = () async => switch (await loadTransportPreference?.call()) {
-        // LAN and P2P share one ICE attempt. A slow network probe must not
-        // time out the explicit preference and re-enable TURN.
-        RemoteTransportPreference.skipTurn => const [
-          remote.RemoteTransportMode.lan,
-          remote.RemoteTransportMode.p2p,
-          remote.RemoteTransportMode.relay,
-        ],
-        RemoteTransportPreference.turnFirst => const [
-          remote.RemoteTransportMode.turn,
-          remote.RemoteTransportMode.relay,
-        ],
-        RemoteTransportPreference.relayOnly => const [remote.RemoteTransportMode.relay],
-        RemoteTransportPreference.cellularRelay =>
-          await resolveRoute() == RemoteNetworkRoute.remote
-              ? const [remote.RemoteTransportMode.relay]
-              : remote.RemoteTransportMode.values,
-        _ => transportsForRemoteRoute(await resolveRoute()),
+      this.account.preferredTransports = () async {
+        final policy = await loadTransportPreference?.call() ?? automaticRemoteTransport;
+        final mobileOverride = policy.cellularRelay && policy.mode != RemoteTransportPreference.relayOnly;
+        final route = mobileOverride || policy.mode == RemoteTransportPreference.automatic
+            ? await resolveRemoteNetworkRoute(probe: resolveNetworkRoute)
+            : RemoteNetworkRoute.unknown;
+        return transportsForRemoteRoute(route, policy: policy);
       };
     }
   }

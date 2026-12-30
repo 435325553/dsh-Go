@@ -108,7 +108,7 @@
   "iosPhoneLinkErrorPairingRejected": "手机不认这份配对凭据。重新生成一份再导入。",
   "iosPhoneLinkErrorDdiNeeded": "请先挂载开发者镜像。检查连接不会自动下载或挂载。",
   "iosPhoneLinkErrorDdiDownload": "镜像下载没成功。检查网络后再试。",
-  "iosPhoneLinkErrorDdiIntegrity": "下载的镜像没通过校验，已经丢掉了。",
+  "iosPhoneLinkErrorDdiIntegrity": "镜像未通过校验。请重新下载镜像缓存，应用会校验并复用有效文件。",
   "iosPhoneLinkErrorDdiUnsupported": "没有适合这台手机型号或系统版本的镜像。",
   "iosPhoneLinkErrorDdiMount": "开发者镜像挂载失败。",
   "iosPhoneLinkErrorDdiPersonalization": "镜像个性化失败，请检查网络后重试。",

@@ -1566,6 +1566,7 @@ void main() {
         await tester.pump();
         await advance(2);
         expect(captures, 1);
+        expect(observer.captureIssue.value, blocked == 'unchanged' ? null : blocked);
         expect(visionAttempts, 1);
         await advance(2);
         expect(captures, 1, reason: 'a known blocked capture is not retried at the next two-second tick');
@@ -1590,17 +1591,20 @@ void main() {
         generation++;
         status = 'unknown_application';
         await observer.refresh();
+        expect(observer.captureIssue.value, isNull);
         await advance(2);
         expect(captures, before + 1);
         await advance(2);
         expect(captures, before + 2);
         status = 'observed';
         await advance(2);
+        expect(observer.captureIssue.value, isNull);
         expect(permits, ['cheap'], reason: 'a readable tree can request its first glance after recovery');
         status = blocked;
         await advance(2);
         final stopped = captures;
         observer.stop();
+        expect(observer.captureIssue.value, isNull);
         await tester.pump();
         await advance(60);
         expect(captures, stopped, reason: 'a pending retry cannot capture after stop');

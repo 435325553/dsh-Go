@@ -1508,5 +1508,15 @@
     }
   },
   "companionScreenDetail": "提高看图清晰度",
-  "companionScreenDetailHint": "主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。"
+  "companionScreenDetailHint": "主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。",
+  "companionAssistantCalendarDenied": "尚未允许读取日历。如需开启，请在系统应用权限中允许访问日历。",
+  "companionAssistantPermissionsMissing": "无法打开权限页。请在系统设置中找到 DSH Go，查看应用权限。",
+  "companionConnectTimeout": "连接主机超时。请检查主机和网络后重试。",
+  "companionMemoryContextChanged": "这段对话的记忆已变更。请回到小屋确认当前对话，再试一次。",
+  "companionMemoryAutoOrganize": "自动整理聊天",
+  "companionMemoryAutoOrganizeHint": "用模型从聊天提取记忆并按天整理，适用于本机所有伙伴。暂停不影响手动增删改，重新开启后会处理待整理的聊天。",
+  "companionPhotoSources": "相册，长按选择图片来源",
+  "companionScreenLastProtected": "上次跳过了受保护或不适合读取的画面",
+  "companionScreenLastOcr": "上次未读到可用文字，请检查本机文字识别",
+  "companionScreenLastPhoneBusy": "上次正在操控手机，已跳过看屏"
 }

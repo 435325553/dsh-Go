@@ -14,5 +14,6 @@
   "a11yRestoreWaitingSui": "请在 Sui 中允许授权",
   "a11yRestoreComputer": "也可以连接电脑，执行一次：",
   "a11yRestoreCopy": "复制授权命令",
-  "a11yRestoreCopied": "授权命令已复制"
+  "a11yRestoreCopied": "授权命令已复制",
+  "a11yRestoreIndependentSetup": "在这里配置 Shizuku 或配对自连 ADB，无需打开 Android Shell。完成后返回「自动恢复无障碍」，再点按授权。"
 }

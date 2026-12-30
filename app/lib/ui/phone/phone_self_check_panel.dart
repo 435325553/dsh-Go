@@ -119,6 +119,12 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                       onPressed: _controller.canCancel ? () => unawaited(_controller.cancel()) : null,
                       child: Text(l10n.phoneSelfCheckCancel),
                     )
+                  else if (_controller.readFailed && !snapshot.available)
+                    FilledButton(
+                      key: const ValueKey('self-check-retry'),
+                      onPressed: _controller.refresh,
+                      child: Text(l10n.commonRetry),
+                    )
                   else
                     FilledButton(
                       key: const ValueKey('self-check-start'),

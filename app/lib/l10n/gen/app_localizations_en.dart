@@ -60,6 +60,10 @@ class L10nEn extends L10n {
   String get a11yRestoreCopied => 'Command copied';
 
   @override
+  String get a11yRestoreIndependentSetup =>
+      'Set up Shizuku or pair self-ADB here. You can leave Android Shell off. Then go back to Restore accessibility automatically and tap to authorize.';
+
+  @override
   String get accessPickTitle => 'What should DSH Go help with?';
 
   @override
@@ -11751,6 +11755,41 @@ class L10nEn extends L10n {
       'When the host and model support it, screen and album images can use up to 1024 pixels on the long side instead of 512. Small text is clearer, but data use, memory use and costs may increase.';
 
   @override
+  String get companionAssistantCalendarDenied =>
+      'Calendar access was denied. You can allow it in system app permissions.';
+
+  @override
+  String get companionAssistantPermissionsMissing =>
+      'Could not open permissions. Find DSH Go in system settings to review app permissions.';
+
+  @override
+  String get companionConnectTimeout =>
+      'The connection to the host timed out. Check the host and network, then try again.';
+
+  @override
+  String get companionMemoryContextChanged =>
+      'The memory for this chat changed. Return to the room, check the current chat and try again.';
+
+  @override
+  String get companionMemoryAutoOrganize => 'Organize chats automatically';
+
+  @override
+  String get companionMemoryAutoOrganizeHint =>
+      'Use the model to extract memories and organize them by day for all companions on this phone. You can still add, edit and delete cards while paused. Pending chats are processed when you resume.';
+
+  @override
+  String get companionPhotoSources => 'Photos. Hold to choose an image source';
+
+  @override
+  String get companionScreenLastProtected => 'The last screen was protected or unavailable to read';
+
+  @override
+  String get companionScreenLastOcr => 'No readable text last time. Check on-device text recognition';
+
+  @override
+  String get companionScreenLastPhoneBusy => 'Skipped the last check while phone control was active';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '“$room” needs you to decide: $question';
   }
@@ -14567,7 +14606,7 @@ class L10nEn extends L10n {
   String get engineAccountNickname => 'Nickname';
 
   @override
-  String get engineProviderLimits => 'Default token limits';
+  String get engineProviderLimits => 'Token limits and retries';
 
   @override
   String get engineProviderLimitsHint =>
@@ -14647,6 +14686,26 @@ class L10nEn extends L10n {
 
   @override
   String get engineGuestDnsInvalid => 'Enter 1 to 3 IPv4 or IPv6 addresses';
+
+  @override
+  String get engineProviderBrowseByChannel => 'By channel';
+
+  @override
+  String get engineProviderBrowseByModel => 'By model';
+
+  @override
+  String get engineProviderRetryCount => 'Request retries';
+
+  @override
+  String get engineProviderRetryNote =>
+      'Applies to errors the host can retry. Enter 0 to turn off retries or leave blank to use the host setting.';
+
+  @override
+  String get engineProviderRetryManaged =>
+      'This channel uses a custom retry policy on the host. Saving keeps it in place.';
+
+  @override
+  String get engineProviderRetryInvalid => 'Enter zero or a positive whole number';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -18745,6 +18804,12 @@ class L10nEn extends L10n {
       'Keep the most recent completed steps and fold earlier ones into one row. Enter 0 to show only active steps and the answer.';
 
   @override
+  String get hubSessionSearchLoaded => 'Search loaded messages';
+
+  @override
+  String get hubSessionSearchLoadedEmpty => 'No matches in the loaded questions and replies.';
+
+  @override
   String get iosSaveToFiles => 'Save to Files';
 
   @override
@@ -19067,7 +19132,8 @@ class L10nEn extends L10n {
   String get iosPhoneLinkErrorDdiDownload => 'The download didn\'t work. Check the network and try again.';
 
   @override
-  String get iosPhoneLinkErrorDdiIntegrity => 'The downloaded image failed its check and was thrown away.';
+  String get iosPhoneLinkErrorDdiIntegrity =>
+      'Image verification failed. Download the image cache again to check and reuse valid files.';
 
   @override
   String get iosPhoneLinkErrorDdiUnsupported => 'There\'s no image for this phone\'s model or iOS version.';
@@ -21609,7 +21675,7 @@ class L10nEn extends L10n {
 
   @override
   String get performanceKeepScreenOnHint =>
-      'Prevents the screen from sleeping while you watch a chat run. Leaving the chat, switching apps or finishing the task restores the system timeout.';
+      'Keeps the screen awake while you view a running chat or a live preview of the background display. Leaving the view, switching apps or finishing the task restores the system timeout.';
 
   @override
   String get performanceSlowConnect => 'Give the local engine more time to connect';
@@ -23500,6 +23566,8 @@ class L10nEn extends L10n {
       'cleanup': 'Resource cleanup unconfirmed. Reconnect the channel and check again.',
       'denied': 'The system denied this action.',
       'timeout': 'Timed out; sent work may still complete.',
+      'foreground': 'Start the check with this page in the foreground. Return to the page and try again.',
+      'receiver': 'The check could not start because screen-off events are unavailable. Reopen the app and try again.',
       'channel': 'The check could not use the selected channel. Check the connection in Non-disruptive mode.',
       'unavailable': 'Local state or selected channel is unavailable.',
       'target_unavailable': 'Couldn’t verify the fixed target. Finish cleanup before restarting.',
@@ -29215,7 +29283,7 @@ class L10nEn extends L10n {
 
   @override
   String get remoteCellularRelayHint =>
-      'Skip direct and TURN connections on mobile data next time. Keep automatic routing on Wi-Fi and Ethernet.';
+      'Skip direct and TURN connections on mobile data next time. Wi-Fi and Ethernet keep the selected connection mode.';
 
   @override
   String get remoteSshNoCredentials => 'None';

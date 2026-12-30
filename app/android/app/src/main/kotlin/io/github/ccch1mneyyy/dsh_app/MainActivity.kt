@@ -8,12 +8,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.provider.Settings
 import android.view.Display
 import android.view.Surface
 import android.view.SurfaceHolder
@@ -42,6 +40,7 @@ class MainActivity : FlutterActivity() {
     private var taskScreenView: View? = null
     private val assistantMain = Handler(Looper.getMainLooper())
     private var assistantYield: MethodChannel.Result? = null
+    private var calendarRequest: MethodChannel.Result? = null
     private val assistantYieldTimeout = Runnable { finishAssistantYield(false) }
 
     /** The selection toolbar's text actions, asked of the engine once (see [CachedTextActions]). */
@@ -303,13 +302,18 @@ class MainActivity : FlutterActivity() {
                     "calendarAllowed" to (checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED),
                 ))
                 "requestCompanionCalendar" -> {
-                    requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), CALENDAR_PERMISSION_REQUEST)
-                    result.success(null)
+                    if (calendarRequest != null) {
+                        result.success(null)
+                    } else {
+                        calendarRequest = result
+                        try {
+                            requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), CALENDAR_PERMISSION_REQUEST)
+                        } catch (_: SecurityException) {
+                            finishCalendarRequest(false)
+                        }
+                    }
                 }
-                "openCompanionPermissions" -> {
-                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-                    result.success(null)
-                }
+                "openCompanionPermissions" -> result.success(CompanionAssistant.openPermissions(this))
                 "configureCompanionAssistantPage" -> {
                     CompanionAssistant.setSharePage(this, call.arguments as Boolean)
                     result.success(null)
@@ -363,7 +367,22 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == CALENDAR_PERMISSION_REQUEST) {
+            // An interrupted permission dialog has an empty result. It is not a denial.
+            finishCalendarRequest(grantResults.firstOrNull()?.let { it == PackageManager.PERMISSION_GRANTED })
+        }
+    }
+
+    private fun finishCalendarRequest(granted: Boolean?) {
+        val result = calendarRequest ?: return
+        calendarRequest = null
+        result.success(granted)
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        finishCalendarRequest(null)
         finishAssistantYield(false)
         setTaskScreenOn(false)
         appChannel?.setMethodCallHandler(null)

@@ -1540,6 +1540,7 @@ class PhoneRuntimeCoreTest {
             assertFalse(f.core.call(PhoneToolCatalog.TAP_XY,
                 mapOf("observation" to "s1", "x" to 17, "y" to 23)).isError)
             val ordinaryPrompts = f.prompts.size
+            f.answer = { Decision.ALLOW_ONCE }
             f.main.resolvedTarget = { it.copy(role = "文字区域", coordinate = 17 to 23, label = "x".repeat(400) + "发送") }
             repeat(2) {
                 val result = f.core.call(PhoneToolCatalog.TAP, mapOf("screen" to f.main.latest!!.snapshot.id, "id" to 1))
@@ -1547,7 +1548,7 @@ class PhoneRuntimeCoreTest {
                 assertEquals(true, result.nativePlanResult!!.steps.single().targetSensitive)
             }
             assertEquals(ordinaryPrompts + 2, f.prompts.size)
-            assertTrue(f.prompts.takeLast(2).all { it.visualScope == null })
+            assertTrue(f.prompts.takeLast(2).all { it.visualScope == null && !it.allowRound })
             assertEquals(3, f.actions.size)
         }
     }

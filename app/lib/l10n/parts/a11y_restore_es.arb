@@ -14,5 +14,6 @@
   "a11yRestoreWaitingSui": "Permite la solicitud en Sui",
   "a11yRestoreComputer": "O conéctalo a un equipo y ejecuta una vez:",
   "a11yRestoreCopy": "Copiar comando",
-  "a11yRestoreCopied": "Comando copiado"
+  "a11yRestoreCopied": "Comando copiado",
+  "a11yRestoreIndependentSetup": "Configura Shizuku o vincula ADB local aquí. Puedes dejar Android Shell desactivado. Después vuelve a la restauración automática de accesibilidad y pulsa para autorizar."
 }

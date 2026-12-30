@@ -14,5 +14,6 @@
   "a11yRestoreWaitingSui": "Sui에서 권한을 허용해 주세요",
   "a11yRestoreComputer": "컴퓨터에 연결해 아래 명령을 한 번 실행할 수도 있어요:",
   "a11yRestoreCopy": "권한 명령 복사",
-  "a11yRestoreCopied": "권한 명령을 복사했어요"
+  "a11yRestoreCopied": "권한 명령을 복사했어요",
+  "a11yRestoreIndependentSetup": "여기에서 Shizuku를 설정하거나 자체 ADB를 페어링하세요. Android Shell을 켤 필요는 없습니다. 완료되면 접근성 자동 복원으로 돌아가서 권한을 부여하세요."
 }

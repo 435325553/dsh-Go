@@ -60,6 +60,10 @@ class L10nEs extends L10n {
   String get a11yRestoreCopied => 'Comando copiado';
 
   @override
+  String get a11yRestoreIndependentSetup =>
+      'Configura Shizuku o vincula ADB local aquí. Puedes dejar Android Shell desactivado. Después vuelve a la restauración automática de accesibilidad y pulsa para autorizar.';
+
+  @override
   String get accessPickTitle => '¿En qué quieres que te ayude DSH Go?';
 
   @override
@@ -11901,6 +11905,42 @@ class L10nEs extends L10n {
       'Si el host y el modelo lo permiten, el lado largo de las capturas y fotos del álbum puede pasar de 512 a 1024 píxeles. El texto pequeño se lee mejor, pero el consumo de datos y memoria y el coste pueden aumentar.';
 
   @override
+  String get companionAssistantCalendarDenied =>
+      'Se denegó el acceso al calendario. Puedes permitirlo en los permisos de la aplicación del sistema.';
+
+  @override
+  String get companionAssistantPermissionsMissing =>
+      'No se pudieron abrir los permisos. Busca DSH Go en los ajustes del sistema y revisa los permisos de la aplicación.';
+
+  @override
+  String get companionConnectTimeout =>
+      'Se agotó el tiempo de conexión al host. Comprueba el host y la red y vuelve a intentarlo.';
+
+  @override
+  String get companionMemoryContextChanged =>
+      'La memoria de esta conversación cambió. Vuelve a la habitación, revisa el chat actual e inténtalo de nuevo.';
+
+  @override
+  String get companionMemoryAutoOrganize => 'Organizar chats automáticamente';
+
+  @override
+  String get companionMemoryAutoOrganizeHint =>
+      'El modelo extrae recuerdos y los organiza por día para todos los compañeros del dispositivo. En pausa puedes añadir, editar y borrar tarjetas. Al reanudar se procesan los chats pendientes.';
+
+  @override
+  String get companionPhotoSources => 'Fotos. Mantén pulsado para elegir el origen de la imagen';
+
+  @override
+  String get companionScreenLastProtected => 'La última pantalla estaba protegida o no se podía leer';
+
+  @override
+  String get companionScreenLastOcr =>
+      'No se pudo leer texto la última vez. Revisa el reconocimiento de texto del dispositivo';
+
+  @override
+  String get companionScreenLastPhoneBusy => 'Se omitió la última lectura porque el control del teléfono estaba activo';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return 'En «$room» esperan tu decisión: $question';
   }
@@ -14735,7 +14775,7 @@ class L10nEs extends L10n {
   String get engineAccountNickname => 'Apodo';
 
   @override
-  String get engineProviderLimits => 'Límites de tokens predeterminados';
+  String get engineProviderLimits => 'Límites de tokens y reintentos';
 
   @override
   String get engineProviderLimitsHint =>
@@ -14815,6 +14855,26 @@ class L10nEs extends L10n {
 
   @override
   String get engineGuestDnsInvalid => 'Introduce de 1 a 3 direcciones IPv4 o IPv6';
+
+  @override
+  String get engineProviderBrowseByChannel => 'Por canal';
+
+  @override
+  String get engineProviderBrowseByModel => 'Por modelo';
+
+  @override
+  String get engineProviderRetryCount => 'Reintentos de solicitud';
+
+  @override
+  String get engineProviderRetryNote =>
+      'Solo para errores que el servidor pueda reintentar. Introduce 0 para desactivar los reintentos o deja el campo vacío para usar la configuración del servidor.';
+
+  @override
+  String get engineProviderRetryManaged =>
+      'Este canal usa una política de reintentos personalizada del servidor. Se conservará al guardar.';
+
+  @override
+  String get engineProviderRetryInvalid => 'Introduce 0 o un número entero positivo';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -18969,6 +19029,12 @@ class L10nEs extends L10n {
       'Conserva los últimos pasos completados y agrupa los anteriores en una fila. Escribe 0 para mostrar solo los pasos en curso y la respuesta.';
 
   @override
+  String get hubSessionSearchLoaded => 'Buscar en mensajes cargados';
+
+  @override
+  String get hubSessionSearchLoadedEmpty => 'No hay coincidencias en las preguntas y respuestas cargadas.';
+
+  @override
   String get iosSaveToFiles => 'Guardar en Archivos';
 
   @override
@@ -19297,7 +19363,8 @@ class L10nEs extends L10n {
   String get iosPhoneLinkErrorDdiDownload => 'Error al descargar la imagen. Comprueba tu red e inténtalo de nuevo.';
 
   @override
-  String get iosPhoneLinkErrorDdiIntegrity => 'La imagen descargada no pasó la verificación y se descartó.';
+  String get iosPhoneLinkErrorDdiIntegrity =>
+      'No se pudo verificar la imagen. Vuelve a descargar la caché para comprobar los archivos y reutilizar los válidos.';
 
   @override
   String get iosPhoneLinkErrorDdiUnsupported =>
@@ -21867,7 +21934,7 @@ class L10nEs extends L10n {
 
   @override
   String get performanceKeepScreenOnHint =>
-      'Evita que la pantalla se apague mientras ves un chat en ejecución. Al salir del chat, cambiar de aplicación o terminar la tarea, se restablece el tiempo de espera del sistema.';
+      'Mantiene la pantalla encendida mientras ves un chat en ejecución o la vista previa en directo de la pantalla en segundo plano. Al salir, cambiar de aplicación o terminar la tarea, se restablece el tiempo de espera del sistema.';
 
   @override
   String get performanceSlowConnect => 'Ampliar la espera de conexión del motor local';
@@ -23800,6 +23867,8 @@ class L10nEs extends L10n {
       'cleanup': 'No se confirmó la limpieza de recursos. Reconecta el canal y vuelve a comprobar.',
       'denied': 'El sistema denegó esta operación.',
       'timeout': 'Tiempo de espera agotado; las tareas ya enviadas aún pueden completarse.',
+      'foreground': 'La comprobación debe iniciarse en primer plano. Vuelve a esta página e inténtalo de nuevo.',
+      'receiver': 'No se pudo iniciar la comprobación porque no se detecta el apagado de la pantalla. Vuelve a abrir la aplicación e inténtalo de nuevo.',
       'channel':
           'No se pudo usar el canal seleccionado para la comprobación. Revisa la conexión en Modo sin interrupciones.',
       'unavailable': 'El estado local o el canal seleccionado no están disponibles.',
@@ -29595,7 +29664,7 @@ class L10nEs extends L10n {
 
   @override
   String get remoteCellularRelayHint =>
-      'En la próxima conexión con datos móviles se omitirán la conexión directa y TURN. Wi-Fi y Ethernet seguirán en modo automático.';
+      'En la próxima conexión con datos móviles se omitirán la conexión directa y TURN. Wi-Fi y Ethernet conservarán el modo seleccionado.';
 
   @override
   String get remoteSshNoCredentials => 'Ninguno';

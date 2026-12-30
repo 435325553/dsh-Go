@@ -48,7 +48,7 @@ class LocalWebScreen extends ConsumerWidget {
     if (status.isRunning) {
       return WebViewPage(
         // A replacement listener can move ports without rotating its token.
-        key: ValueKey((status.baseUrl, status.token, phoneLayout, hybrid)),
+        key: WebLaunchKey((status.baseUrl, status.token, phoneLayout, hybrid)),
         url: localWebUri(status.baseUrl!, status.token!),
         title: context.l10n.webTitle,
         subtitle: context.l10n.commonThisPhone,

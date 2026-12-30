@@ -16,7 +16,7 @@ Setup:
    If the file picker does not respond, expand **Can’t select a pairing file?** In Files, copy the pairing file to the **DSH Go** folder under “On My iPhone” or “On My iPad”. Name the copy `pairingFile.plist`. Return to this page, tap **Move** and choose how to store it. The copy is deleted after a successful move. Keep the original private because it contains credentials.
 3. Turn on the developer connection and run a check. This verifies pairing and basic service access without reading the screen, listing apps or opening one. Diagnostics use the connection state already observed by the setup page without running another check. If **Working…** hangs, tap **Cancel** and check the loopback VPN before trying again. Prepare a developer image only when one is actually missing.
 
-   For an incomplete disk image, use **Download image cache first** again. The download verifies each file and reuses valid ones. If verification fails during mounting, only the affected image variant is cleared once identified. Other variants stay intact.
+   For an incomplete disk image, use **Download image cache first** again. The download verifies each file and reuses valid ones. If verification fails during mounting, only the affected image variant is cleared once identified. Other variants stay intact. If an image operation fails, tap **Copy** next to its error code. Only the code is copied. If the clipboard is awaiting restoration, resolve that prompt first.
 
 Importing a pairing record and turning on the developer connection do not create a VPN profile. Whether you use LocalDevVPN or another option, confirm that it supports loopback. A direct or proxy rule for `10.7.0.1/32` alone does not send traffic back to your phone.
 
@@ -59,6 +59,8 @@ Turning **Phone control** off removes phone actions from the tools available to 
 `Settings › Phone control › Restore accessibility automatically`
 
 Expand **More settings** and open this row, read the explanation and tap **Authorize and enable**. A connected Shizuku, Sui, root or self-ADB channel can grant permission (the page says which one it will use). If neither is available, follow the setup page or copy the displayed command and run it once on your computer. Restoration requires both the in-app phone-control switch and the system permission.
+
+On Android 12 and 13, setup opens the **Android Shell** page. Set up Shizuku or pair self-ADB there, then return to **Restore accessibility automatically** and tap to grant permission. You can leave Android Shell off. No background display is required.
 
 When authorizing through Shizuku (including Sui) or self-ADB, the app checks whether the permission was actually granted. It distinguishes an authorization request that could not be completed through the channel, an explicit system denial, and an acknowledged request that still left the permission ungranted. An explicit denial is not reported as an ADB disconnection. A temporary Shizuku or self-ADB authorization connection may close normally afterward; that alone does not mean the attempt failed. If the system denies permission, using the computer command is not guaranteed to succeed.
 
@@ -158,7 +160,7 @@ On Android, a screenshot may be visible even when the system cannot read the con
 For ordinary actions, the card and notification usually offer these choices:
 
 - **Allow once**: this step only.
-- **Allow this turn**: the same app and kind of action are not asked again this turn; the next turn asks again.
+- **Allow this turn**: the same app and kind of action are not asked again this turn; the next turn asks again. With **Always ask**, coordinate-based long presses and swipes need individual confirmation. Their cards offer **Allow once** and **Cancel**.
 - **Cancel**: drops only this action. The rest of the turn goes on, and the turn isn't stopped.
 
 When you pick Phone control during first-time setup, you choose once after agreeing to the disclosure: **Ask me at key steps** (Always ask) or **Fully automatic** (Always skip). You can change it here anytime.
@@ -252,6 +254,7 @@ If blue boxes and numbers obscure part of the main screen, open **More settings*
 - **Fast phone control**: pick a fast model dedicated to step-by-step phone actions (minimal thinking) while your main model plans the goal; leave it **Off** if your main model is already fast enough. If you change the address, protocol or request headers of a custom provider, re-enter the API key on this device and save to use the new settings for fast phone control. If a request fails, use the HTTP status code to check the provider and headers.
 - **Close pop-ups automatically**: dismisses remembered pop-ups like "Skip", "Later" or "Got it" while waiting on a page without asking the model.
 - **Check phone control**: shows check status and start/cancel/cleanup controls; detailed coverage, per-item results, refresh and report export live under **Technical details**. This is a partial check: untested items never count as passed, and opening the page doesn't start a check.
+  - If the first status read fails, **Retry** only refreshes the status. If the check needs the foreground, return to this page and tap **Start check**. If screen-off events are unavailable, the check stays idle. Reopen the app and try again.
 
 If the input test window is not ready, choose Input receiver check (B) in **Technical details** and tap **Start check**. When available, **Technical details** shows the failure stage, exception category and elapsed time. When the check identifies a failed tap or a missing receipt, the summary explains which stage failed. If there was no receipt, check the result of the action before tapping again. Tap **Save sanitized report** to include these details in the `input_probe` row.
 
@@ -262,6 +265,8 @@ If the input test window is not ready, choose Input receiver check (B) in **Tech
 “Background channel connected” means the connection is ready. It does not tell you which screen a task is using. A task must explicitly request the background display to use it. Ordinary requests to open an app or read the screen may still use the main display. If the background display status is unavailable, **Retry** only refreshes the status.
 
 Turn on **Live background preview** in **Non-disruptive mode**. On the Phone control page, tap the matching task number to preview its background display without switching tasks. The preview reports a nearly black frame, an oversized frame, or a capture failure separately. A black frame alone does not indicate a protected screen.
+
+To watch for longer, turn on **Keep screen on during a task** under **Settings** → **Performance**. The in-app preview keeps the screen awake only while showing an image. Closing the preview, encountering protected content or switching apps restores the system timeout.
 
 Pinch to zoom if the text looks small. You can also turn on **HD preview** under **Live background preview**. This raises the in-app portrait limit from 360 × 800 to 540 × 1200. Landscape swaps the dimensions. HD may use more battery. Oversized frames fall back to standard quality. Both settings show up to 5 frames per second and leave the background display resolution unchanged.
 

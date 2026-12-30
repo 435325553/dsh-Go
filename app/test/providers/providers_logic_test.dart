@@ -492,6 +492,54 @@ void main() {
       expect(vault.data, isEmpty);
     });
 
+    test('a newer retry count survives unrelated edits, and competing edits conflict', () async {
+      container = start(FakeProviderBackend(profiles: const [gateway]));
+      final original = (await container.read(customProvidersProvider.future))!.providers.single;
+      await backend.update(gateway.route, maxRetries: (value: 3));
+      backend.notifyChanged();
+      await container.pump();
+      await container.read(customProvidersProvider.future);
+      final actions = container.read(providerActionsProvider);
+      ProviderDraft edit({int? count}) => ProviderDraft(
+        name: original.displayName,
+        api: original.api!,
+        baseUrl: original.baseUrl,
+        models: original.models,
+        maxRetries: count == null ? null : (value: count),
+      );
+      await expectLater(actions.save(edit(count: 0), existing: original), throwsA(isA<ProviderFailure>()));
+      expect(backend.callNames.where((op) => op == 'update'), hasLength(1));
+      await actions.save(edit(), existing: original);
+      expect(backend.profiles.single.retryPolicy, {'mode': 'normal', 'maxRetries': 3});
+      expect(backend.calls.lastWhere((c) => c.$1 == 'update').$2, isNot(contains('maxRetries')));
+    });
+
+    test('a new unbounded retry policy cannot be overwritten by a stale count edit', () async {
+      container = start(FakeProviderBackend(profiles: const [gateway]));
+      final original = (await container.read(customProvidersProvider.future))!.providers.single;
+      backend.profiles[0] = ProviderProfile.fromJson(gateway.route, {
+        ...gateway.toJson(),
+        'retryPolicy': {'mode': 'always'},
+      });
+      backend.revision++;
+      backend.notifyChanged();
+      await container.pump();
+      await container.read(customProvidersProvider.future);
+      final draft = ProviderDraft(
+        name: original.displayName,
+        api: original.api!,
+        baseUrl: original.baseUrl,
+        models: original.models,
+        maxRetries: (value: 0),
+      );
+      await expectLater(
+        container.read(providerActionsProvider).save(draft, existing: original),
+        throwsA(isA<ProviderFailure>()),
+      );
+      expect(backend.callNames, isNot(contains('update')));
+      expect(backend.profiles.single.retryPolicy, {'mode': 'always'});
+    });
+
     test('a newer channel name survives a limit-only edit while conflicting limit edits are rejected', () async {
       container = start(FakeProviderBackend(profiles: const [gateway]));
       final original = (await container.read(customProvidersProvider.future))!.providers.single;

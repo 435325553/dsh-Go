@@ -192,6 +192,7 @@ void main() {
     engine.rotateToken();
     await tester.pump();
     await _settle(tester);
+    expect(tester.widget<WebViewPage>(find.byType(WebViewPage)).toStringShort(), isNot(contains('fresh')));
     final next = _web.controllers.last;
     expect(next.loads, [
       _url.replace(queryParameters: {'token': 'fresh'}),
@@ -332,6 +333,56 @@ void main() {
     page.finish();
     await tester.pump();
     expect(find.text('页面没有打开'), findsNothing);
+  });
+
+  testWidgets('SSH web ignores unrelated queries at the login path while loading', (tester) async {
+    await _pumpPage(tester);
+    final page = _web.controller;
+    page.start();
+    final before = appErrorLog.snapshot();
+    page.delegate!.onHttpError!(
+      HttpResponseError(
+        request: WebResourceRequest(uri: _url.resolve('/?plugin=example')),
+        response: const WebResourceResponse(uri: null, statusCode: 401),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('页面没有打开'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(appErrorLog.snapshot(), before);
+    page.finish();
+    await _settle(tester);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('SSH web logs only the main-frame error type and code, without the URL or description', (tester) async {
+    await _pumpPage(tester);
+    final page = _web.controller;
+    page.start();
+    void fail(bool mainFrame) => page.delegate!.onWebResourceError!(
+      WebResourceError(
+        errorCode: -6,
+        errorType: WebResourceErrorType.connect,
+        isForMainFrame: mainFrame,
+        url: _url.toString(),
+        description: 'private reason at $_url',
+      ),
+    );
+
+    final before = appErrorLog.snapshot();
+    fail(false);
+    await tester.pump();
+    expect(find.text('页面没有打开'), findsNothing);
+    expect(appErrorLog.snapshot(), before);
+    fail(true);
+    await tester.pumpAndSettle();
+    expect(find.text('页面没有打开'), findsOneWidget);
+    expect(appErrorLog.snapshot().last.message, 'DSH Web connect (-6)');
+    await tester.tap(find.text('详情'));
+    await tester.pumpAndSettle();
+    expect(find.text('connect (-6)'), findsOneWidget);
+    expect(find.textContaining('private reason'), findsNothing);
+    expect(find.textContaining('token='), findsNothing);
   });
 
   testWidgets('a rejected SSH web login shows the host-specific recovery hint and never logs the query', (

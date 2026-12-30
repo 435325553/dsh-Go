@@ -90,31 +90,49 @@ extension RemoteAttentionInbox on RemoteHostSession {
     if (!capabilities.contains(capability)) return const Stream.empty();
     return Stream.multi((output) {
       final items = <String, RemoteAttentionItem>{};
+      // A live event may beat the follow reply. Don't expose partial lists
+      // or let a newer delta make the very first snapshot look stale.
+      final early = <(int, Object?)>[];
       var revision = -1;
+      void delta(int next, Object? frame) {
+        // Eviction and upsert, or multiple read receipts, can share a revision.
+        if (next < revision) return;
+        switch (frame) {
+          case {'type': 'upsert', 'item': final entry}:
+            final item = RemoteAttentionItem._parse(entry);
+            items[item.id] = item;
+          case {'type': 'remove', 'itemId': final String id}:
+            items.remove(id);
+          default:
+            throw const FormatException();
+        }
+        revision = next;
+      }
+
       void accept(Object? frame) {
         if (output.isClosed) return;
         try {
           if (frame is! Map || frame['revision'] is! int) throw const FormatException();
           final next = frame['revision'] as int;
-          // Eviction and upsert, or several read receipts, can share a revision.
           if (next < revision) return;
-          switch (frame) {
-            case {'items': final List<Object?> entries}:
-              if (next == revision) return;
-              items.clear();
-              for (final entry in entries) {
-                final item = RemoteAttentionItem._parse(entry);
-                items[item.id] = item;
-              }
-            case {'type': 'upsert', 'item': final entry}:
+          if (frame case {'items': final List<Object?> entries}) {
+            if (next == revision) return;
+            items.clear();
+            for (final entry in entries) {
               final item = RemoteAttentionItem._parse(entry);
               items[item.id] = item;
-            case {'type': 'remove', 'itemId': final String id}:
-              items.remove(id);
-            default:
-              throw const FormatException();
+            }
+            revision = next;
+            for (final (rev, event) in early) {
+              if (rev > next) delta(rev, event);
+            }
+            early.clear();
+          } else if (revision < 0) {
+            early.add((next, frame));
+            return;
+          } else {
+            delta(next, frame);
           }
-          revision = next;
           output.add(items.values.toList()..sort(RemoteAttentionItem._compare));
         } on Object {
           output.addError(const FormatException('Invalid attention update'));
@@ -150,11 +168,12 @@ extension RemoteAttentionInbox on RemoteHostSession {
 
   /// Mark completion/failure notifications read only. This can never answer
   /// a question or grant an approval.
-  Future<void> markAttentionRead(RemoteAttentionItem item) async {
-    if (!item.unread) return;
-    final result = await rpc.call('attention.ackUnread', {
-      'itemIds': [item.id],
-    });
+  Future<void> markAttentionRead(RemoteAttentionItem item) => markAttentionResultsRead([item]);
+
+  Future<void> markAttentionResultsRead(Iterable<RemoteAttentionItem> items) async {
+    final ids = [for (final item in items) if (item.unread) item.id];
+    if (ids.isEmpty) return;
+    final result = await rpc.call('attention.ackUnread', {'itemIds': ids});
     if (result is! Map || result['ok'] != true) throw const FormatException('Invalid read receipt');
   }
 }

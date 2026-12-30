@@ -199,6 +199,12 @@ abstract class L10n {
   /// **'授权命令已复制'**
   String get a11yRestoreCopied;
 
+  /// No description provided for @a11yRestoreIndependentSetup.
+  ///
+  /// In zh, this message translates to:
+  /// **'在这里配置 Shizuku 或配对自连 ADB，无需打开 Android Shell。完成后返回「自动恢复无障碍」，再点按授权。'**
+  String get a11yRestoreIndependentSetup;
+
   /// No description provided for @accessPickTitle.
   ///
   /// In zh, this message translates to:
@@ -20675,6 +20681,66 @@ abstract class L10n {
   /// **'主机和模型支持时，屏幕和相册图片的长边可从 512 提高到 1024 像素。能看清更多小字，也会增加流量和内存占用，可能产生更多费用。'**
   String get companionScreenDetailHint;
 
+  /// No description provided for @companionAssistantCalendarDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未允许读取日历。如需开启，请在系统应用权限中允许访问日历。'**
+  String get companionAssistantCalendarDenied;
+
+  /// No description provided for @companionAssistantPermissionsMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开权限页。请在系统设置中找到 DSH Go，查看应用权限。'**
+  String get companionAssistantPermissionsMissing;
+
+  /// No description provided for @companionConnectTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接主机超时。请检查主机和网络后重试。'**
+  String get companionConnectTimeout;
+
+  /// No description provided for @companionMemoryContextChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'这段对话的记忆已变更。请回到小屋确认当前对话，再试一次。'**
+  String get companionMemoryContextChanged;
+
+  /// No description provided for @companionMemoryAutoOrganize.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动整理聊天'**
+  String get companionMemoryAutoOrganize;
+
+  /// No description provided for @companionMemoryAutoOrganizeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'用模型从聊天提取记忆并按天整理，适用于本机所有伙伴。暂停不影响手动增删改，重新开启后会处理待整理的聊天。'**
+  String get companionMemoryAutoOrganizeHint;
+
+  /// No description provided for @companionPhotoSources.
+  ///
+  /// In zh, this message translates to:
+  /// **'相册，长按选择图片来源'**
+  String get companionPhotoSources;
+
+  /// No description provided for @companionScreenLastProtected.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次跳过了受保护或不适合读取的画面'**
+  String get companionScreenLastProtected;
+
+  /// No description provided for @companionScreenLastOcr.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次未读到可用文字，请检查本机文字识别'**
+  String get companionScreenLastOcr;
+
+  /// No description provided for @companionScreenLastPhoneBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次正在操控手机，已跳过看屏'**
+  String get companionScreenLastPhoneBusy;
+
   /// No description provided for @companionHiveLineDecide.
   ///
   /// In zh, this message translates to:
@@ -25682,7 +25748,7 @@ abstract class L10n {
   /// No description provided for @engineProviderLimits.
   ///
   /// In zh, this message translates to:
-  /// **'渠道默认容量'**
+  /// **'容量与重试'**
   String get engineProviderLimits;
 
   /// No description provided for @engineProviderLimitsHint.
@@ -25816,6 +25882,42 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'请填入 1 至 3 个 IPv4 或 IPv6 地址'**
   String get engineGuestDnsInvalid;
+
+  /// No description provided for @engineProviderBrowseByChannel.
+  ///
+  /// In zh, this message translates to:
+  /// **'按渠道'**
+  String get engineProviderBrowseByChannel;
+
+  /// No description provided for @engineProviderBrowseByModel.
+  ///
+  /// In zh, this message translates to:
+  /// **'按模型'**
+  String get engineProviderBrowseByModel;
+
+  /// No description provided for @engineProviderRetryCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求重试次数'**
+  String get engineProviderRetryCount;
+
+  /// No description provided for @engineProviderRetryNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在主机判定为可重试时生效。填 0 关闭重试，留空沿用主机设置。'**
+  String get engineProviderRetryNote;
+
+  /// No description provided for @engineProviderRetryManaged.
+  ///
+  /// In zh, this message translates to:
+  /// **'此渠道使用主机的自定义重试策略，保存时将保留该策略。'**
+  String get engineProviderRetryManaged;
+
+  /// No description provided for @engineProviderRetryInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入 0 或正整数'**
+  String get engineProviderRetryInvalid;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -32855,6 +32957,18 @@ abstract class L10n {
   /// **'保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。'**
   String get hubSettingsLiveProcessCountHint;
 
+  /// No description provided for @hubSessionSearchLoaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'查找已加载的消息'**
+  String get hubSessionSearchLoaded;
+
+  /// No description provided for @hubSessionSearchLoadedEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'已加载的提问和回复中没有匹配项。'**
+  String get hubSessionSearchLoadedEmpty;
+
   /// No description provided for @iosSaveToFiles.
   ///
   /// In zh, this message translates to:
@@ -33446,7 +33560,7 @@ abstract class L10n {
   /// No description provided for @iosPhoneLinkErrorDdiIntegrity.
   ///
   /// In zh, this message translates to:
-  /// **'下载的镜像没通过校验，已经丢掉了。'**
+  /// **'镜像未通过校验。请重新下载镜像缓存，应用会校验并复用有效文件。'**
   String get iosPhoneLinkErrorDdiIntegrity;
 
   /// No description provided for @iosPhoneLinkErrorDdiUnsupported.
@@ -38078,7 +38192,7 @@ abstract class L10n {
   /// No description provided for @performanceKeepScreenOnHint.
   ///
   /// In zh, this message translates to:
-  /// **'只在查看正在运行的对话时防止自动熄屏。离开对话、切到后台或任务结束后恢复系统设置。'**
+  /// **'查看运行中的对话或后台屏预览画面时保持亮屏。离开、切到后台或任务结束后恢复系统熄屏时间。'**
   String get performanceKeepScreenOnHint;
 
   /// No description provided for @performanceSlowConnect.
@@ -41378,7 +41492,7 @@ abstract class L10n {
   /// No description provided for @phoneSelfCheckReason.
   ///
   /// In zh, this message translates to:
-  /// **'{reason, select, busy{手机或通道正忙。} unsupported{设备或特权端不支持此自检。} cancelled{本次请求已取消或失效。} disabled{手机操控未开启。} locked{设备已锁屏。} identity{原运行或通道身份已变化。} invalid{请求或结果无法核验。} display{临时展示屏未能确认。} input_window{自检的触摸接收窗口未就绪或已关闭，无法核实触摸是否送达。} input{输入送达未确认，不会重放已派发输入。} cleanup{资源清理未确认，请重连通道后再查。} denied{系统拒绝了该操作。} timeout{操作超时，已派发任务仍可能完成。} channel{自检无法使用所选通道。请在「不打扰模式」中检查连接。} unavailable{本机状态或所选通道不可用。} target_unavailable{无法核实固定目标，请先完成清理再重测。} target_changed{原目标已变化，请仅继续清理。} target_cleanup{目标清理未确认，请重连通道后再查。} target_main{目标曾出现在主屏，已停止后续步骤，请完成清理。} target_readback{固定目标计数或文本回读不符；请勿重复操作，直接完成清理。} tree_cleanup{控件树清理未确认，请重连通道后再查。} target_launch{目标启动被拒或未确认，请检查设备并完成清理。} frame_unavailable{未取得可用本地图样帧，请清理后再开新自检。} frame_mismatch{画面与当前目标或阶段不符，请完成清理。} continuity{有限受控刷新序列未确认（非帧率结果）。} main_changed{主屏采样点有变化（可能含用户操作），请完成清理；不能据此定因。} main_unchanged{有限采样点未见变化，采样间隔内是否受扰未知。} main_incomplete{主屏样本不完整，无法证明未受扰。} not_installed{本自检未接入 OCR，未测识别。} other{收到无法识别的结果。}}'**
+  /// **'{reason, select, busy{手机或通道正忙。} unsupported{设备或特权端不支持此自检。} cancelled{本次请求已取消或失效。} disabled{手机操控未开启。} locked{设备已锁屏。} identity{原运行或通道身份已变化。} invalid{请求或结果无法核验。} display{临时展示屏未能确认。} input_window{自检的触摸接收窗口未就绪或已关闭，无法核实触摸是否送达。} input{输入送达未确认，不会重放已派发输入。} cleanup{资源清理未确认，请重连通道后再查。} denied{系统拒绝了该操作。} timeout{操作超时，已派发任务仍可能完成。} foreground{自检需要在前台启动。请回到此页，再点开始检查。} receiver{未能监听熄屏事件，自检未启动。请重新打开应用后再试。} channel{自检无法使用所选通道。请在「不打扰模式」中检查连接。} unavailable{本机状态或所选通道不可用。} target_unavailable{无法核实固定目标，请先完成清理再重测。} target_changed{原目标已变化，请仅继续清理。} target_cleanup{目标清理未确认，请重连通道后再查。} target_main{目标曾出现在主屏，已停止后续步骤，请完成清理。} target_readback{固定目标计数或文本回读不符；请勿重复操作，直接完成清理。} tree_cleanup{控件树清理未确认，请重连通道后再查。} target_launch{目标启动被拒或未确认，请检查设备并完成清理。} frame_unavailable{未取得可用本地图样帧，请清理后再开新自检。} frame_mismatch{画面与当前目标或阶段不符，请完成清理。} continuity{有限受控刷新序列未确认（非帧率结果）。} main_changed{主屏采样点有变化（可能含用户操作），请完成清理；不能据此定因。} main_unchanged{有限采样点未见变化，采样间隔内是否受扰未知。} main_incomplete{主屏样本不完整，无法证明未受扰。} not_installed{本自检未接入 OCR，未测识别。} other{收到无法识别的结果。}}'**
   String phoneSelfCheckReason(String reason);
 
   /// No description provided for @phoneSelfCheckTargetScope.
@@ -51014,7 +51128,7 @@ abstract class L10n {
   /// No description provided for @remoteCellularRelayHint.
   ///
   /// In zh, this message translates to:
-  /// **'下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网仍自动选路。'**
+  /// **'下次用蜂窝网络连接时跳过直连和 TURN。Wi-Fi 和以太网沿用所选的连接方式。'**
   String get remoteCellularRelayHint;
 
   /// No description provided for @remoteSshNoCredentials.

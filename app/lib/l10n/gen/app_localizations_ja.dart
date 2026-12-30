@@ -58,6 +58,10 @@ class L10nJa extends L10n {
   String get a11yRestoreCopied => 'コマンドをコピーしました';
 
   @override
+  String get a11yRestoreIndependentSetup =>
+      'ここで Shizuku を設定するか、自己接続 ADB をペアリングします。Android Shell をオンにする必要はありません。設定後はユーザー補助の自動復元に戻り、タップして権限を付与してください。';
+
+  @override
   String get accessPickTitle => 'DSH Goに手伝ってほしい機能を選ぶ';
 
   @override
@@ -11209,6 +11213,37 @@ class L10nJa extends L10n {
       'ホストとモデルが対応する場合、画面とアルバムの画像の長辺を 512 から最大 1024 ピクセルにします。小さな文字が読みやすくなりますが、通信量やメモリ使用量が増え、料金も上がることがあります。';
 
   @override
+  String get companionAssistantCalendarDenied => 'カレンダーへのアクセスが許可されていません。必要な場合はシステムのアプリ権限で許可してください。';
+
+  @override
+  String get companionAssistantPermissionsMissing => '権限画面を開けません。システム設定で DSH Go を探し、アプリの権限を確認してください。';
+
+  @override
+  String get companionConnectTimeout => 'ホストへの接続がタイムアウトしました。ホストとネットワークを確認して、もう一度お試しください。';
+
+  @override
+  String get companionMemoryContextChanged => 'この会話の記憶が変更されました。お部屋に戻って現在の会話を確認し、もう一度お試しください。';
+
+  @override
+  String get companionMemoryAutoOrganize => '会話を自動整理';
+
+  @override
+  String get companionMemoryAutoOrganizeHint =>
+      'この端末のすべてのパートナーについて、モデルが会話から記憶を抽出し、日ごとに整理します。停止中もカードの追加、編集、削除はできます。再開後に未処理の会話も整理します。';
+
+  @override
+  String get companionPhotoSources => '写真。長押しで画像の選択元を変更';
+
+  @override
+  String get companionScreenLastProtected => '前回は保護中または読み取り対象外の画面をスキップしました';
+
+  @override
+  String get companionScreenLastOcr => '前回は文字を読み取れませんでした。端末の文字認識を確認してください';
+
+  @override
+  String get companionScreenLastPhoneBusy => '前回はスマホ操作中のため画面の読み取りをスキップしました';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '「$room」があなたの判断を待っているよ：$question';
   }
@@ -13929,7 +13964,7 @@ class L10nJa extends L10n {
   String get engineAccountNickname => 'ニックネーム';
 
   @override
-  String get engineProviderLimits => '既定のトークン上限';
+  String get engineProviderLimits => 'トークン上限と再試行';
 
   @override
   String get engineProviderLimitsHint =>
@@ -14004,6 +14039,24 @@ class L10nJa extends L10n {
 
   @override
   String get engineGuestDnsInvalid => 'IPv4 または IPv6 アドレスを 1～3 件入力してください';
+
+  @override
+  String get engineProviderBrowseByChannel => 'チャンネル別';
+
+  @override
+  String get engineProviderBrowseByModel => 'モデル別';
+
+  @override
+  String get engineProviderRetryCount => 'リクエストの再試行回数';
+
+  @override
+  String get engineProviderRetryNote => 'ホストが再試行できるエラーに適用します。0 で無効、空欄でホストの設定を使用します。';
+
+  @override
+  String get engineProviderRetryManaged => 'このチャンネルはホスト独自の再試行設定を使用します。保存時も維持されます。';
+
+  @override
+  String get engineProviderRetryInvalid => '0 または正の整数を入力してください';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -17920,6 +17973,12 @@ class L10nJa extends L10n {
   String get hubSettingsLiveProcessCountHint => '直近の完了したステップを残し、それ以前のものを 1 行にまとめます。0 にすると進行中のステップと回答だけを表示します。';
 
   @override
+  String get hubSessionSearchLoaded => '読み込み済みのメッセージを検索';
+
+  @override
+  String get hubSessionSearchLoadedEmpty => '読み込み済みの質問と回答に一致するものはありません。';
+
+  @override
   String get iosSaveToFiles => '「ファイル」に保存';
 
   @override
@@ -18229,7 +18288,7 @@ class L10nJa extends L10n {
   String get iosPhoneLinkErrorDdiDownload => 'イメージのダウンロードに失敗しました。ネットワークを確認して再試行してください。';
 
   @override
-  String get iosPhoneLinkErrorDdiIntegrity => 'ダウンロードしたイメージは検証に失敗したため破棄しました。';
+  String get iosPhoneLinkErrorDdiIntegrity => 'イメージの検証に失敗しました。キャッシュを再ダウンロードすると、各ファイルを検証して正常なファイルを再利用します。';
 
   @override
   String get iosPhoneLinkErrorDdiUnsupported => 'このiPhoneの機種またはiOSバージョンに対応するイメージがありません。';
@@ -20690,7 +20749,8 @@ class L10nJa extends L10n {
   String get performanceKeepScreenOn => 'タスク実行中は画面を点灯したままにする';
 
   @override
-  String get performanceKeepScreenOnHint => '実行中のチャットを開いている間だけ自動消灯を防ぎます。チャットを離れる、別のアプリに切り替える、またはタスクが終了すると、システム設定に戻ります。';
+  String get performanceKeepScreenOnHint =>
+      '実行中のチャットやバックグラウンド画面のライブプレビューを見ている間、自動消灯を防ぎます。画面を離れる、アプリを切り替える、またはタスクが終了すると、システム設定に戻ります。';
 
   @override
   String get performanceSlowConnect => 'ローカルエンジンの接続待機時間を延長';
@@ -22499,6 +22559,8 @@ class L10nJa extends L10n {
       'cleanup': 'リソースのクリーンアップを確認できませんでした。チャンネルを再接続して確認してください。',
       'denied': 'システムによって操作が拒否されました。',
       'timeout': 'タイムアウトしました。送信済み処理は完了している場合があります。',
+      'foreground': 'チェックはフォアグラウンドで開始してください。この画面に戻り、もう一度お試しください。',
+      'receiver': '画面の消灯を検知できないため、チェックを開始できませんでした。アプリを開き直してお試しください。',
       'channel': '選択したチャンネルで確認できませんでした。「邪魔しないモード」で接続を確認してください。',
       'unavailable': '端末の状態または選択チャンネルが利用できません。',
       'target_unavailable': '固定ターゲットを確認できませんでした。クリーンアップ後に再試行してください。',
@@ -27932,7 +27994,7 @@ class L10nJa extends L10n {
   String get remoteCellularRelay => 'モバイル通信では Relay のみ使用';
 
   @override
-  String get remoteCellularRelayHint => '次回からモバイル通信では直接接続と TURN をスキップします。Wi-Fi と有線 LAN は自動のままです。';
+  String get remoteCellularRelayHint => '次回からモバイル通信では直接接続と TURN をスキップします。Wi-Fi と有線 LAN では選択した接続方式を使います。';
 
   @override
   String get remoteSshNoCredentials => 'なし';

@@ -390,7 +390,7 @@
   "engineAccountAppearance": "この端末のアイコンとニックネーム",
   "engineAccountAppearanceHint": "この端末でのみ表示され、DeepSeek アカウントには同期されません。空欄にすると元の名前に戻ります。",
   "engineAccountNickname": "ニックネーム",
-  "engineProviderLimits": "既定のトークン上限",
+  "engineProviderLimits": "トークン上限と再試行",
   "engineProviderLimitsHint": "モデルごとの設定が優先されます。空欄でエンジンの既定値を使うか、64000 のように数値を指定します。コンテキスト長は使用量の見積もりと圧縮の目安です。上限を超えたリクエストも送信される場合があります。",
   "engineSkippedSessionFiles": "本機のエンジンが読み取れないチャットファイルをスキップしました。チャットが見つからない場合は元のファイルとバックアップを残し、本機のエンジンのページでログを確認してください。",
   "engineProviderSwitchOpenAi": "提供元のベース URL を入力してください。通常は /v1 までで、/chat/completions や /responses は不要です。",
@@ -412,5 +412,11 @@
   "engineGuestDns": "ローカルエンジンの DNS",
   "engineGuestDnsAuto": "現在のネットワークに従う",
   "engineGuestDnsHelp": "信頼できる DNS サーバーの IP を空白かカンマで区切り、3 件まで入力します。ネットワークを切り替えても使われ、内部の名前解決に影響する場合があります。空欄で自動に戻ります。",
-  "engineGuestDnsInvalid": "IPv4 または IPv6 アドレスを 1～3 件入力してください"
+  "engineGuestDnsInvalid": "IPv4 または IPv6 アドレスを 1～3 件入力してください",
+  "engineProviderBrowseByChannel": "チャンネル別",
+  "engineProviderBrowseByModel": "モデル別",
+  "engineProviderRetryCount": "リクエストの再試行回数",
+  "engineProviderRetryNote": "ホストが再試行できるエラーに適用します。0 で無効、空欄でホストの設定を使用します。",
+  "engineProviderRetryManaged": "このチャンネルはホスト独自の再試行設定を使用します。保存時も維持されます。",
+  "engineProviderRetryInvalid": "0 または正の整数を入力してください"
 }

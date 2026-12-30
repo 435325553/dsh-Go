@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../performance/performance_state.dart';
 import '../../state/phone_state.dart';
 import '../common/app_dialog.dart';
 import '../common/list_page_row.dart';
@@ -88,7 +89,7 @@ class _PhoneBackgroundPreviewRowsState extends ConsumerState<PhoneBackgroundPrev
 }
 
 /// A fixed, visible dialog surface. It owns decoded images, bypassing ImageCache.
-class PhoneBackgroundPreviewDialog extends StatefulWidget {
+class PhoneBackgroundPreviewDialog extends ConsumerStatefulWidget {
   const PhoneBackgroundPreviewDialog({required this.channel, required this.taskId, this.enabled = true, super.key});
 
   final PhoneChannel channel;
@@ -96,10 +97,10 @@ class PhoneBackgroundPreviewDialog extends StatefulWidget {
   final bool enabled;
 
   @override
-  State<PhoneBackgroundPreviewDialog> createState() => _PhoneBackgroundPreviewDialogState();
+  ConsumerState<PhoneBackgroundPreviewDialog> createState() => _PhoneBackgroundPreviewDialogState();
 }
 
-class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDialog> {
+class _PhoneBackgroundPreviewDialogState extends ConsumerState<PhoneBackgroundPreviewDialog> {
   late final AppLifecycleListener _lifecycle;
   StreamSubscription<PhonePreviewFrame?>? _subscription;
   Future<void> _transition = Future.value();
@@ -270,6 +271,7 @@ class _PhoneBackgroundPreviewDialogState extends State<PhoneBackgroundPreviewDia
 
   @override
   Widget build(BuildContext context) {
+    if (_image != null) ref.watch(taskScreenProvider);
     final l10n = context.l10n;
     return AlertDialog(
       title: Text(l10n.phonePreviewTitle),
