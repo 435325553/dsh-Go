@@ -106,7 +106,7 @@ jobs:
           # Without Git Bash, the real-shell group does not register its tests.
           $passed = Get-Content windows-tests.json | ConvertFrom-Json |
             Where-Object { $_.type -eq 'testDone' -and !$_.hidden -and !$_.skipped -and $_.result -eq 'success' }
-          if (@($passed).Count -lt 7) { throw 'Expected both file transfer and real Git Bash tests to run' }
+          if (@($passed).Count -lt 8) { throw 'Expected both file transfer and real Git Bash tests to run' }
       - name: Compile and link the Flutter runner with WebView2
         working-directory: app
         run: flutter build windows --debug --no-pub

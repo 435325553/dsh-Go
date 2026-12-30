@@ -255,6 +255,7 @@ class LaunchController extends ChangeNotifier {
   bool _skipped = false;
   LaunchMedia? _media;
   bool _mediaFailed = false;
+  bool _mediaShowing = false;
 
   /// The custom launch screen's picture, once it can be shown; null before (or without).
   LaunchMedia? get media => _media;
@@ -351,19 +352,30 @@ class LaunchController extends ChangeNotifier {
     }
     if (media == null) {
       _mediaFailed = true;
+      notifyListeners();
     } else {
-      _media = media;
+      useMedia(media);
     }
-    notifyListeners();
     // Unreadable: the default motion's rules from now on.
     _leaveIfDone();
   }
 
-  /// Sets the custom picture directly (tests: no file to open).
+  /// An animation already has its first frame, which can outlast the startup watch.
+  /// A video opens on its poster, so wait for the first texture frame.
   @visibleForTesting
   void useMedia(LaunchMedia media) {
     _media = media;
+    if (native && defaultTargetPlatform == TargetPlatform.iOS) {
+      _mediaShowing = custom?.kind == LaunchMediaKind.animation;
+      if (custom?.kind == LaunchMediaKind.video) media.addListener(_mediaFrame);
+    }
     notifyListeners();
+  }
+
+  void _mediaFrame() {
+    _media?.removeListener(_mediaFrame);
+    _mediaShowing = true;
+    _leaveIfDone();
   }
 
   /// The overlay's first frame is out.
@@ -477,7 +489,12 @@ class LaunchController extends ChangeNotifier {
   }
 
   void _leaveIfDone() {
-    if (_phase != LaunchPhase.playing || !_ready || holds) return;
+    if (_phase != LaunchPhase.playing || !_ready) return;
+    if (holds) {
+      // A working custom intro can legitimately outlast the iOS startup watch.
+      if (_mediaShowing) StartupTrace.finished();
+      return;
+    }
     _phase = LaunchPhase.leaving;
     notifyListeners();
   }

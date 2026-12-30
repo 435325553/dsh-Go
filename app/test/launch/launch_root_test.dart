@@ -5,7 +5,9 @@
 import 'dart:async';
 
 import 'package:dsh_app/app.dart';
+import 'package:dsh_app/launch/custom_launch.dart';
 import 'package:dsh_app/launch/launch_state.dart';
+import 'package:dsh_app/launch/launch_video.dart';
 import 'package:dsh_app/launch/whale_motion.dart';
 import 'package:dsh_app/launch/startup_trace.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
@@ -369,6 +371,63 @@ void main() {
       expect(said, contains('finished:null'));
       await tester.pump(const Duration(seconds: 1));
     }, variant: ios);
+
+    for (final pageFirst in [true, false]) {
+      testWidgets('a long launch clip needs a real frame and a ready page (page first: $pageFirst)', (tester) async {
+        usePhoneSurface(tester);
+        const video = MethodChannel('dsh/launch_clip');
+        final messenger = tester.binding.defaultBinaryMessenger;
+        final calls = <String>[];
+        messenger.setMockMethodCallHandler(video, (call) async {
+          calls.add(call.method);
+          return call.method == 'open' ? {'texture': 42} : null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(video, null));
+        final c = LaunchController(
+          snapshot: snapshotFor(systemSplash: false),
+          channel: FakeLaunchChannel(),
+          custom: const CustomLaunch(
+            kind: LaunchMediaKind.video,
+            path: '/clip.mp4',
+            poster: 'android/app/src/main/res/mipmap-mdpi/ic_launcher.png',
+            width: 90,
+            height: 160,
+            durationMs: 30000,
+          ),
+        );
+        await tester.runAsync(() async {
+          await c.openMedia(const Size(390, 844));
+          await Future<void>.delayed(Duration.zero);
+        });
+        final clip = c.media! as LaunchClip;
+        await tester.pumpWidget(launchApp(c));
+        await tester.pump();
+        expect(calls, contains('play'));
+        expect(find.byType(Texture), findsNothing);
+        if (pageFirst) {
+          c.ready();
+        } else {
+          clip.clipShowing();
+        }
+        await tester.pump();
+        expect(said, isNot(contains('finished:null')));
+        if (pageFirst) {
+          clip.clipShowing();
+        } else {
+          c.ready();
+        }
+        await tester.pump();
+        expect(said, ['finished:null']);
+        await tester.pump(const Duration(seconds: 16));
+        expect(c.phase, LaunchPhase.playing);
+        expect(find.byType(Texture), findsOneWidget);
+        clip.clipDone();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(c.phase, LaunchPhase.gone);
+        expect(said, ['finished:null']);
+      }, variant: ios);
+    }
 
     testWidgets('tapped away before the first page: still watching until that comes', (tester) async {
       usePhoneSurface(tester);

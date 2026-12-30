@@ -21,6 +21,7 @@ class RemoteDshEndpoint {
     this.host = defaultDshHost,
     required this.port,
     required this.token,
+    this.loginCookie,
     this.pid,
     this.reused = false,
     this.managed = false,
@@ -35,6 +36,9 @@ class RemoteDshEndpoint {
   /// Launch token from the `dsh web: http://…/?token=` line; good for this
   /// process's lifetime only.
   final String token;
+
+  /// The shared listener probe already exchanged the token for this session.
+  final DshCookie? loginCookie;
   final int? pid;
 
   /// An instance dsh-app had started earlier was still running.
@@ -63,6 +67,7 @@ class RemoteProbe {
     this.managed = false,
     this.verifiedListener = false,
     this.launchLine,
+    this.loginCookie,
   });
 
   final String? home;
@@ -76,6 +81,7 @@ class RemoteProbe {
 
   /// Latest `dsh web: http://…?token=` line from its log.
   final String? launchLine;
+  final DshCookie? loginCookie;
 
   /// The Windows launcher is gone, but its loopback token still signs in.
   /// No PID has been verified for process management.
@@ -140,15 +146,28 @@ class RemoteDshBootstrap {
 
   /// Reuses the running instance when it's healthy, otherwise starts one.
   /// [onDetail] receives short progress notes for the UI.
-  Future<RemoteDshEndpoint> ensureRunning({bool forceRestart = false, void Function(String)? onDetail}) async {
+  Future<RemoteDshEndpoint> ensureRunning({
+    bool forceRestart = false,
+    void Function(String)? onDetail,
+    Future<bool> Function(DshLaunchUrl)? canResume,
+  }) async {
     if (!forceRestart) {
-      final probe = await this.probe();
+      // A fresh token exchange appends another session to the host journal.
+      // Check the existing cookie through the tunnel only for a matching launch.
+      var probe = await _probe(candidateOnly: canResume != null);
+      if (canResume != null &&
+          probe.running &&
+          !probe.managed &&
+          (!probe.reusable || !await canResume(DshLaunchUrl.tryParse(probe.launchLine!)!))) {
+        probe = await this.probe();
+      }
       if (probe.reusable) {
         final url = DshLaunchUrl.tryParse(probe.launchLine!)!;
         onDetail?.call(appL10n.remoteBootstrapReusePort(url.baseUri.port));
         return RemoteDshEndpoint(
           port: url.baseUri.port,
           token: url.token,
+          loginCookie: probe.loginCookie,
           pid: probe.pid,
           managed: probe.managed,
           reused: true,
@@ -166,8 +185,10 @@ class RemoteDshBootstrap {
     return start(forceRestart: forceRestart);
   }
 
-  Future<RemoteProbe> probe() async {
-    final result = await shell.run(probeScript(), timeout: const Duration(seconds: 20));
+  Future<RemoteProbe> probe() => _probe(candidateOnly: false);
+
+  Future<RemoteProbe> _probe({required bool candidateOnly}) async {
+    final result = await shell.run(_probeScript(candidateOnly: candidateOnly), timeout: const Duration(seconds: 20));
     if (_missingShell(result)) throw _noShell(result);
     return parseProbe(result.stdout);
   }
@@ -233,7 +254,7 @@ ours() {
 
   /// Read-only probe for a live `dsh web` started by agent-host under
   /// `~/.dsh-go/agents/dsh/`. Sets `AP` (pid) and `AU` (loopback URL) on hit.
-  String _agentHostHelpers() {
+  String _agentHostHelpers({bool candidateOnly = false}) {
     final aliveCheck = _windows
         // agent-host writes a Win32 PID, which MSYS kill -0 cannot see across
         // logon sessions; check ps -W WINPID and tasklist first so MSYS PIDs
@@ -263,7 +284,7 @@ _agent_host_alive() {
     // Prefix all variables with A* (avoiding `A`, which ours() assigns in POSIX sh).
     return 'AD="$agentHostDshDir"\n'
         '$aliveCheck'
-        '${_dshProbe()}'
+        '${_dshProbe(candidateOnly: candidateOnly)}'
         '_agent_host_probe() {\n'
         '  [ -f "\$AD/web.pid" ] && [ -f "\$AD/web.log" ] || return 1\n'
         '  AP=\$(printf \'%s\\n\' "\$(cat "\$AD/web.pid" 2>/dev/null)" | sed -n \'1{s/[[:space:]]//g;p;}\')\n'
@@ -273,31 +294,40 @@ _agent_host_alive() {
         '}\n';
   }
 
-  String _dshProbe() {
+  String _dshProbe({bool candidateOnly = false}) {
     // On Windows, ps -W / tasklist cannot inspect argv, so a live loopback
     // login probe (302/303 + dsh-auth-* cookie) is required to reject recycled
     // or dead PIDs; on POSIX, _agent_host_alive already verified argv when curl
     // is unavailable.
     final noCurlResult = _windows ? '1' : '0';
-    return '_dsh_answers() {\n'
+    final readUrl =
+        '_dsh_answers() {\n'
+        '  ACOOKIE=\n'
         '  AU=\$(grep -oE \'https?://127\\.0\\.0\\.1:[0-9]+(/[^[:space:]]*[?&]|\\?)token=[^[:space:]&#]+\' "\$1" 2>/dev/null | tail -n 1)\n'
-        '  [ -n "\$AU" ] || return 1\n'
+        '  [ -n "\$AU" ] || return 1\n';
+    if (candidateOnly) return '$readUrl}\n';
+    return '$readUrl'
         '  if command -v curl >/dev/null 2>&1; then\n'
         '    AH=\$(curl --noproxy \'*\' -sS -D - -o /dev/null --max-time 2 "\$AU" 2>/dev/null) || return 1\n'
         '    printf \'%s\\n\' "\$AH" | grep -Eq \'^HTTP/[0-9.]+[[:space:]]+30[23]([[:space:]]|\$)\' || return 1\n'
-        '    printf \'%s\\n\' "\$AH" | grep -Eiq \'^set-cookie:[[:space:]]*dsh-auth-\' || return 1\n'
+        '    ACOOKIE=\$(printf \'%s\\n\' "\$AH" | grep -Ei \'^set-cookie:[[:space:]]*dsh-auth-\' | head -n 1)\n'
+        '    [ -n "\$ACOOKIE" ] || return 1\n'
         '    return 0\n'
         '  fi\n'
         '  return $noCurlResult\n'
         '}\n';
   }
 
-  String probeScript() {
+  String probeScript() => _probeScript(candidateOnly: false);
+
+  String _probeScript({required bool candidateOnly}) {
     final b = StringBuffer(_prelude())..write(_homeLine);
+    const sharedUrl = r'''  printf 'DSHAPP url %s\n' "$AU"
+  if [ -n "$ACOOKIE" ]; then printf 'DSHAPP cookie %s\n' "${ACOOKIE#*:}"; fi''';
     if (_defaultCommand) {
-      b.write(_agentHostHelpers());
+      b.write(_agentHostHelpers(candidateOnly: candidateOnly));
     } else if (_windows) {
-      b.write(_dshProbe());
+      b.write(_dshProbe(candidateOnly: candidateOnly));
     }
     b
       ..writeln('FOUND=0')
@@ -327,7 +357,7 @@ _agent_host_alive() {
         ..writeln(
           '  if [ "\$(cat "\$D/web.cmd" 2>/dev/null)" = ${shQuote(launchCommand)} ]; then printf \'$_tag samecmd\\n\'; fi',
         )
-        ..writeln('  printf \'$_tag url %s\\n\' "\$AU"')
+        ..writeln(sharedUrl)
         ..writeln('fi');
     }
     if (_defaultCommand) {
@@ -335,7 +365,7 @@ _agent_host_alive() {
         ..writeln('if [ "\$FOUND" = 0 ] && _agent_host_probe; then')
         ..writeln('  printf \'$_tag alive %s\\n\' "\$AP"')
         ..writeln('  printf \'$_tag samecmd\\n\'')
-        ..writeln('  printf \'$_tag url %s\\n\' "\$AU"')
+        ..writeln(sharedUrl)
         ..writeln('fi');
     }
     b.writeln('true');
@@ -491,6 +521,7 @@ fi''');
     var managed = false;
     var verifiedListener = false;
     String? url;
+    String? setCookie;
     for (final (key, value) in _tagged(stdout)) {
       switch (key) {
         case 'home':
@@ -501,13 +532,19 @@ fi''');
           managed = true;
         case 'shared':
           verifiedListener = true;
+        case 'cookie':
+          setCookie = value.trim();
         case 'samecmd':
           same = true;
         case 'url':
           url = value.trim().isEmpty ? null : value.trim();
       }
     }
+    final launch = setCookie == null || managed ? null : DshLaunchUrl.tryParse(url ?? '');
     return RemoteProbe(
+      loginCookie: launch == null
+          ? null
+          : DshConnection.parseLoginCookie([setCookie!], authority: launch.baseUri.authority),
       home: home,
       pid: pid,
       sameCommand: same,

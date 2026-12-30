@@ -16,6 +16,7 @@ import '../common/brief_notice.dart';
 import '../common/empty_view.dart';
 import '../common/expand_reveal.dart';
 import '../features/session_export_page.dart';
+import '../plugins/islands/island_platform.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -785,6 +786,7 @@ class _WebViewPageState extends State<WebViewPage> {
 
   Future<void> _setUp(WebViewController controller) async {
     bool current() => mounted && !_gone && controller == _controller;
+    var pendingLogin = widget.dshWeb && widget.url.queryParameters.containsKey('token');
 
     // A replaced renderer can still post its last session or paste receipt.
     Future<void> channel(String name, void Function(JavaScriptMessage) receive) async {
@@ -831,6 +833,12 @@ class _WebViewPageState extends State<WebViewPage> {
             if (widget.sidebarBrowser) _browserOrigin = sidebarBrowserUrl(url)?.origin;
             _set(_finishNavigation);
             if (_error != null) return;
+            // A new DSH login is recorded on the host if Android stops the
+            // process before WebView has saved the session cookie.
+            if (pendingLogin) {
+              pendingLogin = false;
+              unawaited(IslandPlatform.instance.flushCookies());
+            }
             _appliedInsets = null;
             _applyInsets();
             if (widget.mobileEnterSends) _updateEnterKey();

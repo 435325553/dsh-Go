@@ -33,15 +33,15 @@ typedef DshClientConnector = Future<DshClient> Function({
   required String hostHeader,
 });
 
-Future<DshClient> _defaultConnector({required Uri baseUri, required String token, required String hostHeader}) =>
-    DshClient.connect(
-      baseUri: baseUri,
-      token: token,
-      hostHeader: hostHeader,
-      // The worker reads through the same local forward, including the remote
-      // Host header and cookie. Leave all other RPCs on the shared connection.
-      backgroundSessionLists: appOperatingSystem != 'ohos',
-    );
+Future<DshClient> _defaultConnector(Uri baseUri, RemoteDshEndpoint endpoint) => DshClient.connect(
+  baseUri: baseUri,
+  cookie: endpoint.loginCookie,
+  token: endpoint.loginCookie == null ? endpoint.token : null,
+  hostHeader: endpoint.authority,
+  // The worker reads through the same local forward, including the remote
+  // Host header and cookie. Leave all other RPCs on the shared connection.
+  backgroundSessionLists: appOperatingSystem != 'ohos',
+);
 
 /// Trust-on-first-use check against the pinned fingerprint.
 enum HostKeyVerdict { trusted, unknown, mismatch }
@@ -80,7 +80,9 @@ class SshHostLink implements HostLink {
     this.tunnelProbeTimeout = const Duration(seconds: 10),
     this.retryFirstOpen = true,
   }) : _transportFactory = transportFactory ?? IsolatedSshTransport.connect,
-       _connectClient = connectClient ?? _defaultConnector,
+       _connectClient = connectClient == null
+           ? _defaultConnector
+           : ((uri, ep) => connectClient(baseUri: uri, token: ep.token, hostHeader: ep.authority)),
        _backoff = backoff ?? Backoff() {
     _kickSub = kicks?.listen((_) => kick());
   }
@@ -91,7 +93,7 @@ class SshHostLink implements HostLink {
   final HostKeyPinner? pinHostKey;
   Future<bool> Function()? hasRunningAgentHost;
   final SshTransportFactory _transportFactory;
-  final DshClientConnector _connectClient;
+  final Future<DshClient> Function(Uri, RemoteDshEndpoint) _connectClient;
   final Backoff _backoff;
   final Map<String, String> remoteEnvironment;
   final Duration keepAliveInterval;
@@ -333,6 +335,7 @@ class SshHostLink implements HostLink {
               environment: remoteEnvironment,
             ).ensureRunning(
               forceRestart: restart,
+              canResume: _resumeSharedSession(),
               onDetail: (d) => at(HostLinkStep.startDsh, detail: d),
             );
       }
@@ -446,34 +449,66 @@ class SshHostLink implements HostLink {
     return _client!;
   }
 
+  Future<bool> Function(DshLaunchUrl)? _resumeSharedSession() {
+    final previous = _endpoint;
+    final client = _client;
+    if (previous == null || previous.managed || _needsRelogin || client == null) return null;
+    if (client.carrier is! DshHttpCarrier || !client.connection.hasCookie) return null;
+    return (launch) async {
+      if (launch.baseUri.authority != previous.authority || launch.token != previous.token) return false;
+      // A different service can inherit a stale listener's port and answer
+      // GET / with 200. Only an authenticated DSH ready frame proves reuse.
+      client.connection.resetHttpPool();
+      client.mux.reconnect();
+      try {
+        await client.mux.ready(timeout: tunnelProbeTimeout);
+        return !_needsRelogin;
+      } on DshTransportException catch (error) {
+        _checkOpen();
+        // A busy server or an authenticated index with a stalled stream
+        // needs another handshake, not another entry in the login journal.
+        final cause = error.cause;
+        final retry = cause is DshHttpException
+            ? cause.statusCode >= 500
+            : await client.connection.checkHealth(timeout: tunnelProbeTimeout) == DshHealth.ok;
+        if (retry) throw _tunnelFailure(error);
+        return false;
+      } on DshException {
+        _checkOpen();
+        return false;
+      }
+    };
+  }
+
+  HostLinkError _tunnelFailure(DshException e) => HostLinkError(
+    HostLinkErrorKind.tunnelFailed,
+    appL10n.remoteErrDshTunnel,
+    detail: '$e',
+    retryable: _config.dshMode == SshDshMode.managed,
+  );
+
   Future<DshClient> _ensureClient(RemoteDshEndpoint endpoint, RemoteDshEndpoint? previous) async {
     final existing = _client;
     final sameServer = previous != null && previous.authority == endpoint.authority && previous.token == endpoint.token;
-    if (existing != null && sameServer && !_needsRelogin) {
-      // Same process behind the same port: the cookie still works and the mux
-      // reconnects through the forwarder by itself. Skip its backoff.
-      existing.mux.reconnect();
-      return existing;
-    }
-    // The forwarder already targets this endpoint. Until login succeeds
-    // the retained client still belongs to the previous DSH process.
-    _needsRelogin = true;
     final DshClient client;
     try {
-      client = await _connectClient(
-        baseUri: Uri(scheme: 'http', host: '127.0.0.1', port: _forwarder!.port),
-        token: endpoint.token,
-        hostHeader: endpoint.authority,
-      );
+      if (existing != null && sameServer && !_needsRelogin && endpoint.loginCookie == null) {
+        if (endpoint.managed || _config.dshMode == SshDshMode.attachOnly) {
+          existing.mux.reconnect();
+        } else {
+          // The shared stream may have closed during the SSH port check.
+          await existing.mux.ready(timeout: tunnelProbeTimeout);
+        }
+        return existing;
+      }
+      // The forwarder already targets this endpoint. Until login succeeds
+      // the retained client still belongs to the previous DSH process.
+      _needsRelogin = true;
+      client = await _connectClient(Uri(scheme: 'http', host: '127.0.0.1', port: _forwarder!.port), endpoint);
     } on DshHttpException catch (e) {
       throw HostLinkError.dshHandshake(e, retryable: _config.dshMode == SshDshMode.managed);
     } on DshException catch (e) {
-      throw HostLinkError(
-        HostLinkErrorKind.tunnelFailed,
-        appL10n.remoteErrDshTunnel,
-        detail: '$e',
-        retryable: _config.dshMode == SshDshMode.managed,
-      );
+      throw _tunnelFailure(e);
     }
     // SSH can disappear after the last login bytes arrive. Its done callback
     // cannot start recovery while this attempt is still connecting.

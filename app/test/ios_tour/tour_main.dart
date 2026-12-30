@@ -25,6 +25,7 @@ import 'package:dsh_app/ui/theme/app_theme.dart';
 import 'package:dsh_app/ui/theme/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show timeDilation;
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -205,6 +206,11 @@ class _TourState extends State<_Tour> {
   }
 
   Future<void> _run() async {
+    // The tour mounts its own MaterialApp, bypassing RootGate. Wait for the
+    // native startup watch to remove its label before capturing either pass.
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    await const MethodChannel('dsh/startup').invokeMethod<void>('finished');
+    _say('READY');
     for (final brightness in _recording ? const [Brightness.light] : Brightness.values.reversed) {
       for (var i = 0; i < _stops.length; i++) {
         setState(() {

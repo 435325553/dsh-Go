@@ -121,6 +121,23 @@ function loginLocalDsh(port, token) {
   });
 }
 
+// A WebSocket error hides the upgrade status. Only a 401 on the authenticated
+// index proves the cookie needs replacing. The next upgrade still checks it.
+function localDshCookieRejected(port, cookie) {
+  return new Promise(resolve => {
+    const req = httpRequest({
+      host: '127.0.0.1', port, path: '/', method: 'HEAD', headers: { cookie },
+      agent: false, timeout: 2000,
+    }, res => {
+      res.resume();
+      resolve(res.statusCode === 401);
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+    req.end();
+  });
+}
+
 function postLocalDsh(port, cookie, endpoint, payload, timeoutMs = 60_000) {
   return new Promise((resolve, reject) => {
     const body = Buffer.from(JSON.stringify(payload), 'utf8');
@@ -178,7 +195,7 @@ export class HostTunnel extends EventEmitter {
   #stopped = true;
   #authRetry = false;
   #connections = new Map(); // connectionId -> conn
-  #dshLogin = null; // { port, token, ready: Promise<cookie> }
+  #dshLogin = null; // { port, token, ready: Promise<cookie>, needsCheck?, check? }
   #clientSeq = 0;
   status = 'off';
   lastError = null;
@@ -1157,6 +1174,24 @@ export class HostTunnel extends EventEmitter {
     if (this.#dshLogin === login) this.#dshLogin = null;
   }
 
+  // Only streams need the extra check. An RPC can get its own 401 and
+  // refresh the login while this check is in flight.
+  async #streamLoginFor(ep) {
+    const login = this.#loginFor(ep);
+    if (!login.needsCheck) return login;
+    const cookie = await login.ready;
+    const rejected = await (login.check ??= localDshCookieRejected(ep.port, cookie));
+    login.needsCheck = false;
+    login.check = null;
+    const current = this.#dshLogin;
+    if (!current || current.port !== ep.port || current.token !== ep.token) {
+      throw new Error('Local DSH changed during cookie check');
+    }
+    if (current !== login || !rejected) return current;
+    this.#forgetLogin(login);
+    return this.#loginFor(ep);
+  }
+
   async #proxyLocalDshCall(ep, endpoint, args) {
     const rpcId = uuidV7();
     const envelope = { type: 'client-request', rpcId, method: endpoint, payload: { args } };
@@ -1283,10 +1318,11 @@ export class HostTunnel extends EventEmitter {
   }
 
   async #proxyLocalDshStream(conn, ep, streamId, endpoint, args, entry, respond, reject, emitFrame, emitClosed) {
-    const login = this.#loginFor(ep);
-    let cookie;
-    try { cookie = await login.ready; }
-    catch (err) {
+    let login, cookie;
+    try {
+      login = await this.#streamLoginFor(ep);
+      cookie = await login.ready;
+    } catch (err) {
       entry.close();
       await reject('DSH_PROXY_ERROR', err?.message || 'Failed to authenticate to local DSH');
       return;
@@ -1296,7 +1332,6 @@ export class HostTunnel extends EventEmitter {
     try {
       ws = new WebSocket(`ws://127.0.0.1:${ep.port}/api/remote.mux`, { headers: { cookie } });
     } catch (err) {
-      this.#forgetLogin(login);
       entry.close();
       await reject('DSH_PROXY_ERROR', err?.message || 'Failed to open local DSH stream');
       return;
@@ -1326,14 +1361,12 @@ export class HostTunnel extends EventEmitter {
       else if (frame.type === 'end') { void emitClosed('completed'); safeCloseWs(ws, 1000); }
       else if (frame.type === 'error') { void emitClosed('failed', frame.error ?? { code: 'internal', message: 'DSH stream failed', details: {} }); safeCloseWs(ws, 1000); }
     });
-    ws.addEventListener('close', () => {
-      if (!opened && !conn.closed && !entry.abort.signal.aborted) this.#forgetLogin(login);
-      void emitClosed('completed');
-    });
-    ws.addEventListener('error', () => {
-      if (!opened && !conn.closed && !entry.abort.signal.aborted) this.#forgetLogin(login);
-      void emitClosed('failed', { code: 'DSH_PROXY_ERROR', message: 'Local DSH stream error', details: {} });
-    });
+    const finish = (reason, failure) => {
+      if (!opened && !conn.closed && !entry.abort.signal.aborted) login.needsCheck = true;
+      void emitClosed(reason, failure);
+    };
+    ws.addEventListener('close', () => finish('completed'));
+    ws.addEventListener('error', () => finish('failed', { code: 'DSH_PROXY_ERROR', message: 'Local DSH stream error', details: {} }));
   }
 
   #closeConnection(connectionId, reason = 'peer-disconnected') {

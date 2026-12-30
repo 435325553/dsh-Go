@@ -47,8 +47,17 @@ class _LocalEngine extends LocalRuntimeController {
   void rotateToken() => state = atPort(3080, token: 'fresh');
 }
 
+class _CookiePlatform extends FakeIslandPlatform {
+  int flushes = 0;
+
+  @override
+  Future<void> flushCookies() async {
+    flushes++;
+  }
+}
+
 late FakeWebViewPlatform _web;
-late FakeIslandPlatform _islands;
+late _CookiePlatform _islands;
 
 Future<void> _settle(WidgetTester tester) async {
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
@@ -73,7 +82,7 @@ void main() {
   setUp(() {
     WebViewPlatform.instance = _web = FakeWebViewPlatform();
     realIslands = IslandPlatform.instance;
-    IslandPlatform.instance = _islands = FakeIslandPlatform();
+    IslandPlatform.instance = _islands = _CookiePlatform();
   });
   tearDown(() => IslandPlatform.instance = realIslands);
 
@@ -315,6 +324,34 @@ void main() {
     expect(find.text('页面没有打开'), findsNothing);
   });
 
+  testWidgets('only a DSH Web token login flushes cookies, once per controller', (tester) async {
+    usePhoneView(tester);
+    final root = _url.resolve('/');
+    for (final (url, dshWeb, expected) in [(_url, false, 0), (root, true, 0), (_url, true, 1)]) {
+      await tester.pumpWidget(testApp(WebViewPage(key: UniqueKey(), url: url, title: '网页版', dshWeb: dshWeb)));
+      await _settle(tester);
+      final page = _web.controllers.last;
+      page.start();
+      expect(_islands.flushes, 0);
+      page.delegate!.onPageFinished!(root.toString());
+      await tester.pump();
+      expect(_islands.flushes, expected);
+    }
+    final first = _web.controllers.last;
+    first.start();
+    first.delegate!.onPageFinished!(root.toString());
+    await tester.pump();
+    expect(_islands.flushes, 1);
+
+    _islands.gone();
+    await tester.pump();
+    await tester.tap(find.text('重新打开'));
+    await _settle(tester);
+    _web.controllers.last.delegate!.onPageFinished!(root.toString());
+    await tester.pump();
+    expect(_islands.flushes, 2);
+  });
+
   testWidgets('a 401 after the DSH launch redirect reopens once at the original URL', (tester) async {
     await _pumpPage(tester);
     final first = _web.controller;
@@ -351,12 +388,14 @@ void main() {
     expect(_web.controllers, hasLength(2));
     expect(find.text('页面没有打开'), findsOneWidget);
     expect(appErrorLog.snapshot().last.message, 'DSH Web HTTP 401');
+    expect(_islands.flushes, 0);
     await tester.tap(find.text('重试'));
     await _settle(tester);
     expect(second.loads, [_url, _url]);
     second.start();
-    second.finish();
+    second.delegate!.onPageFinished!(_url.resolve('/').toString());
     await tester.pump();
+    expect(_islands.flushes, 1);
     expect(find.text('页面没有打开'), findsNothing);
   });
 

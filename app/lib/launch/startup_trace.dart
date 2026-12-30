@@ -39,8 +39,8 @@ abstract final class StartupTrace {
     mark('error: ${line.length > 160 ? '${line.substring(0, 159)}…' : line}');
   }
 
-  /// The first page is up and nothing lies over it any more. The watch has done its job, and
-  /// nothing is noted after this.
+  /// The first page is ready and the launch overlay has left or is playing the user's media.
+  /// The watch has done its job, and nothing is noted after this.
   static void finished() {
     if (!_on || _over) return;
     _over = true;

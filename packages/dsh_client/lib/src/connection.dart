@@ -364,17 +364,21 @@ class DshConnection {
         stage: DshHttpStage.tokenExchange,
       );
     }
-    final minted = response.setCookies
-        .map((raw) => _parseSetCookie(raw, authority))
-        .whereType<DshCookie>()
-        .where((c) => c.name.startsWith('dsh-auth-'))
-        .firstOrNull;
+    final minted = parseLoginCookie(response.setCookies, authority: authority);
     if (minted == null) {
       throw const DshProtocolException('login redirect carried no dsh-auth cookie');
     }
     cookie = minted;
     return minted;
   }
+
+  /// Selects the session from a login redirect, including one received by
+  /// a remote probe before the local tunnel was open.
+  static DshCookie? parseLoginCookie(Iterable<String> setCookies, {required String authority}) => setCookies
+      .map((raw) => _parseSetCookie(raw, authority))
+      .whereType<DshCookie>()
+      .where((c) => c.name.startsWith('dsh-auth-'))
+      .firstOrNull;
 
   /// Cheap readiness probe: `GET /` with the cookie. `dsh web` prints its URL
   /// line only after startup completes, and the WebSocket route is mounted

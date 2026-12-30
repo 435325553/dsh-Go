@@ -279,10 +279,14 @@ class RemoteTunnelCarrier extends DshCarrier
       failure = _lastFailure ?? _failureFromError(mux.lastError);
     }
     final previous = _state;
+    // ICE, Control and Relay failures can share both codes across retries.
+    final causeChanged =
+        failure != null && failure.code == 'CONNECTION_FAILED' && failure.message != previous?.failure?.message;
     if (previous != null &&
         previous.phase == phase &&
         previous.failure?.code == failure?.code &&
-        previous.failure?.closeCode == failure?.closeCode) {
+        previous.failure?.closeCode == failure?.closeCode &&
+        !causeChanged) {
       return;
     }
     final next = RemoteConnectionState(
