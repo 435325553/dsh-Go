@@ -81,6 +81,13 @@ class _FeedSocket extends StreamView<dynamic> implements WebSocket {
         } else {
           ok(server.attachView(feed: req['feed'] == true));
         }
+      case 'model-menu':
+        if (server.onMenu case final handler?) return handler(req, this);
+        send({
+          'id': req['id'],
+          'ok': false,
+          'error': {'code': 'unknown-op', 'message': 'older host'},
+        });
       case 'preview':
         void reply() => ok({'events': server.preview});
         final pending = server.onPreview;
@@ -137,6 +144,7 @@ class _FakeFeedHost {
   final cancelTargets = <Object?>[];
   final preview = <Map<String, Object?>>[];
   void Function(void Function() reply)? onPreview;
+  void Function(Map<String, Object?> request, _FeedSocket socket)? onMenu;
   final legacyEvents = <Map<String, Object?>>[];
   void Function(Map<String, Object?> req, _FeedSocket socket)? onAttach;
   void Function(Map<String, Object?> req, _FeedSocket socket)? onOpen;
@@ -1537,6 +1545,62 @@ void main() {
     }, backend: 'acp:dsh');
   });
 
+  testWidgets('#4395 host menu offers first picks without starting a chat or copying current values', (tester) async {
+    await withSleepingChat(tester, 'pc-from-host', (host, container) async {
+      final controller = container.read(agentChatProvider.notifier);
+      await controller.newChat();
+      await pumpFrames(tester);
+      expect(host.requests.where((r) => r['op'] == 'model-menu'), isEmpty);
+      host.onMenu = (request, socket) {
+        expect(request['backend'], host.backend);
+        socket.send({'id': request['id'], 'ok': true, 'result': selectable});
+      };
+      await tester.tap(find.byType(AgentModelChip));
+      await pumpFrames(tester);
+      expect(find.byKey(const ValueKey('small')), findsOneWidget);
+      expect(host.requests.where((r) => r['op'] == 'model-menu'), hasLength(1));
+      final defaults = agentChatDefaultsProvider(host.backend);
+      expect(container.read(defaults).model, isNull);
+      expect(container.read(defaults).effort, isNull);
+      await tester.tap(find.byKey(const ValueKey('small')));
+      await pumpFrames(tester);
+      expect(container.read(defaults).model, 'small');
+      expect(container.read(defaults).learned, isFalse);
+      expect(host.requests.where((r) => ['open', 'submit', 'model'].contains(r['op'])), isEmpty);
+    });
+  });
+
+  testWidgets('#4395 a late host menu cannot replace a resumed conversation', (tester) async {
+    await withSleepingChat(tester, 'pc-menu-late', (host, container) async {
+      final controller = container.read(agentChatProvider.notifier);
+      await controller.newChat();
+      await pumpFrames(tester);
+      late VoidCallback complete;
+      host.onMenu = (request, socket) {
+        complete = () => socket.send({
+          'id': request['id'],
+          'ok': true,
+          'result': {
+            'models': {
+              'options': [
+                {'id': 'late', 'label': 'Late'},
+              ],
+            },
+          },
+        });
+      };
+      await tester.tap(find.byType(AgentModelChip));
+      await pumpFrames(tester);
+      await switchToNext(host, controller);
+      await pumpFrames(tester);
+      complete();
+      await pumpFrames(tester);
+      expect(find.byKey(const ValueKey('small')), findsOneWidget);
+      expect(find.byKey(const ValueKey('late')), findsNothing);
+      expect(container.read(agentChatDefaultsProvider(host.backend)).models.map((m) => m.id), ['large', 'small']);
+    });
+  });
+
   testWidgets('#4395 starts only on request, preserves the draft and picks models for this session', (tester) async {
     await withSleepingChat(tester, 'pc-models', (host, container) async {
       final controller = container.read(agentChatProvider.notifier);
@@ -2276,6 +2340,8 @@ void main() {
     expect(find.text('运行中'), findsNothing);
     expect(find.byIcon(AppIcons.stopGenerating), findsNothing);
     expect(find.byIcon(AppIcons.send), findsOneWidget);
+    expect(find.text(appL10n.chatTurnEngineRestarted), findsNothing);
+    expect(find.text(appL10n.activityTraceEngineRestarted), findsWidgets);
 
     // Unmount and drain timers inside FakeAsync so teardown never waits across zones.
     await tester.pumpWidget(const SizedBox.shrink());

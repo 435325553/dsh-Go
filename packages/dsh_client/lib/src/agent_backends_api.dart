@@ -654,6 +654,7 @@ class AgentSessionCapabilities {
     String? model,
     List<AgentOption>? models,
     String? mode,
+    List<AgentOption>? modes,
     bool? syntheticBypass,
     Object? effort = _keep,
     List<AgentOption>? efforts,
@@ -665,7 +666,7 @@ class AgentSessionCapabilities {
     model: model ?? this.model,
     models: models ?? this.models,
     mode: mode ?? this.mode,
-    modes: modes,
+    modes: modes ?? this.modes,
     syntheticBypass: syntheticBypass ?? this.syntheticBypass,
     effort: identical(effort, _keep) ? this.effort : effort as String?,
     efforts: efforts ?? this.efforts,
@@ -1246,6 +1247,10 @@ class AgentChannel {
       upload = asString(reply['upload']);
     }
   }
+
+  /// Choices learned on this Host, independent of a particular session.
+  Future<AgentSessionCapabilities> modelMenu(String backend) async =>
+      AgentSessionCapabilities.fromJson(await request('model-menu', {'backend': backend}));
 
   Future<AgentSessionCapabilities> sessionCapabilities(String key, {bool refreshModels = false}) async =>
       AgentSessionCapabilities.fromJson(

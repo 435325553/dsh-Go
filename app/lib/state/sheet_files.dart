@@ -695,6 +695,9 @@ class _Xml {
     if (space >= 0) {
       for (final m in _attr.allMatches(body.substring(space))) {
         var key = m.group(1)!;
+        // PresentationML has a numeric id and a separate namespaced
+        // relationship id on the same element, in either attribute order.
+        if (name == 'sldId' && key == 'id') continue;
         final keyColon = key.indexOf(':');
         if (keyColon >= 0 && !key.startsWith('xmlns')) key = key.substring(keyColon + 1);
         attrs[key] = _entities(m.group(3) ?? m.group(4) ?? '');

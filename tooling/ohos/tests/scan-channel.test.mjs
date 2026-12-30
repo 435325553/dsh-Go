@@ -19,7 +19,7 @@ const appLinks = compile('AppLinksPlugin');
 const hmsKits = compile('HmsKits');
 const CANCELED = 1000500002;
 
-function fixture({ syscap = true, kit = 'present', start = () => Promise.resolve({ originalValue: 'code' }), foreground = true } = {}) {
+function fixture({ syscap = true, supportsDefault, kit = 'present', start = () => Promise.resolve({ originalValue: 'code' }), foreground = true } = {}) {
   const channels = [], scans = [], capabilities = [];
   class Channel {
     constructor(_messenger, name) { this.name = name; channels.push(this); }
@@ -28,7 +28,7 @@ function fixture({ syscap = true, kit = 'present', start = () => Promise.resolve
   }
   const scanKit = {
     scanBarcode: { startScanForResult: (context, options) => { scans.push({ context, options }); return start(); } },
-    scanCore: { ScanType: { QR_CODE: 11 } },
+    scanCore: { ScanType: { QR_CODE: 11 }, isDefaultScanSupported: supportsDefault },
   };
   const kits = { exports: {} };
   vm.runInNewContext(hmsKits, { module: kits, exports: kits.exports, Promise, require(name) {
@@ -69,6 +69,15 @@ test('a scan opens the QR-only system page with its album on the foreground abil
   assert.deepEqual({ ...f.scans[0].options, scanTypes: [...f.scans[0].options.scanTypes] },
     { scanTypes: [11], enableMultiMode: false, enableAlbum: true });
   assert.deepEqual(f.capabilities, ['SystemCapability.Multimedia.Scan.ScanBarcode']);
+});
+
+test('API 26 checks support for the default page itself, even when the older capability flag differs', async () => {
+  const enabled = fixture({ syscap: false, supportsDefault: () => true });
+  assert.deepEqual(await enabled.call(), { value: 'code' });
+  assert.equal(enabled.scans.length, 1);
+  const disabled = fixture({ syscap: true, supportsDefault: () => false });
+  assert.equal((await disabled.call()).error, 'unavailable');
+  assert.equal(disabled.scans.length, 0);
 });
 
 test('closing the scan page answers null, not an error', async () => {

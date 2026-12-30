@@ -10,6 +10,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { AgentHub } from '../agent-host/lib/agents/hub.js';
+import { createAgentCommands } from '../agent-host/lib/agents/commands.js';
 import { createAgentRoutes, serve } from '../agent-host/lib/agents/routes.js';
 
 const tick = () => new Promise(resolve => setImmediate(resolve));
@@ -100,6 +101,64 @@ function hubWith(fake, options = {}) {
   const hub = new AgentHub({ dataRoot, load: async () => fake.module, ...options });
   return { hub, cleanup: async () => { await hub.dispose(); rmSync(dataRoot, { recursive: true, force: true }); } };
 }
+
+test('model menu survives restart without opening a session, inheriting defaults or exposing its commands', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'agent-menu-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const folder of ['agent-host', 'bridge/dsh-go-bridge']) {
+    const { AgentHub: Hub } = await import('../' + folder + '/lib/agents/hub.js');
+    const fake = fakeModule();
+    const dataRoot = join(root, folder);
+    const make = () => new Hub({ dataRoot, load: async () => fake.module });
+    const before = make();
+    try {
+      const key = await before.start({ backendId: 'codex', target: { kind: 'create', cwd: '/w' } });
+      const { capabilities } = fake.opened[0];
+      capabilities.models.list = async () => [{ id: 'm1', label: 'One', group: 'basic', secret: 'omit me' }];
+      capabilities.modes = { list: () => [{ id: 'plan', label: 'Plan' }], current: () => 'plan' };
+      await before.capabilities(key);
+      const read = () => createAgentCommands(before)['model-menu']({ backend: 'codex' });
+      assert.deepEqual((await read()).models, { options: [{ id: 'm1', label: 'One', group: 'basic' }] });
+      capabilities.models.list = async () => { throw new Error('offline'); };
+      await before.capabilities(key);
+      assert.equal((await read()).models.options[0].id, 'm1');
+      capabilities.models.list = async () => [{ id: 'm2', label: 'Two' }];
+      await before.capabilities(key, { refreshModels: true });
+    } finally { await before.dispose(); }
+    const after = make();
+    try {
+      const { createAgentCommands: commands } = await import('../' + folder + '/lib/agents/commands.js');
+      const read = backend => commands(after)['model-menu']({ backend });
+      const menu = await read('codex');
+      assert.deepEqual(Object.keys(menu).sort(), ['effort', 'models', 'modes']);
+      assert.deepEqual(menu.models, { options: [{ id: 'm2', label: 'Two' }] });
+      assert.equal(menu.modes.options[0].id, 'plan');
+      assert.deepEqual(menu.effort.levels.map(o => o.id), ['low', 'high']);
+      for (const group of Object.values(menu)) assert.equal('current' in group, false);
+      assert.deepEqual(await read('acp:agy'), {});
+      await after.setBackendPath('codex', process.execPath);
+      assert.deepEqual(await read('codex'), {});
+      await after.setBackendPath('codex', null);
+      assert.equal((await read('codex')).models.options[0].id, 'm2');
+      assert.equal(fake.opened.length, 1);
+    } finally { await after.dispose(); }
+  }
+});
+
+test('model menu does not relabel a session when the CLI changes during open', async () => {
+  const fake = fakeModule();
+  const { hub, cleanup } = hubWith(fake);
+  try {
+    const backend = fake.module.codexBackend, open = backend.open;
+    backend.open = async (...args) => {
+      await hub.setBackendPath('codex', process.execPath);
+      return open(...args);
+    };
+    const key = await hub.start({ backendId: 'codex', target: { kind: 'create', cwd: '/w' } });
+    await hub.capabilities(key);
+    assert.deepEqual(await hub.modelMenu('codex'), {});
+  } finally { await cleanup(); }
+});
 
 test('list reports every backend with its detection and the Claude SDK install offer', async () => {
   const { hub, cleanup } = hubWith(fakeModule());

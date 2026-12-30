@@ -263,13 +263,16 @@ export default class AppLinksPlugin implements FlutterPlugin, AbilityAware, Meth
   // Scan Kit loads on the first scan only: a device without it answers 'unavailable'
   // and nothing else on dsh/app depends on it.
   private static async scan(context: common.UIAbilityContext): Promise<string | null> {
-    if (!canIUse('SystemCapability.Multimedia.Scan.ScanBarcode')) throw new ScanFailure('unavailable', '这台设备没有系统扫码。');
     let kit: ScanKit;
     try {
       kit = await import('./HmsKits').then((kits: ESObject): Promise<ScanKit> => kits.loadScanKit());
     } catch (_error) {
       throw new ScanFailure('unavailable', '这台设备没有系统扫码。');
     }
+    // API 26 can report support for this page specifically. Older Kits
+    // expose only the broader ScanBarcode capability.
+    const supported = kit.supportsDefault?.() ?? canIUse('SystemCapability.Multimedia.Scan.ScanBarcode');
+    if (!supported) throw new ScanFailure('unavailable', '这台设备没有系统扫码。');
     let scanned: scanBarcode.ScanResult;
     try {
       scanned = await kit.startScan(context, { scanTypes: [kit.qrCode], enableMultiMode: false, enableAlbum: true });

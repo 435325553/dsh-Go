@@ -657,6 +657,16 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
 
     if (_pinned) {
       _follow();
+      if (previous case ChatState(controlReady: true, loading: false, runningTurn: final running?)
+          when !s.running && !s.loading && s.controlReady) {
+        final finished = s.turns.lastOrNull;
+        if (finished != null &&
+            finished.startSeq == running.startSeq &&
+            finished.endReason?.isCompleted == true &&
+            ref.read(settingsProvider).jumpToReplyStart) {
+          _finishAtReplyStart(finished);
+        }
+      }
     } else {
       final added = !s.loading && hadSplit
           ? _countAddedTrailingRows(
@@ -673,6 +683,30 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
           if (added > 0) _newCount.value += added;
         });
       }
+    }
+  }
+
+  /// Follow the first answer still visible after folding. A history snapshot,
+  /// a manual scroll or a pending search landing keeps its own position.
+  void _finishAtReplyStart(TurnTrace finished) {
+    final end = finished.endSeq;
+    if (end == null || _openingVersion != null) return;
+    for (final row in _rows.whereType<AssistantRow>()) {
+      final item = row.item;
+      final seq = item.seq;
+      if (seq == null || seq <= finished.startSeq || seq >= end || item.text.trim().isEmpty) continue;
+      _afterFrame(() {
+        if (!_pinned || _userHasList || _openingVersion != null || !_scroll.hasClients) return;
+        if (_builtState?.turns.lastOrNull?.startSeq != finished.startSeq) return;
+        if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+            ModalRoute.isCurrentOf(context) == false) {
+          return;
+        }
+        final index = _index[row.key];
+        if (index == null || _laidOutRows().any((r) => r.index == index && r.top >= widget.topInset - 1)) return;
+        unawaited(_jumpToRow(row.key));
+      });
+      break;
     }
   }
 

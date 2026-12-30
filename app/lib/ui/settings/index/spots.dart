@@ -756,6 +756,13 @@ abstract final class Spots {
     keywords: (l) => l.searchKwFoldTurns,
     condition: SpotCondition.turnsFolded,
   );
+  static final jumpToReplyStart = SettingSpot(
+    'jump-to-reply-start',
+    page: SettingsPageId.hub,
+    group: _look,
+    title: (l) => l.chatJumpToReplyStart,
+    keywords: (l) => l.chatJumpToReplyStartHint,
+  );
   static final language = SettingSpot(
     'language',
     page: SettingsPageId.hub,
@@ -1678,6 +1685,7 @@ final _rows = <SettingSpot>[
   Spots.foldTurns,
   Spots.liveProcessCount,
   Spots.keepFoldedReplies,
+  Spots.jumpToReplyStart,
   Spots.language,
   Spots.askAi,
   Spots.community,

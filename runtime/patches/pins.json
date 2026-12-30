@@ -27,8 +27,8 @@
     "companion/dsh-api-session-controller.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-api-session-controller/lib/index.js": {
-          "after": "9e13d72c2775356cf8687cbbcf66f9afe380649512345114e1a2812e4e865136",
-          "before": "fc5610530576072b1cca76bca9a0b6214dfafaf4fa688b473da03b4bb7343de3"
+          "after": "445d2945c5efcc5972beacdd5ff40b13310827d0f8132de2c95dc62789e4f89c",
+          "before": "11fa8d6edaba3d57034731e9445f2c7f2a2436ef1e8003af3ab9511af0d84529"
         },
         "node_modules/@deepseek-ai/dsh-api-session-controller/lib/typert.host.js": {
           "after": "5d03b68a6c9f780f7c47e505d03b952389e51afc947cfa9a66624374aa5ce1b0",
@@ -335,7 +335,7 @@
     "dsh-api-session-controller.diff": {
       "0.3.0-rc.2": {
         "node_modules/@deepseek-ai/dsh-api-session-controller/lib/index.js": {
-          "after": "fc5610530576072b1cca76bca9a0b6214dfafaf4fa688b473da03b4bb7343de3",
+          "after": "11fa8d6edaba3d57034731e9445f2c7f2a2436ef1e8003af3ab9511af0d84529",
           "before": "b01d403a8519fe3f1b18fd7f4a1733b345c0465582776f594d8d13b3b0310c28"
         },
         "node_modules/@deepseek-ai/dsh-api-session-controller/lib/typert.host.js": {

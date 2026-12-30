@@ -141,6 +141,10 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
     return ok ? null : l10n.linuxProxyUrlInvalid;
   }
 
+  // Keep the URL with credentials for the editor and engine, out of the list.
+  String _proxyAddress(String? value, String fallback) =>
+      value == null ? fallback : (Uri.tryParse(value)?.replace(userInfo: '').toString() ?? fallback);
+
   Future<void> _editManual(OhosLinuxProxyConfiguration current, {required String field}) async {
     final l10n = context.l10n;
     final initial = switch (field) {
@@ -198,7 +202,7 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
     // A failed restore can still be switched off without deleting the disk.
     // The engine requires a restart only before another attempt to switch on.
     final retained = _retainedRefusals.contains(code);
-    final canToggle = snapshot != null && !view.busy && !view.moving && (missingAssets || retained ? on : !restart);
+    final canToggle = snapshot != null && !view.busy && !view.moving && (on || (!restart && !missingAssets && !retained));
     final error = view.error;
     final String? problem = missingAssets
         ? '${l10n.linuxAssetsUnavailable}\n$code'
@@ -285,13 +289,13 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
               SettingsTile(
                 key: const ValueKey('linux-proxy-http'),
                 title: l10n.linuxProxyHttp,
-                value: Text(proxy.httpProxy ?? l10n.linuxProxyUnset),
+                value: Text(_proxyAddress(proxy.httpProxy, l10n.linuxProxyUnset)),
                 onTap: () => unawaited(_editManual(proxy, field: 'http')),
               ),
               SettingsTile(
                 key: const ValueKey('linux-proxy-https'),
                 title: l10n.linuxProxyHttps,
-                value: Text(proxy.httpsProxy ?? l10n.linuxProxySameAsHttp),
+                value: Text(_proxyAddress(proxy.httpsProxy, l10n.linuxProxySameAsHttp)),
                 onTap: () => unawaited(_editManual(proxy, field: 'https')),
               ),
               SettingsTile(

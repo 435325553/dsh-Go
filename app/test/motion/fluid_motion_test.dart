@@ -114,6 +114,19 @@ void main() {
       expect(clock.adjust(raw), clock.maxStep);
     });
 
+    test('sustained slow rendering does not stretch a transition over many seconds', () {
+      final clock = FrameClock()..enabled = true;
+      clock.adjust(Duration.zero);
+      final start = clock.adjust(const Duration(milliseconds: 200));
+      final end = clock.adjust(const Duration(milliseconds: 500));
+      expect(start, clock.maxStep);
+      expect(end - start, const Duration(milliseconds: 300));
+
+      final recovered = clock.adjust(const Duration(milliseconds: 500) + frame);
+      expect(recovered - end, frame);
+      expect(clock.adjust(const Duration(seconds: 3)) - recovered, clock.maxStep);
+    });
+
     test('steady frames pass through untouched, at any refresh rate down to 30', () {
       for (final step in [frame, const Duration(microseconds: 8333), const Duration(microseconds: 33333)]) {
         final clock = FrameClock()..enabled = true;

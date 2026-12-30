@@ -8011,6 +8011,9 @@ class L10nZh extends L10n {
   String get chatFoldLongMessagesHint => '折叠较长的提问和已完成的回答，点按可展开全文。';
 
   @override
+  String get chatComputerConsentHint => '首次操作某个应用时，可能需要在电脑端的 DSH 中确认。';
+
+  @override
   String get chatSandboxUnavailable => '沙箱不可用，命令未执行';
 
   @override
@@ -8100,6 +8103,12 @@ class L10nZh extends L10n {
 
   @override
   String get chatPhoneQueries => '手机查询';
+
+  @override
+  String get chatJumpToReplyStart => '回复结束后回到开头';
+
+  @override
+  String get chatJumpToReplyStartHint => '在列表底部跟随生成时，完成后定位到本轮第一条可见回复。已上滑阅读时保留当前位置。';
 
   @override
   String get chatTranslateNewReplies => '自动翻译新回复';
@@ -14909,6 +14918,9 @@ class L10nZh extends L10n {
   String get featuresScheduleCreated => '已创建';
 
   @override
+  String get featuresSchedulesRefresh => '刷新自动化任务';
+
+  @override
   String get featuresSchedulesReadFailed => '没能读取自动化任务';
 
   @override
@@ -18424,6 +18436,9 @@ class L10nZh extends L10n {
 
   @override
   String get launchRefreshStatus => '重新读取引擎状态';
+
+  @override
+  String get launchWaitingSettings => '正在读取本机设置。若长时间没有进展，请退出应用后重新打开。';
 
   @override
   String get linuxTitle => 'Linux 环境';
@@ -22722,6 +22737,12 @@ class L10nZh extends L10n {
 
   @override
   String get phoneSelfCheckProbeScope => '这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。';
+
+  @override
+  String get phoneViewportDevice => '跟随主屏';
+
+  @override
+  String get phoneViewportDeviceHint => '建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';

@@ -205,12 +205,20 @@ object ScreenFormat {
         if (poor && !input.unreadable && toolHints) notes += POOR_TREE_NOTE
 
         // Page budget: keep the 底部 zone (navigation) and cut the middle with a hint.
-        val headerLen = 40 + QUOTED_LABELS.length + (input.appLabel?.length ?: 0) + notes.sumOf { it.length + 1 }
+        var headerLen = 40 + QUOTED_LABELS.length + (input.appLabel?.length ?: 0) + notes.sumOf { it.length + 1 }
         val lengths = lines.map { it.estimate(input.detail, labelCap) }
         val total = headerLen + lengths.sum()
         var kept: List<Line> = lines
         var hidden = 0
         if (total > input.charBudget) {
+            // A long form can lose the invalid row in the middle cut. Keep only the
+            // platform's validation signal, never the field value or its error text.
+            if (toolHints && lines.any { line -> line.items().any { it.kind == ElementKind.INPUT && INVALID_FIELD in it.states } }) {
+                // l10n:keep model screen format
+                val hint = "有输入框校验失败，请核对表单后再提交，不要重复点击保存。"
+                notes += hint
+                headerLen += hint.length + 1
+            }
             val reservedLen = lines.indices.filter { lines[it].reserved }.sumOf { lengths[it] }
             val keepReserved = headerLen + reservedLen + 60 < input.charBudget * 2 / 3
             var available = input.charBudget - headerLen - 40 - (if (keepReserved) reservedLen else 0)

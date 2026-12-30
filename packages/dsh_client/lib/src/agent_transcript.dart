@@ -684,14 +684,14 @@ class AgentTranscript {
       case 'error':
         _notice('error', asString(reason['message']) ?? '');
       case 'interrupted' || 'aborted':
-        _notice('interrupted', '');
+        _notice(kind, '');
       case 'blocked':
         _notice('blocked', asString(reason['detail']) ?? '');
       case 'other':
         final label = asString(reason['label']) ?? '';
         _notice(label.contains('max') ? 'max-tokens' : 'error', label);
     }
-    turn?.close(++_cursor, _time(event), TurnEndReason(kind == 'aborted' ? 'interrupted' : kind, raw: reason));
+    turn?.close(++_cursor, _time(event), TurnEndReason(kind, raw: reason));
   }
 
   // ── messages ──────────────────────────────────────────────────────────────

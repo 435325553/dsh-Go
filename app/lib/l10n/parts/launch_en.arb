@@ -49,5 +49,6 @@
   "searchKwLaunchScreen": "splash,startup,launch animation,opening screen,launch sound,launch video",
   "searchKwIconShortcut": "shortcut,custom icon,home screen picture",
   "iconShortcutUseCurrent": "Use current app icon",
-  "launchRefreshStatus": "Check engine status again"
+  "launchRefreshStatus": "Check engine status again",
+  "launchWaitingSettings": "Reading your settings. If this takes too long, close the app and reopen it."
 }

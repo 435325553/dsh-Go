@@ -10,7 +10,7 @@ DSH_OHOS_RUNTIME=/path/to/dsh-runtime-rawfile.zip \
   tooling/ohos/build-hap.sh
 ```
 
-`DSH_OHOS_NATIVE_LIBS` 是 `runtime/ohos/native/build-hap-libs.py` 的输出（见 `runtime/ohos/node/BUILD.md`），只在本次构建放进 `entry/libs/arm64-v8a`，缺任何一个库都直接失败。
+`DSH_OHOS_NATIVE_LIBS` 是 `runtime/ohos/native/build-hap-libs.py` 的输出（见 `runtime/ohos/node/BUILD.md`），只在本次构建放进 `entry/libs/arm64-v8a`，缺少必需库时构建失败。
 
 完整包从 `DSH_OHOS_RUNTIME` 传输包提取 `dsh-runtime/runtime.zip`。构建后会核对 HAP 里的原始字节、Stored 存储方式和运行时清单。脚本向 oh-flutter 传 `--no-codesign`，仅在指定 `--distribution` 时另行签名。
 
@@ -27,6 +27,14 @@ DSH_OHOS_RUNTIME=/path/to/dsh-runtime-rawfile.zip \
 - 设置 › 主题可以换桌面图标（`bundleManager.setAlternateIcon`），也可以把自己的图片做成桌面快捷方式（AppGallery Kit，见 `docs/design/harmonyos/platform-channels.md`，真机表现待确认）。
 - 伙伴小屋有一张 2×4 的桌面卡片（`CompanionFormAbility`、`ets/widget/pages/CompanionCard.ets`），点开回到小屋；卡片只在 App 运行时更新。
 - 冷启动有启动动画（`dsh/launch`），设置 › 主题可以换自定义启动画面。系统启动页的图标不能跟着备用图标换，所以系统启动页上总是默认图标。
+
+## 安装包包含的可选组件
+
+当前公开 HAP 工作流（`.github/workflows/ohos-hap.yml`）选取的原生库含图片编解码器 `libdsh_image_codec.so`，未选取本机 Linux 和原生 Python 库。可以使用本机引擎的安装包也可能缺少这些可选组件。在设置里遇到 `ERR_OHOS_LINUX_ASSETS_UNAVAILABLE` 时，应更换带组件的安装包。重新签名、重启或删除 Linux 数据都补不齐缺失的文件。
+
+- 本机 Linux 需要两份构建输入。给 `runtime/ohos/native/build-hap-libs.py` 传 `--tinyemu-source` 生成 `libdsh_linux.so`，再给 `runtime/ohos/package/compose-runtime.py` 传 `--linux-assets`，指向 `tooling/ohos/build-linux-assets.py` 产出的六项安装资产。构建后检查 `audit-hap.py` 的 `linuxAssets` 报告，只有原生库也无法安装。
+- 原生 Python 需配套 `libdsh_python.so`、`libpython3.14.so` 和 `compose-runtime.py --python-bundle` 的标准库。可执行的命令与受信任代码边界见 [原生 Python 说明](../../runtime/ohos/python/README.md)。
+- 本机图片附件使用原生编解码器。已确认不透明的图片优先压成 JPEG。JPEG 编码器明确失败或容器不符合要求时，尝试用同一帧生成 WebP。两种输出都要经过容器检查和解码验证。
 
 ## 测试包
 

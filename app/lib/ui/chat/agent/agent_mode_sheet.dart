@@ -379,7 +379,7 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     // Before a session: what new chats start on (or an asleep chat's own mode).
-    final view = ref.watch(agentChatControlsProvider).view;
+    final view = ref.watch(agentPickerControlsProvider).view;
     final modes = view.capabilities.modes;
     final phone = ref.watch(activeHostProvider).isLocal;
     final asleep = !view.started && view.saved != null;

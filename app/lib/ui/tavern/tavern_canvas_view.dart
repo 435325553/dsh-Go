@@ -827,6 +827,7 @@ class _TavernCanvasViewState extends ConsumerState<_ChatCanvas> {
       _audioWritable = restored;
     }
     // A real reload can announce the same document again after startup.
+    _sentScripts = null;
     _starting = null;
     _ready = true;
     _pushed = null;

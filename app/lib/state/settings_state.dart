@@ -38,6 +38,7 @@ class AppSettings {
     this.chatTextScale = 1.0,
     this.foldCompletedTurns = true,
     this.keepFoldedReplies = false,
+    this.jumpToReplyStart = false,
     this.liveProcessCount = defaultLiveProcessCount,
     this.foldAfterLines = 0,
     this.expandProcessDetails = false,
@@ -104,6 +105,7 @@ class AppSettings {
   /// A normally finished turn folds its process into a summary above the answer.
   final bool foldCompletedTurns;
   final bool keepFoldedReplies;
+  final bool jumpToReplyStart;
 
   /// Completed steps left outside a running turn's summary.
   static const defaultLiveProcessCount = 7;
@@ -185,6 +187,7 @@ class AppSettings {
     double? chatTextScale,
     bool? foldCompletedTurns,
     bool? keepFoldedReplies,
+    bool? jumpToReplyStart,
     int? liveProcessCount,
     int? foldAfterLines,
     bool? expandProcessDetails,
@@ -222,6 +225,7 @@ class AppSettings {
     chatTextScale: chatTextScale ?? this.chatTextScale,
     foldCompletedTurns: foldCompletedTurns ?? this.foldCompletedTurns,
     keepFoldedReplies: keepFoldedReplies ?? this.keepFoldedReplies,
+    jumpToReplyStart: jumpToReplyStart ?? this.jumpToReplyStart,
     liveProcessCount: liveProcessCount ?? this.liveProcessCount,
     foldAfterLines: foldAfterLines ?? this.foldAfterLines,
     expandProcessDetails: expandProcessDetails ?? this.expandProcessDetails,
@@ -278,6 +282,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _chatTextScaleKey = 'chat_text_scale';
   static const _foldTurnsKey = 'fold_completed_turns';
   static const _keepFoldedRepliesKey = 'keep_folded_replies';
+  static const _jumpToReplyStartKey = 'jump_to_reply_start';
   static const _liveProcessCountKey = 'live_process_count';
   static const _foldAfterLinesKey = 'chat_fold_after_lines';
   static const foldLineOptions = [0, 4, 8, 12];
@@ -393,6 +398,7 @@ class SettingsController extends Notifier<AppSettings> {
       chatTextScale: scale is double && ChatTextSize.isValidScale(scale) ? scale : 1.0,
       foldCompletedTurns: prefs?.getBool(_foldTurnsKey) ?? true,
       keepFoldedReplies: prefs?.getBool(_keepFoldedRepliesKey) ?? false,
+      jumpToReplyStart: prefs?.getBool(_jumpToReplyStartKey) ?? false,
       liveProcessCount: count is int && count >= 0 ? count : AppSettings.defaultLiveProcessCount,
       foldAfterLines: lines is int && foldLineOptions.contains(lines) ? lines : 0,
       expandProcessDetails: prefs?.getBool(_expandDetailsKey) ?? false,
@@ -579,6 +585,14 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     final saved = await prefs.setBool(_keepFoldedRepliesKey, value);
     if (ref.mounted) state = state.copyWith(keepFoldedReplies: value);
+    return saved;
+  }
+
+  Future<bool> setJumpToReplyStart(bool value) async {
+    if (!state.loaded) await _loaded;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setBool(_jumpToReplyStartKey, value);
+    if (ref.mounted) state = state.copyWith(jumpToReplyStart: value);
     return saved;
   }
 

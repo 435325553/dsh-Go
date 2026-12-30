@@ -39,6 +39,7 @@ object Proto {
     const val BACKGROUND_OPEN_EVIDENCE = "backgroundOpenEvidenceVersion"
     const val TARGET_UID = "targetUid"
     const val VIEWPORT_VERSION = "viewportVersion"
+    const val DEVICE_VIEWPORT_VERSION = "deviceViewportVersion"
     const val VIEWPORT_PRESET = "viewportPreset"
     const val SHORT_SIDE = "shortSide"
     const val ASPECT_W = "aspectW"
@@ -347,7 +348,7 @@ object Reasons {
         // l10n:keep agent resource protocol
         "scopeIdentityUnavailable" -> "后台回复归属未确认，请保留原任务并尝试清理，不要重发动作"
         // l10n:keep agent background protocol
-        "viewportUnsupported" -> "当前特权端不支持横屏视口，请更新或重新连接后重试；未打开应用"
+        "viewportUnsupported" -> "当前特权端不支持所选视口，请更新并重新连接或改用竖屏；未打开应用"
         // l10n:keep agent background protocol
         "viewportConflict" -> "当前后台屏的视口与新设置不同，请先结束或交还后台屏，再新建；未改变当前视口"
         null -> ""

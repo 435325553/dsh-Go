@@ -455,6 +455,35 @@ void main() {
       settingsProvider.overrideWith(() => _Settings(const AppSettings(loaded: true))),
     ];
 
+    testWidgets('refresh picks up another session after a missed schedule change on SSH', (tester) async {
+      carrier.handlers['schedule/catalog'] = (_) => <Object?>[];
+      await _pump(
+        tester,
+        const SchedulesPage(),
+        overrides: [
+          ...live().where((o) => o.origin != activeConnectionProvider),
+          activeConnectionProvider.overrideWithValue(AsyncData(fakeHost(client, kind: HostKind.ssh))),
+        ],
+      );
+      expect(find.text('还没有自动化任务'), findsOneWidget);
+      carrier.handlers['schedule/catalog'] = (_) => [
+        {
+          'id': 'sch-remote',
+          'kind': 'daily',
+          'title': '远端日报',
+          'time': '09:00',
+          'timeZone': 'Asia/Shanghai',
+          'sessionId': 's2',
+          'status': 'active',
+        },
+      ];
+      await tester.tap(find.byTooltip('刷新自动化任务'));
+      await tester.pumpAndSettle();
+      expect(carrier.argsOf('schedule/catalog'), hasLength(2));
+      expect(find.text('远端日报'), findsOneWidget);
+      expect(find.text('还没有自动化任务'), findsNothing);
+    });
+
     testWidgets('自动化任务: list from the catalog, filter, delete', (tester) async {
       carrier.handlers['schedule/catalog'] = (_) => [
         {

@@ -480,6 +480,7 @@
   "chatIncompleteToolCall": "モデルは不完全なツール呼び出しの記号だけを返しました。回答を再生成できます。",
   "chatFoldLongMessages": "長いメッセージを折りたたむ",
   "chatFoldLongMessagesHint": "長い質問と完了した回答を折りたたみます。タップすると全文を表示します。",
+  "chatComputerConsentHint": "アプリを初めて操作する際は、パソコンの DSH で許可が必要な場合があります。",
   "chatSandboxUnavailable": "サンドボックスが使えず、コマンドは未実行です",
   "chatSandboxUnavailableHint": "現在のファイルポリシーではサンドボックスが必要ですが、このホストでは作成できません。承認だけでは隔離できません。ファイルツールの使用を依頼するか、対応ホストに切り替えてください。",
   "chatPhotoRetake": "撮り直す",
@@ -510,6 +511,8 @@
   "chatTawcCommandStartHint": "コマンド、作業ディレクトリ、実行権限を確認してください。存在するディレクトリでもすべてのコマンドが失敗する場合は、タスクの完了後にローカルエンジンを停止し、「診断」の開発者向けオプションで tawcroot をオフにしてから、エンジンを起動して比較できます。",
   "chatCodeSandboxHint": "ホストでコード用サンドボックスを起動できず、run_code は実行されませんでした。新しい会話でツールを直接呼び出せるプリセットを選ぶか、コード用サンドボックスに対応したホストに切り替えてください。",
   "chatPhoneQueries": "スマホの情報確認",
+  "chatJumpToReplyStart": "返信完了時に先頭に戻る",
+  "chatJumpToReplyStartHint": "末尾で返信を見ているときは、完了後に今回の最初の表示済み返信に移動します。上にスクロールした場合はその位置を保ちます。",
   "chatTranslateNewReplies": "新しい返信を自動翻訳",
   "chatTranslateNewRepliesHint": "このチャットを離れるまで、新しい返信の本文をホストの翻訳サービスに送信します。",
   "chatTranslateNewRepliesOff": "自動翻訳を停止"

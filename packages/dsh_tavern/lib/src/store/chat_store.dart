@@ -1829,12 +1829,12 @@ ORDER BY n.seq
     return "json_object('dshgo', json_object('chatJsonl', json_extract(n.display_context, '\$.dshgo.chatJsonl')$group))";
   }
 
-  /// A bounded prompt-only page. Old inspection/usage and unknown import
-  /// fields are not materialized merely to assemble another request.
+  /// Prompt data only. A null limit preserves the complete path for script
+  /// macros without loading old inspections, usage or unknown import fields.
   List<StoredNode> promptHistoryTo(
     String chatId,
     String? leafId, {
-    required int limit,
+    required int? limit,
     bool includeSource = false,
     bool includeRuntime = false,
     bool includeGroup = true,

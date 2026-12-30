@@ -491,6 +491,11 @@ export function createAgentCommands(hub, {
       if (message.backend !== undefined && !backend) throw bad('backend must be a nonempty backend id');
       return hub.closeAll(backend);
     },
+    async 'model-menu'(message) {
+      const backend = str(message.backend, 128);
+      if (!backend) throw bad('backend is required');
+      return hub.modelMenu(backend);
+    },
     async capabilities(message) {
       return hub.capabilities(str(message.key, 1024) ?? '', { refreshModels: message.refreshModels === true });
     },

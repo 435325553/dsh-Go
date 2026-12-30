@@ -305,7 +305,13 @@ class FakePhoneNative {
       case 'setBackgroundViewport':
         final viewportResult = results[call.method] ?? {'ok': true};
         if (viewportResult['ok'] == true) {
-          status = {...status, 'background': {..._background, 'viewport': {'v': 1, 'preset': args['preset']}}};
+          status = {
+            ...status,
+            'background': {
+              ..._background,
+              'viewport': {...(_background['viewport'] as Map), 'preset': args['preset']},
+            },
+          };
         }
         return viewportResult;
       case 'setBackgroundParallelLimit':

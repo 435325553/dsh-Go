@@ -153,7 +153,9 @@ class _TavernChannelEditPageState extends ConsumerState<TavernChannelEditPage> {
   late final _edits = Listenable.merge([_name, _baseUrl, _key, _model, _headers]);
   int _copyRevision = 0;
   var _obscure = true;
-  var _fetching = false;
+  Object? _lookup;
+  bool get _fetching => _lookup != null;
+  Object get _modelSource => (_baseUrl.text, _key.text, _clearKey, _headers.text, _model.text);
   var _saved = false;
 
   /// A save under way: Save waits, so two taps make one channel.
@@ -216,31 +218,36 @@ class _TavernChannelEditPageState extends ConsumerState<TavernChannelEditPage> {
     if (tavernBaseUrlProblem(_baseUrl.text) != null) {
       return setState(() => _baseUrlError = l10n.tavernChannelBaseUrlInvalid);
     }
+    final request = Object(), source = _modelSource;
+    bool current() => _lookup == request && source == _modelSource;
     setState(() {
-      _fetching = true;
+      _lookup = request;
       _fetchNote = null;
     });
     try {
       final headers = tavernParseHeaders(_headers.text);
       if (headers == null) return setState(() => _headersError = l10n.tavernChannelHeadersInvalid);
-      final models = await fetchTavernModels(_baseUrl.text.trim(), await _currentKey(), headers: headers);
-      if (!mounted) return;
+      final key = await _currentKey();
+      if (!mounted || !current()) return;
+      final models = await fetchTavernModels(_baseUrl.text.trim(), key, headers: headers);
+      if (!mounted || !current()) return;
       if (models.isEmpty) return setState(() => _fetchNote = l10n.tavernChannelNoModels);
       final picked = await pickTavernModel(context, models, _model.text.trim());
-      if (picked != null && mounted) {
+      if (picked != null && mounted && current()) {
         _model.text = picked;
         setState(() => _modelError = null);
       }
     } on TavernModelsException catch (e) {
-      if (mounted) setState(() => _fetchNote = l10n.tavernChannelFetchFailed(e.detail));
+      if (mounted && current()) setState(() => _fetchNote = l10n.tavernChannelFetchFailed(e.detail));
     } finally {
-      if (mounted) setState(() => _fetching = false);
+      if (mounted && _lookup == request) setState(() => _lookup = null);
     }
   }
 
   Future<void> _paste() async {
+    final revision = ++_copyRevision;
     final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
-    if (!mounted) return;
+    if (!mounted || revision != _copyRevision) return;
     if (text != null && text.isNotEmpty) _key.text = text;
   }
 
@@ -254,6 +261,7 @@ class _TavernChannelEditPageState extends ConsumerState<TavernChannelEditPage> {
         : null;
     if (!mounted || revision != _copyRevision || !identical(source, ref.read(customProvidersProvider).value)) return;
     setState(() {
+      _lookup = null;
       _name.text = provider.displayName;
       _baseUrl.text = provider.baseUrl;
       _model.text = provider.models.firstOrNull?.id ?? '';

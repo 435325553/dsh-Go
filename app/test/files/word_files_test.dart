@@ -33,6 +33,54 @@ const _sample = '''
 </w:tbl>
 ''';
 
+Uint8List _slides({String first = '第一张', String last = '最后一张'}) {
+  String slide(String body) => '<p:sld><p:cSld><p:spTree>$body</p:spTree></p:cSld></p:sld>';
+  return Uint8List.fromList(
+    ZipEncoder().encode(
+      Archive()
+        ..add(
+          ArchiveFile.string(
+            '_rels/.rels',
+            '<Relationship Id="root" Type="http://example.test/officeDocument" Target="/deck/main.xml"/>',
+          ),
+        )
+        ..add(
+          ArchiveFile.string('deck/main.xml', """
+<p:presentation><p:sldIdLst>
+  <p:sldId rel:id="b" id="258"/>
+  <p:sldId id="259" rel:id="external"/>
+  <p:sldId id="257" rel:id="a"/>
+</p:sldIdLst></p:presentation>"""),
+        )
+        ..add(
+          ArchiveFile.string('deck/_rels/main.xml.rels', """
+<Relationships>
+  <Relationship Id="a" Type="t/slide" Target="slides/slide1.xml"/>
+  <Relationship Id="b" Type="t/slide" Target="../deck/slides/slide2.xml"/>
+  <Relationship Id="external" Type="t/slide" TargetMode="External" Target="slides/slide3.xml"/>
+</Relationships>"""),
+        )
+        ..add(
+          ArchiveFile.string(
+            'deck/slides/slide1.xml',
+            slide('<p:sp><a:p><a:pPr><a:buChar char="•"/></a:pPr><a:r><a:t>$last</a:t></a:r></a:p></p:sp>'),
+          ),
+        )
+        ..add(
+          ArchiveFile.string(
+            'deck/slides/slide2.xml',
+            slide("""
+<p:sp><p:nvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>
+<p:txBody><a:p><a:r><a:t>$first</a:t></a:r></a:p></p:txBody></p:sp>
+<a:tbl><a:tr><a:tc><a:txBody><a:p><a:r><a:t>表格单元</a:t></a:r></a:p></a:txBody></a:tc></a:tr></a:tbl>"""),
+          ),
+        )
+        ..add(ArchiveFile.string('deck/slides/slide3.xml', slide('<a:p><a:t>外部引用</a:t></a:p>')))
+        ..add(ArchiveFile.string('deck/notesSlides/notesSlide1.xml', '<a:p><a:t>私有备注</a:t></a:p>')),
+    ),
+  );
+}
+
 class _WordFiles extends ArtifactFiles {
   _WordFiles(this.file, this.convertible) : super(connection: null, channel: const FilesChannel());
 
@@ -73,6 +121,24 @@ class _WordFiles extends ArtifactFiles {
 void main() {
   setUpAll(loadTestFonts);
 
+  test('PPTX follows the presentation relationship order and skips notes and external parts', () {
+    final blocks = parsePptx(_slides());
+    expect(blocks.whereType<SlideHeader>().map((b) => b.number), [1, 3]);
+    final paragraphs = blocks.whereType<WordParagraph>();
+    expect(paragraphs.map((p) => p.text), ['第一张', '最后一张']);
+    expect(paragraphs.first.heading, 1);
+    expect(paragraphs.last.heading, 0);
+    expect(paragraphs.last.listed, isTrue);
+    expect(blocks.whereType<WordTable>().single.grid.rows.single.single, '表格单元');
+  });
+
+  test('PPTX counts uncompressed XML across all slides, even when individual parts fit', () {
+    final data = _slides(first: 'x' * 3000, last: 'y' * 3000);
+    expect(() => parsePptx(data, maxXmlBytes: 5500), throwsA(isA<SheetFormatException>()));
+    expect(parsePptx(data, maxXmlBytes: 8500).whereType<SlideHeader>(), hasLength(2));
+    expect(() => parsePptx(_docx(_sample)), throwsA(isA<SheetFormatException>()));
+  });
+
   test('Word reads paragraphs, list markers and tables in order', () {
     final blocks = parseDocx(_docx(_sample));
     expect(blocks, hasLength(4));
@@ -103,6 +169,47 @@ void main() {
   });
 
   for (final convert in [false, true]) {
+    testWidgets('PPTX keeps the Host PDF default and only downloads the outline when requested ($convert)', (
+      tester,
+    ) async {
+      usePhoneView(tester);
+      final dir = Directory.systemTemp.createTempSync('slides');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File('${dir.path}/talk.pptx')..writeAsBytesSync(_slides());
+      final files = _WordFiles(file, convert);
+      const path = '/root/work/talk.pptx';
+      await tester.pumpWidget(
+        filesApp(
+          const ArtifactPreviewPage(
+            sessionId: 's1',
+            artifact: Artifact(path: path, origin: ArtifactOrigin.linked, turn: 1),
+          ),
+          sampleWorkspace(),
+          overrides: [artifactFilesProvider.overrideWithValue(files)],
+        ),
+      );
+      await pumpFrames(tester);
+      if (convert) {
+        expect(files.converted, [path]);
+        expect(files.loaded, isEmpty);
+        await tester.tap(find.byTooltip('预览正文'));
+        await pumpFrames(tester);
+      } else {
+        expect(files.converted, isEmpty);
+      }
+      for (var i = 0; i < 100 && find.text('第一张').evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      expect(files.loaded, [path]);
+      expect(find.text('第 1 页'), findsOneWidget);
+      expect(find.text('第一张'), findsOneWidget);
+      expect(find.textContaining('最后一张'), findsOneWidget);
+      expect(find.text('私有备注'), findsNothing);
+      expect(find.byTooltip('查看 PDF 版式'), convert ? findsOneWidget : findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('Word text preview on this device with PDF conversion $convert', (tester) async {
       usePhoneView(tester);
       final dir = Directory.systemTemp.createTempSync('docx');

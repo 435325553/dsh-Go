@@ -1780,6 +1780,19 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         return after(before, latest, gen, what, dispatchDeadline = deadline)
     }
 
+    private fun expiredCoordinates(snap: Snapshot): ActionResult {
+        val reason = when {
+            // l10n:keep agent screen result
+            !coordinateEpochCurrent(snap) -> "本机文字识别状态已改变，原识别坐标已失效。"
+            // l10n:keep agent screen result
+            visual.expiredOnWindowChange(snap.id) -> "截图后收到窗口变化事件，当前画面没有可复核目标的控件树，坐标已失效。"
+            // l10n:keep agent screen result
+            else -> "本次截图已失效。"
+        }
+        // l10n:keep agent screen result
+        return ActionResult(false, reason + "没有执行。请等画面稳定后用 screen(image:true) 重新查看主屏并核对目标。")
+    }
+
     private fun tapXY(a: PhoneAction.TapXY, gen: Long, allowed: () -> Boolean,
                       actionSourcesAllowed: (Set<String>) -> Boolean, coordinateAdmission: ((() -> Boolean) -> Boolean)?, deadline: ActionDeadline): ActionResult {
         val snap = latest
@@ -1791,8 +1804,9 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         // l10n:keep agent screen result
         if (snap.hidden) return ActionResult(false, "这一屏读不到内容（可能受敏感视图策略限制），不盲点。请 handoff。", observeQuiet())
         // l10n:keep agent screen result
-        val image = snap.image?.takeIf { visual.imageAccepted(snap.id) && coordinateEpochCurrent(snap) }
+        val image = snap.image
             ?: return ActionResult(false, "屏幕 ${a.screenId} 没有已通过本次过滤的截图。坐标操作要先用 screen 加 image 拿一张实际保留的截图。")
+        if (!visual.imageAccepted(snap.id) || !coordinateEpochCurrent(snap)) return expiredCoordinates(snap)
         val geometry = image.geometry
         val originalPoint = geometry.toScreen(a.x, a.y)
         val originalTarget = if (a.gesture == PhoneAction.CoordinateGesture.TAP && snap.ocrOnlyEpoch == null &&
@@ -1868,7 +1882,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         } finally { cap.recycle() }
         if (cancelled(gen)) throw InterruptedException()
         // A dispatched gesture consumes the coordinates even if its callback or verification fails.
-        if (!coordinateEpochCurrent(snap) || !visual.consume(snap.id)) return ActionResult(false, "本次截图已失效，没有执行。请用 screen(image:true) 重新查看主屏，收到新截图后核对目标。") // l10n:keep agent result
+        if (!coordinateEpochCurrent(snap) || !visual.consume(snap.id)) return expiredCoordinates(snap)
         snap.image = null
         val before = clock.count
         var dispatchScope = visual.currentScope()

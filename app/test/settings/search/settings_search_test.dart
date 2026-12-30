@@ -158,6 +158,11 @@ void main() {
       expect(ids('悬浮窗里显示'), isNot(contains(Spots.petOverlayShows.id)));
     });
 
+    test('#2215 appearance search finds the reply start preference', () {
+      expect(_search('回复结束后回到开头').first.spot, Spots.jumpToReplyStart);
+      expect(_search('Jump to the start of long replies').first.spot, Spots.jumpToReplyStart);
+    });
+
     test('appearance search finds the live process count', () {
       expect(_search('生成中保留条数').first.spot, Spots.liveProcessCount);
       expect(_search('Steps to keep visible while generating').first.spot, Spots.liveProcessCount);

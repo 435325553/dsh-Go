@@ -168,6 +168,7 @@ class PhonePeriodicTickAndStatusTest {
             assertSame(shizuku, snap.shizuku)
             assertSame(adbFacts, snap.adb)
 
+            assertEquals(mapOf("v" to 1, "preset" to "portrait", "device" to true), snap.map["viewport"])
             val privileged = snap.map["privileged"] as Map<*, *>
             if (mode == "shizuku" && shizuku.provider == ShizukuStatus.SUI) {
                 assertEquals(false, privileged["ready"])

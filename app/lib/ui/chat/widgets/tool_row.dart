@@ -6,10 +6,12 @@ import 'dart:async';
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Consumer;
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/phone_tools.dart';
+import '../../../state/hosts_state.dart';
 import '../../common/expand_reveal.dart';
 import '../../common/fluid_bits.dart';
 import '../../common/smooth_size.dart';
@@ -196,6 +198,18 @@ class _ToolRowState extends State<ToolRow> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _header!,
+        // Remote keeps desktop consent local. A running call is not proof that an approval is pending.
+        if (widget.item.name == 'cua_run_code' && widget.item.status == ToolStatus.running && request == null)
+          Consumer(
+            builder: (context, ref, _) {
+              final host = ref.watch(activeHostProvider).kind;
+              if (host != HostKind.relay && host != HostKind.direct) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(left: 22, bottom: 6),
+                child: Text(l10n.chatComputerConsentHint, style: Theme.of(context).textTheme.bodySmall),
+              );
+            },
+          ),
         if (v.item.subcalls.isNotEmpty)
           ExpandReveal(
             open: expanded,

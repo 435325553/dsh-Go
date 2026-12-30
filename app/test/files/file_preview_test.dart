@@ -310,6 +310,9 @@ void main() {
     expect(previewModeOf('r.pdf'), PreviewMode.pdf);
     expect(previewModeOf('r.docx'), PreviewMode.word);
     expect(previewModeOf('r.doc'), PreviewMode.unsupported);
+    expect(previewModeOf('slides.PPTX'), PreviewMode.slides);
+    expect(previewModeOf('slides.ppt'), PreviewMode.unsupported);
+    expect(previewModeOf('slides.pptx', officeToPdf: true), PreviewMode.office);
     expect(previewModeOf('r.docx', officeToPdf: true), PreviewMode.office);
     expect(previewModeOf('r.xls', officeToPdf: true), PreviewMode.office);
     expect(previewModeOf('r.xlsx'), PreviewMode.workbook);

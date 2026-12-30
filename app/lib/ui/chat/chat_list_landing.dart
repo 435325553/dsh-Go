@@ -159,7 +159,10 @@ mixin _Landing on ConsumerState<ChatList>, TickerProvider, _Following<ChatList> 
 
   Future<void> _jumpToPrevious() async {
     final key = _previousPrompt();
-    if (key == null) return;
+    if (key != null) await _jumpToRow(key);
+  }
+
+  Future<void> _jumpToRow(String key) async {
     _userTookOver();
     _promptInFlight = key;
     await _landOn(key);

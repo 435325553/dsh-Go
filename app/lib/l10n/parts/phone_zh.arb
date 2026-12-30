@@ -1002,5 +1002,7 @@
   "phoneDndRouting": "请明确指定后台屏，否则任务可能使用主屏。",
   "phoneTaskStoppedAccessibility": "无障碍连接中断，请检查服务是否仍已连接。",
   "phoneSelfCheckProbeStartFailed": "未能确认测试窗口已在临时后台屏打开，本次没有发送测试触摸。",
-  "phoneSelfCheckProbeScope": "这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。"
+  "phoneSelfCheckProbeScope": "这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。",
+  "phoneViewportDevice": "跟随主屏",
+  "phoneViewportDeviceHint": "建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。"
 }

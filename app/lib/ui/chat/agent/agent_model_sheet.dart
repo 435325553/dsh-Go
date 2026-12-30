@@ -214,7 +214,7 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final (:view, :unknown) = ref.watch(agentChatControlsProvider);
+    final (:view, :unknown) = ref.watch(agentPickerControlsProvider);
     final caps = view.capabilities;
     // A cached menu can predate a provider change. Let an empty chat
     // explicitly ask its host again without submitting the draft.

@@ -279,7 +279,7 @@ class BackgroundDisplay internal constructor(
                     putInt(Proto.RELEASE_RECEIPT, 1)
                     putString(Proto.OWNER, ownerToken)
                     putTarget(this, target)
-                    putInt(Proto.SHORT_SIDE, 720)
+                    if (viewport != BackgroundPolicy.Viewport.DEVICE) putInt(Proto.SHORT_SIDE, 720)
                     putString(Proto.VIEWPORT_PRESET, viewport.preset)
                     putBoolean(Proto.LOCAL_VISUAL, true)
                     putInt(Proto.WANT_IMAGE, 0)
@@ -287,8 +287,11 @@ class BackgroundDisplay internal constructor(
                     deadlineElapsedMs?.let { putLong(Proto.ACTION_DEADLINE_ELAPSED_MS, it) }
                 }
                 val response = if (resourceIo.peer() == null) {
-                    // Optional features only: a missing field turns that feature off, never the screen.
                     val probe = active.execute(Bundle().apply { putString(Proto.OP, Proto.OP_PROBE) })
+                    // Older peers may silently ignore new presets and launch in portrait.
+                    check(viewport.supported(probe.get(Proto.VIEWPORT_VERSION), probe.get(Proto.DEVICE_VIEWPORT_VERSION))) {
+                        Reasons.of("viewportUnsupported")
+                    }
                     coordinateSupported = probe.get(Proto.BACKGROUND_COORDINATES) is Int &&
                         probe.getInt(Proto.BACKGROUND_COORDINATES) == 1
                     afterVisualSupported = BackgroundAfterVisual.supported(probe.get(Proto.AFTER_LOCAL_VISUAL))

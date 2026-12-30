@@ -8,6 +8,7 @@ import 'package:dsh_app/tavern/tavern_generation.dart';
 import 'package:dsh_app/tavern/tavern_preview.dart';
 import 'package:dsh_app/tavern/tavern_provider.dart';
 import 'package:dsh_app/tavern/tavern_settings.dart';
+import 'package:dsh_app/ui/providers/provider_widgets.dart' show FormSmallButton;
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/tavern/tavern_channels_page.dart';
 import 'package:dsh_app/ui/tavern/tavern_number_tile.dart';
@@ -15,6 +16,7 @@ import 'package:dsh_app/ui/tavern/tavern_settings_page.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_tavern/dsh_tavern.dart' show TavernModelConfig, TavernReasoningEffort;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -553,6 +555,65 @@ void main() {
       await copy(tester, 'go');
       expect(field(tester, 'key'), isEmpty);
       expect(field(tester, 'headers'), 'x-opencode-session: synthetic-session');
+    });
+
+    testWidgets('late clipboard data cannot put a key into the next provider', (tester) async {
+      final clipboard = Completer<Map<String, String>>();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.getData' ? clipboard.future : null,
+      );
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      await show(tester, MemoryProviderKeyVault({}));
+      await copy(tester, 'go');
+      final paste = find.text('粘贴');
+      await _show(tester, paste);
+      await tester.tap(paste);
+      await tester.pump();
+      await copy(tester, 'bare');
+      clipboard.complete({'text': 'old-test-key'});
+      await tester.pumpAndSettle();
+      expect(field(tester, 'base-url'), 'https://bare.example');
+      expect(field(tester, 'key'), isEmpty);
+      await tester.tap(paste);
+      await tester.pumpAndSettle();
+      expect(field(tester, 'key'), 'old-test-key');
+    });
+
+    testWidgets('a pending model lookup belongs to the original provider only', (tester) async {
+      await show(tester, MemoryProviderKeyVault({}));
+      await copy(tester, 'go');
+      final response = Completer<http.Response>();
+      final calls = <Uri>[];
+      final button = find.byKey(const ValueKey('tavern-channel-fetch'));
+      await _show(tester, button);
+      http.runWithClient(
+        () => tester.widget<FormSmallButton>(button).onPressed!(),
+        () => MockClient((request) {
+          calls.add(request.url);
+          return response.future;
+        }),
+      );
+      await tester.pump();
+      expect(calls.single.host, 'go.example');
+      await copy(tester, 'bare');
+      response.complete(http.Response('{"data":[{"id":"stale-model"}]}', 200));
+      await tester.pumpAndSettle();
+      expect(find.text('stale-model'), findsNothing);
+      expect(field(tester, 'model'), isEmpty);
+      expect(tester.widget<FormSmallButton>(button).onPressed, isNotNull);
+      http.runWithClient(
+        () => tester.widget<FormSmallButton>(button).onPressed!(),
+        () => MockClient((request) async {
+          calls.add(request.url);
+          return http.Response('{"data":[{"id":"new-model"}]}', 200);
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(calls.last.host, 'bare.example');
+      await tester.tap(find.text('new-model'));
+      await tester.pumpAndSettle();
+      expect(field(tester, 'model'), 'new-model');
     });
 
     testWidgets('a key that arrives after a different selection cannot replace the new draft', (tester) async {

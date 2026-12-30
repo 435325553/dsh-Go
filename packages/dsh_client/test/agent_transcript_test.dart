@@ -649,6 +649,12 @@ void main() {
     expect((task.live, task.output), (true, 'listening'));
   });
 
+  test('an explicit abort stays distinct from an unexpected interruption on replay', () {
+    final transcript = AgentTranscript()..reset([turnStart(), turnEnd('aborted')]);
+    expect(only<NoticeChatItem>(transcript).kind, 'aborted');
+    expect(transcript.turns.single.endReason?.kind, 'aborted');
+  });
+
   test('a cancelled turn closes the draft and leaves one notice; keyed notices replace', () {
     final transcript = AgentTranscript()
       ..reset([

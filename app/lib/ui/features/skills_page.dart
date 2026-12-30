@@ -53,7 +53,7 @@ class SkillsPage extends ConsumerWidget {
               }
             },
           ),
-        if (connection != null && id != null)
+        if (connection?.hasDsh == true && id != null)
           GlassIconButton(
             icon: AppIcons.refresh,
             tooltip: l10n.featuresSkillsRefresh,
@@ -61,8 +61,8 @@ class SkillsPage extends ConsumerWidget {
           ),
       ],
       children: [
-        if (connection == null)
-          const FeatureOffline()
+        if (connection == null || !connection.hasDsh)
+          const DshFeatureOffline()
         else if (id != null && list == null && skills.hasError)
           FeatureMessage.error(
             title: l10n.featuresSkillsReadFailed,

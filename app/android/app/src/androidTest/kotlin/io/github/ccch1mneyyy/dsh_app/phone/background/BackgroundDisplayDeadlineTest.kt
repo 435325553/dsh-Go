@@ -74,6 +74,31 @@ class BackgroundDisplayDeadlineTest : AndroidTestCase() {
         }
     }
 
+    fun testDeviceViewportRequiresAnExplicitProbeBeforeLaunch() {
+        val legacy = Fixture(viewport = BackgroundPolicy.Viewport.DEVICE)
+        try {
+            legacy.respond = { request -> legacy.ack(request).apply { putInt(Proto.VIEWPORT_VERSION, 1) } }
+            val error = runCatching { legacy.display.open(legacy.target) }.exceptionOrNull()
+            assertEquals(Reasons.of("viewportUnsupported"), error?.message)
+            assertEquals(listOf(Proto.OP_PROBE), legacy.operations())
+        } finally { legacy.close() }
+
+        val current = Fixture(viewport = BackgroundPolicy.Viewport.DEVICE)
+        try {
+            current.respond = { request -> current.ack(request).apply {
+                putInt(Proto.VIEWPORT_VERSION, 1)
+                putInt(Proto.DEVICE_VIEWPORT_VERSION, 1)
+            } }
+            assertTrue(current.display.open(current.target).ok)
+            assertEquals(listOf(Proto.OP_PROBE, Proto.OP_LAUNCH), current.operations())
+            val launch = current.requests.last()
+            assertFalse(launch.containsKey(Proto.SHORT_SIDE))
+            val preset = checkNotNull(BackgroundPolicy.Viewport.parse(launch.get(Proto.VIEWPORT_PRESET)))
+            val metrics = BackgroundPolicy.ViewportMetrics(1080, 2376, 440)
+            assertEquals(metrics, preset.metrics { metrics })
+        } finally { current.close() }
+    }
+
     fun testOpenCapturesTheAbsoluteDeadlineBeforeEnteringItsIoThread() {
         val f = Fixture()
         try {
@@ -1001,7 +1026,8 @@ class BackgroundDisplayDeadlineTest : AndroidTestCase() {
     }
 
     private class Fixture(clock: () -> Long = SystemClock::elapsedRealtime, canUse: () -> Boolean = { true },
-                          packageName: String = "example.app", installedPackage: String = SafetyRules.OWN_PACKAGE) {
+                          packageName: String = "example.app", installedPackage: String = SafetyRules.OWN_PACKAGE,
+                          viewport: BackgroundPolicy.Viewport = BackgroundPolicy.Viewport.PORTRAIT) {
         val target = PhoneAppIdentity(packageName, 10123)
         val requests = mutableListOf<Bundle>()
         var beforeSend: () -> Unit = {}
@@ -1018,7 +1044,7 @@ class BackgroundDisplayDeadlineTest : AndroidTestCase() {
             override fun close() {}
         }
         val display = BackgroundDisplay(channelProvider = { peer }, mayUse = canUse, installedPackage = installedPackage,
-            admitUse = { it(); true }, elapsedRealtime = clock)
+            admitUse = { it(); true }, elapsedRealtime = clock, viewport = viewport)
 
         fun ack(request: Bundle) = Bundle().apply {
             putBoolean(Proto.OK, true)

@@ -608,6 +608,7 @@
   "featuresZoneBrisbane": "布里斯班",
   "featuresZonePerth": "珀斯",
   "featuresScheduleCreated": "已创建",
+  "featuresSchedulesRefresh": "刷新自动化任务",
   "featuresSchedulesReadFailed": "没能读取自动化任务",
   "featuresSchedulesEmpty": "还没有自动化任务",
   "featuresSchedulesEmptyHint": "到点自动发进对话，替你跑一遍",

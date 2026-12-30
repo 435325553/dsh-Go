@@ -94,20 +94,35 @@
   var spinner = null;
   var slowNotice = false;
   var slowTimer;
-  var progress = new MutationObserver(armRetry);
+  var arc;
+  var progress = new MutationObserver(function () {
+    if (!spinner) return;
+    var next = spinner.getAttribute('style');
+    if (next === arc) return;
+    arc = next;
+    if (slowNotice) watchSpinner(null);
+    else armRetry();
+  });
   function armRetry() {
     window.clearTimeout(slowTimer);
-    if (!spinner || document.hidden) return;
+    if (!spinner || document.hidden || slowNotice) return;
     slowTimer = window.setTimeout(function () {
       if (document.hidden || reported || frame()) return;
       slowNotice = true;
-      watchSpinner(null);
       send('pluginBootSlow');
     }, 30000);
   }
   function watchSpinner(next) {
     if (spinner === next) return;
+    // Keep watching after the notice so a late mount, failure or renewed
+    // progress clears the retry action. Offer it only once per document.
+    if (slowNotice) {
+      if (!spinner) return;
+      send('pluginBootClear');
+      next = null;
+    }
     spinner = next;
+    arc = spinner && spinner.getAttribute('style');
     progress.disconnect();
     if (spinner) {
       progress.observe(spinner, { attributes: true, attributeFilter: ['style'] });
@@ -129,7 +144,7 @@
     }
     if (checkBoot && !reported) {
       var boot = document.querySelector('[data-dsh-boot]');
-      if (!slowNotice) watchSpinner(boot && boot.querySelector('[data-dsh-boot-spinner]'));
+      watchSpinner(boot && boot.querySelector('[data-dsh-boot-spinner]'));
       if (boot && boot.textContent.includes('Failed to load plugins')) {
         if (missingClone && boot.textContent.includes('structuredClone is not defined')) {
           bootNotice('missingStructuredClone');

@@ -628,5 +628,7 @@
   "phoneDndRouting": "バックグラウンド画面を指定しないと、メイン画面が使われる場合があります。",
   "phoneTaskStoppedAccessibility": "ユーザー補助の接続が切れました。サービスの接続を確認してください。",
   "phoneSelfCheckProbeStartFailed": "一時バックグラウンド画面でテストウィンドウの起動を確認できず、テスト用のタッチは送信されていません。",
-  "phoneSelfCheckProbeScope": "この確認の対象はバックグラウンド画面だけです。メイン画面のタップは別途確認してください。"
+  "phoneSelfCheckProbeScope": "この確認の対象はバックグラウンド画面だけです。メイン画面のタップは別途確認してください。",
+  "phoneViewportDevice": "メイン画面に合わせる",
+  "phoneViewportDeviceHint": "作成時のメイン画面のサイズと密度を使います。大画面は縮小します。サービスが古い場合は更新して再接続するか、縦画面を選んでください。"
 }

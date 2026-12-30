@@ -32,7 +32,7 @@ const target = { width: 6, height: 4, maxBytes: 1024 };
 // An opaque 6 x 4 WebP.
 const webp = Buffer.from('52494646240000005745425056503820180000003001009d012a0600040002003425a400037000fefbfd5000', 'hex');
 
-function setup({ stage = 'output-container', metadata = false, alpha = false } = {}) {
+function setup({ stage = 'output-container', nativeStatus = 0, metadata = false, alpha = false } = {}) {
   const calls = [];
   const mime = alpha ? 'image/png' : 'image/jpeg';
   const data = alpha ? Buffer.from(oracle.cases[1].normalized.hex, 'hex') : webp;
@@ -41,7 +41,7 @@ function setup({ stage = 'output-container', metadata = false, alpha = false } =
     async encode({ format, width, height, softMaxBytes }) {
       calls.push(format);
       assert.deepEqual({ width, height, maxBytes: softMaxBytes }, target);
-      if (format === 'jpeg') throw Object.assign(new Error(stage), { code: 'ATTACHMENT_WRITE_FAILED', stage });
+      if (format === 'jpeg') throw Object.assign(new Error(stage), { code: 'ATTACHMENT_WRITE_FAILED', stage, nativeStatus });
       const mimeType = 'image/webp';
       return { data, mimeType, quality: 85, encodedFacts: { mimeType, width, height, frameCount: 1,
         bitDepth: 8, orientation: 1, colorSpace: 'srgb', retainedMetadata: metadata, hasAlpha: alpha } };
@@ -65,10 +65,20 @@ test('the alternate format must still pass all output checks', async () => {
   assert.deepEqual(calls, ['jpeg', 'webp', 'close']);
 });
 
-test('packing errors are not retried and alpha sources still go straight to WebP', async () => {
-  const calls = setup({ stage: 'pack-data' });
-  await assert.rejects(codec.encode(input, target), { stage: 'pack-data' });
-  assert.deepEqual(calls, ['jpeg', 'close']);
+test('an explicit NDK JPEG encoding failure can retry the same frame once as WebP', async () => {
+  const calls = setup({ stage: 'pack-data', nativeStatus: 7800301 }); // IMAGE_ENCODE_FAILED
+  const result = await codec.encode(input, target);
+  assert.equal(result.mediaType, 'image/webp');
+  assert.deepEqual(Buffer.from(result.data), webp);
+  assert.deepEqual(calls, ['jpeg', 'webp', 'close']);
+});
+
+test('other failures keep their native cause and alpha sources go straight to WebP', async () => {
+  for (const [stage, nativeStatus] of [['pack-data', 0], ['pack-data', 7600103], ['packing-mime', 7800301]]) {
+    const calls = setup({ stage, nativeStatus });
+    await assert.rejects(codec.encode(input, target), { stage, nativeStatus });
+    assert.deepEqual(calls, ['jpeg', 'close']);
+  }
   const alphaCalls = setup({ alpha: true });
   const result = await codec.encode(Buffer.from(oracle.cases[1].input.hex, 'hex'), target);
   assert.equal(result.hasAlpha, true);

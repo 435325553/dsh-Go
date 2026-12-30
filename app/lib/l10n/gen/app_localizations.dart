@@ -14689,6 +14689,12 @@ abstract class L10n {
   /// **'折叠较长的提问和已完成的回答，点按可展开全文。'**
   String get chatFoldLongMessagesHint;
 
+  /// No description provided for @chatComputerConsentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次操作某个应用时，可能需要在电脑端的 DSH 中确认。'**
+  String get chatComputerConsentHint;
+
   /// No description provided for @chatSandboxUnavailable.
   ///
   /// In zh, this message translates to:
@@ -14868,6 +14874,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'手机查询'**
   String get chatPhoneQueries;
+
+  /// No description provided for @chatJumpToReplyStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复结束后回到开头'**
+  String get chatJumpToReplyStart;
+
+  /// No description provided for @chatJumpToReplyStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在列表底部跟随生成时，完成后定位到本轮第一条可见回复。已上滑阅读时保留当前位置。'**
+  String get chatJumpToReplyStartHint;
 
   /// No description provided for @chatTranslateNewReplies.
   ///
@@ -27581,6 +27599,12 @@ abstract class L10n {
   /// **'已创建'**
   String get featuresScheduleCreated;
 
+  /// No description provided for @featuresSchedulesRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新自动化任务'**
+  String get featuresSchedulesRefresh;
+
   /// No description provided for @featuresSchedulesReadFailed.
   ///
   /// In zh, this message translates to:
@@ -33970,6 +33994,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'重新读取引擎状态'**
   String get launchRefreshStatus;
+
+  /// No description provided for @launchWaitingSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取本机设置。若长时间没有进展，请退出应用后重新打开。'**
+  String get launchWaitingSettings;
 
   /// No description provided for @linuxTitle.
   ///
@@ -41896,6 +41926,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。'**
   String get phoneSelfCheckProbeScope;
+
+  /// No description provided for @phoneViewportDevice.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随主屏'**
+  String get phoneViewportDevice;
+
+  /// No description provided for @phoneViewportDeviceHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。'**
+  String get phoneViewportDeviceHint;
 
   /// No description provided for @phoneTaskResultReady.
   ///

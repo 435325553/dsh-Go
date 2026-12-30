@@ -8421,6 +8421,10 @@ class L10nEn extends L10n {
       'Show a preview of long prompts and finished replies. Tap to read the full message.';
 
   @override
+  String get chatComputerConsentHint =>
+      'The first time you use an app, you may need to approve access in DSH on your computer.';
+
+  @override
   String get chatSandboxUnavailable => 'Sandbox unavailable. Command did not run';
 
   @override
@@ -8519,6 +8523,13 @@ class L10nEn extends L10n {
 
   @override
   String get chatPhoneQueries => 'Phone queries';
+
+  @override
+  String get chatJumpToReplyStart => 'Jump to the start of long replies';
+
+  @override
+  String get chatJumpToReplyStartHint =>
+      'When you’re following the chat at the bottom, jump to the first visible reply after the turn ends. Scroll up to keep your place.';
 
   @override
   String get chatTranslateNewReplies => 'Auto-translate new replies';
@@ -15628,6 +15639,9 @@ class L10nEn extends L10n {
   String get featuresScheduleCreated => 'Created';
 
   @override
+  String get featuresSchedulesRefresh => 'Refresh automations';
+
+  @override
   String get featuresSchedulesReadFailed => 'Couldn’t load automations';
 
   @override
@@ -19344,6 +19358,9 @@ class L10nEn extends L10n {
 
   @override
   String get launchRefreshStatus => 'Check engine status again';
+
+  @override
+  String get launchWaitingSettings => 'Reading your settings. If this takes too long, close the app and reopen it.';
 
   @override
   String get linuxTitle => 'Linux environment';
@@ -23848,6 +23865,13 @@ class L10nEn extends L10n {
   @override
   String get phoneSelfCheckProbeScope =>
       'This check only covers the background display. Test taps on the main screen separately.';
+
+  @override
+  String get phoneViewportDevice => 'Match main screen';
+
+  @override
+  String get phoneViewportDeviceHint =>
+      'Uses the main screen size and density at creation. Large screens scale down. For an older service, update and reconnect or choose Portrait.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';

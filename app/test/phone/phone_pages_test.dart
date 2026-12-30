@@ -225,6 +225,8 @@ void main() {
       expect(find.textContaining('连点「版本号」7 次'), findsNothing);
       await openPhoneFold(tester, 'phone-adb-pairing-help');
       expect(find.textContaining('使用配对码配对设备'), findsWidgets);
+      final missingCode = find.textContaining('系统未提供配对码');
+      expect(missingCode, findsOneWidget);
       expect(find.textContaining('连点「版本号」7 次'), findsOneWidget);
       // Unknown wireless-debugging state is not presented as a failed check.
       expect(find.text('不确定'), findsNothing);
@@ -253,7 +255,7 @@ void main() {
       final code = tester.widget<TextField>(fields.at(0));
       expect(code.obscureText, isTrue);
       expect(code.enableIMEPersonalizedLearning, isFalse);
-      expect(find.textContaining('系统未提供配对码'), findsOneWidget);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: missingCode), findsOneWidget);
       await tester.enterText(fields.at(1), '37123');
       await tester.pump();
       await tester.tap(find.text('配对'));

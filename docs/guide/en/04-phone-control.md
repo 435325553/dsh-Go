@@ -16,6 +16,8 @@ Setup:
    If the file picker does not respond, expand **Can’t select a pairing file?** In Files, copy the pairing file to the **DSH Go** folder under “On My iPhone” or “On My iPad”. Name the copy `pairingFile.plist`. Return to this page, tap **Move** and choose how to store it. The copy is deleted after a successful move. Keep the original private because it contains credentials.
 3. Turn on the developer connection and run a check. This verifies pairing and basic service access without reading the screen, listing apps or opening one. Diagnostics use the connection state already observed by the setup page without running another check. If **Working…** hangs, tap **Cancel** and check the loopback VPN before trying again. Prepare a developer image only when one is actually missing.
 
+   For an incomplete disk image, use **Download image cache first** again. The download verifies each file and reuses valid ones. If verification fails during mounting, only the affected image variant is cleared once identified. Other variants stay intact.
+
 Importing a pairing record and turning on the developer connection do not create a VPN profile. Whether you use LocalDevVPN or another option, confirm that it supports loopback. A direct or proxy rule for `10.7.0.1/32` alone does not send traffic back to your phone.
 
 If the check fails after switching between Wi-Fi and cellular, reconnect the loopback VPN on the current network and check again. A cached or mounted image does not establish that the local service is reachable. You can skip downloading it again. If the check reaches the local service, verify the pairing record. If pairing was already verified, keep the phone unlocked and check Developer Mode and the local connection. After an app list or screen read times out, the next operation can reconnect once the previous connection has closed. Check what happened on the phone before repeating an action.
@@ -71,6 +73,7 @@ After a system force-stop, reopen DSH Go before it can recover. Repeated failure
 
 - Shizuku: install and start Shizuku yourself, explicitly request authorization here, then connect. The actual service identity may be shell (UID 2000) or root (UID 0); check the status and each command confirmation.
 - **Self-ADB**: enable Wireless debugging in Android Developer options, open its pairing-code dialog, and enter the six-digit code and pairing port here (or use discovery). Connect after pairing. The connection port differs from the pairing port; leave it blank to discover a local endpoint. If your device does not offer a pairing code, you cannot use this pairing method. A connection port cannot replace the code. Pairing codes are not saved or logged. This feature does not contact other devices.
+  If the system offers no pairing code, neither the notification nor manual entry can complete pairing. To control the main screen, return to **Phone control** and use the authorized accessibility service.
 - **Root** appears only when the local Root plugin is enabled and the channel is available. Select Root, review the risk notice, turn on Android Shell and tap **Connect the Root channel**. Your root manager may request authorization. Check that the connection reports UID 0. Disabling or removing the plugin makes this channel unavailable.
 
 Both Android Shell and **Non-disruptive mode** accept a port number or a pasted `IP:port` or `[IPv6]:port` in the local ADB port field. The app uses only the port and always connects to this phone. Use the pairing dialog’s port to pair and the port on the main Wireless debugging screen to connect.
@@ -269,6 +272,8 @@ A background screen can keep a slot after the task ends. On the Phone control pa
 The background display can still be **Not ready** after authorization in Shizuku or Sui, or after Root or Direct ADB connects. Check the reason at the top, then tap **Check this channel again**. Raising the task limit won’t start a background display while available capacity is zero.
 
 If a landscape app looks cropped, open **More settings** on this page, then **Background viewport**. Choose **Landscape** (1600 × 720) or **Portrait** (720 × 1600). This applies to the next new background display. It leaves the current display unchanged and cannot force an app to rotate.
+
+If the bottom navigation is missing or the layout looks wrong, try **Match main screen**. It samples the main screen’s size, orientation and density when creating the display. Size and density scale down together if the short side exceeds 1080 pixels. The long side is capped at three times the short side. Hand off the current display and open a new one to apply changes. Apps can still choose their own layouts. Older clients may lack this option. If an older privileged service cannot open this viewport, update and reconnect or choose **Portrait**.
 
 If an app launch is unconfirmed, read the background display again. Review any prompt to switch apps yourself.
 

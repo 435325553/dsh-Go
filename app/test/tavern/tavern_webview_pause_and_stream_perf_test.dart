@@ -403,6 +403,15 @@ void main() {
       await publish('renamed');
       expect(pushes.length, 2);
       expect(pushes.last.contains('renamed'), isTrue);
+
+      // A real WebView reload keeps the same document number. Its fresh
+      // JavaScript context still needs the last catalog before the story.
+      controller.post('DshTavern', jsonEncode({'type': 'ready', 'page': 1}));
+      await tester.pumpAndSettle();
+      expect(pushes.length, 3);
+      expect(pushes.last.contains('renamed'), isTrue);
+      await publish('renamed');
+      expect(pushes.length, 3);
       await tester.pumpWidget(const SizedBox());
     });
 

@@ -30,6 +30,10 @@ After taking a photo, tap **Use original** to add it to the draft or **Retake** 
 
 Tap an image to view it full screen: pinch to zoom up to 8x, or double-tap to zoom to 2.5x and double-tap again to fit. Swipe left or right through images in the same attachment group, reply or tool output; tool image reads also preview inline in the chat stream, with thumbnail strips on folded tool groups and turn summaries. Workspace and web images in a reply form separate groups; while zoomed in, dragging pans instead of swiping. Save and the long-press menu apply to the current picture.
 
+Open a `.docx` file to read its text, lists and tables. Text preview omits images and original layout. If your host supports conversion, tap the PDF icon to check the layout or the text icon to return to the text. Remote hosts with conversion support open the PDF first and download the original only when you switch to text. Sharing and saving always use the original file.
+
+Open a `.pptx` file to read text, lists and tables in slide order. Text preview omits images, the original layout and speaker notes. Hosts that support conversion open the PDF first. Tap the text icon to download the original and read the slide text.
+
 When the composer is empty, press and hold it or the microphone to speak. Lift your finger to stop recording. The transcript goes into the composer without being sent. If there’s already text, a long press still selects it. To paste with a long press, open [Voice settings](dshgo://open/voice) and turn off **Hold the empty message field to talk**. You can still hold the microphone to speak.
 
 To dictate hands-free, tap the microphone, then tap Stop when you’re done. With a draft, hold Send to keep talking (while the AI works, choose **Keep talking** in the menu); the transcript is inserted at the cursor. Cancel to restore the draft.

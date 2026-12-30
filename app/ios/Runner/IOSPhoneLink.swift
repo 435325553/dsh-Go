@@ -251,8 +251,10 @@ final class IOSPhoneLink: NSObject, FlutterStreamHandler, @preconcurrency UIDocu
           }
         }
         guard live() else { self.core.stop(ownerID: coreOwner); return self.answer(false, code: "ERR_PHONE_CANCELLED") }
-        if mount, case .failure(let failure) = checked, failure.code == "ERR_PHONE_DDI_INTEGRITY" {
-          for variant in IOSPhoneDDICache.Variant.allCases { self.cache.discardCached(variant) }
+        if mount, case .failure(let failure) = checked, failure.code == "ERR_PHONE_DDI_INTEGRITY",
+           let name = failure.variant, let variant = IOSPhoneDDICache.Variant(rawValue: name) {
+          self.neededDDIVariant = variant
+          self.cache.discardCached(variant)
         }
         if case .success = checked { self.neededDDIVariant = nil }
         let snapshot = self.core.state

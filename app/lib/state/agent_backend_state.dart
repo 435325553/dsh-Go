@@ -1858,6 +1858,9 @@ class AgentChatController extends Notifier<AgentChatView> {
     }
   }
 
+  /// Reuse this chat's connection. Looking at a menu never opens a session.
+  Future<AgentSessionCapabilities?> readModelMenu() async => _channel?.modelMenu(_backend);
+
   // Some ACP agents send their first config options after session/new.
   // The event carries the selected id. The live session has the full list.
   /// Manual reloads also ask the backend to bypass its model cache. A null

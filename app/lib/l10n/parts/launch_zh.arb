@@ -56,5 +56,6 @@
   "searchKwLaunchScreen": "开屏,启动动画,闪屏,开机画面,欢迎画面,启动声音,开屏视频",
   "searchKwIconShortcut": "快捷方式,自定义图标,桌面图片,换图标",
   "iconShortcutUseCurrent": "使用当前桌面图标",
-  "launchRefreshStatus": "重新读取引擎状态"
+  "launchRefreshStatus": "重新读取引擎状态",
+  "launchWaitingSettings": "正在读取本机设置。若长时间没有进展，请退出应用后重新打开。"
 }

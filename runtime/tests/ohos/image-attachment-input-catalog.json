@@ -46,8 +46,8 @@
     },
     {
       "path": "runtime/tests/ohos/image-attachment-oracle.json",
-      "bytes": 6408,
-      "sha256": "954ab35f9c4d9e6e54f249916a09349b0d2de043a56532f0032d39f884eebb49",
+      "bytes": 6610,
+      "sha256": "ea2f1e85d1b61590fc11410805899eb2e7303e8f3cb1f27780a2b9b64f175e9f",
       "mode": "0644"
     },
     {
@@ -156,8 +156,8 @@
     },
     {
       "path": "runtime/ohos/image/preload.mjs",
-      "bytes": 10512,
-      "sha256": "7417380e7e01d212f66b200121d5f51fbbf08f6fb3a533c4bd6deabbd4ee7e81",
+      "bytes": 11019,
+      "sha256": "9b2323bb51344b886583016f26ea44930365c7c2129153d5a6aa338efa1eef4f",
       "mode": "0644"
     },
     {

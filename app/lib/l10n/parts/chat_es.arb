@@ -480,6 +480,7 @@
   "chatIncompleteToolCall": "El modelo solo devolvió marcadores incompletos de llamada a una herramienta. Puedes volver a generar la respuesta.",
   "chatFoldLongMessages": "Contraer mensajes largos",
   "chatFoldLongMessagesHint": "Muestra una vista previa de preguntas largas y respuestas completas. Toca para leer el mensaje entero.",
+  "chatComputerConsentHint": "La primera vez que uses una aplicación, quizá debas autorizar el acceso en DSH en tu ordenador.",
   "chatSandboxUnavailable": "Entorno aislado no disponible. El comando no se ejecutó",
   "chatSandboxUnavailableHint": "La política de archivos exige un entorno aislado que este host no puede crear. La aprobación por sí sola no proporciona aislamiento. Pide al asistente que use herramientas de archivos o cambia a un host compatible.",
   "chatPhotoRetake": "Repetir",
@@ -510,6 +511,8 @@
   "chatTawcCommandStartHint": "Revisa el comando, el directorio de trabajo y los permisos de ejecución. Si ningún comando arranca ni siquiera en un directorio que existe, espera a que terminen las tareas, detén el motor local, desactiva tawcroot en las opciones de desarrollador de Diagnóstico y vuelve a iniciar el motor para comparar.",
   "chatCodeSandboxHint": "El host no pudo iniciar el entorno aislado de código. No se ejecutó run_code. Inicia un chat con un ajuste que permita llamar a las herramientas directamente o cambia a un host que admita el entorno aislado.",
   "chatPhoneQueries": "Consultas del teléfono",
+  "chatJumpToReplyStart": "Ir al inicio de las respuestas largas",
+  "chatJumpToReplyStartHint": "Si sigues el chat al final de la lista, al terminar el turno irás a la primera respuesta visible. Si te desplazas hacia arriba, conservarás tu posición.",
   "chatTranslateNewReplies": "Traducir nuevas respuestas",
   "chatTranslateNewRepliesHint": "Envía el texto de las nuevas respuestas al servicio de traducción del host hasta que salgas del chat.",
   "chatTranslateNewRepliesOff": "Detener la traducción automática"

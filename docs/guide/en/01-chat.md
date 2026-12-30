@@ -47,6 +47,8 @@ Tap **Sort and display** in the top right of the workspace file list to sort fil
 
 Open a `.docx` file to read its text, lists and tables. Text preview omits images and original layout. If your host supports conversion, tap the PDF icon to check the layout or the text icon to return to the text. Remote hosts with conversion support open the PDF first and download the original only when you switch to text. Sharing and saving always use the original file.
 
+Open a `.pptx` file to read text, lists and tables in slide order. Text preview omits images, the original layout and speaker notes. Hosts that support conversion open the PDF first. Tap the text icon to download the original and read the slide text.
+
 To use a team for the first message, open a new chat on a DSH host that supports teams. Tap the plus button and choose **Create chat and set up team**. This creates the chat and keeps your draft. Turn on team mode, then return to the composer to send your message.
 
 If the host supports teams, tap the plus button in an existing DSH conversation and choose **Agent team** under **This chat** to see members and tasks or turn on team mode. Opening the page leaves team mode unchanged.
@@ -231,7 +233,7 @@ Swipe right on a chat to archive or delete it. Deletion requires confirmation. I
 - To manage edited or regenerated versions separately, open the list’s ⋯ menu and turn off **Group chat versions**. This preference is saved on this device for each host. You can still switch versions in the chat and turn grouping back on later.
 - On hosts that share read progress, viewing a completed reply in the foreground updates the unread indicator on other devices connected to that host. Browsing the list leaves it alone. A host restart can clear shared progress. On older hosts and for chats without shared records, the app uses the time you last viewed the chat on this device.
 - Long chats opened over Remote show download progress when the host sends the history in chunks. **Sync again** waits for an active download. **Cancel** stops the download and lets the host keep generating its reply. After cancellation, **Sync again** downloads the chat from the start.
-- Browsing an idle, nonempty chat from a headless command-line run defers command and execution-host discovery when the host explicitly reports no preset. This lets the command line take over. Typing a slash to look up commands, sending a message or editing the chat can give the host control of it.
+- Browsing an idle, nonempty chat from a headless command-line run defers command and execution-host discovery when the host explicitly reports no preset. The updated built-in engine also releases the writer after renaming such a chat, so the command line can resume it. Looking up slash commands, sending a message or renaming on an older host can still activate the agent.
 - Hold a folder, tap **Link workspace** and choose a workspace. Only new chats go into the folder. Chats already filed or moved out by hand stay where they are. Each workspace links to one folder. Changing the link or choosing **Don’t file automatically** leaves the folder’s existing chats in place.
 - With Codex selected, hold a saved chat that is no longer open on the host and confirm **Archive**. Codex keeps the record in its archive. On older hosts you can still copy the session ID.
 - When you restore the desktop window from the tray or taskbar, a sleeping agent chat on screen refreshes its history, including messages from your other devices. This does not wake the agent or send a message.

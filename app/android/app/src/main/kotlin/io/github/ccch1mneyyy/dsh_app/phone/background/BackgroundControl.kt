@@ -1380,7 +1380,7 @@ internal fun buildBackgroundStatusSnapshot(
         "ready" to PrivilegedPathPolicy.legacyReady(mode, reason == null),
         "reason" to PrivilegedPathPolicy.legacyReason(mode, reason, rootLegacyClient()),
         "androidOk" to androidOk,
-        "viewport" to mapOf("v" to 1, "preset" to viewportPreset),
+        "viewport" to mapOf("v" to 1, "preset" to viewportPreset, "device" to true),
         "shizuku" to shizukuStatus.map(),
         "adb" to adbStatus.map(),
         "root" to rootStatus.map(),

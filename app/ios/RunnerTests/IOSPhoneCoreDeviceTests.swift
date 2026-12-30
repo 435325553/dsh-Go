@@ -980,6 +980,27 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     XCTAssertEqual(checks?["ddiMounted"], true)
   }
 
+  func testDDIIntegrityFailureUsesOnlyThisRunsVerificationTarget() async throws {
+    for variant in ["cryptex", "personalized", "unknown"] {
+      let native = Recorder()
+      let value = try fixture(native)
+      let pending = Task { await value.owner.prepare(ownerID: "owner-a", allowDDIMount: true, current: { true }) }
+      defer { pending.cancel() }
+      try await wait { native.launches.count == 1 }
+      let launch = native.launches[0]
+      launch.event(launch.handle, launch.runID, 5,
+        #"{"stage":"verifyingAssets","variant":"\#(variant)"}"#)
+      launch.event(launch.handle, launch.runID, 3,
+        #"{"code":"ERR_PHONE_DDI_INTEGRITY","cleanupConfirmed":true}"#)
+      switch await bounded(pending) {
+      case .success: XCTFail("expected integrity failure")
+      case .failure(let failure):
+        XCTAssertEqual(failure.code, "ERR_PHONE_DDI_INTEGRITY")
+        XCTAssertEqual(failure.variant, variant == "unknown" ? nil : variant)
+      }
+    }
+  }
+
   func testReadOnlyCheckPreservesRequiredDDIVariantOnFailure() async throws {
     let native = Recorder()
     let value = try fixture(native)

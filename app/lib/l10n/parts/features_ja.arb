@@ -296,6 +296,7 @@
   "featuresZoneBrisbane": "ブリスベン",
   "featuresZonePerth": "パース",
   "featuresScheduleCreated": "作成しました",
+  "featuresSchedulesRefresh": "自動化タスクを更新",
   "featuresSchedulesReadFailed": "自動化タスクを読み込めませんでした",
   "featuresSchedulesEmpty": "自動化タスクはまだありません",
   "featuresSchedulesEmptyHint": "指定時刻にチャットへ自動送信して実行します",

@@ -8032,6 +8032,9 @@ class L10nJa extends L10n {
   String get chatFoldLongMessagesHint => '長い質問と完了した回答を折りたたみます。タップすると全文を表示します。';
 
   @override
+  String get chatComputerConsentHint => 'アプリを初めて操作する際は、パソコンの DSH で許可が必要な場合があります。';
+
+  @override
   String get chatSandboxUnavailable => 'サンドボックスが使えず、コマンドは未実行です';
 
   @override
@@ -8123,6 +8126,12 @@ class L10nJa extends L10n {
 
   @override
   String get chatPhoneQueries => 'スマホの情報確認';
+
+  @override
+  String get chatJumpToReplyStart => '返信完了時に先頭に戻る';
+
+  @override
+  String get chatJumpToReplyStartHint => '末尾で返信を見ているときは、完了後に今回の最初の表示済み返信に移動します。上にスクロールした場合はその位置を保ちます。';
 
   @override
   String get chatTranslateNewReplies => '新しい返信を自動翻訳';
@@ -14966,6 +14975,9 @@ class L10nJa extends L10n {
   String get featuresScheduleCreated => '作成しました';
 
   @override
+  String get featuresSchedulesRefresh => '自動化タスクを更新';
+
+  @override
   String get featuresSchedulesReadFailed => '自動化タスクを読み込めませんでした';
 
   @override
@@ -18499,6 +18511,9 @@ class L10nJa extends L10n {
 
   @override
   String get launchRefreshStatus => 'エンジンの状態を再確認';
+
+  @override
+  String get launchWaitingSettings => '設定を読み込んでいます。しばらく待っても進まない場合は、アプリを終了してもう一度開いてください。';
 
   @override
   String get linuxTitle => 'Linux環境';
@@ -22824,6 +22839,12 @@ class L10nJa extends L10n {
 
   @override
   String get phoneSelfCheckProbeScope => 'この確認の対象はバックグラウンド画面だけです。メイン画面のタップは別途確認してください。';
+
+  @override
+  String get phoneViewportDevice => 'メイン画面に合わせる';
+
+  @override
+  String get phoneViewportDeviceHint => '作成時のメイン画面のサイズと密度を使います。大画面は縮小します。サービスが古い場合は更新して再接続するか、縦画面を選んでください。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 
 const key = Symbol.for('dsh.go.ohos.image-codec');
 const CAP = 50 * 1024 * 1024;
+const IMAGE_ENCODE_FAILED = 7800301; // image_common.h
 const BUILD_PREFIX = 'oh-image-ndk26-v1;decode=rgba8-sdr-srgb;resize=high-fit-inside;orient=explicit;quality=85,75,60;cap=52428800;verify=container+decode;getcolor=';
 const mediaTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const maxLimits = Object.freeze({ maxSide: 0xffffffff, maxPixels: Number.MAX_SAFE_INTEGER });
@@ -159,7 +160,7 @@ if (process.platform === 'openharmony') {
       colourspace: 'srgb',
       qualityLadder: Object.freeze([85, 75, 60]),
       encodingCapBytes: CAP,
-      alphaSelection: 'known-opaque:jpeg;rejected-jpeg-container:webp;alpha-or-unknown:webp',
+      alphaSelection: 'known-opaque:jpeg;rejected-jpeg-container-or-encode-failed:webp;alpha-or-unknown:webp',
       outputVerification: 'container+decode',
       colorGetterPolicy: policy,
     });
@@ -207,9 +208,11 @@ if (process.platform === 'openharmony') {
         try {
           return await encode('jpeg');
         } catch (error) {
-          // Some OH packers emit JPEGs outside the accepted output subset.
-          // Reuse the decoded frame and apply the same verification to WebP.
-          if (error?.code !== 'ATTACHMENT_WRITE_FAILED' || error.stage !== 'output-container') throw error;
+          // Fall back only for a rejected JPEG container or an explicit
+          // encoder failure. Leave size, resource and cleanup errors intact.
+          const rejected = error?.stage === 'output-container' ||
+            (error?.stage === 'pack-data' && error.nativeStatus === IMAGE_ENCODE_FAILED);
+          if (error?.code !== 'ATTACHMENT_WRITE_FAILED' || !rejected) throw error;
           return encode('webp');
         }
       });

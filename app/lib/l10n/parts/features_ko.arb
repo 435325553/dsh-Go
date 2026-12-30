@@ -296,6 +296,7 @@
   "featuresZoneBrisbane": "브리즈번",
   "featuresZonePerth": "퍼스",
   "featuresScheduleCreated": "생성됨",
+  "featuresSchedulesRefresh": "자동화 작업 새로고침",
   "featuresSchedulesReadFailed": "자동화 작업을 불러오지 못했어요",
   "featuresSchedulesEmpty": "아직 자동화 작업이 없어요",
   "featuresSchedulesEmptyHint": "지정한 시각에 채팅으로 자동 전송해 실행해요",

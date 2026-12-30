@@ -49,5 +49,6 @@
   "searchKwLaunchScreen": "pantalla de inicio,animación de inicio,arranque,pantalla de bienvenida,sonido de inicio,video de inicio",
   "searchKwIconShortcut": "acceso directo,icono personalizado,imagen en pantalla de inicio,cambiar icono",
   "iconShortcutUseCurrent": "Usar el icono actual de la aplicación",
-  "launchRefreshStatus": "Volver a comprobar el estado del motor"
+  "launchRefreshStatus": "Volver a comprobar el estado del motor",
+  "launchWaitingSettings": "Leyendo los ajustes. Si tarda demasiado, cierra la aplicación y vuelve a abrirla."
 }

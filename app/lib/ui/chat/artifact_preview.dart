@@ -97,6 +97,9 @@ enum PreviewMode {
   /// Text, lists and tables read directly from DOCX.
   word,
 
+  /// Slide text and tables in presentation order.
+  slides,
+
   /// Converted to PDF by the Host.
   office,
 
@@ -121,11 +124,18 @@ enum PreviewMode {
   unsupported,
 }
 
-/// [path]'s preview. DOCX can also be read locally without [officeToPdf].
+PreviewMode? _officeTextMode(String extension) => switch (extension) {
+  'docx' => PreviewMode.word,
+  'pptx' => PreviewMode.slides,
+  _ => null,
+};
+
+/// [path]'s preview. DOCX and PPTX can be read locally without [officeToPdf].
 /// Unknown types try text: a binary file then says it can't be previewed.
 PreviewMode previewModeOf(String path, {bool officeToPdf = false}) {
   final ext = _extensionOf(path);
-  if (ext == 'docx' && !officeToPdf) return PreviewMode.word;
+  final officeText = _officeTextMode(ext);
+  if (officeText != null && !officeToPdf) return officeText;
   if (ext == 'xlsx' || ext == 'xlsm') return PreviewMode.workbook;
   if (ext == 'csv' || ext == 'tsv') return PreviewMode.table;
   if (ext == 'zip') return PreviewMode.archive;
@@ -170,7 +180,7 @@ bool isTextLikePath(String path) {
   return languageForPath(path) != null;
 }
 
-/// App 里能直接预览的:位图、PDF、Markdown、文本与代码、DOCX 正文、CSV / TSV / XLSX、
+/// App 里能直接预览的:位图、PDF、Markdown、文本与代码、DOCX、PPTX 正文、CSV / TSV / XLSX、
 /// 网页与 SVG、ZIP 的目录,安卓和鸿蒙上还有音频和视频;
 /// [officeToPdf](Host 能转换)时还有 Office 文档(转成 PDF 再看)。
 bool artifactPreviewable(Artifact artifact, {bool officeToPdf = false}) {
@@ -346,9 +356,9 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   /// XLSX this phone could not read: the Host's PDF of it instead.
   bool _asPdf = false;
 
-  /// Quick text on this phone. On a remote Host, keep the existing PDF
-  /// preview until the user asks to download the original for text.
-  bool? _wordText;
+  /// Keep the existing PDF default for slides and remote documents until
+  /// the user asks to download the original for text.
+  bool? _officeText;
 
   /// A web page or SVG shown as its source rather than rendered.
   bool _source = false;
@@ -399,7 +409,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
       _gone = false;
       _asText = false;
       _asPdf = false;
-      _wordText = null;
+      _officeText = null;
       _source = false;
       _busy = false;
     });
@@ -543,9 +553,10 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     // Only Office files depend on the connection (can the Host convert?).
     final office = isOfficePath(_artifact.path) ? ref.watch(artifactFilesProvider) : null;
     final convert = office?.canConvertOffice ?? false;
-    final wordToggle = _extensionOf(_artifact.path) == 'docx' && convert && (office?.canFetch ?? false);
+    final textMode = _officeTextMode(_extensionOf(_artifact.path));
+    final textToggle = textMode != null && convert && (office?.canFetch ?? false);
     var mode = previewModeOf(_artifact.path, officeToPdf: convert);
-    if (wordToggle && (_wordText ?? office?.isLocal ?? false)) mode = PreviewMode.word;
+    if (textToggle && (_officeText ?? (textMode == PreviewMode.word && office?.isLocal == true))) mode = textMode;
     if (mode == PreviewMode.table && _asText) mode = PreviewMode.text;
     if (mode == PreviewMode.workbook && _asPdf) mode = PreviewMode.office;
 
@@ -595,11 +606,11 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     final rendered = mode == PreviewMode.web || mode == PreviewMode.svg;
     // Rendered or as source: one button flips between them.
     final actions = [
-      if (wordToggle)
+      if (textToggle)
         GlassIconButton(
-          icon: mode == PreviewMode.word ? AppIcons.pdf : AppIcons.plainText,
-          tooltip: mode == PreviewMode.word ? l10n.fileWordLayout : l10n.fileWordText,
-          onPressed: () => setState(() => _wordText = mode != PreviewMode.word),
+          icon: mode == textMode ? AppIcons.pdf : AppIcons.plainText,
+          tooltip: mode == textMode ? l10n.fileWordLayout : l10n.fileWordText,
+          onPressed: () => setState(() => _officeText = mode != textMode),
         ),
       if (rendered)
         GlassIconButton(
@@ -673,7 +684,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
           revision: _revision,
           onOpen: _openElsewhere,
         ),
-        PreviewMode.word => _WordPreview(
+        PreviewMode.word || PreviewMode.slides => _OfficeTextPreview(
           key: ValueKey((_artifact.path, _revision)),
           sessionId: widget.sessionId,
           artifact: _artifact,

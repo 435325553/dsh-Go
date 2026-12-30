@@ -25,6 +25,17 @@ Future<void> _open(WidgetTester tester, {required bool pair, bool paired = false
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
+  testWidgets('#2165 missing system pairing codes are explained before any pairing request', (tester) async {
+    final h = await pumpPhone(tester, const PhoneDndPage());
+    await tester.tap(find.text(appL10n.phoneDndDirectAdb));
+    await tester.pumpAndSettle();
+    await openPhoneFold(tester, 'phone-adb-pairing-help');
+    expect(find.text(appL10n.phoneAdbMissingCodeHint), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(h.native!.callsOf('adbStartPairing'), isEmpty);
+    expect(h.native!.callsOf('adbPair'), isEmpty);
+  });
+
   testWidgets('closing the settings page retires its open pairing dialog', (tester) async {
     final visible = ValueNotifier(true);
     addTearDown(visible.dispose);

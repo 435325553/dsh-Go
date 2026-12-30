@@ -8873,6 +8873,10 @@ class L10nRu extends L10n {
       'Показывать начало длинных запросов и готовых ответов. Нажмите, чтобы прочитать целиком.';
 
   @override
+  String get chatComputerConsentHint =>
+      'При первом обращении к приложению может потребоваться подтверждение в DSH на компьютере.';
+
+  @override
   String get chatSandboxUnavailable => 'Нет доступной песочницы. Команда не выполнена';
 
   @override
@@ -8972,6 +8976,13 @@ class L10nRu extends L10n {
 
   @override
   String get chatPhoneQueries => 'Запросы к телефону';
+
+  @override
+  String get chatJumpToReplyStart => 'К началу длинного ответа';
+
+  @override
+  String get chatJumpToReplyStartHint =>
+      'Если вы следите за ответом внизу чата, после завершения хода откроется начало первого видимого ответа. Если вы прокрутили чат вверх, позиция сохранится.';
 
   @override
   String get chatTranslateNewReplies => 'Автоперевод новых ответов';
@@ -16237,6 +16248,9 @@ class L10nRu extends L10n {
   String get featuresScheduleCreated => 'Создано';
 
   @override
+  String get featuresSchedulesRefresh => 'Обновить список автоматизаций';
+
+  @override
   String get featuresSchedulesReadFailed => 'Не удалось загрузить автоматизации';
 
   @override
@@ -20118,6 +20132,10 @@ class L10nRu extends L10n {
 
   @override
   String get launchRefreshStatus => 'Снова проверить состояние движка';
+
+  @override
+  String get launchWaitingSettings =>
+      'Читаем настройки. Если это занимает слишком много времени, закройте приложение и откройте его снова.';
 
   @override
   String get linuxTitle => 'Среда Linux';
@@ -24701,6 +24719,13 @@ class L10nRu extends L10n {
   @override
   String get phoneSelfCheckProbeScope =>
       'Проверка охватывает только фоновый экран. Проверьте касания на основном экране отдельно.';
+
+  @override
+  String get phoneViewportDevice => 'Как на основном экране';
+
+  @override
+  String get phoneViewportDeviceHint =>
+      'Размер и плотность основного экрана на момент создания. Большие экраны уменьшаются. Если версия службы устарела, обновите её и подключитесь снова или выберите книжную ориентацию.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';

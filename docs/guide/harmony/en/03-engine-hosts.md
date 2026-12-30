@@ -36,6 +36,7 @@ Local Linux is optional. If the app reports missing Linux components, use a Harm
 
 - Turn on **Turn on Linux**. The first time downloads a 3.5 MB base system and installs it, which takes a minute or two; the switch shows the step it is on: downloading the base system, preparing disks, starting, installing tools. After that it starts in seconds.
 - The switch is remembered: left on, Linux comes back on by itself each time the local engine starts.
+- If installation fails, turn off the switch to stop automatic retries. Before updating the app, save important files to the chat workspace, turn the switch off and wait for Linux to stop.
 - While Linux is on, the app uses roughly 100 MB more memory. Turning it off gives that back; turning it on again then needs the app reopened.
 - When the page asks you to reopen the app (after you turned the switch off, including while it was getting ready), tap **Reopen app** or quit and open it yourself; then Linux can be turned on again.
 - If Linux could not confirm a clean shutdown, your existing data remains on disk. Turn off the switch to stop automatic recovery attempts. Contact support first if you need the data. **Reinstall Linux** erases all data inside Linux.

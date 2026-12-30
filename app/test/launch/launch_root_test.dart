@@ -40,6 +40,12 @@ class _DelayedStatus extends FakeBridge {
   }
 }
 
+class _PendingSettings extends FakeSettings {
+  _PendingSettings() : super(const AppSettings());
+
+  void finish() => state = const AppSettings(loaded: true, apiKey: 'key', autoStartLocal: false);
+}
+
 class _Counter extends StatefulWidget {
   const _Counter();
 
@@ -100,49 +106,109 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('an unanswered Android status can be read again from the launch screen', (tester) async {
-    usePhone(tester);
-    final bridge = _DelayedStatus();
-    final launch = LaunchController(
-      snapshot: snapshotFor(sdk: 30, systemSplash: false, coldEngine: true),
-      channel: FakeLaunchChannel(),
-    );
-    LaunchController.active.value = launch;
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          operatingSystemProvider.overrideWithValue('android'),
-          localConnectionProvider.overrideWith(FakeConnection.new),
-          onboardingPrefsProvider.overrideWith(FakeOnboardingPrefs.new),
-          runtimeBridgeProvider.overrideWithValue(bridge),
-          settingsProvider.overrideWith(
-            () => FakeSettings(const AppSettings(loaded: true, apiKey: 'key', autoStartLocal: false)),
+  for (final system in ['android', 'ohos']) {
+    testWidgets('an unanswered $system status can be read again from the launch screen', (tester) async {
+      usePhone(tester);
+      final bridge = _DelayedStatus();
+      final launch = LaunchController(
+        snapshot: snapshotFor(sdk: 30, systemSplash: false, coldEngine: true, motionAfterReady: system == 'ohos'),
+        channel: FakeLaunchChannel(),
+      );
+      LaunchController.active.value = launch;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            operatingSystemProvider.overrideWithValue(system),
+            localConnectionProvider.overrideWith(FakeConnection.new),
+            onboardingPrefsProvider.overrideWith(FakeOnboardingPrefs.new),
+            runtimeBridgeProvider.overrideWithValue(bridge),
+            settingsProvider.overrideWith(
+              () => FakeSettings(const AppSettings(loaded: true, apiKey: 'key', autoStartLocal: false)),
+            ),
+          ],
+          child: const DshApp(
+            home: RootGate(home: Scaffold(body: Text('home'))),
           ),
-        ],
-        child: const DshApp(
-          home: RootGate(home: Scaffold(body: Text('home'))),
         ),
+      );
+      final retry = find.byKey(const ValueKey('launch-refresh-status'));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(retry, findsNothing);
+      if (system == 'ohos') await tester.pump(LaunchController.readyCap);
+      launch.motionDone();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(LaunchController.active.value, isNull);
+      expect(bridge.queries, 1);
+      expect(retry.hitTestable(), findsOneWidget);
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(bridge.queries, 2);
+      expect(find.text('home'), findsOneWidget);
+      final container = ProviderScope.containerOf(tester.element(find.byType(RootGate)), listen: false);
+      bridge.first.completeError(MissingPluginException());
+      await tester.pump();
+      final runtime = container.read(localRuntimeProvider);
+      expect(runtime.available, isTrue);
+      expect(runtime.status.phase, RuntimePhase.installed);
+    });
+  }
+
+  testWidgets('HarmonyOS finishing a reset keeps the progress message without offering a reread', (tester) async {
+    usePhone(tester);
+    final runtime = RecordingRuntime(
+      const LocalRuntimeState(progress: RuntimeProgressEvent(step: 'install', done: 1, total: 3)),
+    );
+    await tester.pumpWidget(
+      goldenApp(
+        home: const RootGate(home: Scaffold(body: Text('home'))),
+        brightness: Brightness.light,
+        overrides: [
+          operatingSystemProvider.overrideWithValue('ohos'),
+          localRuntimeProvider.overrideWith(() => runtime),
+          settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true, apiKey: 'key'))),
+        ],
       ),
     );
-    final retry = find.byKey(const ValueKey('launch-refresh-status'));
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(retry, findsNothing);
-    launch.motionDone();
     await tester.pump(const Duration(seconds: 5));
+    expect(find.byKey(const ValueKey('launch-refresh-status')), findsNothing);
+    expect(find.text('正在完成重置'), findsOneWidget);
+    expect(find.textContaining('正在读取本机设置'), findsNothing);
+    expect(find.text('home'), findsNothing);
+    expect(runtime.starts, isEmpty);
+  });
+
+  testWidgets('HarmonyOS explains a stalled settings read and still waits for the actual preferences', (tester) async {
+    usePhone(tester);
+    final settings = _PendingSettings();
+    final runtime = RecordingRuntime(
+      const LocalRuntimeState(
+        loaded: true,
+        status: RuntimeStatus(phase: RuntimePhase.installed, bundledVersion: 'r1', installedVersion: 'r1'),
+      ),
+    );
+    await tester.pumpWidget(
+      goldenApp(
+        home: const RootGate(home: Scaffold(body: Text('home'))),
+        brightness: Brightness.light,
+        overrides: [
+          operatingSystemProvider.overrideWithValue('ohos'),
+          localRuntimeProvider.overrideWith(() => runtime),
+          settingsProvider.overrideWith(() => settings),
+        ],
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('正在读取本机设置'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.textContaining('正在读取本机设置'), findsOneWidget);
+    expect(find.byKey(const ValueKey('launch-refresh-status')), findsNothing);
+    expect(find.text('home'), findsNothing);
+    settings.finish();
     await tester.pumpAndSettle();
-    expect(LaunchController.active.value, isNull);
-    expect(bridge.queries, 1);
-    expect(retry.hitTestable(), findsOneWidget);
-    await tester.tap(retry);
-    await tester.pumpAndSettle();
-    expect(bridge.queries, 2);
     expect(find.text('home'), findsOneWidget);
-    final container = ProviderScope.containerOf(tester.element(find.byType(RootGate)), listen: false);
-    bridge.first.completeError(MissingPluginException());
-    await tester.pump();
-    final runtime = container.read(localRuntimeProvider);
-    expect(runtime.available, isTrue);
-    expect(runtime.status.phase, RuntimePhase.installed);
+    expect(find.textContaining('正在读取本机设置'), findsNothing);
+    expect(runtime.starts, isEmpty);
   });
 
   // Riverpod stops a consumer under a TickerMode that is off from hearing its providers: the app

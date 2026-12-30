@@ -296,6 +296,7 @@
   "featuresZoneBrisbane": "Brisbane",
   "featuresZonePerth": "Perth",
   "featuresScheduleCreated": "Created",
+  "featuresSchedulesRefresh": "Refresh automations",
   "featuresSchedulesReadFailed": "Couldn’t load automations",
   "featuresSchedulesEmpty": "No automations yet",
   "featuresSchedulesEmptyHint": "Send to a chat and run automatically at the scheduled time",

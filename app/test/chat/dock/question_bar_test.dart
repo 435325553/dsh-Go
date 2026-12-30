@@ -173,6 +173,23 @@ void main() {
     expect(tester.widget<TextField>(composer).controller!.text, 'new prompt');
   });
 
+  testWidgets('#2185 two taps before the first frame open only one answer sheet', (tester) async {
+    final panels = await mount(tester);
+    await tester.tap(dock);
+    await tester.tap(dock);
+    await pumpFrames(tester);
+    expect(field, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester);
+    expect(field, findsNothing);
+    expect(panels.sent, isEmpty);
+    await tester.tap(dock);
+    await pumpFrames(tester);
+    expect(field, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester);
+  });
+
   testWidgets('switching sessions retires an open answer form', (tester) async {
     final panels = await mount(tester);
     await tester.tap(dock);

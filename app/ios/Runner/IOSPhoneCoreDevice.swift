@@ -109,6 +109,7 @@ final class IOSPhoneCoreDevice: NSObject {
     var capabilities: [String: Bool]?
     var checks: [String: Bool] = [:]
     var failure: IOSPhoneCoreFailure?
+    var verifyingDDI: IOSPhoneDDICache.Variant?
     var stopping = false
     var terminal = false
     var fault: FaultOrigin?
@@ -467,9 +468,12 @@ final class IOSPhoneCoreDevice: NSObject {
     if let value = event.pairingVerified { run.checks["pairingVerified"] = value }
     if let value = event.lockdownReady { run.checks["lockdownReady"] = value }
     if let value = event.ddiMounted { run.checks["ddiMounted"] = value }
+    let variant = event.variant.flatMap(IOSPhoneDDICache.Variant.init(rawValue:))
     switch kind {
     case 0, 5:
       guard !run.stopping else { return }
+      // A checksum error may carry only its code. Scope the last verified target to this run.
+      if event.stage == "verifyingAssets" { run.verifyingDDI = variant }
       var value: [String: Any] = ["phase": "starting", "code": "OK"]
       if let stage = event.stage, ["pairing", "tunnel", "services", "verifyingAssets", "personalizing", "uploading", "mounting", "refreshingServices"].contains(stage) { value["stage"] = stage }
       if let count = event.completedBytes, count >= 0 { value["completedBytes"] = count }
@@ -485,7 +489,7 @@ final class IOSPhoneCoreDevice: NSObject {
       let code = Self.safeCode(event.code) ?? (kind == 2 ? "OK" : "ERR_PHONE_CORE_PROTOCOL")
       run.capabilities = nil
       run.failure = .init(code: kind == 2 ? "ERR_PHONE_CANCELLED" : code,
-        variant: ["personalized", "cryptex"].contains(event.variant ?? "") ? event.variant : nil,
+        variant: variant?.rawValue ?? (code == "ERR_PHONE_DDI_INTEGRITY" ? run.verifyingDDI?.rawValue : nil),
         mayHaveActed: event.mayHaveActed ?? (kind == 4))
       run.fault = kind == 4 ? .native : nil
       run.terminal = kind != 4

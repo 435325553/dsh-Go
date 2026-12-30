@@ -441,6 +441,31 @@ void main() {
       }, variant: TargetPlatformVariant(<TargetPlatform>{TargetPlatform.iOS, TargetPlatform.android}));
     }
 
+    testWidgets('a slow plugin keeps retry available until progress resumes without reloading', (tester) async {
+      await _pump(tester, _phonePortrait);
+      final web = _platform.controller;
+      web.post('DshAppSidebar', 'pluginBootSlow');
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('重试').hitTestable(), findsOneWidget);
+      web.post('DshAppSidebar', 'pluginBootClear');
+      await tester.pumpAndSettle();
+      expect(find.text('重试'), findsNothing);
+      expect(web.loads, [_url]);
+    });
+
+    testWidgets('a slow plugin notice can be closed without interrupting the page', (tester) async {
+      await _pump(tester, _phonePortrait);
+      final web = _platform.controller;
+      web.post('DshAppSidebar', 'pluginBootSlow');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('关闭'));
+      await tester.pumpAndSettle();
+      expect(find.text('重试'), findsNothing);
+      expect(web.loads, [_url]);
+    });
+
     testWidgets('Android explains an old WebView without navigating or sharing the launch URL', (tester) async {
       await _pump(tester, _phonePortrait);
       final web = _platform.controller;

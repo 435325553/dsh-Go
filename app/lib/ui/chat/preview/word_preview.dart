@@ -1,29 +1,30 @@
 part of '../artifact_preview.dart';
 
-class _WordPreview extends ConsumerStatefulWidget {
-  const _WordPreview({super.key, required this.sessionId, required this.artifact, required this.onOpen});
+class _OfficeTextPreview extends ConsumerStatefulWidget {
+  const _OfficeTextPreview({super.key, required this.sessionId, required this.artifact, required this.onOpen});
 
   final String sessionId;
   final Artifact artifact;
   final VoidCallback? onOpen;
 
   @override
-  ConsumerState<_WordPreview> createState() => _WordPreviewState();
+  ConsumerState<_OfficeTextPreview> createState() => _OfficeTextPreviewState();
 }
 
-class _WordPreviewState extends ConsumerState<_WordPreview> {
-  late Future<List<WordBlock>> _document = _load();
+class _OfficeTextPreviewState extends ConsumerState<_OfficeTextPreview> {
+  late Future<List<OfficeTextBlock>> _document = _load();
 
-  Future<List<WordBlock>> _load() async {
+  Future<List<OfficeTextBlock>> _load() async {
     final files = ref.read(artifactFilesProvider);
     final source = await _absolute(ref, widget.sessionId, widget.artifact);
     final file = await files.materialize(widget.sessionId, source, maxBytes: _officePreviewBytes);
     if (await file.length() > _officePreviewBytes) throw const ArtifactError('workspace-file/too-large');
-    return compute(parseDocx, await file.readAsBytes());
+    final parse = _extensionOf(widget.artifact.path) == 'pptx' ? parsePptx : parseDocx;
+    return compute(parse, await file.readAsBytes());
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<WordBlock>>(
+  Widget build(BuildContext context) => FutureBuilder<List<OfficeTextBlock>>(
     future: _document,
     builder: (context, result) {
       if (result.error case final error?) {
@@ -55,6 +56,10 @@ class _WordPreviewState extends ConsumerState<_WordPreview> {
             return Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: switch (block) {
+                SlideHeader(:final number) => Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(context.l10n.viewArtifactPage(number), style: text.labelLarge),
+                ),
                 WordParagraph(:final heading, :final listed, text: final value) => Text(
                   listed ? '• $value' : value,
                   style: switch (heading) {

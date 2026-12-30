@@ -87,6 +87,8 @@ To clean up history, hold a saved conversation in the sidebar or right-click it 
 
 If archiving is unavailable, **Hide on this device** keeps the conversation on the host. To bring it back, expand **Hidden on this device** at the bottom of that host and agent’s list and select **Show again**. Open and running conversations stay visible.
 
+On a new device, open the model or mode picker in a new chat. If this device has no saved list, it asks the host for the last options this agent offered. Reading the list starts no session and leaves your defaults and permissions unchanged.
+
 A new chat may show a cached model list. If the host changed its providers, open the model picker and start an empty session to check the current choices before sending anything. Drafts and attachments stay unsent. DSH can use different profiles for ACP and the web. Refreshing reads only the active profile.
 
 In a connected external agent chat, open the model picker and tap Refresh available models. Codex bypasses the model list cache, Claude Code asks its SDK again, and ACP uses the options most recently reported by the session. If the refresh fails or returns no models, the previous list stays available. Refreshing leaves the selected model and any unsent draft unchanged.

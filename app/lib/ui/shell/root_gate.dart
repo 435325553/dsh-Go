@@ -469,8 +469,10 @@ class _RootGateState extends ConsumerState<RootGate> {
       StartupTrace.mark(
         'waiting: settings $settingsLoaded, engine $runtimeLoaded, setup $prefsLoaded, uiMode $uiModeLoaded',
       );
+      final system = ref.watch(operatingSystemProvider);
       child = _Splash(
-        retryStatus: !runtimeLoaded && ref.watch(operatingSystemProvider) == 'android'
+        harmony: system == 'ohos',
+        retryStatus: !runtimeLoaded && (system == 'android' || system == 'ohos')
             ? () => unawaited(ref.read(localRuntimeProvider.notifier).refreshStatus())
             : null,
       );
@@ -547,38 +549,21 @@ class _RootGateState extends ConsumerState<RootGate> {
 
 /// Shown for the few hundred ms before settings and runtime status arrive. Same
 /// colour as the Android launch window; the mark fades in only if loading is slow.
-class _Splash extends StatefulWidget {
-  const _Splash({this.retryStatus});
+class _Splash extends ConsumerStatefulWidget {
+  const _Splash({required this.harmony, this.retryStatus});
 
+  final bool harmony;
   final VoidCallback? retryStatus;
 
   @override
-  State<_Splash> createState() => _SplashState();
+  ConsumerState<_Splash> createState() => _SplashState();
 }
 
-/// HarmonyOS finishes a reset as the app opens, before the first status: a
-/// reinstall can take a while under the mark.
-class _ResetFinishing extends ConsumerWidget {
-  const _ResetFinishing();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(operatingSystemProvider) != 'ohos' ||
-        ref.watch(localRuntimeProvider.select((s) => s.progress)) == null) {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Text(context.l10n.harmonyResetFinishing, style: Theme.of(context).textTheme.bodySmall),
-    );
-  }
-}
-
-class _SplashState extends State<_Splash> {
+class _SplashState extends ConsumerState<_Splash> {
   bool _visible = false;
   Timer? _timer;
   Timer? _statusWait;
-  bool _canRetry = false;
+  bool _slow = false;
 
   @override
   void initState() {
@@ -586,11 +571,11 @@ class _SplashState extends State<_Splash> {
     _timer = Timer(const Duration(milliseconds: 400), () {
       if (mounted) setState(() => _visible = true);
     });
-    if (widget.retryStatus != null) {
+    if (widget.harmony || widget.retryStatus != null) {
       _statusWait = Timer(StartupTrace.deadline, () {
-        if (widget.retryStatus == null) return;
-        setState(() => _canRetry = true);
-        // The retry is now usable. Let the launch animation finish over it.
+        if (!widget.harmony && widget.retryStatus == null) return;
+        setState(() => _slow = true);
+        // Reveal the manual action or wait message without bypassing setup.
         LaunchController.active.value?.ready();
       });
     }
@@ -605,6 +590,8 @@ class _SplashState extends State<_Splash> {
 
   @override
   Widget build(BuildContext context) {
+    // On HarmonyOS the first status waits for any in-progress reset.
+    final resetting = widget.harmony && ref.watch(localRuntimeProvider.select((s) => s.progress != null));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dshSystemOverlay(Theme.of(context).brightness),
       child: AppBackdrop(
@@ -617,8 +604,16 @@ class _SplashState extends State<_Splash> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const BrandMark(size: 64, tile: true),
-                  const _ResetFinishing(),
-                  if (_canRetry && widget.retryStatus != null)
+                  if (resetting || (_slow && widget.harmony && widget.retryStatus == null))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                      child: Text(
+                        resetting ? context.l10n.harmonyResetFinishing : context.l10n.launchWaitingSettings,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    )
+                  else if (_slow && widget.retryStatus != null)
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: FilledButton.tonal(

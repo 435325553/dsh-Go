@@ -296,6 +296,7 @@
   "featuresZoneBrisbane": "Брисбен",
   "featuresZonePerth": "Перт",
   "featuresScheduleCreated": "Создано",
+  "featuresSchedulesRefresh": "Обновить список автоматизаций",
   "featuresSchedulesReadFailed": "Не удалось загрузить автоматизации",
   "featuresSchedulesEmpty": "Автоматизаций пока нет",
   "featuresSchedulesEmptyHint": "Отправляется в чат и выполняется автоматически по расписанию",

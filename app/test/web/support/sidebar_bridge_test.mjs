@@ -78,7 +78,10 @@ function page({ mounted = true, collapsed = true, layout = '', clone = true, use
       }
     },
     hide(hidden) { document.hidden = hidden; visibilityChange?.(); },
-    progress() { attr(boot.spinner, 'style', true); },
+    progress(arc = '90deg') {
+      boot.spinner.attrs.style = '--dsh-boot-arc: ' + arc;
+      mutate(boot.spinner, 'attributes', 'style');
+    },
     boot(textContent, loading = false) {
       boot = { ...element(html), textContent, querySelector(selector) {
         assert.equal(selector, '[data-dsh-boot-spinner]');
@@ -170,12 +173,27 @@ test('a stalled plugin loader offers a single retry notice after 30 visible seco
   p.progress();
   p.tick(29000);
   assert.deepEqual(p.messages, []);
+  p.progress(); // Rewriting the same arc is not progress.
   p.tick(1000);
   p.progress();
   p.tick(30000);
   assert.deepEqual(p.messages, ['pluginBootSlow']);
+  p.progress('126deg');
   p.mount(false);
-  assert.deepEqual(p.messages, ['pluginBootSlow', 'open']);
+  assert.deepEqual(p.messages, ['pluginBootSlow', 'pluginBootClear', 'open']);
+});
+
+test('the stalled notice retires when the spinner is replaced, fails or the app mounts', () => {
+  for (const resume of [p => p.boot('Loading plugins…', true), p => p.boot('Failed to load plugins'), p => p.mount()]) {
+    const p = page({ mounted: false });
+    p.boot('Loading plugins…', true);
+    p.tick(30000);
+    p.hide(true);
+    p.hide(false);
+    assert.deepEqual(p.messages, ['pluginBootSlow']);
+    resume(p);
+    assert.deepEqual(p.messages, ['pluginBootSlow', 'pluginBootClear']);
+  }
 });
 
 test('an official loader outside the empty app root is still loading', () => {
@@ -292,7 +310,7 @@ test('a plugin import failure reports a fixed signal only inside a failed boot',
   slow.boot('HARNESSLoading plugins…', true);
   slow.tick(30000);
   slow.boot(message);
-  assert.deepEqual(slow.messages, ['pluginBootSlow', 'pluginImportFailed']);
+  assert.deepEqual(slow.messages, ['pluginBootSlow', 'pluginBootClear', 'pluginImportFailed']);
 
   const mounted = page();
   mounted.boot(message);

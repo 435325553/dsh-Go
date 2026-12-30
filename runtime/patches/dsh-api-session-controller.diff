@@ -10,9 +10,14 @@
 # Check deletion admission before removing a queued prompt for steering; upstream removes it before the fenced send (prompt-admission.test.mjs).
 # Carry default reasoning effort into forks without recorded model state; upstream forwards only provider/model (session-fork-defaults.test.mjs).
 # Fold only registered summary keys for cold fallback and expire hints on registration changes; upstream summary selection must also apply after a cache miss (session-cold-list-projections.test.mjs).
+# Rename idle unassigned histories without mounting a preset or retaining the writer (#4406, session-preset-resume-errors).
 --- a/node_modules/@deepseek-ai/dsh-api-session-controller/lib/index.js
 +++ b/node_modules/@deepseek-ai/dsh-api-session-controller/lib/index.js
-@@ -202,6 +202,8 @@
+@@ -15,1 +15,2 @@
+-import { SessionTitleInvalidError } from "@deepseek-ai/dsh-session-title";
++import { SessionTitleInvalidError, normalizeSessionTitle } from "@deepseek-ai/dsh-session-title";
++import { Session as StoredSession } from "@deepseek-ai/dsh-session-store";
+@@ -202,6 +203,8 @@
  			const racedSession = this.ctx.sessions.get(sessionId);
  			if (racedSession !== void 0 && hasApiSessionSubagentOwner(racedSession)) return { error: apiSessionSubagentOwnershipError(sessionId) };
  			if (error instanceof Error && error.name === "SessionAlreadyOwnedError") return { error: new RemoteError("session/writer-held", error.message, { sessionId }) };
@@ -21,7 +26,7 @@
  			return { error: new RemoteError("gateway/internal", `resume failed for session "${sessionId}": ${String(error)}`, {}) };
  		}
  	}
-@@ -413,7 +415,8 @@
+@@ -413,7 +416,8 @@
  	}
  	async createAgent(sessionId, cwd, composition) {
  		try {
@@ -31,7 +36,7 @@
  		} catch (error) {
  			throw new Error(`failed to ensure project directory "${cwd}": ${String(error)}`, { cause: error });
  		}
-@@ -437,7 +440,10 @@
+@@ -437,7 +441,10 @@
  	* spelling such as a symlink whose canonical form the header records.
  	*/
  	async namesDirectory(recorded, requested) {
@@ -43,7 +48,7 @@
  	}
  	agentOptions() {
  		const defaults = this.ctx.agentDefaultModel;
-@@ -685,9 +691,9 @@
+@@ -685,9 +692,9 @@
  		};
  	}
  	/**
@@ -55,7 +60,7 @@
  	*/
  	async selectModel(request) {
  		const agent = await this.resolveAgent(request.sessionId);
-@@ -701,10 +707,19 @@
+@@ -701,10 +708,19 @@
  				};
  				await this.ctx.llm.resolveCallConfig(selected);
  				agent.model.select(selected);
@@ -79,7 +84,74 @@
  			} catch (error) {
  				if (remoteErrorOf(error) !== void 0) throw error;
  				throw new RemoteError("session/model-unavailable", error instanceof Error ? error.message : String(error), {
-@@ -781,7 +796,7 @@
+@@ -722,15 +738,51 @@
+-	async rename(request) {
+-		const agent = await this.resolveAgent(request.sessionId);
+-		const titles = this.ctx.get("sessionTitle");
+-		if (titles === void 0) throw new RemoteError("gateway/internal", "renaming is unavailable: this deployment mounts no session-title service", {});
+-		try {
+-			const accepted = titles.rename(agent.session, request.title);
+-			return {
+-				title: accepted.title,
+-				seq: accepted.eventSeq
+-			};
+-		} catch (error) {
+-			if (error instanceof SessionTitleInvalidError) throw new RemoteError("session/title-invalid", error.message, { sessionId: request.sessionId });
+-			throw new RemoteError("gateway/internal", `failed to rename session "${request.sessionId}": ${String(error)}`, {});
+-		}
+-	}
++	async rename(request) {
++		const { sessionId } = request;
++		const titles = this.ctx.get("sessionTitle");
++		if (titles === void 0) throw new RemoteError("gateway/internal", "renaming is unavailable: this deployment mounts no session-title service", {});
++		try {
++			if (this.ctx.sessions.get(sessionId) === void 0 && this.ctx.get("sessionPersistence")) {
++				const stored = await this.renameUnassigned(sessionId, request.title, titles);
++				if (stored) return stored;
++			}
++			const agent = await this.resolveAgent(sessionId);
++			const accepted = titles.rename(agent.session, request.title);
++			return {
++				title: accepted.title,
++				seq: accepted.eventSeq
++			};
++		} catch (error) {
++			if (remoteErrorOf(error) !== void 0) throw error;
++			if (error instanceof Error && error.name === "SessionAlreadyOwnedError") throw new RemoteError("session/writer-held", error.message, { sessionId });
++			if (error instanceof SessionTitleInvalidError) throw new RemoteError("session/title-invalid", error.message, { sessionId });
++			throw new RemoteError("gateway/internal", `failed to rename session "${sessionId}": ${String(error)}`, {});
++		}
++	}
++	// An offline one-shot history must stay usable by the next headless process.
++	// Write a validated title through an independent Session, without publishing
++	// a live Agent or selecting the Host's default preset.
++	async renameUnassigned(sessionId, rawTitle, titles) {
++		let observation;
++		try {
++			observation = await this.ctx.sessionQuery.observeSession(sessionId);
++			const values = observation.projections?.values;
++			if (values?.agentPreset !== null || values.sessionListMetadata?.blank !== false || hasApiSessionSubagentOwner(observation) || observation.header.cwd === void 0) return;
++		} catch (error) {
++			if (error instanceof SessionQueryError && error.code === "SESSION_QUERY_SESSION_NOT_FOUND") throw new RemoteError("session/not-found", error.message, { sessionId });
++			throw error;
++		} finally {
++			observation?.[Symbol.dispose]();
++		}
++		const title = normalizeSessionTitle(rawTitle, titles.config.maxTitleBytes);
++		if (!title) throw new SessionTitleInvalidError("session title must contain visible characters");
++		const data = await this.ctx.get("sessionData").open(sessionId, { mode: "write" });
++		try {
++			const session = StoredSession.fromData(data, { mode: "restore" });
++			if (hasApiSessionSubagentOwner(session)) throw apiSessionSubagentOwnershipError(sessionId);
++			if (this.agents.presetForSession(session) !== void 0) return;
++			const event = session.append("session/title", { title, messageSeqs: [], source: { kind: "user" } });
++			await data.flush();
++			return { title, seq: event.seq };
++		} finally {
++			await data.close();
++		}
++	}
+@@ -781,7 +833,7 @@
  			const childId = brandString(`session-${randomUUID()}`);
  			const composition = await this.agents.composeAgent(this.agents.presetForObservation(source));
  			try {
@@ -88,7 +160,7 @@
  				const agents = this.ctx.agents;
  				const child = await source.data.fork(childId, {
  					at: boundary,
-@@ -797,7 +812,8 @@
+@@ -797,7 +849,8 @@
  					mode: "create",
  					agentOptions: {
  						provider,
@@ -98,7 +170,7 @@
  					},
  					setup: composition.setup
  				});
-@@ -992,6 +1008,7 @@
+@@ -992,6 +1045,7 @@
  				break;
  			}
  			case "steer":
@@ -106,7 +178,7 @@
  				agent.inbox.remove(request.itemId);
  				agent.steer(message);
  				break;
-@@ -2007,6 +2024,8 @@
+@@ -2007,6 +2061,8 @@
  				const code = error?.code;
  				if (code === "SESSION_QUERY_SESSION_NOT_FOUND") throw new RemoteError("session/not-found", `session "${sessionId}" not found`, { sessionId });
  				if (code === "SESSION_QUERY_ABORTED") throw new RemoteError("gateway/cancelled", error instanceof Error ? error.message : "Session read was cancelled", {}, { cause: error });
@@ -115,7 +187,7 @@
  				throw error;
  			}
  			try {
-@@ -2643,6 +2662,8 @@
+@@ -2643,6 +2699,8 @@
  var ApiSessionList = class {
  	ctx;
  	workSliceMs;
@@ -124,7 +196,7 @@
  	/**
  	* @param ctx - Host context carrying Session, query, persistence, and projection services.
  	* @param workSliceMs - Resolved positive integral list-work budget in milliseconds.
-@@ -2717,9 +2738,14 @@
+@@ -2717,9 +2775,14 @@
  				yieldDeadline = performance.now() + this.workSliceMs;
  			}
  		}
@@ -140,7 +212,7 @@
  			if (performance.now() >= yieldDeadline) {
  				await scheduler.yield();
  				signal?.throwIfAborted();
-@@ -2730,8 +2756,59 @@
+@@ -2730,8 +2793,59 @@
  		items.sort((left, right) => right.updatedAt - left.updatedAt);
  		return items;
  	}
@@ -202,12 +274,12 @@
  		const metadata = projections?.values.sessionListMetadata;
  		return {
  			sessionId: header.id,
-@@ -2873,3 +2950,3 @@
+@@ -2873,3 +2987,3 @@
  function updatedAt(header, metadata) {
 -	return Math.max(header.createdAt, metadata?.lastPromptAt ?? 0);
 +	return Math.max(header.createdAt, metadata?.lastPromptAt ?? 0, metadata?.lastReplyAt ?? 0);
  }
-@@ -3780,9 +3857,9 @@
+@@ -3780,9 +3894,9 @@
  			return this.commands.create(request);
  		}
  		/**

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/ui/chat/step_detail_page.dart';
 import 'package:dsh_app/ui/chat/widgets/tool_row.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart' show SubagentsTab;
@@ -14,6 +15,40 @@ import 'support/harness.dart';
 import 'support/run_info_fixture.dart';
 
 void main() {
+  for (final (host, expected) in const [
+    (HostRef.relay('r'), true),
+    (HostRef.direct('d'), true),
+    (HostRef.ssh('s'), false),
+    (HostRef.thisComputer, false),
+    (HostRef.local, false),
+  ]) {
+    testWidgets('computer use hints at host consent only while running on ${host.kind}', (tester) async {
+      usePhoneView(tester);
+      Future<void> show(String name, ToolStatus status) async {
+        await tester.pumpWidget(
+          testApp(
+            Scaffold(
+              body: ToolRow(
+                item: ToolChatItem(callId: 'c1', name: name, arguments: '{}', status: status),
+                onRespond: (_, _) async => fail('a hint is not an approval request'),
+              ),
+            ),
+            overrides: [activeHostProvider.overrideWithBuild((_, _) => host)],
+          ),
+        );
+        await pumpFrames(tester);
+      }
+
+      final hint = find.textContaining('电脑端的 DSH');
+      await show('run_code', ToolStatus.running);
+      expect(hint, findsNothing);
+      await show('cua_run_code', ToolStatus.running);
+      expect(hint, expected ? findsOneWidget : findsNothing);
+      await show('cua_run_code', ToolStatus.succeeded);
+      expect(hint, findsNothing);
+    });
+  }
+
   const parent = SubagentParent(
     address: SubagentAddress(parentSessionId: 'parent', childSessionId: 's1'),
     label: 'Worker',

@@ -1125,6 +1125,7 @@
   "chatIncompleteToolCall": "模型只返回了不完整的工具调用标记。可以重新生成回复。",
   "chatFoldLongMessages": "长消息折叠",
   "chatFoldLongMessagesHint": "折叠较长的提问和已完成的回答，点按可展开全文。",
+  "chatComputerConsentHint": "首次操作某个应用时，可能需要在电脑端的 DSH 中确认。",
   "chatSandboxUnavailable": "沙箱不可用，命令未执行",
   "chatSandboxUnavailableHint": "当前文件策略要求在沙箱中运行命令。此主机无法创建沙箱，审批也无法替代隔离。可以让助手改用文件工具，或换到支持沙箱的主机。",
   "chatPhotoRetake": "重拍",
@@ -1155,6 +1156,8 @@
   "chatTawcCommandStartHint": "先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。",
   "chatCodeSandboxHint": "主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。",
   "chatPhoneQueries": "手机查询",
+  "chatJumpToReplyStart": "回复结束后回到开头",
+  "chatJumpToReplyStartHint": "在列表底部跟随生成时，完成后定位到本轮第一条可见回复。已上滑阅读时保留当前位置。",
   "chatTranslateNewReplies": "自动翻译新回复",
   "chatTranslateNewRepliesHint": "将后续回复正文发给主机配置的翻译服务，离开此对话后关闭。",
   "chatTranslateNewRepliesOff": "停止自动翻译"

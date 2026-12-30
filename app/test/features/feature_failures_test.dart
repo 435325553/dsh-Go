@@ -138,6 +138,10 @@ void main() {
     const PluginInventoryPage(),
     const PluginsScreen(),
     const WorkspacesPage(),
+    const SchedulesPage(),
+    const JobsPage(sessionId: 's1'),
+    const SkillsPage(sessionId: 's1'),
+    const AgentPresetsPage(),
   ]) {
     testWidgets('${page.runtimeType} offers an explicit DSH start on an agents-only desktop connection', (
       tester,

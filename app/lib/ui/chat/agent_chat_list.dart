@@ -490,7 +490,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       final PeerTalkRow row => PeerTalk(row: row, self: ref.read(agentChatProvider).session?.backendId ?? ''),
       // The list draws the fold itself, with this for the rows inside.
       TurnProcessRow() => const SizedBox.shrink(),
-      NoticeRowData(:final item) => NoticeRow(item: item),
+      NoticeRowData(:final item) => NoticeRow(item: item, fromAgent: true),
       ChangeCardRow(:final files) => ChangeCard(files: files, sessionId: widget.sessionId, backend: widget.backend),
       ArtifactCardRow() => const SizedBox.shrink(),
       CommandNoticeRow(:final notice) => CommandRow(notice: notice),

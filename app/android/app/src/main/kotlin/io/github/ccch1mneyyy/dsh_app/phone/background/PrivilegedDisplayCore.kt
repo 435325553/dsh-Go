@@ -46,6 +46,7 @@ import io.github.ccch1mneyyy.dsh_app.phone.skills.PhoneSkillClippedSources
 import io.github.ccch1mneyyy.dsh_app.phone.ActionDeadline
 import io.github.ccch1mneyyy.dsh_app.phone.PreparedInputFocus
 import android.text.InputType
+import android.util.DisplayMetrics
 import android.util.SparseArray
 import android.view.Display
 import android.view.InputDevice
@@ -207,6 +208,7 @@ class PrivilegedDisplayCore internal constructor(
                 response.putString("revision", Proto.REVISION)
                 response.putInt(Proto.PREVIEW_VERSION, 1)
                 response.putInt(Proto.VIEWPORT_VERSION, 1)
+                response.putInt(Proto.DEVICE_VIEWPORT_VERSION, 1)
                 response.putInt(Proto.TARGET_IDENTITY_VERSION, 1)
                 response.putInt(Proto.BACKGROUND_COORDINATES, 1)
                 response.putInt(Proto.AFTER_LOCAL_VISUAL, 1)
@@ -890,13 +892,20 @@ class PrivilegedDisplayCore internal constructor(
     }
 
     private fun createDisplay(request: Bundle, purpose: BackgroundDisplayPurpose, actionDeadline: ActionDeadline? = null) {
-        val shortSide = request.getInt(Proto.SHORT_SIDE, 720).coerceIn(360, 1080)
-        val aspectW = request.getInt(Proto.ASPECT_W, 9).coerceAtLeast(1)
-        val aspectH = request.getInt(Proto.ASPECT_H, 20).coerceAtLeast(1)
         val preset = requestedViewport(request)
-        val size = if (preset == null) BackgroundPolicy.displaySize(shortSide, aspectW, aspectH)
-            else intArrayOf(preset.width, preset.height)
-        val w = size[0]; val h = size[1]
+        val (w, h, dpi) = if (preset == null) {
+            val shortSide = request.getInt(Proto.SHORT_SIDE, 720).coerceIn(360, 1080)
+            val aspectW = request.getInt(Proto.ASPECT_W, 9).coerceAtLeast(1)
+            val aspectH = request.getInt(Proto.ASPECT_H, 20).coerceAtLeast(1)
+            val size = BackgroundPolicy.displaySize(shortSide, aspectW, aspectH)
+            BackgroundPolicy.ViewportMetrics(size[0], size[1], 320)
+        } else preset.metrics {
+            val main = displays.getDisplay(Display.DEFAULT_DISPLAY) ?: return@metrics null
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            main.getRealMetrics(metrics)
+            BackgroundPolicy.ViewportMetrics(metrics.widthPixels, metrics.heightPixels, metrics.densityDpi)
+        } ?: throw Fault("displayUnsupported")
         if (reader != null || pendingReader != null || readerAllocationUncertain) throw Fault("releasePending")
         // A throwing newInstance returns no reader: nothing is left to close.
         actionDeadline?.check()
@@ -913,7 +922,7 @@ class PrivilegedDisplayCore internal constructor(
             actionDeadline?.check()
             displayCreationAttempted = true
             probeDisplay = purpose == BackgroundDisplayPurpose.INPUT_PROBE
-            val vd = displays.createVirtualDisplay("dsh-background", w, h, 320, ir.surface,
+            val vd = displays.createVirtualDisplay("dsh-background", w, h, dpi, ir.surface,
                 flags)
             display = vd; reader = ir; pendingReader = null
             releasingDisplayId = vd.display.displayId
@@ -1678,7 +1687,11 @@ class PrivilegedDisplayCore internal constructor(
             if (!lock.tryLock()) return previewReply(request, busy = true)
         } else lock.lock()
         val reply = try {
-            if (enabled && !trees.isIdle()) throw Fault("treeCleanupPending")
+            if (enabled) when (trees.preview()) {
+                TreeTransactions.Preview.BUSY -> return previewReply(request, busy = true)
+                TreeTransactions.Preview.CLEANUP_PENDING -> throw Fault("treeCleanupPending")
+                TreeTransactions.Preview.IDLE -> Unit
+            }
             if (selfCheckOwner || targetSequence != null) throw Fault("identityChanged")
             val requestedOwner = request.getString(Proto.OWNER)
             if (requestedOwner.isNullOrEmpty() || requestedOwner != owner) throw Fault("identityChanged")

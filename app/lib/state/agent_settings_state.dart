@@ -385,6 +385,29 @@ final agentChatControlsProvider = Provider<({AgentChatView view, bool unknown})>
   );
 });
 
+// Ask only while a picker is visible. Old and offline Hosts fall back to the
+// existing explicit start action. No remote selection becomes a local default.
+final _hostMenuProvider = FutureProvider.autoDispose<AgentSessionCapabilities?>((ref) {
+  ref.watch(agentBackendsConnectionProvider);
+  ref.watch(activeAgentBackendProvider);
+  return ref.read(agentChatProvider.notifier).readModelMenu();
+}, retry: (_, _) => null);
+
+final agentPickerControlsProvider = Provider.autoDispose<({AgentChatView view, bool unknown})>((ref) {
+  final controls = ref.watch(agentChatControlsProvider);
+  final view = controls.view;
+  if (!controls.unknown || view.conversationKey != null || view.loading || view.opening) return controls;
+  if (!ref.watch(agentChatDefaultsProvider(view.backendId).select((d) => d.loaded))) return controls;
+  final host = ref.watch(_hostMenuProvider).asData?.value;
+  if (host == null || (host.models.isEmpty && host.efforts.isEmpty && host.modes.isEmpty)) return controls;
+  final caps = view.capabilities.copyWith(
+    models: host.models,
+    modes: host.modes.isEmpty ? null : host.modes,
+    efforts: host.efforts,
+  );
+  return (view: view.withCapabilities(caps), unknown: false);
+});
+
 /// Picks [model] for the current conversation, including an asleep one.
 /// Only a fresh chat edits the new-chat defaults.
 Future<void> pickAgentModel(WidgetRef ref, String model) {

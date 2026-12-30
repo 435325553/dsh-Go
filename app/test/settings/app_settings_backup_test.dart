@@ -53,6 +53,7 @@ const _settings = AppSettings(
   startNewChat: true,
   foldCompletedTurns: false,
   keepFoldedReplies: true,
+  jumpToReplyStart: true,
   foldAfterLines: 12,
   liveProcessCount: 9001,
   expandProcessDetails: true,

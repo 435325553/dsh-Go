@@ -400,16 +400,24 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
           title: l10n.phoneViewportTitle,
           children: [
             ListPageRow(leading: const SizedBox(), title: l10n.phoneViewportDescription, titleMaxLines: 10),
-            for (final preset in PhoneBackgroundViewport.values)
+            for (final preset in [
+              PhoneBackgroundViewport.portrait,
+              PhoneBackgroundViewport.landscape,
+              if (bg.supportsDeviceViewport) PhoneBackgroundViewport.device,
+            ])
               Semantics(
                 selected: viewport == preset,
                 inMutuallyExclusiveGroup: true,
                 child: ListPageRow(
                   key: ValueKey('phone-viewport-${preset.name}'),
                   leading: Icon(viewport == preset ? AppIcons.radioOn : AppIcons.radioOff),
-                  title: preset == PhoneBackgroundViewport.portrait
-                      ? l10n.phoneViewportPortrait
-                      : l10n.phoneViewportLandscape,
+                  title: switch (preset) {
+                    PhoneBackgroundViewport.portrait => l10n.phoneViewportPortrait,
+                    PhoneBackgroundViewport.landscape => l10n.phoneViewportLandscape,
+                    PhoneBackgroundViewport.device => l10n.phoneViewportDevice,
+                  },
+                  subtitle: preset == PhoneBackgroundViewport.device ? l10n.phoneViewportDeviceHint : null,
+                  subtitleMaxLines: 10,
                   onTap: !_ready || _busy || viewport == preset
                       ? null
                       : () => unawaited(_run(() => _phone.setBackgroundViewport(preset))),
@@ -712,6 +720,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
                 child: Text(l10n.phoneDndManualEntry),
               ),
             ),
+            _Fine(l10n.phoneAdbMissingCodeHint),
             if (xiaomi) _Fine(l10n.phoneDndXiaomiUsbHint),
           ],
         ),

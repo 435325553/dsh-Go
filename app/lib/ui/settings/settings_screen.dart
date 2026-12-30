@@ -343,6 +343,13 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.expandProcessDetails,
                 onChanged: (v) => unawaited(notifier.setExpandProcessDetails(v)),
               ),
+            SettingsSwitchTile(
+              icon: AppIcons.scrollToTop,
+              tint: SettingsHues.appearance,
+              spot: Spots.jumpToReplyStart,
+              value: settings.jumpToReplyStart,
+              onChanged: (v) => unawaited(notifier.setJumpToReplyStart(v)),
+            ),
             if (slim.shows(SlimFeature.pets)) const PetEntryTile(tint: SettingsHues.appearance),
             ...nativeSettingsItems(context, ref, groups: const ['appearance'], tint: SettingsHues.appearance),
           ],

@@ -12,7 +12,7 @@
       60
     ],
     "encodingCapBytes": 52428800,
-    "alphaSelection": "known-opaque:jpeg;rejected-jpeg-container:webp;alpha-or-unknown:webp",
+    "alphaSelection": "known-opaque:jpeg;rejected-jpeg-container-or-encode-failed:webp;alpha-or-unknown:webp",
     "outputVerification": "container+decode",
     "colorGetterPolicy": "destroy"
   },

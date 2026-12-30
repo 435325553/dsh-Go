@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'harness.dart';
 import 'support.dart';
 
-Map<String, Object?> viewportStatus({Object? version = 1, Object? preset = 'portrait'}) {
+Map<String, Object?> viewportStatus({Object? version = 1, Object? preset = 'portrait', bool device = false}) {
   final base = phoneStatus(a11y: true);
   return {
     ...base,
@@ -14,7 +14,7 @@ Map<String, Object?> viewportStatus({Object? version = 1, Object? preset = 'port
     'background': {
       ...(base['background'] as Map),
       'androidOk': true,
-      'viewport': {'v': version, 'preset': preset},
+      'viewport': {'v': version, 'preset': preset, if (device) 'device': true},
     },
   };
 }
@@ -27,10 +27,31 @@ void main() {
       {'v': 1.0, 'preset': 'landscape'},
       {'v': 2, 'preset': 'portrait'},
       {'v': 1, 'preset': 'square'},
+      {'v': 1, 'preset': 'device'},
       {'v': '1', 'preset': 'portrait'},
     ]) {
       expect(PhoneBackgroundViewport.fromMap(input), isNull);
     }
+  });
+
+  testWidgets('#2195 a supported main screen viewport is saved for the next display only', (tester) async {
+    final h = await pumpPhone(
+      tester,
+      const PhoneDndPage(),
+      native: FakePhoneNative(status: viewportStatus(device: true)),
+    );
+    h.native!.calls.clear();
+    await openPhoneFold(tester, 'phone-dnd-options');
+    final option = find.byKey(const ValueKey('phone-viewport-device'));
+    expect(option, findsOneWidget);
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await settlePhone(tester);
+    expect(h.native!.callsOf('setBackgroundViewport').single.arguments, {'preset': 'device'});
+    expect(phoneOf(tester).status.background.viewport?.name, 'device');
+    expect(h.native!.methods, ['setBackgroundViewport', 'status']);
+    expect(phoneOf(tester).status.task.active, isTrue);
+    expect(option, findsOneWidget);
   });
 
   testWidgets('only explicit selection saves and does not operate the running background task', (tester) async {
@@ -46,6 +67,7 @@ void main() {
     expect(h.native!.methods, ['setBackgroundViewport', 'status']);
     await tester.pump();
     expect(h.native!.callsOf('setBackgroundViewport'), hasLength(1));
+    expect(find.byKey(const ValueKey('phone-viewport-device')), findsNothing);
     expect(phoneOf(tester).status.task.active, isTrue);
   });
 

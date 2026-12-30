@@ -647,6 +647,7 @@ class _WebViewPageState extends State<WebViewPage> {
   int _progress = 0;
   Timer? _navigationWait;
   bool _stalled = false;
+  bool _pluginStalled = false;
   bool _loading = true;
   bool _replayedLogin = false;
   ({String detail, bool loginRejected})? _error;
@@ -689,6 +690,7 @@ class _WebViewPageState extends State<WebViewPage> {
   }
 
   void _beginNavigation() {
+    _pluginStalled = false;
     _loading = true;
     _bridgeReady = false;
     _progress = 0;
@@ -1019,12 +1021,17 @@ class _WebViewPageState extends State<WebViewPage> {
   /// The page's sidebar drawer went up or down: the marker in its header row
   /// steps aside for it, so it never covers the sidebar's own brand and rows.
   void _onSidebar(JavaScriptMessage message) {
+    if (message.message == 'pluginBootSlow' || message.message == 'pluginBootClear') {
+      if (_loading || _error != null) return;
+      final stalled = message.message == 'pluginBootSlow';
+      if (_pluginStalled != stalled) setState(() => _pluginStalled = stalled);
+      return;
+    }
     // Plugin boot can fail before the official sidebar ever mounts. Keep the
     // page and its controls available; no external browser handoff.
     final notice = switch (message.message) {
       'emptyRoot' => context.l10n.webPageBlank,
       'pluginImportFailed' => context.l10n.webPluginImportFailed,
-      'pluginBootSlow' => context.l10n.webPluginBootSlow,
       'legacyWebView' when defaultTargetPlatform == TargetPlatform.android => context.l10n.webLegacyEngine,
       'missingStructuredClone' when defaultTargetPlatform == TargetPlatform.android =>
         context.l10n.webMissingStructuredClone,
@@ -1381,6 +1388,26 @@ class _WebViewPageState extends State<WebViewPage> {
                         onRetry: () => unawaited(_load(_controller)),
                       ),
                     ),
+                  ),
+                )
+              else if (_pluginStalled)
+                Positioned(
+                  left: padding.left,
+                  right: padding.right,
+                  bottom: insets.layerBottom,
+                  child: MaterialBanner(
+                    content: Text(context.l10n.webPluginBootSlow),
+                    actions: [
+                      TextButton(
+                        onPressed: () => unawaited(_load(_controller)),
+                        child: Text(context.l10n.commonRetry),
+                      ),
+                      IconButton(
+                        tooltip: context.l10n.commonClose,
+                        onPressed: () => setState(() => _pluginStalled = false),
+                        icon: const Icon(AppIcons.close),
+                      ),
+                    ],
                   ),
                 ),
               if (_loading)

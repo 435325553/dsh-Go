@@ -628,5 +628,7 @@
   "phoneDndRouting": "Pide usar la pantalla en segundo plano o la tarea podría usar la principal.",
   "phoneTaskStoppedAccessibility": "Se interrumpió la conexión de accesibilidad. Comprueba el servicio.",
   "phoneSelfCheckProbeStartFailed": "No se pudo confirmar que la ventana de prueba se abriera en la pantalla temporal en segundo plano. No se envió el toque de prueba.",
-  "phoneSelfCheckProbeScope": "Esta comprobación solo abarca la pantalla en segundo plano. Prueba los toques en la pantalla principal por separado."
+  "phoneSelfCheckProbeScope": "Esta comprobación solo abarca la pantalla en segundo plano. Prueba los toques en la pantalla principal por separado.",
+  "phoneViewportDevice": "Igualar a la pantalla principal",
+  "phoneViewportDeviceHint": "Usa el tamaño y la densidad de la pantalla principal al crearla. Las pantallas grandes se reducen. Si el servicio es antiguo, actualízalo y vuelve a conectar o elige la opción vertical."
 }

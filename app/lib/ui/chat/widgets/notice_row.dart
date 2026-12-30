@@ -63,6 +63,7 @@ class NoticeRow extends StatefulWidget {
     this.useAccount,
     this.onAccount = false,
     this.channelKey = false,
+    this.fromAgent = false,
   });
 
   final NoticeChatItem item;
@@ -78,6 +79,9 @@ class NoticeRow extends StatefulWidget {
 
   /// A channel's own credential, even when the Host omitted the pi-ai prefix.
   final bool channelKey;
+
+  /// An ACP interruption can be a manual stop, with no other engine involved.
+  final bool fromAgent;
 
   @override
   State<NoticeRow> createState() => _NoticeRowState();
@@ -113,6 +117,7 @@ class _NoticeRowState extends State<NoticeRow> {
       case 'blocked':
         return (AppIcons.blocked, appL10n.chatTurnBlocked);
       case 'interrupted':
+        if (widget.fromAgent) return (AppIcons.stopped, appL10n.activityTraceEngineRestarted);
         return (AppIcons.restart, appL10n.chatTurnEngineRestarted);
       case 'retry':
         final m = _retryCount.firstMatch(item.text);

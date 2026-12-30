@@ -40,6 +40,7 @@ class AppSettingsBackup {
     'startNewChat': ((s) => s.startNewChat, (c, v) => c.setStartNewChat(v)),
     'foldCompletedTurns': ((s) => s.foldCompletedTurns, (c, v) => c.setFoldCompletedTurns(v)),
     'keepFoldedReplies': ((s) => s.keepFoldedReplies, (c, v) => c.setKeepFoldedReplies(v)),
+    'jumpToReplyStart': ((s) => s.jumpToReplyStart, (c, v) => c.setJumpToReplyStart(v)),
     'expandProcessDetails': ((s) => s.expandProcessDetails, (c, v) => c.setExpandProcessDetails(v)),
     'translateOnExpand': ((s) => s.translateOnExpand, (c, v) => c.setTranslateOnExpand(v)),
     'chatFollowWindow': ((s) => s.chatFollowWindow, (c, v) => c.setChatFollowWindow(v)),

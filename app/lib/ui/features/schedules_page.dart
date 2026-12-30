@@ -87,6 +87,7 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final connected = ref.watch(activeConnectionProvider).value?.hasDsh == true;
     final tasks = ref.watch(schedulesProvider);
     final list = tasks.value;
     final shown = [
@@ -100,8 +101,8 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
           t,
     ];
     final Widget body;
-    if (ref.watch(activeConnectionProvider).value == null) {
-      body = const FeatureOffline();
+    if (!connected) {
+      body = const DshFeatureOffline();
     } else if (list == null && tasks.hasError) {
       body = FeatureMessage.error(
         title: l10n.featuresSchedulesReadFailed,
@@ -139,10 +140,16 @@ class _SchedulesPageState extends ConsumerState<SchedulesPage> {
       title: l10n.featuresSchedules,
       subtitle: Text(l10n.featuresSchedulesSubtitle),
       actions: [
+        if (connected)
+          GlassIconButton(
+            icon: AppIcons.refresh,
+            tooltip: l10n.featuresSchedulesRefresh,
+            onPressed: tasks.isLoading ? null : () => ref.invalidate(schedulesProvider),
+          ),
         GlassIconButton(
           icon: AppIcons.add,
           tooltip: l10n.featuresNew,
-          onPressed: ref.watch(activeConnectionProvider).value == null ? null : () => unawaited(_create()),
+          onPressed: connected ? () => unawaited(_create()) : null,
         ),
       ],
       children: [

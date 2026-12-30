@@ -4,6 +4,7 @@
 // eyeballed; goldens in light and dark. Regenerate with
 // `flutter test --update-goldens test/chat/empty_actions_test.dart`.
 
+import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
@@ -323,6 +324,20 @@ void main() {
       expect(find.text('丙'), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       expect(find.text('丙'), findsOneWidget);
+    });
+
+    testWidgets('desktop tips stay still until tapped', (tester) async {
+      final wasDesktop = debugDesktop;
+      debugDesktop = true;
+      addTearDown(() => debugDesktop = wasDesktop);
+      usePhoneView(tester);
+      await tester.pumpWidget(testApp(const Scaffold(body: TipLine(tips: ['甲', '乙', '丙'], start: 0))));
+      await tester.pump(tipDwell * 2);
+      await tester.pumpAndSettle();
+      expect(find.text('甲'), findsOneWidget);
+      await tester.tap(find.byType(TipLine));
+      await tester.pumpAndSettle();
+      expect(find.text('乙'), findsOneWidget);
     });
 
     testWidgets('with reduced motion the tip stays until tapped', (tester) async {

@@ -8527,6 +8527,10 @@ class L10nEs extends L10n {
       'Muestra una vista previa de preguntas largas y respuestas completas. Toca para leer el mensaje entero.';
 
   @override
+  String get chatComputerConsentHint =>
+      'La primera vez que uses una aplicación, quizá debas autorizar el acceso en DSH en tu ordenador.';
+
+  @override
   String get chatSandboxUnavailable => 'Entorno aislado no disponible. El comando no se ejecutó';
 
   @override
@@ -8626,6 +8630,13 @@ class L10nEs extends L10n {
 
   @override
   String get chatPhoneQueries => 'Consultas del teléfono';
+
+  @override
+  String get chatJumpToReplyStart => 'Ir al inicio de las respuestas largas';
+
+  @override
+  String get chatJumpToReplyStartHint =>
+      'Si sigues el chat al final de la lista, al terminar el turno irás a la primera respuesta visible. Si te desplazas hacia arriba, conservarás tu posición.';
 
   @override
   String get chatTranslateNewReplies => 'Traducir nuevas respuestas';
@@ -15805,6 +15816,9 @@ class L10nEs extends L10n {
   String get featuresScheduleCreated => 'Creada';
 
   @override
+  String get featuresSchedulesRefresh => 'Actualizar automatizaciones';
+
+  @override
   String get featuresSchedulesReadFailed => 'No se pudieron cargar las automatizaciones';
 
   @override
@@ -19583,6 +19597,10 @@ class L10nEs extends L10n {
 
   @override
   String get launchRefreshStatus => 'Volver a comprobar el estado del motor';
+
+  @override
+  String get launchWaitingSettings =>
+      'Leyendo los ajustes. Si tarda demasiado, cierra la aplicación y vuelve a abrirla.';
 
   @override
   String get linuxTitle => 'Entorno Linux';
@@ -24161,6 +24179,13 @@ class L10nEs extends L10n {
   @override
   String get phoneSelfCheckProbeScope =>
       'Esta comprobación solo abarca la pantalla en segundo plano. Prueba los toques en la pantalla principal por separado.';
+
+  @override
+  String get phoneViewportDevice => 'Igualar a la pantalla principal';
+
+  @override
+  String get phoneViewportDeviceHint =>
+      'Usa el tamaño y la densidad de la pantalla principal al crearla. Las pantallas grandes se reducen. Si el servicio es antiguo, actualízalo y vuelve a conectar o elige la opción vertical.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';

@@ -8048,6 +8048,9 @@ class L10nKo extends L10n {
   String get chatFoldLongMessagesHint => '긴 질문과 완료된 답변을 접습니다. 탭하면 전체 내용을 볼 수 있습니다.';
 
   @override
+  String get chatComputerConsentHint => '앱을 처음 제어할 때는 컴퓨터의 DSH에서 접근을 허용해야 할 수 있어요.';
+
+  @override
   String get chatSandboxUnavailable => '샌드박스를 사용할 수 없어 명령이 실행되지 않았어요';
 
   @override
@@ -8139,6 +8142,13 @@ class L10nKo extends L10n {
 
   @override
   String get chatPhoneQueries => '휴대전화 정보 조회';
+
+  @override
+  String get chatJumpToReplyStart => '답변이 끝나면 처음으로 이동';
+
+  @override
+  String get chatJumpToReplyStartHint =>
+      '맨 아래에서 새 답변을 보고 있으면 완료 후 이번 차례의 첫 번째 표시된 답변으로 이동합니다. 위로 스크롤한 경우에는 읽던 위치를 유지합니다.';
 
   @override
   String get chatTranslateNewReplies => '새 답변 자동 번역';
@@ -14991,6 +15001,9 @@ class L10nKo extends L10n {
   String get featuresScheduleCreated => '생성됨';
 
   @override
+  String get featuresSchedulesRefresh => '자동화 작업 새로고침';
+
+  @override
   String get featuresSchedulesReadFailed => '자동화 작업을 불러오지 못했어요';
 
   @override
@@ -18528,6 +18541,9 @@ class L10nKo extends L10n {
 
   @override
   String get launchRefreshStatus => '엔진 상태 다시 확인';
+
+  @override
+  String get launchWaitingSettings => '설정을 불러오는 중입니다. 너무 오래 걸리면 앱을 종료한 후 다시 열어 주세요.';
 
   @override
   String get linuxTitle => 'Linux 환경';
@@ -22859,6 +22875,13 @@ class L10nKo extends L10n {
 
   @override
   String get phoneSelfCheckProbeScope => '이 검사는 백그라운드 화면만 대상으로 합니다. 기본 화면에서 탭이 되는지는 따로 확인하세요.';
+
+  @override
+  String get phoneViewportDevice => '기본 화면에 맞춤';
+
+  @override
+  String get phoneViewportDeviceHint =>
+      '생성 시 기본 화면의 크기와 밀도를 사용합니다. 큰 화면은 축소됩니다. 서비스가 이전 버전이면 업데이트 후 다시 연결하거나 세로 모드를 선택하세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';

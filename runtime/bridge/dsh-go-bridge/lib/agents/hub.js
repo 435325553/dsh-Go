@@ -50,6 +50,7 @@ import { AgentLogin } from './login.js';
 import { Neighbours } from './neighbours.js';
 import { PeerServer } from './peer-server.js';
 import { PeerDefaults } from './peer-defaults.js';
+import { ModelMenus } from './model-menus.js';
 import { Peers } from './peers.js';
 import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
@@ -185,6 +186,7 @@ export class AgentHub {
   #cliEnv;
   #wslScanner;
   #sessionModes;
+  #modelMenus;
   #detected = new Map();
   #detecting = new Set();
   #detectPending = new Map();
@@ -283,6 +285,7 @@ export class AgentHub {
     this.#idleMs = idleMs ?? (this.#phone ? 10 : 30) * 60_000;
     this.#settings = new SessionSettings(dataRoot, { idleMinutes: this.#idleMs / 60_000, maxLive: this.#maxLive });
     this.#sessionModes = new SessionModes(dataRoot);
+    this.#modelMenus = new ModelMenus(dataRoot);
     this.#load = load ?? (() => import(VENDOR.href));
     this.#gatewayFactory = gatewayFactory ?? (() => import('./gateway.js'));
     this.#mcpServers = mcpServers;
@@ -1486,6 +1489,9 @@ export class AgentHub {
     const ephemeralPrefs = persistPrefs === false && backendId === 'codex'
       ? this.#sessionOnlyCodexPrefs(backendId)
       : undefined;
+    // Bind the menu to the executable and route used to start the session.
+    // Either can change while the backend is still opening.
+    const menuRoute = this.#menuRoute(backendId);
     let session, launchProfile, probeTarget;
     try {
       const host = this.#host(backendId, cwd, locale, servers, { envSnapshot });
@@ -1520,6 +1526,7 @@ export class AgentHub {
       key, backendId, label: backend.descriptor?.label ?? backendId, session, viaGateway, ephemeralPrefs: Boolean(ephemeralPrefs), feed: this.node.feed(`s/${key}`, { maxEntries: MAX_LOG + 1 }), awaited: 0, claiming: Boolean(waitForSlot), settled: new Map(), lent, leases, endLeases, images: new Map(), submissions: new Map(), clients: new Set(), lastActive: startedAt, startedAt,
       staged: new StagedImages(), inputImages: new Map(), cost: new SessionCost(), asks: new Asks(() => this.#peers?.asking()),
       instructionFiles: new Map(), channelModels: launchProfile?.models,
+      menuRoute,
       catalogOrigin: launchChannel && launchProfile && codexCatalogOrigin(launchChannel, () => probeTarget, launchProfile),
       queue: [], // ACP only: inputs waiting for the turn to end, oldest first ({input, staged, sent})
       model: null, effort: undefined, title: null,
@@ -1634,6 +1641,18 @@ export class AgentHub {
     };
   }
 
+  #menuRoute(backendId) {
+    const channel = activeChannelSummary(join(this.#dataRoot, 'model-channels.json'), id => this.#dataDir(id), backendId);
+    return createHash('sha256').update(JSON.stringify([
+      this.#cliPaths.getSync(backendId), channel?.id, channel?.transport, channel?.protocol, channel?.host,
+    ])).digest('hex');
+  }
+
+  async modelMenu(backendId) {
+    if (!(await this.#backends()).backends.has(backendId)) return {};
+    return this.#modelMenus.get(backendId, this.#menuRoute(backendId));
+  }
+
   async capabilities(key, { refreshModels = false } = {}) {
     const live = this.#require(key), { capabilities } = live.session;
     // Claude resolves CC Switch aliases and supported modes against the catalog
@@ -1659,7 +1678,7 @@ export class AgentHub {
     } else if (capabilities.permissions !== undefined) {
       modes = { current: live.desiredMode ?? 'default', options: [DEFAULT_MODE_OPTION, SYNTHETIC_BYPASS_OPTION] };
     }
-    return {
+    const result = {
       ...Object.fromEntries(FLAGS.map(name => [name, capabilities[name] !== undefined])),
       ...Object.fromEntries(Object.entries(METHODS).map(([flag, [name, method]]) => [flag, typeof capabilities[name]?.[method] === 'function'])),
       // Input sent while a turn runs waits for it: Claude and Codex queue it themselves, ACP in this hub.
@@ -1672,6 +1691,10 @@ export class AgentHub {
       commands: await commandsOf(capabilities),
       auth: capabilities.auth === undefined ? null : { login: typeof capabilities.auth.login === 'function' },
     };
+    if (this.#live.get(key) === live && live.menuRoute === this.#menuRoute(live.backendId)) {
+      this.#modelMenus.keep(live.backendId, live.menuRoute, result);
+    }
+    return result;
   }
 
   /** A remembered image of a live session (see the header). */
@@ -2216,7 +2239,7 @@ export class AgentHub {
           new Promise(resolve => { probeTimer = setTimeout(resolve, 5_000); probeTimer.unref?.(); }),
         ]).finally(() => clearTimeout(probeTimer))
       : undefined;
-    await Promise.all([this.#opening, this.#channelOps, ...this.#prefsOps.values(), this.#settings.pending, this.#cliPaths.pending, this.#sessionModes.pending, this.#peerDefaults?.pending, probeGrace, ...[...this.#installing.values()].map(job => job.promise.catch(() => {})), this.#login.dispose(), ...[...this.#live.keys()].map(key => this.close(key))]);
+    await Promise.all([this.#opening, this.#channelOps, ...this.#prefsOps.values(), this.#settings.pending, this.#cliPaths.pending, this.#sessionModes.pending, this.#modelMenus.pending, this.#peerDefaults?.pending, probeGrace, ...[...this.#installing.values()].map(job => job.promise.catch(() => {})), this.#login.dispose(), ...[...this.#live.keys()].map(key => this.close(key))]);
     await Promise.all(this.#closing);
     await this.#gateway?.close().catch(() => {});
     await this.#peerServer?.close();
