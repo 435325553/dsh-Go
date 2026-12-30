@@ -51,11 +51,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.3
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          flutter-version: 3.47.7
-          channel: stable
-          cache: true
+      - name: Install Flutter
+        env:
+          FLUTTER_VERSION: 3.47.7
+          FLUTTER_SHA256: c2c875da25a1a1448d18ee4e8f398b2f6fce888b4775d8f9130538e16d826cb4
+        run: |
+          $archive = "flutter_windows_$($env:FLUTTER_VERSION)-stable.zip"
+          $zip = Join-Path $env:RUNNER_TEMP $archive
+          curl.exe -fsSL --retry 3 -o $zip "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/$archive"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:FLUTTER_SHA256) { throw 'Flutter SDK checksum mismatch' }
+          # The Windows image has no unzip in Git Bash.
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $env:RUNNER_TEMP)
+          Remove-Item -LiteralPath $zip
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
       - name: Windows process cleanup and managed CLI discovery
         run: >-
           node --test --test-concurrency=1 --test-name-pattern='^Windows (managed web|cmd wrapper|package-manager abort)'
