@@ -34,8 +34,8 @@ import kotlin.math.roundToInt
  * row open the conversation, a long press opens the menu. A touch that starts elsewhere in a grown
  * window does nothing.
  *
- * Tucked half past the edge, the sprite leans on it ([lean]): turned about the middle of its rest
- * frame's foot, which is where the screen ends, so only the half off screen swings past the window.
+ * Tucked half past the edge, the sprite leans on it ([lean]) around the body's centre line,
+ * even if a wide gesture needs more room on one side than the other.
  */
 @SuppressLint("ViewConstructor")
 internal class PetView(context: Context, private val listener: Listener) : FrameLayout(context) {
@@ -189,6 +189,7 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
     /** The window's size at rest. */
     val pixelWidth: Int get() = sprites?.frames?.rest?.width ?: 0
     val pixelHeight: Int get() = sprites?.frames?.rest?.height ?: 0
+    val pixelBody: FramePx get() = sprites?.frames?.body ?: frame
 
     /** Every frame the window may take while docked ([PetFrames.reach]). */
     val reach: FramePx get() = sprites?.frames?.reach ?: frame
@@ -221,9 +222,9 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
         val t = (SystemClock.uptimeMillis() - fadeStart).toFloat() / BLEND_MS
         val leaning = lean != 0f
         if (leaning) {
-            val rest = s.frames.rest
+            val body = s.frames.body
             canvas.save()
-            canvas.rotate(lean, (rest.left + rest.right) / 2f - frame.left, (rest.bottom - frame.top).toFloat())
+            canvas.rotate(lean, (body.left + body.right) / 2f - frame.left, (body.bottom - frame.top).toFloat())
         }
         if (from != null && t < 1f && s.sheet(from) != null) {
             // Old × (1 − t) plus new × t in one layer: a true crossfade, the body never goes see-through.

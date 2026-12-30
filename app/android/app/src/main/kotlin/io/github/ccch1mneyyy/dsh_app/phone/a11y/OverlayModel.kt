@@ -27,6 +27,16 @@ internal data class StatusLine(
     val acting: Boolean,
 )
 
+internal enum class LineChange { KEEP, SET, ROLL }
+
+/** Before the fade-out ends, [visible] still holds the old words. Cancel that
+ * pending swap even if the latest status returns to those same words. */
+internal fun lineChange(previous: String?, visible: CharSequence, next: String, animated: Boolean): LineChange = when {
+    !animated || previous == null || !previous.contentEquals(visible) -> LineChange.SET
+    previous == next -> LineChange.KEEP
+    else -> LineChange.ROLL
+}
+
 /**
  * Takes the prefixes off the core's lines. [waivedFormat] and [actingFormat] are the core's own
  * formats in the app language (`phone_waived_status`, `phone_acting`), so the prefixes match

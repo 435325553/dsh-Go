@@ -34,6 +34,7 @@ String peerName(String address) {
     'acp:qwen' => 'Qwen',
     'acp:opencode' => 'OpenCode',
     'acp:pi' => 'Pi',
+    'acp:minimax' => 'MiniMax Code',
     final other => other.startsWith('acp:') ? other.substring(4) : other,
   };
 }

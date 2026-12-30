@@ -684,7 +684,8 @@ internal class OverlayCapsule(
             thought.alpha = 1f
             return
         }
-        if (!animated || thought.visibility != View.VISIBLE || old.isEmpty() || sameWords(old, fitted)) {
+        // Repeated updates during a cross-fade must not keep restarting it near zero alpha.
+        if (!animated || thought.alpha < 1f || thought.visibility != View.VISIBLE || old.isEmpty() || sameWords(old, fitted)) {
             thought.alpha = 1f
             thought.text = fitted
             thought.visibility = View.VISIBLE
@@ -905,7 +906,7 @@ internal class OverlayCapsule(
         val old = state
         state = s
         val anim = animated && OverlayMotion.on()
-        setLine(s.line, anim && old != null)
+        setLine(s.line, lineChange(old?.line, text.text, s.line, anim))
         subBase = s.sub
         startedAt = s.startedAt
         sub.visibility = if (s.sub == null) View.GONE else View.VISIBLE
@@ -955,10 +956,10 @@ internal class OverlayCapsule(
      * A new line rolls in: the old one slides up and fades (70 ms), the new one comes up from below
      * into its place (220 ms, glide) — the island's text change.
      */
-    private fun setLine(line: String, animated: Boolean) {
-        if (animated && text.text?.toString() == line) return
+    private fun setLine(line: String, change: LineChange) {
+        if (change == LineChange.KEEP) return
         text.animate().cancel()
-        if (!animated) {
+        if (change == LineChange.SET) {
             text.text = line
             text.alpha = 1f
             text.translationY = 0f

@@ -458,5 +458,27 @@
   "botsPetAppShortcutsHint": "フローティングペットの長押しメニューにアプリを追加します。",
   "botsPetOverlayStorageFailed": "現在、パートナーのデータを読み取れません。",
   "botsPetOverlayPageFailed": "パートナーのページを開けませんでした。",
-  "botsPetOverlayChannelFailed": "現在、フローティングウィンドウのサービスに接続できません。"
+  "botsPetOverlayChannelFailed": "現在、フローティングウィンドウのサービスに接続できません。",
+  "botsPetMotionPreview": "動きのプレビュー",
+  "botsPetMotionJuggling": "マルチタスク",
+  "botsPetMotionSweeping": "掃除",
+  "botsPetMotionNotification": "通知",
+  "botsPetMotionAttention": "注目を集める",
+  "botsPetMotionError": "エラー",
+  "botsPetMotionCarrying": "運搬",
+  "botsPetMotionSleeping": "睡眠",
+  "botsPetMotionWaking": "目覚め",
+  "botsPetMotionRoam": "お散歩",
+  "botsPetMotionDocked": "画面の端",
+  "botsPetMotionReaction": "タッチへの反応",
+  "botsPetMotionDrag": "ドラッグ",
+  "botsPetMotionFailed": "動きを読み込めませんでした",
+  "botsBatchTooLarge": "添付ファイルの合計がホストの上限 {size} を超えたため、超過分を除きました。",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

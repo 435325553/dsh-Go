@@ -86,6 +86,9 @@ final _duplicateProjectTitles = Provider<Set<String>>((ref) {
   return duplicates;
 });
 
+/// Keep room for titles, actions and timestamps on narrow drawers.
+double projectIndent(int depth) => 12.0 * depth.clamp(0, 4);
+
 /// Native and external-agent projects share the same expansion state.
 class DrawerProjectHeader extends ConsumerWidget {
   const DrawerProjectHeader({
@@ -94,6 +97,7 @@ class DrawerProjectHeader extends ConsumerWidget {
     required this.count,
     required this.collapsed,
     required this.onNewChat,
+    this.depth = 0,
     this.onCollapse,
   });
 
@@ -101,6 +105,7 @@ class DrawerProjectHeader extends ConsumerWidget {
   final int count;
   final bool collapsed;
   final VoidCallback? onNewChat;
+  final int depth;
   final VoidCallback? onCollapse;
 
   @override
@@ -111,6 +116,7 @@ class DrawerProjectHeader extends ConsumerWidget {
     final selected = ref.watch(workspacePrefsProvider.select((p) => p.selected == id));
     return Row(
       children: [
+        if (depth > 0) SizedBox(width: projectIndent(depth)),
         Expanded(
           child: Tooltip(
             message: workspace.path,

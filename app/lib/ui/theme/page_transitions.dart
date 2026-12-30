@@ -498,11 +498,12 @@ class _BackGestureState extends State<_BackGesture> with WidgetsBindingObserver,
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The OS can take a swipe away without delivering its final event.
-    // Release only our own unfinished drag before the navigator goes idle.
-    if (state != AppLifecycleState.hidden || _gestureNavigator == null || _settle.isAnimating) return;
+    // The OS may take focus for a dialog without ever hiding the activity or
+    // delivering the swipe's final event. Leave an already released swipe alone.
+    if (state != AppLifecycleState.inactive && state != AppLifecycleState.hidden) return;
+    if (_gestureNavigator == null || _settle.isAnimating) return;
     _progress = null;
-    _route.handleUpdateBackGestureProgress(progress: 1);
+    if (_route.isCurrent) _route.handleUpdateBackGestureProgress(progress: 1);
     handleCancelBackGesture();
   }
 

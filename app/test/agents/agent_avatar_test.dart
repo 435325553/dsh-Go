@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:dsh_app/state/agent_avatar_state.dart';
 import 'package:dsh_app/state/hive_state.dart';
@@ -9,6 +8,7 @@ import 'package:dsh_app/ui/hive/hive_bits.dart';
 import 'package:dsh_app/ui/hive/hive_map_parts.dart';
 import 'package:dsh_app/ui/hive/hive_motion.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -43,6 +43,13 @@ class _Avatar extends CustomAgentAvatar {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('MiniMax Code has a bundled mark and keeps its custom preset fallback', () async {
+    final mark = agentMarkOf('acp:minimax');
+    expect(mark, (asset: 'assets/agents/minimax.png', mono: false));
+    expect(agentMarkOf('acp:custom-old', label: 'MiniMax Code'), mark);
+    expect((await rootBundle.load(mark!.asset)).lengthInBytes, isPositive);
+  });
 
   test('a custom avatar survives a restart, with a square crop and no source path in its filename', () async {
     final directory = await Directory.systemTemp.createTemp('agent_avatar_');

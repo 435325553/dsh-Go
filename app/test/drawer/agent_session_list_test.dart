@@ -8,6 +8,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
 import 'package:dsh_app/ui/features/feature_format.dart' show formatWhen;
+import 'package:dsh_app/ui/chat/agent/agent_history_sheet.dart';
 import 'package:dsh_app/ui/shell/drawer/agent_session_list.dart';
 import 'package:dsh_app/ui/shell/drawer/session_tile.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
@@ -429,6 +430,57 @@ void main() {
       );
       expect(cache, isNot(contains('past')));
       expect(cache, contains('live'));
+    });
+
+    testWidgets('#3802 a private ACP title survives reopen, stays on this host and can be cleared', (tester) async {
+      Future<void> open(String host, {String backend = 'acp:agy'}) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await drawer(tester, host, backendId: backend);
+      }
+
+      Future<void> alias(String title, String name) async {
+        await tester.longPress(find.text(title));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(appL10n.commonRename));
+        await tester.pumpAndSettle();
+        expect(find.text(appL10n.remoteHostAliasHint), findsOneWidget);
+        await tester.enterText(find.byType(TextField), name);
+        await tester.tap(find.text(appL10n.commonSave));
+        await tester.pumpAndSettle();
+      }
+
+      await open('one');
+      await alias('Earlier', '  Review notes  ');
+      expect(find.text('Review notes'), findsOneWidget);
+      await alias('Current', 'My project');
+      expect(find.text('My project'), findsOneWidget);
+      await open('other');
+      expect(find.text('Earlier'), findsOneWidget);
+      expect(find.text('Current'), findsOneWidget);
+      await open('one', backend: 'acp:gemini');
+      expect(find.text('Earlier'), findsOneWidget);
+      await open('one');
+      expect(find.text('My project'), findsOneWidget);
+      final navigator = Navigator.of(tester.element(find.byType(AgentSessionDrawerList)));
+      AgentSessionSummary? selected;
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(body: AgentHistorySheet(label: 'Agent', onPick: (value) => selected = value)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review notes'));
+      expect(selected?.title, 'Earlier');
+      navigator.pop();
+      await tester.pumpAndSettle();
+
+      await alias('Review notes', '');
+      expect(find.text('Earlier'), findsOneWidget);
+      await open('one');
+      expect(find.text('Earlier'), findsOneWidget);
     });
 
     testWidgets('#3802 only the current, rename-capable session can be edited on the same client', (tester) async {

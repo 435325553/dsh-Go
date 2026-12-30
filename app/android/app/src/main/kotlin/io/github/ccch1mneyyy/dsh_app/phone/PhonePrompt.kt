@@ -309,8 +309,9 @@ class PromptPresentation internal constructor(val ticket: PromptTicket, val surf
             choices + PromptChoice.OPEN
         else choices
     }
-    /** Collapsing a handoff only moves its overlay. The same request and deadline stay live. */
-    internal val canFoldHandoff get() = surface == PromptSurface.OVERLAY && ticket.content.kind == PromptKind.HANDOFF
+    /** Both cards keep Stop visible and retain the same pending request and deadline. */
+    internal val canFoldHandoff get() = ticket.content.kind == PromptKind.HANDOFF &&
+        (surface == PromptSurface.OVERLAY || surface == PromptSurface.APP)
     internal var handoffFolded = false
         private set
     internal fun toggleHandoff() {

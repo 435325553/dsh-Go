@@ -6068,6 +6068,53 @@ class L10nKo extends L10n {
   String get botsPetOverlayChannelFailed => '지금은 플로팅 창 서비스에 연결할 수 없어요.';
 
   @override
+  String get botsPetMotionPreview => '동작 미리보기';
+
+  @override
+  String get botsPetMotionJuggling => '멀티태스킹';
+
+  @override
+  String get botsPetMotionSweeping => '청소';
+
+  @override
+  String get botsPetMotionNotification => '알림';
+
+  @override
+  String get botsPetMotionAttention => '관심 끌기';
+
+  @override
+  String get botsPetMotionError => '오류';
+
+  @override
+  String get botsPetMotionCarrying => '나르기';
+
+  @override
+  String get botsPetMotionSleeping => '잠자기';
+
+  @override
+  String get botsPetMotionWaking => '일어나기';
+
+  @override
+  String get botsPetMotionRoam => '산책';
+
+  @override
+  String get botsPetMotionDocked => '가장자리에 붙기';
+
+  @override
+  String get botsPetMotionReaction => '터치 반응';
+
+  @override
+  String get botsPetMotionDrag => '끌기';
+
+  @override
+  String get botsPetMotionFailed => '동작을 불러오지 못했습니다';
+
+  @override
+  String botsBatchTooLarge(String size) {
+    return '첨부 파일의 총 크기가 호스트 한도인 $size를 초과하여 일부 파일을 건너뛰었습니다.';
+  }
+
+  @override
   String get brandXiaomi => '샤오미 / Redmi';
 
   @override
@@ -22979,6 +23026,9 @@ class L10nKo extends L10n {
       '생성 시 기본 화면의 크기와 밀도를 사용합니다. 큰 화면은 축소됩니다. 서비스가 이전 버전이면 업데이트 후 다시 연결하거나 세로 모드를 선택하세요.';
 
   @override
+  String get phoneViewportDeviceLandscape => '기본 화면 비율로 가로 모드';
+
+  @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
 
   @override
@@ -28214,6 +28264,9 @@ class L10nKo extends L10n {
 
   @override
   String get remoteNetworkDirectBudget => '직접 연결 제한 시간';
+
+  @override
+  String get remoteWorkspaceTree => '프로젝트 트리';
 
   @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';

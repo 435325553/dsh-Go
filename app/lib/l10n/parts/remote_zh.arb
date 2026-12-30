@@ -1389,5 +1389,6 @@
   "remoteNetworkRemoteCandidate": "收到对端 host 候选",
   "remoteNetworkNotObserved": "未观测到",
   "remoteNetworkIceLookup": "获取 ICE 服务耗时",
-  "remoteNetworkDirectBudget": "直连超时设置"
+  "remoteNetworkDirectBudget": "直连超时设置",
+  "remoteWorkspaceTree": "项目树"
 }

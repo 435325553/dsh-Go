@@ -401,7 +401,6 @@ final class IOSPetOverlay: NSObject {
 
   private func stopDrawing() {
     timer?.invalidate(); timer = nil
-    renderer?.releaseCanvas()
     picture.releaseBuffers()
     clock.setPaused(true, now: monotonicMilliseconds)
   }
@@ -429,9 +428,9 @@ final class IOSPetOverlay: NSObject {
     }
     if force || key != lastRender {
       do {
-        let accepted = try picture.enqueue {
+        let accepted = try picture.enqueue(size: outputSize) { context in
           try renderer.render(state: viewState, frame: frame, phoneTask: policy.task,
-            paused: policy.paused, nowMilliseconds: wallClock, size: outputSize, dark: dark)
+            paused: policy.paused, nowMilliseconds: wallClock, into: context, dark: dark)
         }
         if accepted {
           lastRender = key

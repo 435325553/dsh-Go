@@ -57,7 +57,7 @@ class WorkspaceSwitcher extends ConsumerWidget {
     final retained = scope?.readOnly == true ? scope : null;
     if (!ready && retained == null) return const SizedBox(width: double.infinity);
     final selected = ref.watch(selectedWorkspaceProvider);
-    final projects = ref.watch(workspacePrefsProvider.select((p) => p.byProject));
+    final (projects, nested) = ref.watch(workspacePrefsProvider.select((p) => (p.byProject, p.nestedProjects)));
     final theme = Theme.of(context);
     final tertiary = DshColors.of(context).textTertiary;
     final retainedLabel = retained?.workspaceLabel;
@@ -68,7 +68,9 @@ class WorkspaceSwitcher extends ConsumerWidget {
               ? defaultWorkspaceTitle
               : retainedLabel
         : projects
-        ? l10n.agentScopeProject
+        ? nested
+              ? l10n.remoteWorkspaceTree
+              : l10n.agentScopeProject
         : selected == null
         ? l10n.remoteWorkspaceAllChats
         : workspaceTitle(selected);
@@ -187,7 +189,7 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
     if (query.isNotEmpty) folders.removeWhere((path) => !path.toLowerCase().contains(query));
     var sections = ref.watch(workspaceSectionsProvider);
     final selected = ref.watch(selectedWorkspaceProvider)?.workspaceId;
-    final projects = ref.watch(workspacePrefsProvider.select((p) => p.byProject));
+    final (projects, nested) = ref.watch(workspacePrefsProvider.select((p) => (p.byProject, p.nestedProjects)));
     final counts = _switcherCounts(ref);
     final onChatShown = widget.onChatShown;
     final ungrouped = onChatShown != null && ref.watch(activeAgentBackendProvider) == null
@@ -271,17 +273,21 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
                         onTap: () => SheetNavigator.of(context).push((_) => UngroupedChats(onChatShown: onChatShown)),
                       ),
                     if (workspaces.isNotEmpty)
-                      _ChoiceRow(
-                        icon: AppIcons.workspaceGroup,
-                        title: l10n.agentScopeProject,
-                        count: counts[null]!,
-                        selected: history?.selected == null && projects,
-                        onTap: () {
-                          if (history != null) ref.read(agentHistoryFoldersProvider.notifier).select(null);
-                          prefs.showProjects();
-                          Navigator.of(context).pop();
-                        },
-                      ),
+                      for (final tree in [
+                        false,
+                        if (nested || ref.watch(workspaceProjectParentsProvider).isNotEmpty) true,
+                      ])
+                        _ChoiceRow(
+                          icon: tree ? AppIcons.timeline : AppIcons.workspaceGroup,
+                          title: tree ? l10n.remoteWorkspaceTree : l10n.agentScopeProject,
+                          count: counts[null]!,
+                          selected: history?.selected == null && projects && nested == tree,
+                          onTap: () {
+                            if (history != null) ref.read(agentHistoryFoldersProvider.notifier).select(null);
+                            prefs.showProjects(nested: tree);
+                            Navigator.of(context).pop();
+                          },
+                        ),
                   ],
                 )
               else if (sections.isEmpty && folders.isEmpty)

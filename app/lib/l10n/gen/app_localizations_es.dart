@@ -6384,6 +6384,53 @@ class L10nEs extends L10n {
   String get botsPetOverlayChannelFailed => 'Ahora no se puede conectar con el servicio de ventanas flotantes.';
 
   @override
+  String get botsPetMotionPreview => 'Vista previa de animaciones';
+
+  @override
+  String get botsPetMotionJuggling => 'Multitarea';
+
+  @override
+  String get botsPetMotionSweeping => 'Limpieza';
+
+  @override
+  String get botsPetMotionNotification => 'Notificación';
+
+  @override
+  String get botsPetMotionAttention => 'Llamar la atención';
+
+  @override
+  String get botsPetMotionError => 'Error';
+
+  @override
+  String get botsPetMotionCarrying => 'Transporte';
+
+  @override
+  String get botsPetMotionSleeping => 'Dormir';
+
+  @override
+  String get botsPetMotionWaking => 'Despertar';
+
+  @override
+  String get botsPetMotionRoam => 'Paseo';
+
+  @override
+  String get botsPetMotionDocked => 'En el borde';
+
+  @override
+  String get botsPetMotionReaction => 'Reacción al tocar';
+
+  @override
+  String get botsPetMotionDrag => 'Arrastrar';
+
+  @override
+  String get botsPetMotionFailed => 'No se pudo cargar la animación';
+
+  @override
+  String botsBatchTooLarge(String size) {
+    return 'El host permite hasta $size por mensaje. Se omitieron los adjuntos que superaban el límite.';
+  }
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -24295,6 +24342,9 @@ class L10nEs extends L10n {
       'Usa el tamaño y la densidad de la pantalla principal al crearla. Las pantallas grandes se reducen. Si el servicio es antiguo, actualízalo y vuelve a conectar o elige la opción vertical.';
 
   @override
+  String get phoneViewportDeviceLandscape => 'Horizontal con las proporciones de la pantalla principal';
+
+  @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
 
   @override
@@ -29852,6 +29902,9 @@ class L10nEs extends L10n {
 
   @override
   String get remoteNetworkDirectBudget => 'Tiempo límite de conexión directa';
+
+  @override
+  String get remoteWorkspaceTree => 'Árbol de proyectos';
 
   @override
   String get remotePairEntry => 'Emparejar equipo con QR';

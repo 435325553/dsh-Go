@@ -31,6 +31,21 @@ void main() {
     ]);
   });
 
+  test('long title separators preserve file spaces and stop before the next link', () {
+    final gap = ' \t' * 16000;
+    final markdown =
+        '[说明](out/一　月  报告 (终版).pdf$gap"说明 )") '
+        "[sheet](out/my file.csv \t 'remarks') "
+        '[图](out/图 (2).png\n  "图示")\n'
+        '[bad](unfinished.pdf$gap"open\n[next](last.pdf)';
+    expect(linkedPaths(markdown, cwd: '/work'), [
+      '/work/out/一　月  报告 (终版).pdf',
+      '/work/out/my file.csv',
+      '/work/out/图 (2).png',
+      '/work/last.pdf',
+    ]);
+  });
+
   test('an unfinished destination does not swallow the next local link', () {
     expect(linkedPaths('[bad](unfinished(report.pdf [good](ok.pdf)'), ['ok.pdf']);
   });

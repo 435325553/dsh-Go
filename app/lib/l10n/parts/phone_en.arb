@@ -768,5 +768,6 @@
   "phoneSelfCheckProbeStartFailed": "Could not confirm that the test window opened on the temporary background display. No test touch was sent.",
   "phoneSelfCheckProbeScope": "This check only covers the background display. Test taps on the main screen separately.",
   "phoneViewportDevice": "Match main screen",
-  "phoneViewportDeviceHint": "Uses the main screen size and density at creation. Large screens scale down. For an older service, update and reconnect or choose Portrait."
+  "phoneViewportDeviceHint": "Uses the main screen size and density at creation. Large screens scale down. For an older service, update and reconnect or choose Portrait.",
+  "phoneViewportDeviceLandscape": "Landscape with main screen proportions"
 }

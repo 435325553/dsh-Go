@@ -29,7 +29,7 @@ if (args[0] === 'config') {
   return;
 }
 if (args[0] === 'root') { console.log(path.join(root, 'global', 'node_modules')); return; }
-const packages = args.filter(arg => ['@openai/codex@', '@earendil-works/pi-coding-agent@', 'pi-acp@'].some(prefix => arg.startsWith(prefix)));
+const packages = args.filter(arg => ['@openai/codex@', '@earendil-works/pi-coding-agent@', 'pi-acp@', '@minimax-ai/code@'].some(prefix => arg.startsWith(prefix)));
 const id = packages.some(p => p.startsWith('@openai/')) ? 'codex' : 'pi';
 if (process.env.STUBBORN) {
   process.on('SIGTERM', () => {});
@@ -47,7 +47,7 @@ for (const spec of packages) {
   const dir = path.join(root, 'global', 'node_modules', pkg);
   fs.mkdirSync(dir, {recursive:true});
   fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({name:pkg,version}));
-  const command = pkg === '@openai/codex' ? 'codex' : pkg === 'pi-acp' ? 'pi-acp' : 'pi';
+  const command = ({'@openai/codex': 'codex', '@minimax-ai/code': 'mcode', 'pi-acp': 'pi-acp'})[pkg] ?? 'pi';
   if (process.env.SKIP_COMMAND === command) continue;
   fs.writeFileSync(path.join(root, 'bin', command + (process.platform === 'win32' ? '.cmd' : '')), '', {mode:0o755});
 }
@@ -74,7 +74,7 @@ async function fixture(body, options = {}) {
       process.execPath = ${JSON.stringify(node)};
       const fs = await import('node:fs');
       const {join} = await import('node:path');
-      const {AgentHub} = await import(${JSON.stringify(options.bridge ? bridgeHubUrl : hubUrl)});
+      const {AgentHub,MINIMAX_AGENT} = await import(${JSON.stringify(options.bridge ? bridgeHubUrl : hubUrl)});
       const {createDiagnosticLog} = await import(${JSON.stringify(diagnosticLogUrl)});
       const root = ${JSON.stringify(root)}, bin = ${JSON.stringify(bin)}, agyDir = join(root,'install');
       ${options.agy ? `const {agyRelease} = await import(${JSON.stringify(new URL('agent-install.js', options.bridge ? bridgeHubUrl : hubUrl).href)});
@@ -90,7 +90,7 @@ async function fixture(body, options = {}) {
             firstCodex = false;
             return new Promise(resolve => { releaseOld = resolve; enteredOld(); });
           }
-          const name = id.startsWith('acp:') ? id === 'acp:pi' ? 'pi-acp' : 'agy' : id;
+          const name = ({'acp:pi': 'pi-acp', 'acp:agy': 'agy', 'acp:minimax': 'mcode'})[id] ?? id;
           return {installed:fs.existsSync(name === 'agy' ? join(agyDir,'agy') : command(name)), ...(id === 'codex' ? {version:'0.177.4'} : {})};
         },
         async open() {throw new Error('installation must not open a session');},
@@ -100,7 +100,7 @@ async function fixture(body, options = {}) {
       const diagnosticLog = createDiagnosticLog(dataRoot,{debug:line=>diagnostics.push(line),warn:line=>diagnostics.push(line)});
       const hub = new AgentHub({dataRoot,logger:diagnosticLog,load:async()=>({
         CLAUDE_SDK_VERSION:'0.3.346',claudeBackend:backend('claude'),codexBackend:backend('codex'),
-        ACP_PRESETS:[{key:'pi',label:'Pi'},{key:'agy',label:'Antigravity'}],createAcpBackend:spec=>backend('acp:'+spec.key),
+        ACP_PRESETS:[{key:'pi',label:'Pi'},{key:'agy',label:'Antigravity'},MINIMAX_AGENT],createAcpBackend:spec=>backend('acp:'+spec.key),
         useClaudeSdkModule(){},
       })});
       try {${body}} finally {await hub.dispose();await diagnosticLog.close();}
@@ -152,6 +152,23 @@ for (const bridge of [false, true]) test(`${bridge ? 'bridge' : 'host'}: an exis
   const args = result.calls.find(call => call.args[0] === 'install').args;
   assert.ok(args.includes('pi-acp@0.0.36'));
   assert.ok(!args.some(arg => arg.startsWith('@earendil-works/pi-coding-agent@')));
+});
+
+for (const bridge of [false, true]) test(`${bridge ? 'bridge' : 'host'}: installing MiniMax Code rechecks mcode`, async () => {
+  const result = await fixture(`
+    const entry = async mode => (await hub.list({mode})).find(row => row.id === 'acp:minimax');
+    const before = [await entry('fast'), await entry('full')];
+    const install = await hub.install('acp:minimax');
+    console.log(JSON.stringify({before,install,after:await entry('full')}));
+  `, { bridge });
+  for (const row of result.before) {
+    assert.equal(row.installed, false);
+    assert.equal(row.install.version, '0.9.4');
+  }
+  assert.equal(result.install.ok, true);
+  assert.equal(result.after.installed, true);
+  assert.equal(result.after.install, undefined);
+  assert.ok(result.calls.find(call => call.args[0] === 'install').args.includes('@minimax-ai/code@0.9.4'));
 });
 
 test('per-backend installs coalesce requests and isolate progress while refreshing detection', async () => {

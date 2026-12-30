@@ -650,5 +650,6 @@
   "remoteNetworkRemoteCandidate": "상대 host 후보 수신",
   "remoteNetworkNotObserved": "관측되지 않음",
   "remoteNetworkIceLookup": "ICE 서버 조회 시간",
-  "remoteNetworkDirectBudget": "직접 연결 제한 시간"
+  "remoteNetworkDirectBudget": "직접 연결 제한 시간",
+  "remoteWorkspaceTree": "프로젝트 트리"
 }

@@ -10,15 +10,20 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_app/companion/companion_pack.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/companion/companion_stage.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
+import 'package:dsh_app/ui/settings/index/spot_anchor.dart';
+import 'package:dsh_app/ui/settings/index/spots.dart';
+import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_platform_interface/webview_flutter_platform_interface.dart';
 
+import '../engine_settings/support.dart' as engine;
 import '../plugins/islands/support/fakes.dart';
 
 /// As webview_flutter_android's controller: it has the native WebView's id.
@@ -84,11 +89,6 @@ Future<bool> _listening(Uri page) async {
   }
 }
 
-class _Settings extends SettingsController {
-  @override
-  AppSettings build() => const AppSettings(webHybridComposition: true, loaded: true);
-}
-
 class _Room {
   _Room(this.root);
   final Directory root;
@@ -105,6 +105,7 @@ class _Room {
     WebViewPlatform.instance = web;
     IslandPlatform.instance = islands;
     final app = MaterialApp(
+      theme: hybrid ? buildLightTheme() : null,
       home: Scaffold(
         body: CompanionStage(
           store: CompanionPackStore(root),
@@ -123,7 +124,15 @@ class _Room {
       ),
     );
     await tester.pumpWidget(
-      hybrid ? ProviderScope(overrides: [settingsProvider.overrideWith(_Settings.new)], child: app) : app,
+      hybrid
+          ? ProviderScope(
+              overrides: [
+                ...engine.engineOverrides(null, settings: const AppSettings(webHybridComposition: true, loaded: true)),
+                operatingSystemProvider.overrideWithValue('android'),
+              ],
+              child: app,
+            )
+          : app,
     );
     until ??= () => web.controllers.isNotEmpty && page.loads.isNotEmpty;
     await settle(tester, until: until);
@@ -181,6 +190,27 @@ void main() {
       await room.close(tester);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   }
+
+  testWidgets('a blank frame links to the display setting without changing it or reloading the room', (tester) async {
+    final room = _Room(root);
+    await room.open(tester, hybrid: true);
+    room.ready();
+    room.page.channels['DshCompanion']!.onMessageReceived(
+      const JavaScriptMessage(message: '{"type":"emptyFrame"}'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SnackBarAction));
+    await tester.pumpAndSettle();
+    final focus = find.byType(SpotFocus);
+    expect(tester.widget<SpotFocus>(focus).target, Spots.webCompatibility.id);
+    final container = ProviderScope.containerOf(tester.element(focus));
+    expect(container.read(settingsProvider).webHybridComposition, isTrue);
+    Navigator.of(tester.element(focus)).pop();
+    await tester.pumpAndSettle();
+    expect(room.web.controllers, hasLength(1));
+    expect(room.failures, isEmpty);
+    await room.close(tester);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('guarded after the navigation delegate and before the load', (tester) async {
     final room = _Room(root);

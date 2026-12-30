@@ -11083,6 +11083,96 @@ abstract class L10n {
   /// **'暂时无法连接悬浮窗服务。'**
   String get botsPetOverlayChannelFailed;
 
+  /// No description provided for @botsPetMotionPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'动作预览'**
+  String get botsPetMotionPreview;
+
+  /// No description provided for @botsPetMotionJuggling.
+  ///
+  /// In zh, this message translates to:
+  /// **'多任务'**
+  String get botsPetMotionJuggling;
+
+  /// No description provided for @botsPetMotionSweeping.
+  ///
+  /// In zh, this message translates to:
+  /// **'清扫'**
+  String get botsPetMotionSweeping;
+
+  /// No description provided for @botsPetMotionNotification.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息提醒'**
+  String get botsPetMotionNotification;
+
+  /// No description provided for @botsPetMotionAttention.
+  ///
+  /// In zh, this message translates to:
+  /// **'引起注意'**
+  String get botsPetMotionAttention;
+
+  /// No description provided for @botsPetMotionError.
+  ///
+  /// In zh, this message translates to:
+  /// **'出错'**
+  String get botsPetMotionError;
+
+  /// No description provided for @botsPetMotionCarrying.
+  ///
+  /// In zh, this message translates to:
+  /// **'搬运'**
+  String get botsPetMotionCarrying;
+
+  /// No description provided for @botsPetMotionSleeping.
+  ///
+  /// In zh, this message translates to:
+  /// **'睡觉'**
+  String get botsPetMotionSleeping;
+
+  /// No description provided for @botsPetMotionWaking.
+  ///
+  /// In zh, this message translates to:
+  /// **'醒来'**
+  String get botsPetMotionWaking;
+
+  /// No description provided for @botsPetMotionRoam.
+  ///
+  /// In zh, this message translates to:
+  /// **'漫游'**
+  String get botsPetMotionRoam;
+
+  /// No description provided for @botsPetMotionDocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'贴边'**
+  String get botsPetMotionDocked;
+
+  /// No description provided for @botsPetMotionReaction.
+  ///
+  /// In zh, this message translates to:
+  /// **'触摸回应'**
+  String get botsPetMotionReaction;
+
+  /// No description provided for @botsPetMotionDrag.
+  ///
+  /// In zh, this message translates to:
+  /// **'拖动'**
+  String get botsPetMotionDrag;
+
+  /// No description provided for @botsPetMotionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'动作加载失败'**
+  String get botsPetMotionFailed;
+
+  /// No description provided for @botsBatchTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'附件合计超过主机上限 {size}，已跳过多出的附件。'**
+  String botsBatchTooLarge(String size);
+
   /// No description provided for @brandXiaomi.
   ///
   /// In zh, this message translates to:
@@ -42119,6 +42209,12 @@ abstract class L10n {
   /// **'建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。'**
   String get phoneViewportDeviceHint;
 
+  /// No description provided for @phoneViewportDeviceLandscape.
+  ///
+  /// In zh, this message translates to:
+  /// **'主屏比例横屏'**
+  String get phoneViewportDeviceLandscape;
+
   /// No description provided for @phoneTaskResultReady.
   ///
   /// In zh, this message translates to:
@@ -51460,6 +51556,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'直连超时设置'**
   String get remoteNetworkDirectBudget;
+
+  /// No description provided for @remoteWorkspaceTree.
+  ///
+  /// In zh, this message translates to:
+  /// **'项目树'**
+  String get remoteWorkspaceTree;
 
   /// No description provided for @remotePairEntry.
   ///

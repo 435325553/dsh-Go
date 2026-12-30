@@ -782,5 +782,6 @@
   "remoteNetworkRemoteCandidate": "Peer host candidate received",
   "remoteNetworkNotObserved": "Not observed",
   "remoteNetworkIceLookup": "ICE server lookup time",
-  "remoteNetworkDirectBudget": "Direct connection timeout"
+  "remoteNetworkDirectBudget": "Direct connection timeout",
+  "remoteWorkspaceTree": "Project tree"
 }

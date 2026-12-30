@@ -12,6 +12,7 @@ import 'package:dsh_app/state/agent_backend_state.dart';
 import 'package:dsh_app/state/agent_live_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/model_channels_state.dart';
+import 'package:dsh_app/ui/remote/agent_api_key_form_page.dart';
 import 'package:dsh_app/ui/remote/channels/agent_channel_sheet.dart';
 import 'package:dsh_app/ui/remote/channels/channel_bits.dart';
 import 'package:dsh_app/ui/remote/channels/channel_draft.dart';
@@ -442,6 +443,57 @@ void main() {
   });
 
   group('form', () {
+    const pastedAccount = '{"private_key": "synthetic", "type": "service_account"}';
+
+    testWidgets('a service account cannot be used as the standalone Gemini key', (tester) async {
+      await _pump(
+        tester,
+        AgentApiKeyFormPage(
+          backend: 'acp:agy',
+          saved: AgentApiKeys.fromJson({'backend': 'acp:agy', 'keys': const <Object?>[]}),
+        ),
+        [agentBackendsConnectionProvider.overrideWithValue(null)],
+      );
+      await tester.enterText(find.byType(TextField), pastedAccount);
+      await tester.tap(find.text(appL10n.commonSave));
+      await _settle(tester);
+      expect(find.text(appL10n.stateProviderKeyServiceAccount), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'sample-key');
+      await tester.tap(find.text(appL10n.commonSave));
+      await _settle(tester);
+      expect(find.text(appL10n.stateProviderKeyServiceAccount), findsNothing);
+    });
+
+    for (final action in ['models-fetch', 'probe', 'user-dsh', 'save']) {
+      testWidgets('a service account never goes to the host on channel $action', (tester) async {
+        final host = _Host();
+        await _pump(
+          tester,
+          ModelChannelPage(all: host.state, existing: _relay),
+          _overrides(host),
+          size: const Size(375, 2400),
+        );
+        final key = find.byKey(const ValueKey('channel-key'));
+        await tester.enterText(key, pastedAccount);
+        await _settle(tester);
+        final button = find.byKey(ValueKey('channel-$action'));
+        await tester.tap(action == 'user-dsh' ? find.descendant(of: button, matching: find.byType(Switch)) : button);
+        await _settle(tester);
+        expect(host.listed, isEmpty);
+        expect(host.tested, isEmpty);
+        expect(host.dshLinks, isEmpty);
+        expect(host.saves, isEmpty);
+        expect(find.textContaining(appL10n.stateProviderKeyServiceAccount, findRichText: true), findsOneWidget);
+        if (action == 'models-fetch') {
+          await tester.enterText(key, '');
+          await _settle(tester);
+          await tester.tap(button);
+          await _settle(tester);
+          expect(host.listed, ['relay'], reason: 'clearing the input restores the saved key');
+        }
+      });
+    }
+
     testWidgets('a preset fills everything and locks nothing; several addresses, typed models, a test, saved whole', (
       tester,
     ) async {

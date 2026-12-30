@@ -372,6 +372,39 @@ void main() {
     List<ChatRow> rows({bool fold = false, bool running = false}) =>
         deriveRows(items: t.items, turns: t.turns, running: running, foldTurns: fold, artifacts: artifacts);
 
+    test('multiple delivered files and a long explanation survive reload and folding', () {
+      final transcript = ChatTranscript();
+      final explanation = '${"文件说明与校验方法、变动摘要。\n" * 9500}[报告](out/report.pdf) [图](out/chart.png) [表](out/data.csv)';
+      var presented = false;
+      for (final line in File(_fixture).readAsLinesSync()) {
+        final frame = jsonDecode(line);
+        if (frame case {'event': {'type': 'deliverables/presented', 'data': {'files': List files}}}) {
+          files.add({'path': '$_ws/out/data.csv'});
+          presented = true;
+        }
+        if (frame case {'event': {'type': 'assistant/message', 'data': {'message': Map message}}} when presented) {
+          message['content'] = [
+            {'type': 'text', 'text': explanation},
+          ];
+        }
+        transcript.apply(parseFollowFrame('s', frame));
+        if (frame case {'event': {'type': 'turn/end'}}) break;
+      }
+      for (final fold in [false, true]) {
+        final rows = deriveRows(
+          items: transcript.items,
+          turns: transcript.turns,
+          running: false,
+          foldTurns: fold,
+          artifacts: _derive(transcript),
+        );
+        expect(rows.whereType<AssistantRow>().last.item.text, explanation);
+        final card = rows.whereType<ArtifactCardRow>().single;
+        expect(card.group.files.map((f) => f.path), ['$_ws/out/report.pdf', '$_ws/out/chart.png', '$_ws/out/data.csv']);
+        expect(rows.indexOf(card), greaterThan(rows.indexOf(rows.whereType<AssistantRow>().last)));
+      }
+    });
+
     test('each card follows its turn, after the change card', () {
       final all = rows(running: true);
       final cards = all.whereType<ArtifactCardRow>().toList();

@@ -6,7 +6,8 @@ import 'dart:typed_data';
 import 'package:dsh_client/dsh_client.dart' show ImageAttachment;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show ImageConfiguration, MemoryImage, ResizeImage, ResizeImagePolicy, imageCache;
+import 'package:flutter/painting.dart'
+    show ImageConfiguration, ImageProvider, MemoryImage, ResizeImage, ResizeImagePolicy, imageCache;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as image;
@@ -623,9 +624,17 @@ final attachmentPickerProvider = Provider<AttachmentPicker>((ref) => createAttac
 // the exact resize providers for a session's bytes until they can be evicted.
 final _sessionThumbnails = Expando<Set<ResizeImage>>();
 
-ResizeImage attachmentThumbnail(MemoryImage image, {required int width, required int height}) {
+/// Largest side of a single photo in a message, in logical pixels.
+const attachmentPreviewSize = 208.0;
+
+/// Limit the height as well as the width. A narrow, tall screenshot can
+/// otherwise decode thousands of rows for a small square preview.
+ResizeImage chatImageThumbnail(ImageProvider image, {required double width, required double dpr}) =>
+    attachmentThumbnail(image, width: (width * dpr).round(), height: (attachmentPreviewSize * dpr).round());
+
+ResizeImage attachmentThumbnail(ImageProvider image, {required int width, required int height}) {
   final resized = ResizeImage(image, width: width, height: height, policy: ResizeImagePolicy.fit);
-  _sessionThumbnails[image.bytes]?.add(resized);
+  if (image is MemoryImage) _sessionThumbnails[image.bytes]?.add(resized);
   return resized;
 }
 

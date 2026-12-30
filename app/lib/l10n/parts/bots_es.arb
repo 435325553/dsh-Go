@@ -458,5 +458,27 @@
   "botsPetAppShortcutsHint": "Elige apps para el menú que aparece al mantener pulsada la mascota flotante.",
   "botsPetOverlayStorageFailed": "Ahora no se pueden leer los archivos de tu acompañante.",
   "botsPetOverlayPageFailed": "No se pudo abrir la página de tu acompañante.",
-  "botsPetOverlayChannelFailed": "Ahora no se puede conectar con el servicio de ventanas flotantes."
+  "botsPetOverlayChannelFailed": "Ahora no se puede conectar con el servicio de ventanas flotantes.",
+  "botsPetMotionPreview": "Vista previa de animaciones",
+  "botsPetMotionJuggling": "Multitarea",
+  "botsPetMotionSweeping": "Limpieza",
+  "botsPetMotionNotification": "Notificación",
+  "botsPetMotionAttention": "Llamar la atención",
+  "botsPetMotionError": "Error",
+  "botsPetMotionCarrying": "Transporte",
+  "botsPetMotionSleeping": "Dormir",
+  "botsPetMotionWaking": "Despertar",
+  "botsPetMotionRoam": "Paseo",
+  "botsPetMotionDocked": "En el borde",
+  "botsPetMotionReaction": "Reacción al tocar",
+  "botsPetMotionDrag": "Arrastrar",
+  "botsPetMotionFailed": "No se pudo cargar la animación",
+  "botsBatchTooLarge": "El host permite hasta {size} por mensaje. Se omitieron los adjuntos que superaban el límite.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

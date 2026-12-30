@@ -90,7 +90,7 @@ List<Widget> _installHint(String hint) {
 
 /// Older Hosts can omit installation details for these agents. Antigravity
 /// depends on the Host platform, so only its advertised installer counts.
-const _installable = {'claude', 'codex', 'acp:pi'};
+const _installable = {'claude', 'codex', 'acp:pi', 'acp:minimax'};
 
 /// Whether the Host can install or update [backend] automatically.
 bool agentBackendCanInstall(AgentBackendInfo backend) =>

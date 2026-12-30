@@ -6302,6 +6302,53 @@ class L10nEn extends L10n {
   String get botsPetOverlayChannelFailed => 'Can’t connect to the floating window service right now.';
 
   @override
+  String get botsPetMotionPreview => 'Preview animations';
+
+  @override
+  String get botsPetMotionJuggling => 'Multitasking';
+
+  @override
+  String get botsPetMotionSweeping => 'Sweeping';
+
+  @override
+  String get botsPetMotionNotification => 'Notification';
+
+  @override
+  String get botsPetMotionAttention => 'Getting attention';
+
+  @override
+  String get botsPetMotionError => 'Error';
+
+  @override
+  String get botsPetMotionCarrying => 'Carrying';
+
+  @override
+  String get botsPetMotionSleeping => 'Sleeping';
+
+  @override
+  String get botsPetMotionWaking => 'Waking up';
+
+  @override
+  String get botsPetMotionRoam => 'Roaming';
+
+  @override
+  String get botsPetMotionDocked => 'At the edge';
+
+  @override
+  String get botsPetMotionReaction => 'Touch response';
+
+  @override
+  String get botsPetMotionDrag => 'Dragging';
+
+  @override
+  String get botsPetMotionFailed => 'Couldn’t load this animation';
+
+  @override
+  String botsBatchTooLarge(String size) {
+    return 'The host accepts up to $size per message. Extra attachments were skipped.';
+  }
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -23981,6 +24028,9 @@ class L10nEn extends L10n {
       'Uses the main screen size and density at creation. Large screens scale down. For an older service, update and reconnect or choose Portrait.';
 
   @override
+  String get phoneViewportDeviceLandscape => 'Landscape with main screen proportions';
+
+  @override
   String get phoneTaskResultReady => 'Task complete · View result';
 
   @override
@@ -29469,6 +29519,9 @@ class L10nEn extends L10n {
 
   @override
   String get remoteNetworkDirectBudget => 'Direct connection timeout';
+
+  @override
+  String get remoteWorkspaceTree => 'Project tree';
 
   @override
   String get remotePairEntry => 'Pair a computer by scanning';

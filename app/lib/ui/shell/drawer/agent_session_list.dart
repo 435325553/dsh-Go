@@ -15,6 +15,7 @@ import '../../../state/agent_backend_state.dart';
 import '../../../state/drawer_view_state.dart' show normalizeWorkspacePath, projectRows, sameWorkspacePath;
 import '../../../state/hosts_state.dart';
 import '../../../state/session_search.dart' show folderLabel;
+import '../../../state/workspace_tree.dart' show visibleProjectRows;
 import '../../../state/workspaces_state.dart';
 import '../../common/app_dialog.dart';
 import '../../common/empty_view.dart';
@@ -427,6 +428,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     final shown = TickerMode.valuesOf(context).enabled && ModalRoute.isCurrentOf(context) != false;
     final scope = ref.watch(agentHistoryScopeProvider);
     final client = scope.client;
+    final aliases = ref.watch(agentSessionAliasesProvider);
     final which = (scope, cwd);
     final needsInitialLoad = client != null && !list.loaded && !list.refreshing && !list.failed;
     if (shown && (!_shown || which != _list || needsInitialLoad)) {
@@ -461,7 +463,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
       if (!current()) return;
       ref.invalidate(agentSessionsProvider);
       unawaited(ref.read(agentSessionsProvider(cwd).notifier).refresh());
-      final title = agentSessionTitle(session, empty: l10n.commonNewChat);
+      final title = aliases[session.id] ?? agentSessionTitle(session, empty: l10n.commonNewChat);
       messenger?.showSnackBar(
         SnackBar(content: Text(delete ? l10n.shellChatsDeleted(1) : l10n.shellChatArchived(title))),
       );
@@ -488,7 +490,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     }
 
     final rename = agentRenameAction(context, ref);
-    Widget tile(AgentSessionRow row, {required bool folder}) {
+    Widget tile(AgentSessionRow row, {required bool folder, int depth = 0}) {
       final saved = !row.current && !live.containsKey(row.session.id);
       String? removalHint;
       if (row.current) {
@@ -503,7 +505,9 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
         key: ValueKey(row.session.id),
         row: row,
         folder: folder,
-        onRename: row.current ? rename : null,
+        indent: projectIndent(depth),
+        alias: aliases[row.session.id],
+        onRename: row.current ? rename : agentAliasAction(context, ref, row.session.id, row.session.title),
         onHide: saved && !canArchive ? () => setHidden(row.session.id, true) : null,
         onArchive: saved && client != null && canArchive ? () => remove(row.session, delete: false) : null,
         onDelete: saved && client != null && canDelete ? () => remove(row.session, delete: true) : null,
@@ -541,23 +545,24 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
           if (projects.isEmpty)
             for (final row in rows) tile(row, folder: cwd == null && history == null)
           else
-            for (final MapEntry(key: project, value: members) in projectRows(
-              projects,
-              rows,
-              cwd: (row) => row.session.cwd,
-            ).entries) ...[
+            for (final (project, members, depth) in visibleProjectRows(
+              projectRows(projects, rows, cwd: (row) => row.session.cwd),
+              ref.watch(drawerProjectParentsProvider),
+              collapsed,
+            )) ...[
               if (project == null)
                 DrawerEyebrow(l10n.featuresOtherChats)
               else
                 DrawerProjectHeader(
                   key: ValueKey('project-header-${project.workspaceId}'),
                   workspace: project,
+                  depth: depth,
                   count: members.length,
                   collapsed: collapsed.contains(project.workspaceId),
                   onNewChat: widget.onProjectChat,
                 ),
               if (!collapsed.contains(project?.workspaceId))
-                for (final row in members) tile(row, folder: project == null),
+                for (final row in members) tile(row, folder: project == null, depth: depth),
             ],
           if (hidden.isNotEmpty)
             ExpansionTile(
@@ -569,7 +574,7 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
                 for (final row in hidden)
                   ListTile(
                     title: Text(
-                      agentSessionTitle(row.session, empty: l10n.commonNewChat),
+                      aliases[row.session.id] ?? agentSessionTitle(row.session, empty: l10n.commonNewChat),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -621,15 +626,18 @@ class AgentSessionTile extends StatelessWidget {
     super.key,
     required this.row,
     required this.onTap,
+    this.alias,
     this.onRename,
     this.onArchive,
     this.onHide,
     this.onDelete,
     this.removalHint,
     this.folder = true,
+    this.indent = 0,
   });
 
   final AgentSessionRow row;
+  final String? alias;
   final VoidCallback onTap;
   final Future<void> Function()? onRename;
   final Future<void> Function()? onArchive;
@@ -639,6 +647,7 @@ class AgentSessionTile extends StatelessWidget {
 
   /// Whether the second line names the folder.
   final bool folder;
+  final double indent;
 
   static const height = 56.0;
 
@@ -648,7 +657,7 @@ class AgentSessionTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final shape = Squircle.border(AppShape.md);
-    final title = agentSessionTitle(row.session, empty: l10n.commonNewChat);
+    final title = alias ?? agentSessionTitle(row.session, empty: l10n.commonNewChat);
     final detail = agentSessionDetail(row.session, folder: folder);
     Future<void> showActions() async {
       final action = await showAppDialog<_SessionAction>(
@@ -766,7 +775,7 @@ class AgentSessionTile extends StatelessWidget {
                     shape: activeShape,
                   ),
                   height: detail.isEmpty ? SessionTile.height : height,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: EdgeInsets.only(left: 10 + indent, right: 10),
                   child: child,
                 );
               },

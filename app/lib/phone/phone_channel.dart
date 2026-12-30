@@ -230,7 +230,8 @@ class AdbStatus {
 enum PhoneBackgroundViewport {
   portrait,
   landscape,
-  device;
+  device,
+  deviceLandscape;
 
   /// The privileged peer confirms its own support before a new display opens.
   static PhoneBackgroundViewport? fromMap(Map<Object?, Object?> m) {
@@ -239,6 +240,7 @@ enum PhoneBackgroundViewport {
       'portrait' => portrait,
       'landscape' => landscape,
       'device' when m['device'] == true => device,
+      'deviceLandscape' when m['deviceLandscape'] == true => deviceLandscape,
       _ => null,
     };
   }
@@ -285,6 +287,7 @@ class PhoneBackgroundStatus {
     this.privileged,
     this.viewport,
     this.supportsDeviceViewport = false,
+    this.supportsDeviceLandscapeViewport = false,
     this.previewVersion,
     this.previewEnabled = false,
     this.previewHd,
@@ -302,6 +305,7 @@ class PhoneBackgroundStatus {
     privileged: PhonePrivilegedStatus.parse(m['privileged']),
     viewport: PhoneBackgroundViewport.fromMap(_map(m['viewport'])),
     supportsDeviceViewport: _map(m['viewport'])['device'] == true,
+    supportsDeviceLandscapeViewport: _map(m['viewport'])['deviceLandscape'] == true,
     previewVersion: _int(_map(m['preview'])['v']),
     previewEnabled: _flag(_map(m['preview'])['enabled']),
     previewHd: _maybeFlag(_map(m['preview'])['hd']),
@@ -324,6 +328,7 @@ class PhoneBackgroundStatus {
   final PhonePrivilegedStatus? privileged;
   final PhoneBackgroundViewport? viewport;
   final bool supportsDeviceViewport;
+  final bool supportsDeviceLandscapeViewport;
   final int? previewVersion;
   final bool previewEnabled;
   final bool? previewHd;

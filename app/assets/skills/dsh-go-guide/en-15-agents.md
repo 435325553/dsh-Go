@@ -79,7 +79,15 @@ Open Claude Code in the selected host’s agent list. For an SDK installed by DS
 
 If the bundled runtime is missing, you can reinstall the component on the same page after uninstalling. All devices using this host share the component and need it installed to start sessions with it.
 
+## Using MiniMax Code
+
+Select MiniMax Code in the target host's agent list. If it is missing, expand the list of uninstalled agents and choose Install. The host installs `@minimax-ai/code` with npm, checks the version with `mcode --version` and starts `mcode acp`. If sign-in is required, run `mcode` on that host to sign in.
+
+Existing custom entries and their history are preserved. Older hosts without a built-in entry can still use the MiniMax Code template under custom agents.
+
 ## Refreshing external agent history and models
+
+To rename an external session, hold or right-click it in the sidebar and choose Rename, or tap the title in the current session’s details. The active session uses the host’s rename command when available. You can also give inactive ACP sessions and ACP sessions without that command a name on this device. Clear the local name to restore the original. Sharing and exports keep the original title.
 
 Select the host and agent, then pull down on the chat list to refresh its history. You can filter by an existing project folder. ACP history depends on the agent's support for listing sessions. Reading it may start the agent on the host.
 

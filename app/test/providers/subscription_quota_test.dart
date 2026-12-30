@@ -4,6 +4,7 @@ import 'package:dsh_app/state/subscriptions_state.dart';
 import 'package:dsh_app/ui/providers/subscription_page.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart' show goldenApp, loadGoldenFonts;
@@ -15,6 +16,8 @@ void main() {
     Subscription subscription, {
     bool signedIn = true,
     String? key,
+    FakeProviderBackend? backend,
+    FakeSubscriptionBackend? account,
   }) async {
     await tester.runAsync(loadGoldenFonts);
     var requests = 0;
@@ -24,12 +27,15 @@ void main() {
         brightness: Brightness.light,
         overrides: [
           ...providerOverrides(
-            FakeProviderBackend(
-              profiles: [ProviderProfile(route: subscription.wire, apiKeyEnv: key)],
-            ),
-            subscriptions: FakeSubscriptionBackend(
-              statuses: [SubscriptionStatus(subscription: subscription, signedIn: signedIn)],
-            ),
+            backend ??
+                FakeProviderBackend(
+                  profiles: [ProviderProfile(route: subscription.wire, apiKeyEnv: key)],
+                ),
+            subscriptions:
+                account ??
+                FakeSubscriptionBackend(
+                  statuses: [SubscriptionStatus(subscription: subscription, signedIn: signedIn)],
+                ),
           ),
           modelCatalogProvider.overrideWith(
             (ref) async => const ModelCatalog(defaultSelection: null, routableProviders: [], groups: [], failures: []),
@@ -67,6 +73,28 @@ void main() {
       expect(find.text(appL10n.activityQuotaUsed('30%')), findsOneWidget);
     });
   }
+
+  testWidgets('a completed sign-in reveals quota before the route event arrives', (tester) async {
+    const sub = Subscription.chatgpt;
+    final backend = FakeProviderBackend();
+    final account = FakeSubscriptionBackend(statuses: [const SubscriptionStatus(subscription: sub, signedIn: false)]);
+    final requests = await open(tester, sub, backend: backend, account: account);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(SubscriptionPage)));
+    expect(requests(), 0);
+    backend.profiles.add(ProviderProfile(route: sub.wire));
+    account.statuses = [const SubscriptionStatus(subscription: sub, signedIn: true)];
+    refreshAfterSubscriptionChangeIn(scope);
+    await settle(tester);
+    expect(requests(), 1);
+    expect(find.text(appL10n.activityQuotaUsed('22%')), findsOneWidget);
+
+    backend.profiles[0] = ProviderProfile(route: sub.wire, apiKeyEnv: 'GATEWAY_KEY');
+    refreshAfterSubscriptionChangeIn(scope);
+    await settle(tester);
+    expect(requests(), 1);
+    expect(find.text(appL10n.activityQuotaUsed('22%')), findsNothing);
+    expect(find.text(appL10n.activityQuotaRefresh), findsNothing);
+  });
 
   testWidgets('a signed-out account does not request quota', (tester) async {
     final requests = await open(tester, Subscription.chatgpt, signedIn: false);

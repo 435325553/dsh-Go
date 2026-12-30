@@ -65,14 +65,54 @@ class PhonePromptTest {
         assertEquals(PromptOutcome.TIMEOUT, pending.finalResult().outcome)
     }
 
-    @Test fun approvalsAndNonOverlayPromptsCannotBeFolded() {
-        val approval = shown(begin())
-        approval.toggleHandoff()
-        assertFalse(approval.handoffFolded)
-        assertTrue(approval.choose(PromptChoice.REJECT))
-        val dialog = shown(begin(id = "next", kind = PromptKind.HANDOFF), PromptSurface.APP)
+    @Test fun approvalsAndNotificationsCannotBeFolded() {
+        for (surface in listOf(PromptSurface.OVERLAY, PromptSurface.APP)) {
+            val approval = shown(begin(id = surface.wire), surface)
+            approval.toggleHandoff()
+            assertFalse(approval.handoffFolded)
+            assertTrue(approval.choose(PromptChoice.REJECT))
+        }
+        val notification = shown(begin(id = "next", kind = PromptKind.HANDOFF), PromptSurface.NOTIFICATION)
+        notification.toggleHandoff()
+        assertFalse(notification.handoffFolded)
+    }
+
+    @Test fun foldedDialogCanOnlyStopUntilExpandedAndKeepsTheDeadline() {
+        val t = begin(kind = PromptKind.HANDOFF)
+        val p = shown(t, PromptSurface.APP)
+        p.toggleHandoff()
+        assertTrue(p.handoffFolded)
+        assertFalse(p.choose(PromptChoice.CONTINUE))
+        p.toggleHandoff()
+        assertTrue(p.choose(PromptChoice.CONTINUE))
+        val pending = begin(id = "next", kind = PromptKind.HANDOFF)
+        val current = shown(pending, PromptSurface.APP)
+        val deadline = pending.deadline
+        now += 1_000
+        current.toggleHandoff()
+        now = deadline
+        assertFalse(current.choose(PromptChoice.CONTINUE))
+        assertEquals(PromptOutcome.TIMEOUT, pending.finalResult().outcome)
+    }
+
+    @Test fun aFoldedDialogCanStopOrBeDismissedButCannotAnswerItsReplacement() {
+        val stopped = begin(kind = PromptKind.HANDOFF)
+        val dialog = shown(stopped, PromptSurface.APP)
         dialog.toggleHandoff()
-        assertFalse(dialog.handoffFolded)
+        assertTrue(dialog.handoffFolded)
+        assertTrue(dialog.choose(PromptChoice.STOP))
+        assertEquals(PromptOutcome.STOPPED, stopped.finalResult().outcome)
+        val next = begin(id = "next", kind = PromptKind.HANDOFF)
+        val old = shown(next, PromptSurface.APP)
+        old.toggleHandoff()
+        val replacement = shown(next, PromptSurface.APP)
+        assertFalse(replacement.handoffFolded)
+        assertFalse(old.dismiss())
+        assertFalse(old.choose(PromptChoice.STOP))
+        assertTrue(replacement.live)
+        replacement.toggleHandoff()
+        assertTrue(replacement.dismiss())
+        assertEquals(PromptOutcome.DISMISSED, next.finalResult().outcome)
     }
 
     @Test fun reviewNeverAuthorizesEvenIfAnotherSurfaceSendsAnAllowAction() {

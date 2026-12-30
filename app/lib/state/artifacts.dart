@@ -280,9 +280,16 @@ final _linkTitle = RegExp(r'''\s+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\))\s*\)''');
 /// matching parenthesis, not at a space or the end of an inner group.
 String? _balancedTarget(String text, int start) {
   var depth = 0;
+  var previousSpace = false;
   for (var end = start; end < text.length; end++) {
     final c = text.codeUnitAt(end);
-    if (depth == 0 && c <= 32 && _linkTitle.matchAsPrefix(text, end) != null) return text.substring(start, end);
+    // A title match consumes the entire whitespace prefix. Retrying at each
+    // space would rescan a long run of blanks once per remaining character.
+    final space = c == 32 || (c >= 9 && c <= 13);
+    if (depth == 0 && space && !previousSpace && _linkTitle.matchAsPrefix(text, end) != null) {
+      return text.substring(start, end);
+    }
+    previousSpace = space;
     switch (c) {
       case 10 || 13:
       case 93 when text.startsWith('](', end):

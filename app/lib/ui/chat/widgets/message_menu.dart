@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
+import '../../../state/attachments.dart' show chatImageThumbnail;
 import '../../common/app_sheet.dart';
 import '../../settings/settings_widgets.dart' show SettingsTile;
 import '../../theme/app_icons.dart';
@@ -286,7 +287,7 @@ class MenuImagePreview extends StatelessWidget {
           child: SizedBox.square(
             dimension: size,
             child: Image(
-              image: ResizeImage(image, width: (size * dpr).round(), policy: ResizeImagePolicy.fit),
+              image: chatImageThumbnail(image, width: size, dpr: dpr),
               fit: BoxFit.cover,
               gaplessPlayback: true,
               errorBuilder: (_, _, _) => ColoredBox(color: placeholder),

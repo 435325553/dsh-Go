@@ -370,16 +370,13 @@ class SentAttachments extends StatelessWidget {
   }
 }
 
-/// Largest side of a lone image in a message.
-const _singleMax = 208.0;
-
 class _Thumb extends StatelessWidget {
   const _Thumb({required this.image, required this.heroTag, this.size, this.aspect, this.onTap, this.onLongPress});
 
   final MemoryImage image;
   final Object heroTag;
 
-  /// Fixed box (cover); null = natural aspect within [_singleMax].
+  /// Fixed box (cover); null = natural aspect within [attachmentPreviewSize].
   final Size? size;
 
   /// Known width / height when [size] is null, so the box doesn't jump on load.
@@ -394,14 +391,11 @@ class _Thumb extends StatelessWidget {
     final l10n = context.l10n;
     final placeholder = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06);
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final decodeWidth = ((size?.width ?? _singleMax) * dpr).round();
     Widget picture = Image(
       // The next draft can take this slot while its first frame is still
       // loading. Keep gapless resize, but only within the same picture.
       key: ObjectKey(image.bytes),
-      // A width alone can decode an entire long screenshot. Keep normal
-      // portrait crops sharp but cap the height at the large preview size.
-      image: attachmentThumbnail(image, width: decodeWidth, height: (_singleMax * dpr).round()),
+      image: chatImageThumbnail(image, width: size?.width ?? attachmentPreviewSize, dpr: dpr),
       fit: size == null ? BoxFit.contain : BoxFit.cover,
       gaplessPlayback: true,
       errorBuilder: (_, _, _) => _ImagePlaceholder(size: size, aspect: aspect ?? 1, failed: true),
@@ -411,11 +405,16 @@ class _Thumb extends StatelessWidget {
     if (size case final s?) {
       picture = SizedBox.fromSize(size: s, child: picture);
     } else if (aspect case final a? when a > 0) {
-      final w = a >= 1 ? _singleMax : _singleMax * a;
+      final w = a >= 1 ? attachmentPreviewSize : attachmentPreviewSize * a;
       picture = SizedBox(width: w, height: w / a, child: picture);
     } else {
       picture = ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _singleMax, maxHeight: _singleMax, minWidth: 48, minHeight: 48),
+        constraints: const BoxConstraints(
+          maxWidth: attachmentPreviewSize,
+          maxHeight: attachmentPreviewSize,
+          minWidth: 48,
+          minHeight: 48,
+        ),
         child: picture,
       );
     }
@@ -506,7 +505,7 @@ class _ImagePlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final w = size?.width ?? (aspect >= 1 ? _singleMax : _singleMax * aspect);
+    final w = size?.width ?? (aspect >= 1 ? attachmentPreviewSize : attachmentPreviewSize * aspect);
     final h = size?.height ?? w / aspect;
     return Container(
       width: w,

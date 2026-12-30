@@ -86,6 +86,9 @@ class DsBotStatus {
 
   bool supports(String capability) => hello?.supports(capability) ?? false;
 
+  // send-files alone does not mean the host has the fileUploads service.
+  bool get canStageFiles => supports('send-files') && supports('stage-file');
+
   DsBotStatus copyWith({
     DsBotAvailability? availability,
     DsBotHello? hello,
@@ -713,9 +716,10 @@ NotifyPost dsBotPost(HostRef host, DsBotNotice notice, {bool hideDetails = false
 /// A message sent from here that the chat does not show yet.
 @immutable
 class DsBotPending {
-  const DsBotPending(this.text, this.at, {this.failed = false, this.images = 0});
+  const DsBotPending(this.text, this.at, {this.failed = false, this.images = 0, this.fileNames = const []});
   final String text;
   final int images;
+  final List<String> fileNames;
   final DateTime at;
   final bool failed;
 }
@@ -767,15 +771,27 @@ class BotChatState {
   );
 }
 
-/// Drops pending sends the chat now shows (the same text and image count, from the user).
+// DS Bot's stage-file and chunked uploads echo the cleaned basename.
+String _stagedName(String raw) {
+  final name = raw.split(RegExp(r'[/\\]')).last.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '').trim();
+  return name.length > 255 ? name.substring(0, 255) : name;
+}
+
+/// Drops pending sends the chat now shows (matching text, pictures and file names).
 List<DsBotPending> settlePending(List<DsBotPending> pending, Iterable<DsBotItem> shown) {
   final echoes = [
     for (final item in shown)
-      if (item.kind == DsBotItemKind.user) (item.text.trim(), item.images),
+      if (item.kind == DsBotItemKind.user) item,
   ];
   final left = <DsBotPending>[];
   for (final entry in pending) {
-    final at = echoes.indexOf((entry.text.trim(), entry.images));
+    final names = entry.fileNames.isEmpty ? entry.fileNames : entry.fileNames.map(_stagedName).toList();
+    final at = echoes.indexWhere(
+      (echo) =>
+          echo.text.trim() == entry.text.trim() &&
+          echo.images == entry.images &&
+          listEquals(echo.fileNames, names),
+    );
     if (at >= 0 && !entry.failed) {
       echoes.removeAt(at);
     } else {
@@ -918,31 +934,53 @@ class BotChatController extends Notifier<BotChatState> {
 
   /// Sends [text]; it shows at once and leaves the pending list when the
   /// chat echoes it.
-  Future<bool> send(String text, {List<DraftAttachment> images = const []}) async {
+  Future<bool> send(String text, {List<DraftAttachment> attachments = const []}) async {
     final api = _api;
     final trimmed = text.trim();
-    if (api == null || (trimmed.isEmpty && images.isEmpty)) return false;
+    if (api == null || (trimmed.isEmpty && attachments.isEmpty)) return false;
     final generation = _generation;
+    final names = [
+      for (final file in attachments)
+        if (!file.isImage) file.name,
+    ];
+    final imageCount = attachments.length - names.length;
     bool canStage() {
       if (!_current(generation) || !identical(_api, api)) return false;
       final status = ref.read(dsBotProvider);
-      return status.ready && status.readOnly == null && status.supports('send-images');
+      return status.ready &&
+          status.readOnly == null &&
+          (imageCount == 0 || status.supports('send-images')) &&
+          (names.isEmpty || status.canStageFiles);
     }
 
-    if (images.isNotEmpty && !canStage()) return false;
-    final entry = DsBotPending(trimmed, DateTime.now(), images: images.length);
+    if (attachments.isNotEmpty && !canStage()) return false;
+    final entry = DsBotPending(trimmed, DateTime.now(), images: imageCount, fileNames: names);
     state = state.copyWith(pending: [...state.pending, entry], error: () => null);
     try {
-      // References are single-use. Always stage fresh on a user-initiated
-      // retry, and never carry them across a Host, boot or chat part change.
-      final ids = <String>[];
-      for (final image in images) {
-        final data = image.size > 256 * 1024 ? await compute(base64Encode, image.bytes) : base64Encode(image.bytes);
-        if (!canStage()) throw const DshClosedException('Bot image target changed');
-        ids.add(await api.stageImage(mediaType: image.mediaType!, data: data, name: image.name));
-        if (!canStage()) throw const DshClosedException('Bot image target changed');
+      // References are single-use. Stage afresh on a manual retry, and never
+      // transfer a reference across a host, boot or conversation change.
+      final images = <String>[];
+      final files = <String>[];
+      for (final item in attachments) {
+        final ids = item.isImage ? images : files;
+        if (item.size > DsBotUploads.chunkBytes && ref.read(dsBotProvider).supports('stage-upload-chunks')) {
+          ids.add(
+            await api.stageChunks(name: item.name, mediaType: item.mediaType, bytes: item.bytes, current: canStage),
+          );
+        } else {
+          final data = item.size > DsBotUploads.chunkBytes
+              ? await compute(base64Encode, item.bytes)
+              : base64Encode(item.bytes);
+          if (!canStage()) throw const DshClosedException('Bot attachment target changed');
+          ids.add(
+            item.isImage
+                ? await api.stageImage(mediaType: item.mediaType!, data: data, name: item.name)
+                : await api.stageFile(name: item.name, data: data),
+          );
+        }
+        if (!canStage()) throw const DshClosedException('Bot attachment target changed');
       }
-      await api.send(botId, trimmed, images: ids);
+      await api.send(botId, trimmed, images: images, files: files);
       return true;
     } catch (error) {
       if (!_current(generation)) return false;

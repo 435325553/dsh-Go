@@ -33,7 +33,7 @@ DshUiParse? toolCardParse(ToolChatItem item) {
   );
   if (view == null) return null;
   final parsed = parsePluginView(view, budget: PluginViewBudget.toolCard);
-  return parsed is DshUiParsed ? parsed : null;
+  return parsed is DshUiParsed && completeIntelligentUiCard(parsed.view.root) ? parsed : null;
 }
 
 final _intelligentCards = Expando<(Map<String, Object?>?,)>('intelligent ui');

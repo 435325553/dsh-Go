@@ -6,7 +6,7 @@ DS Bot is a plugin on the host. Each Bot has its own role, chat and memory. Open
 
 Tap DS Bot in the chat sidebar to open the team. Hold it to check activity and unread messages, then choose a bot to open its chat.
 
-In a writable one-to-one chat, hosts that support images show a + button. Choose a photo or use the camera. You can send a picture without a caption.
+In a writable one-to-one chat, tap +. Hosts that support pictures offer the gallery and camera. Hosts with file uploads also offer Files. You can send pictures and files together or without a caption. Uploads start when you tap Send. If an upload fails, the draft and attachments return unless you have already started a new draft.
 When a tool asks for approval in a direct chat, review the action. Confirm **Allow all in this chat** to allow pending and subsequent regular tool requests in this conversation. Tap **Auto-approving** above the composer to turn it off. Switching hosts or restarting the app resets it. Other Bots, group approvals and system permissions stay separate.
 
 ## Mobile support

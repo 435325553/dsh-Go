@@ -88,7 +88,7 @@ class DrawerConversationList extends ConsumerWidget {
     }
     final selectionNotifier = ref.read(drawerSelectionProvider.notifier);
 
-    Widget tile(SessionSummary s, {bool inFolder = false, bool pinned = false}) {
+    Widget tile(SessionSummary s, {bool inFolder = false, bool pinned = false, int depth = 0}) {
       final id = s.sessionId;
       final title = sessionTitle(s);
       return Consumer(
@@ -102,7 +102,7 @@ class DrawerConversationList extends ConsumerWidget {
             pending: readOnly ? null : pending[id],
             unread: !readOnly && unread.contains(id),
             pinned: pinned,
-            indent: inFolder ? SessionTile.folderIndent : 0,
+            indent: (inFolder ? SessionTile.folderIndent : 0) + projectIndent(depth),
             selecting: selecting,
             selected: ref.watch(drawerSelectionProvider.select((s) => s?.contains(id) ?? false)),
             badge: readOnly ? null : NativeSessionBadgeSlot(sessionId: id),
@@ -141,7 +141,7 @@ class DrawerConversationList extends ConsumerWidget {
       add(key, (_) => KeyedSubtree(key: key, child: leading!));
     }
     var foldersLabelled = false;
-    for (final block in blocks) {
+    for (final (index, block) in blocks.indexed) {
       switch (block) {
         case FilteredBlock(filter: final matching, :final items) when items.isEmpty:
           const key = ValueKey('filter-empty');
@@ -164,7 +164,7 @@ class DrawerConversationList extends ConsumerWidget {
           );
           // Keep pinned rows lazy and keyed individually when moving into or out of the section.
           if (!block.collapsed) addSessions(items);
-        case ProjectBlock(:final workspace, :final items, :final collapsed, :final pinnedIds):
+        case ProjectBlock(:final depth, :final workspace, :final items, :final collapsed, :final pinnedIds):
           if (workspace == null) {
             const key = ValueKey('project-unmatched');
             add(key, (_) => DrawerEyebrow(l10n.featuresOtherChats, key: key));
@@ -175,10 +175,16 @@ class DrawerConversationList extends ConsumerWidget {
               (_) => DrawerProjectHeader(
                 key: key,
                 workspace: workspace,
+                depth: depth,
                 count: items.length,
                 collapsed: collapsed,
                 onNewChat: readOnly || selecting ? null : onProjectChat,
-                onCollapse: () => selectionNotifier.deselect(items),
+                onCollapse: () => selectionNotifier.deselect([
+                  ...items,
+                  for (final child
+                      in blocks.skip(index + 1).takeWhile((next) => next is ProjectBlock && next.depth > depth))
+                    ...child.items,
+                ]),
               ),
             );
           }
@@ -186,7 +192,7 @@ class DrawerConversationList extends ConsumerWidget {
             for (final s in items) {
               add(
                 ValueKey('session-${rowId(s.sessionId)}'),
-                (_) => tile(s, inFolder: workspace != null, pinned: pinnedIds.contains(s.sessionId)),
+                (_) => tile(s, inFolder: workspace != null, depth: depth, pinned: pinnedIds.contains(s.sessionId)),
               );
             }
           }

@@ -40,6 +40,7 @@ object Proto {
     const val TARGET_UID = "targetUid"
     const val VIEWPORT_VERSION = "viewportVersion"
     const val DEVICE_VIEWPORT_VERSION = "deviceViewportVersion"
+    const val DEVICE_LANDSCAPE_VIEWPORT_VERSION = "deviceLandscapeViewportVersion"
     const val VIEWPORT_PRESET = "viewportPreset"
     const val SHORT_SIDE = "shortSide"
     const val ASPECT_W = "aspectW"

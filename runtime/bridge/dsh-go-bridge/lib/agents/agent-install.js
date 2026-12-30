@@ -15,6 +15,7 @@ import { installPackages, runManager } from './package-install.js';
 
 const CODEX_VERSION = '0.177.4';
 const PI_VERSION = '1.10.0';
+const MINIMAX_VERSION = '0.9.4';
 const PI_ACP_VERSION = '0.0.36';
 const MB = 1 << 20;
 
@@ -38,6 +39,7 @@ export const agyRelease = {
 export function installationOf(id, module, piInstalled = false) {
   if (id === 'claude') return { kind: 'claude-sdk', version: module.CLAUDE_SDK_VERSION };
   if (id === 'codex') return { kind: 'npm-global', version: CODEX_VERSION, packages: [{ name: '@openai/codex', version: CODEX_VERSION }] };
+  if (id === 'acp:minimax') return { kind: 'npm-global', version: MINIMAX_VERSION, packages: [{ name: '@minimax-ai/code', version: MINIMAX_VERSION }] };
   if (id === 'acp:pi') {
     const adapter = { name: 'pi-acp', version: PI_ACP_VERSION };
     if (piInstalled) return { kind: 'npm-global', version: adapter.version, packages: [adapter] };

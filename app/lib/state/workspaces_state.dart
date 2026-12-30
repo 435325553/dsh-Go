@@ -23,6 +23,7 @@ import 'hosts_state.dart';
 import 'new_chat_modes.dart' show presetInsteadOfMissing;
 import 'read_list_cache.dart';
 import 'read_list_identity.dart';
+import 'workspace_tree.dart';
 
 // ── Host registry ────────────────────────────────────────────────────────────
 
@@ -234,6 +235,7 @@ class WorkspacePrefs {
     this.loaded = false,
     this.selected,
     this.byProject = false,
+    this.nestedProjects = false,
     this.collapsed = const {},
     this.pinned = const [],
     this.groups = const {},
@@ -247,6 +249,7 @@ class WorkspacePrefs {
       loaded: true,
       selected: map['selected'] is String ? map['selected'] as String : null,
       byProject: map['byProject'] == true,
+      nestedProjects: map['nestedProjects'] == true,
       collapsed: _strings(map['collapsed']).toSet(),
       pinned: _strings(map['pinned']),
       groups: {
@@ -265,6 +268,7 @@ class WorkspacePrefs {
   /// Where new chats start. In project view this does not narrow the list.
   final String? selected;
   final bool byProject;
+  final bool nestedProjects;
   final Set<String> collapsed;
   String? get filterId => byProject ? null : selected;
 
@@ -282,6 +286,7 @@ class WorkspacePrefs {
   Map<String, Object?> toJson() => {
     'selected': ?selected,
     if (byProject) 'byProject': true,
+    if (nestedProjects) 'nestedProjects': true,
     if (collapsed.isNotEmpty) 'collapsed': collapsed.toList(),
     'pinned': pinned,
     'groups': groups,
@@ -291,6 +296,7 @@ class WorkspacePrefs {
   WorkspacePrefs copyWith({
     String? Function()? selected,
     bool? byProject,
+    bool? nestedProjects,
     Set<String>? collapsed,
     List<String>? pinned,
     Map<String, String>? groups,
@@ -299,6 +305,7 @@ class WorkspacePrefs {
     loaded: loaded,
     selected: selected == null ? this.selected : selected(),
     byProject: byProject ?? this.byProject,
+    nestedProjects: nestedProjects ?? this.nestedProjects,
     collapsed: collapsed ?? this.collapsed,
     pinned: pinned ?? this.pinned,
     groups: groups ?? this.groups,
@@ -406,15 +413,22 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
   /// Shows [workspaceId]'s conversations in the drawer (null: all) and starts
   /// new conversations there.
   Future<void> select(String? workspaceId) =>
-      _update((view) => view.copyWith(selected: () => workspaceId, byProject: false));
+      _update((view) => view.copyWith(selected: () => workspaceId, byProject: false, nestedProjects: false));
 
-  Future<void> showProjects({String? startIn}) => _update(
-    (view) => view.copyWith(
-      byProject: true,
-      selected: () => startIn,
-      collapsed: startIn == null ? null : (Set.of(view.collapsed)..remove(startIn)),
-    ),
-  );
+  Future<void> showProjects({String? startIn, bool? nested}) {
+    // Capture the originating host's parents before pending edits are replayed.
+    final parents = startIn != null && ref.exists(workspacesProvider)
+        ? ref.read(workspaceProjectParentsProvider)
+        : const <String, String>{};
+    return _update((view) {
+      final tree = nested ?? view.nestedProjects;
+      final collapsed = Set.of(view.collapsed);
+      for (var id = startIn; id != null; id = tree ? parents[id] : null) {
+        collapsed.remove(id);
+      }
+      return view.copyWith(byProject: true, nestedProjects: tree, selected: () => startIn, collapsed: collapsed);
+    });
+  }
 
   Future<void> toggleProject(String id) => _update((view) {
     final collapsed = Set.of(view.collapsed);
@@ -540,6 +554,16 @@ final drawerProjectsProvider = Provider<List<Workspace>>((ref) {
   }
   return [for (final section in ref.watch(workspaceSectionsProvider)) ...section.items];
 });
+
+final workspaceProjectParentsProvider = Provider(
+  (ref) => registeredProjectParents(ref.watch(workspacesProvider.select((s) => s.workspaces))),
+);
+
+final drawerProjectParentsProvider = Provider<Map<String, String>>(
+  (ref) => ref.watch(workspacePrefsProvider.select((p) => p.byProject && p.nestedProjects))
+      ? ref.watch(workspaceProjectParentsProvider)
+      : const {},
+);
 
 /// Group names in use, in list order.
 final workspaceGroupsProvider = Provider<List<String>>((ref) {

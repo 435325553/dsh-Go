@@ -37,6 +37,21 @@ class BackgroundViewportTest {
         assertEquals(ViewportMetrics(1080, 3240, 420), fit(1440, 4800))
     }
 
+    @Test fun deviceLandscapeSwapsOnlyPortraitDimensionsAndKeepsTheFittedDensity() {
+        val viewport = checkNotNull(Viewport.parse("deviceLandscape"))
+        var reads = 0
+        val expected = ViewportMetrics(2347, 1080, 432)
+        assertEquals(expected, viewport.metrics { reads++; ViewportMetrics(1200, 2608, 480) })
+        assertEquals(1, reads)
+        assertEquals(expected, viewport.metrics { ViewportMetrics(2608, 1200, 480) })
+        assertEquals(ViewportMetrics(3240, 1080, 420), viewport.metrics { ViewportMetrics(1440, 4800, 560) })
+        assertNull(viewport.metrics { null })
+        assertFalse(viewport.supported(1, 1))
+        assertFalse(viewport.supported(1, null, 1))
+        assertFalse(viewport.supported(1, 1, "1"))
+        assertTrue(viewport.supported(1, 1, 1))
+    }
+
     @Test fun legacyLaunchCannotSilentlySubstitutePortraitForAnotherPreset() {
         assertTrue(Viewport.PORTRAIT.supported(null, null))
         assertTrue(Viewport.LANDSCAPE.supported(1, null))

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/state/attachments.dart';
+import 'package:dsh_app/state/bot_attachments.dart';
 import 'package:dsh_app/state/bots_state.dart';
 import 'package:dsh_app/ui/bots/bot_chat_page.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
@@ -27,7 +28,12 @@ void main() {
   late ProviderContainer container;
   Composer editor(WidgetTester tester) => tester.widget<Composer>(find.byType(Composer));
 
-  Future<void> pump(WidgetTester tester, {bool supported = true, bool readOnly = false}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    bool supported = true,
+    bool readOnly = false,
+    List<String> extra = const [],
+  }) async {
     usePhoneView(tester);
     final team = sampleTeam(working: false)
       ..['imageLimits'] = {
@@ -39,7 +45,7 @@ void main() {
     if (supported) {
       host.handlers['hello'] = (_) => {
         ...host.helloAnswer(),
-        'capabilities': ['send', 'send-images'],
+        'capabilities': ['send', 'send-images', ...extra],
       };
     }
     var serial = 0;
@@ -71,6 +77,70 @@ void main() {
     for (final (name, args) in host.calls)
       if (name == endpoint) args,
   ];
+
+  final file = DraftAttachment(name: '记录.csv', bytes: base64Decode('YWJj'));
+  const fileCaps = ['send-files', 'stage-file'];
+
+  Future<void> pickFiles(WidgetTester tester, List<DraftAttachment> files) async {
+    picker.files = files;
+    await tester.tap(find.byType(AttachButton));
+    await frames(tester);
+    expect(find.text('文件'), findsOneWidget);
+    await tester.tap(find.text('文件'));
+    await frames(tester);
+  }
+
+  testWidgets('#3828 file-only messages stage on send and show their file names', (tester) async {
+    await pump(tester, extra: fileCaps);
+    host.handlers['stage-file'] = (_) => {'id': 'file-a'};
+    await pickFiles(tester, [file]);
+    expect(calls('stage-file'), isEmpty);
+    editor(tester).onSend();
+    await frames(tester);
+    expect(calls('stage-file').single, {'name': file.name, 'data': 'YWJj'});
+    expect(calls('send').single, {
+      'sessionId': 'b2',
+      'text': '',
+      'files': ['file-a'],
+    });
+    expect(editor(tester).hasAttachments, isFalse);
+    expect(find.textContaining(file.name), findsOneWidget);
+  });
+
+  testWidgets('#3680 a regular file does not take an image slot and references stay separate', (tester) async {
+    await pump(tester, extra: fileCaps);
+    host.handlers['stage-file'] = (_) => {'id': 'file-a'};
+    await pickFiles(tester, [image('first.png'), file, image('last.png')]);
+    expect(tester.widget<ComposerTray>(find.byType(ComposerTray)).items, hasLength(3));
+    editor(tester).controller.text = 'mixed';
+    editor(tester).onSend();
+    await frames(tester);
+    expect(calls('send').single, {
+      'sessionId': 'b2',
+      'text': 'mixed',
+      'images': ['photo-1', 'photo-2'],
+      'files': ['file-a'],
+    });
+  });
+
+  testWidgets('#3828 failed staging restores both caption and files and never sends partial data', (tester) async {
+    await pump(tester, extra: fileCaps);
+    host.handlers['stage-file'] = (_) => {'id': ''};
+    await pickFiles(tester, [file]);
+    editor(tester).controller.text = 'draft';
+    editor(tester).onSend();
+    await frames(tester);
+    expect(editor(tester).controller.text, 'draft');
+    expect(editor(tester).hasAttachments, isTrue);
+    expect(calls('send'), isEmpty);
+  });
+
+  for (final partial in fileCaps) {
+    testWidgets('no file entry on a host advertising only $partial', (tester) async {
+      await pump(tester, extra: [partial]);
+      await pick(tester);
+    });
+  }
 
   for (final readOnly in [false, true]) {
     testWidgets('no photo entry on legacy or read-only hosts: readOnly=$readOnly', (tester) async {
@@ -140,6 +210,55 @@ void main() {
     expect(picker.calls, ['images:2', 'images:1']);
     final tray = tester.widget<ComposerTray>(find.byType(ComposerTray));
     expect(tray.items.map((image) => image.name), ['first.png', 'second.png']);
+  });
+
+  test('file echoes settle only the matching draft with the same caption', () {
+    final file = DsBotPending('caption', DateTime.now(), fileNames: const ['report.csv']);
+    DsBotItem echoed(String name) => DsBotItem.fromJson({
+      'kind': 'user',
+      'text': 'caption',
+      'fileRefs': [
+        {'name': name},
+      ],
+    });
+    expect(settlePending([file], [echoed('other.csv')]), [file]);
+    expect(settlePending([file], [echoed('report.csv')]), isEmpty);
+  });
+
+  test('a mixed Bot echo uses staged names without changing the draft or matching another file', () {
+    final long = 'x' * 255;
+    final entry = DsBotPending('caption', DateTime.now(), images: 1, fileNames: ['C:\\fakepath\\ re\tport.csv ', '$long.pdf']);
+    DsBotItem echo(String name, int images) =>
+        DsBotItem(kind: DsBotItemKind.user, text: 'caption', images: images, fileNames: [name, long]);
+    expect(settlePending([entry], [echo('report.csv', 0), echo('other.csv', 1)]), [entry]);
+    expect(settlePending([entry], [echo('report.csv', 1)]), isEmpty);
+    expect(entry.fileNames.first, 'C:\\fakepath\\ re\tport.csv ');
+  });
+
+  test('an unreadable photo does not take the only image slot from the next one', () {
+    final team = DsBotTeam.fromJson({
+      'imageLimits': {'maxImagesPerMessage': 1},
+    });
+    final empty = DraftAttachment(name: 'empty.png', bytes: base64Decode(''), mediaType: 'image/png');
+    final good = DraftAttachment(name: 'photo.png', bytes: base64Decode('YWJj'), mediaType: 'image/png');
+    final result = admitBotDrafts([], PickedAttachments([empty, good]), team, files: true, photos: true);
+    expect(result.ok, [good]);
+    expect(result.problem, contains('empty.png'));
+  });
+
+  test('per-file and batch budgets come from this host and are independent of photo limits', () {
+    final team = DsBotTeam.fromJson({
+      'imageLimits': {'maxFileBytes': 3, 'maxBatchBytes': 6, 'maxMessageImageBytes': 1, 'maxImagesPerMessage': 1},
+    });
+    final tooBig = DraftAttachment(name: 'big.csv', bytes: base64Decode('YWJjZA=='));
+    final one = DraftAttachment(name: 'one.csv', bytes: base64Decode('YQ=='));
+    final more = PickedAttachments([tooBig, file, one]);
+    final result = admitBotDrafts([file], more, team, files: true, photos: true);
+    expect(result.ok, [file]);
+    expect(result.problem, isNotNull);
+    final overflow = admitBotDrafts([file, file], PickedAttachments([one]), team, files: true, photos: true);
+    expect(overflow.ok, isEmpty);
+    expect(overflow.problem, contains(formatBytes(6)));
   });
 
   test('a text echo with the same caption cannot settle a picture', () {

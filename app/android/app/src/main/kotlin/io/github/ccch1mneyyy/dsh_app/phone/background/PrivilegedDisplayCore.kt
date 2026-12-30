@@ -209,6 +209,7 @@ class PrivilegedDisplayCore internal constructor(
                 response.putInt(Proto.PREVIEW_VERSION, 1)
                 response.putInt(Proto.VIEWPORT_VERSION, 1)
                 response.putInt(Proto.DEVICE_VIEWPORT_VERSION, 1)
+                response.putInt(Proto.DEVICE_LANDSCAPE_VIEWPORT_VERSION, 1)
                 response.putInt(Proto.TARGET_IDENTITY_VERSION, 1)
                 response.putInt(Proto.BACKGROUND_COORDINATES, 1)
                 response.putInt(Proto.AFTER_LOCAL_VISUAL, 1)

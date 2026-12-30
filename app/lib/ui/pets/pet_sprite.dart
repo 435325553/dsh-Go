@@ -61,6 +61,7 @@ class PetSprite extends StatefulWidget {
     this.flip = false,
     this.onEnd,
     this.onShown,
+    this.onLoadError,
     this.bundle,
     this.still = false,
     this.paused = false,
@@ -79,6 +80,7 @@ class PetSprite extends StatefulWidget {
 
   /// A sheet is on screen (the first time after each new animation).
   final VoidCallback? onShown;
+  final VoidCallback? onLoadError;
 
   /// Where the sheets come from; the [DefaultAssetBundle] when null.
   final AssetBundle? bundle;
@@ -220,7 +222,9 @@ class PetSpriteState extends State<PetSprite> with WidgetsBindingObserver, Singl
         return;
       }
       _show(anim, image);
-    }, onError: (Object _) {});
+    }, onError: (Object _) {
+      if (mounted && generation == _generation) widget.onLoadError?.call();
+    });
   }
 
   void _show(PetAnimation anim, ui.Image image) {

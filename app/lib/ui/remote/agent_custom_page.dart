@@ -31,8 +31,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 
 /// Name and command line the add sheet fills in.
-// Agents the Host does not already list (Gemini CLI, OpenCode, Qwen Code, Pi
-// and Antigravity are built in; Claude Code and Codex are native).
+// Hosts predating the MiniMax preset still need its editable command.
 const _presets = [
   ('Goose', 'goose acp'),
   ('Kimi Code', 'kimi acp'),
@@ -413,6 +412,9 @@ class _AddAgentSheetState extends ConsumerState<_AddAgentSheet> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = DshColors.of(context);
+    final hasMiniMax = ref.watch(
+      agentBackendsScanProvider.select((s) => s.snapshot?.backends.any((b) => b.id == 'acp:minimax') ?? false),
+    );
     final words = splitCommandLine(_command.text);
     final client = ref.watch(agentBackendsConnectionProvider.select((connection) => connection?.client));
     final ready =
@@ -439,13 +441,14 @@ class _AddAgentSheetState extends ConsumerState<_AddAgentSheet> {
                         runSpacing: 8,
                         children: [
                           for (final preset in _presets)
-                            CapsuleChoiceChip(
-                              label: preset.$1,
-                              selected: _name.text == preset.$1 && _command.text == preset.$2,
-                              onSelected: () {
-                                if (!_saving) _fill(preset);
-                              },
-                            ),
+                            if (!hasMiniMax || preset.$2 != 'mcode acp')
+                              CapsuleChoiceChip(
+                                label: preset.$1,
+                                selected: _name.text == preset.$1 && _command.text == preset.$2,
+                                onSelected: () {
+                                  if (!_saving) _fill(preset);
+                                },
+                              ),
                         ],
                       ),
                     ),

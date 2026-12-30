@@ -1,8 +1,11 @@
 import 'dart:io';
 
+import 'package:dsh_app/remote/direct/direct_host.dart';
 import 'package:dsh_app/remote/link_status.dart';
+import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/direct_hosts_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_client/dsh_client.dart';
@@ -293,6 +296,96 @@ void main() {
     expect(replacement.answers.single['eventId'], 'ask-A-reconnected');
     expect(h.state.autoApprove, isTrue);
   }));
+
+  test('a new direct login retires the previous transcript and consent at the same URL', () async {
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final a = await _Peer.start('A');
+      final b = await _Peer.start('B');
+      final url = Uri.parse('https://fixture.invalid/dsh');
+      late final DirectHost original;
+      var offline = false;
+      final container = ProviderContainer(
+        overrides: [
+          secretStoreProvider.overrideWithValue(MemorySecretStore()),
+          activeConnectionProvider.overrideWith((ref) {
+            if (offline) return const AsyncData<HostConnection?>(null);
+            final saved = ref.watch(directHostProvider(original.id));
+            final peer = identical(saved, original) ? a : b;
+            return AsyncData(
+              HostConnection(
+                client: peer.client,
+                label: peer.label,
+                isLocal: false,
+                kind: HostKind.direct,
+                hostId: original.id,
+              ),
+            );
+          }),
+        ],
+      );
+      final h = _Harness(a, b, container);
+      final hosts = container.read(directHostsProvider.notifier);
+      Future<DirectHost> save(String value, {DirectHost? existing}) => hosts.saveSession(
+        name: 'Fixture',
+        url: url,
+        session: DshCookie(name: 'test', value: value, authority: url.authority),
+        existing: existing,
+      );
+      try {
+        original = await save('initial');
+        container.read(activeHostProvider.notifier).select(HostRef.direct(original.id));
+        container.read(currentSessionProvider.notifier).select('S');
+        container.listen(chatProvider('S'), (_, _) {});
+        await h.ready(a);
+        a.hold.arm(r'$events/result');
+        await h.enable();
+        await a.hold.received!.future;
+
+        offline = true;
+        container.invalidate(activeConnectionProvider);
+        await container.pump();
+        expect(h.state.controlReady, isFalse);
+        offline = false;
+        container.invalidate(activeConnectionProvider);
+        await container.pump();
+        await h.ready(a);
+        expect(h.state.autoApprove, isTrue);
+
+        // A different saved entry doesn't change this session's owner.
+        await save('unrelated');
+        await container.pump();
+        expect(h.state.autoApprove, isTrue);
+        expect(h.chat.header?.cwd, '/peer-A');
+
+        late void Function() reveal;
+        final respond = b.host.onOpen!;
+        b.host.onOpen = (socket, id, endpoint, args) {
+          if (endpoint != 'session/follow') return;
+          b.follows++;
+          reveal = () => respond(socket, id, endpoint, args);
+        };
+        await save('replacement', existing: original);
+        await container.pump();
+        await waitSync(() => b.follows == 1, 'new login waiting for its own snapshot');
+        expect(h.state.autoApprove, isFalse);
+        expect(h.chat.header, isNull);
+        expect(h.chat.events, isEmpty);
+        expect(h.state.turns, isEmpty);
+
+        reveal();
+        await h.ready(b);
+        b.ask('ask-A-initial');
+        await waitSync(() => h.state.openApproval != null, 'copied id after direct sign-in');
+        a.hold.finish();
+        await container.pump();
+        expect(h.state.openApproval?.eventId, 'ask-A-initial');
+        expect(h.state.autoAnswered, isEmpty);
+        expect(b.answers, isEmpty);
+      } finally {
+        await h.close();
+      }
+    }, RealSyncHttp());
+  });
 
   test('returning after an observed different host does not restore old consent', () => scenario((h) async {
     await h.enable();

@@ -458,5 +458,27 @@
   "botsPetAppShortcutsHint": "플로팅 펫을 길게 누를 때 표시할 앱을 선택합니다.",
   "botsPetOverlayStorageFailed": "지금은 동반자의 파일을 읽을 수 없어요.",
   "botsPetOverlayPageFailed": "동반자 페이지를 열지 못했어요.",
-  "botsPetOverlayChannelFailed": "지금은 플로팅 창 서비스에 연결할 수 없어요."
+  "botsPetOverlayChannelFailed": "지금은 플로팅 창 서비스에 연결할 수 없어요.",
+  "botsPetMotionPreview": "동작 미리보기",
+  "botsPetMotionJuggling": "멀티태스킹",
+  "botsPetMotionSweeping": "청소",
+  "botsPetMotionNotification": "알림",
+  "botsPetMotionAttention": "관심 끌기",
+  "botsPetMotionError": "오류",
+  "botsPetMotionCarrying": "나르기",
+  "botsPetMotionSleeping": "잠자기",
+  "botsPetMotionWaking": "일어나기",
+  "botsPetMotionRoam": "산책",
+  "botsPetMotionDocked": "가장자리에 붙기",
+  "botsPetMotionReaction": "터치 반응",
+  "botsPetMotionDrag": "끌기",
+  "botsPetMotionFailed": "동작을 불러오지 못했습니다",
+  "botsBatchTooLarge": "첨부 파일의 총 크기가 호스트 한도인 {size}를 초과하여 일부 파일을 건너뛰었습니다.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

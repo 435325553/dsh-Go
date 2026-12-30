@@ -6060,6 +6060,53 @@ class L10nJa extends L10n {
   String get botsPetOverlayChannelFailed => '現在、フローティングウィンドウのサービスに接続できません。';
 
   @override
+  String get botsPetMotionPreview => '動きのプレビュー';
+
+  @override
+  String get botsPetMotionJuggling => 'マルチタスク';
+
+  @override
+  String get botsPetMotionSweeping => '掃除';
+
+  @override
+  String get botsPetMotionNotification => '通知';
+
+  @override
+  String get botsPetMotionAttention => '注目を集める';
+
+  @override
+  String get botsPetMotionError => 'エラー';
+
+  @override
+  String get botsPetMotionCarrying => '運搬';
+
+  @override
+  String get botsPetMotionSleeping => '睡眠';
+
+  @override
+  String get botsPetMotionWaking => '目覚め';
+
+  @override
+  String get botsPetMotionRoam => 'お散歩';
+
+  @override
+  String get botsPetMotionDocked => '画面の端';
+
+  @override
+  String get botsPetMotionReaction => 'タッチへの反応';
+
+  @override
+  String get botsPetMotionDrag => 'ドラッグ';
+
+  @override
+  String get botsPetMotionFailed => '動きを読み込めませんでした';
+
+  @override
+  String botsBatchTooLarge(String size) {
+    return '添付ファイルの合計がホストの上限 $size を超えたため、超過分を除きました。';
+  }
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -22943,6 +22990,9 @@ class L10nJa extends L10n {
   String get phoneViewportDeviceHint => '作成時のメイン画面のサイズと密度を使います。大画面は縮小します。サービスが古い場合は更新して再接続するか、縦画面を選んでください。';
 
   @override
+  String get phoneViewportDeviceLandscape => 'メイン画面の比率で横向き';
+
+  @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
 
   @override
@@ -28164,6 +28214,9 @@ class L10nJa extends L10n {
 
   @override
   String get remoteNetworkDirectBudget => '直接接続のタイムアウト';
+
+  @override
+  String get remoteWorkspaceTree => 'プロジェクトツリー';
 
   @override
   String get remotePairEntry => 'QR コードでパソコンをペアリング';

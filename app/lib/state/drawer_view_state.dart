@@ -26,7 +26,10 @@ import 'reply_versions_state.dart';
 import 'session_attention_state.dart';
 import 'session_created_state.dart';
 import 'sessions_state.dart';
+import 'workspace_tree.dart';
 import 'workspaces_state.dart';
+
+export 'workspace_tree.dart' show normalizeWorkspacePath;
 
 part 'drawer_workspace_filing.dart';
 
@@ -627,40 +630,6 @@ bool sameWorkspacePath(String a, String b) {
   return left != null && left == right;
 }
 
-String? normalizeWorkspacePath(String raw) {
-  final trimmed = raw.trim();
-  if (trimmed.isEmpty) return null;
-  final isWindowsDrive =
-      trimmed.length >= 3 &&
-      _isAsciiLetter(trimmed.codeUnitAt(0)) &&
-      trimmed.codeUnitAt(1) == 0x3A && // ':'
-      (trimmed.codeUnitAt(2) == 0x5C || trimmed.codeUnitAt(2) == 0x2F);
-  final isUnc = trimmed.startsWith(r'\\') || trimmed.startsWith('//');
-  if (isWindowsDrive || isUnc) {
-    var normalized = trimmed.replaceAll('/', r'\');
-    if (isWindowsDrive) {
-      while (normalized.length > 3 && normalized.endsWith(r'\')) {
-        normalized = normalized.substring(0, normalized.length - 1);
-      }
-    } else {
-      while (normalized.length > 2 && normalized.endsWith(r'\')) {
-        normalized = normalized.substring(0, normalized.length - 1);
-      }
-    }
-    return normalized.toLowerCase();
-  }
-  if (trimmed.startsWith('/')) {
-    var normalized = trimmed;
-    while (normalized.length > 1 && normalized.endsWith('/')) {
-      normalized = normalized.substring(0, normalized.length - 1);
-    }
-    return normalized;
-  }
-  return null;
-}
-
-bool _isAsciiLetter(int code) => (code >= 0x41 && code <= 0x5A) || (code >= 0x61 && code <= 0x7A);
-
 /// True when `session/list` returned a cold row with no projections at all —
 /// the signature of a session written by another DSH process (such as DSH
 /// Desktop) after this `dsh web` loaded its startup caches.
@@ -932,9 +901,10 @@ final class FolderBlock extends DrawerBlock {
 }
 
 final class ProjectBlock extends DrawerBlock {
-  const ProjectBlock(this.workspace, super.items, {required this.collapsed, required this.pinnedIds});
+  const ProjectBlock(this.workspace, super.items, {required this.collapsed, required this.pinnedIds, this.depth = 0});
 
   final Workspace? workspace;
+  final int depth;
   final bool collapsed;
   final Set<String> pinnedIds;
 }
@@ -968,6 +938,7 @@ List<DrawerBlock> drawerBlocks({
   List<Workspace> projects = const [],
   List<Workspace>? registryOrder,
   Set<String> collapsedProjects = const {},
+  Map<String, String> projectParents = const {},
   Set<String> externalUnindexed = const {},
   ReplyVersionsState? versions,
 }) {
@@ -1019,7 +990,7 @@ List<DrawerBlock> drawerBlocks({
       sessionId: (s) => s.sessionId,
       registryOrder: registryOrder,
     );
-    for (final MapEntry(key: project, value: rows) in groups.entries) {
+    for (final (project, rows, depth) in visibleProjectRows(groups, projectParents, collapsedProjects)) {
       final pinned = {
         for (final s in rows)
           if (organization.isPinned(s.sessionId)) s.sessionId,
@@ -1033,6 +1004,7 @@ List<DrawerBlock> drawerBlocks({
             for (final s in rows)
               if (!pinned.contains(s.sessionId)) s,
           ],
+          depth: depth,
           collapsed: collapsedProjects.contains(project?.workspaceId),
           pinnedIds: pinned,
         ),
@@ -1106,6 +1078,7 @@ final drawerBlocksProvider = Provider.autoDispose.family<List<DrawerBlock>?, Dat
     now: now ?? ref.watch(drawerClockProvider)(),
     scoped: scope.scoped,
     projects: ref.watch(drawerProjectsProvider),
+    projectParents: ref.watch(drawerProjectParentsProvider),
     registryOrder: registry.workspaces,
     collapsedProjects: ref.watch(workspacePrefsProvider.select((p) => p.collapsed)),
     externalUnindexed: ref.watch(_externalUnindexedProvider),

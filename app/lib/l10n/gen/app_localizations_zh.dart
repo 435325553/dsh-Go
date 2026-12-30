@@ -6038,6 +6038,53 @@ class L10nZh extends L10n {
   String get botsPetOverlayChannelFailed => '暂时无法连接悬浮窗服务。';
 
   @override
+  String get botsPetMotionPreview => '动作预览';
+
+  @override
+  String get botsPetMotionJuggling => '多任务';
+
+  @override
+  String get botsPetMotionSweeping => '清扫';
+
+  @override
+  String get botsPetMotionNotification => '消息提醒';
+
+  @override
+  String get botsPetMotionAttention => '引起注意';
+
+  @override
+  String get botsPetMotionError => '出错';
+
+  @override
+  String get botsPetMotionCarrying => '搬运';
+
+  @override
+  String get botsPetMotionSleeping => '睡觉';
+
+  @override
+  String get botsPetMotionWaking => '醒来';
+
+  @override
+  String get botsPetMotionRoam => '漫游';
+
+  @override
+  String get botsPetMotionDocked => '贴边';
+
+  @override
+  String get botsPetMotionReaction => '触摸回应';
+
+  @override
+  String get botsPetMotionDrag => '拖动';
+
+  @override
+  String get botsPetMotionFailed => '动作加载失败';
+
+  @override
+  String botsBatchTooLarge(String size) {
+    return '附件合计超过主机上限 $size，已跳过多出的附件。';
+  }
+
+  @override
   String get brandXiaomi => '小米 / Redmi';
 
   @override
@@ -22837,6 +22884,9 @@ class L10nZh extends L10n {
   String get phoneViewportDeviceHint => '建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。';
 
   @override
+  String get phoneViewportDeviceLandscape => '主屏比例横屏';
+
+  @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
 
   @override
@@ -28047,6 +28097,9 @@ class L10nZh extends L10n {
 
   @override
   String get remoteNetworkDirectBudget => '直连超时设置';
+
+  @override
+  String get remoteWorkspaceTree => '项目树';
 
   @override
   String get remotePairEntry => '扫码配对电脑';

@@ -517,7 +517,7 @@ class _Title extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final turns = view.turns;
-    final title = view.title?.trim() ?? '';
+    final title = ref.watch(agentSessionAliasesProvider)[view.sessionId] ?? view.title?.trim() ?? '';
     final line = !started
         ? (view.opening ? l10n.agentBackendStarting(label) : l10n.agentBackendEmptyHint(label))
         : turns.isEmpty

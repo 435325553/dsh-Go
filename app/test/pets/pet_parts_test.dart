@@ -4,6 +4,7 @@
 // empty state's whale, and 宠物设置.
 
 import 'package:dsh_app/pets/pet_prefs.dart';
+import 'package:dsh_app/pets/pet_sheets.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/pets/pet_state.dart';
 import 'package:dsh_app/state/android_features.dart';
@@ -16,6 +17,7 @@ import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
 import 'package:dsh_app/ui/pets/pet_bubble.dart';
 import 'package:dsh_app/ui/pets/pet_picker.dart';
 import 'package:dsh_app/ui/pets/pet_settings_page.dart';
+import 'package:dsh_app/ui/pets/pet_sprite.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -360,6 +362,63 @@ void main() {
       expect(find.text('只做动作，不冒气泡'), findsOneWidget);
     });
 
+    testWidgets('the animation preview plays one loop locally, can restart it, then returns to idle', (tester) async {
+      final c = await page(tester);
+      final before = c.read(petPrefsProvider);
+      final pack = c.read(petPackProvider(before.packId)).requireValue;
+      final idle = pack.animFor(PetStateName.idle);
+      final action = pack.animFor(PetStateName.thinking);
+      expect(action.loop, isTrue);
+      addTearDown(() {
+        PetSheets.enabled = false;
+        PetSheets.instance.clear();
+      });
+      await warmSheets(tester, pack, [idle, action]);
+      await tester.tap(find.byTooltip('动作预览'));
+      await tester.pumpAndSettle();
+      final preview = find.byWidgetPredicate((w) => w is PetSprite && w.onLoadError != null);
+      PetSprite sprite() => tester.widget<PetSprite>(preview);
+      expect(sprite().anim, same(idle));
+      final tap = find.text(action.name);
+      await tester.ensureVisible(tap);
+      await tester.tap(tap);
+      await tester.pump();
+      expect(sprite().anim.name, action.name);
+      expect(sprite().anim.loop, isFalse);
+      final half = Duration(milliseconds: (action.durationMs / 2).ceil());
+      await tester.pump(half);
+      await tester.tap(tap);
+      await tester.pump();
+      await tester.pump(half);
+      expect(sprite().anim.name, action.name);
+      await tester.pump(half);
+      expect(sprite().anim, same(idle));
+      expect(c.read(petPrefsProvider), before);
+      expect(action.loop, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a missing animation reports failure and a different action can still play', (tester) async {
+      await page(tester);
+      // Sheets are disabled by the test harness until explicitly warmed.
+      await tester.tap(find.byTooltip('动作预览'));
+      await tester.pumpAndSettle();
+      expect(find.text('动作加载失败'), findsOneWidget);
+      addTearDown(() {
+        PetSheets.enabled = false;
+        PetSheets.instance.clear();
+      });
+      final action = deepy.animFor(PetStateName.thinking);
+      await warmSheets(tester, deepy, [action]);
+      final row = find.text(action.name);
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pump();
+      expect(find.text('动作加载失败'), findsNothing);
+      expect(find.byWidgetPredicate((w) => w is PetSprite && w.anim.name == action.name), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('choosing: the pet, its size, quiet; 不显示 folds the rest away', (tester) async {
       final c = await page(tester);
       await tester.tap(find.text('鲸娘'));
@@ -378,6 +437,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(c.read(petPrefsProvider).packId, noPetId);
+      expect(find.byTooltip('动作预览'), findsNothing);
       expect(find.text('安静模式'), findsNothing);
       expect(find.byType(PetPreview), findsNWidgets(builtInPets.length + 1));
     });

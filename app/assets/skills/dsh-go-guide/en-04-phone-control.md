@@ -126,7 +126,7 @@ When approval is needed, the capsule says "Waiting for you below" and the confir
 
 If a handoff card covers a button you need, tap **Hide details**. The card moves to the top and **Stop** stays available. DSH keeps waiting while the original timer runs. When you're done, tap **Show details**, then **Continue**.
 
-If the overlay is unavailable, the in-app handoff dialog appears at the top and asks Android to hide the keyboard. This dialog cannot fold. Choose whether to continue or stop.
+If the overlay is unavailable, the in-app handoff dialog appears at the top and asks Android to hide the keyboard. Tap “Hide details” to collapse the dialog. The timer keeps running and Stop remains available. Tap “Show details” to see Continue again. Even when collapsed, the dialog blocks taps on the page behind it.
 
 If the card does not respond, wait for it to settle, move other floating windows away and tap the button yourself. **Continue** tells DSH you have finished this step. You can also stop the task on the Phone control page.
 
@@ -279,6 +279,8 @@ A background screen can keep a slot after the task ends. On the Phone control pa
 The background display can still be **Not ready** after authorization in Shizuku or Sui, or after Root or Direct ADB connects. Check the reason at the top, then tap **Check this channel again**. Raising the task limit won’t start a background display while available capacity is zero.
 
 If a landscape app looks cropped, open **More settings** on this page, then **Background viewport**. Choose **Landscape** (1600 × 720) or **Portrait** (720 × 1600). This applies to the next new background display. It leaves the current display unchanged and cannot force an app to rotate.
+
+Choose **Landscape with main screen proportions** to keep the longer side horizontal even when holding the phone upright. For a 1200 × 2608 screen, the background display will be about 2347 × 1080. Sizes marked “≈” are estimates based on the current display. The actual size is set when the new display opens.
 
 If the bottom navigation is missing or the layout looks wrong, try **Match main screen**. It samples the main screen’s size, orientation and density when creating the display. Size and density scale down together if the short side exceeds 1080 pixels. The long side is capped at three times the short side. Hand off the current display and open a new one to apply changes. Apps can still choose their own layouts. Older clients may lack this option. If an older privileged service cannot open this viewport, update and reconnect or choose **Portrait**.
 

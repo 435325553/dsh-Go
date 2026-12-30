@@ -99,6 +99,37 @@ class BackgroundDisplayDeadlineTest : AndroidTestCase() {
         } finally { current.close() }
     }
 
+    fun testDeviceLandscapeDoesNotLaunchOnAnOlderDeviceViewportPeer() {
+        val f = Fixture(viewport = BackgroundPolicy.Viewport.DEVICE_LANDSCAPE)
+        try {
+            f.respond = { request -> f.ack(request).apply {
+                putInt(Proto.VIEWPORT_VERSION, 1)
+                putInt(Proto.DEVICE_VIEWPORT_VERSION, 1)
+            } }
+            val error = runCatching { f.display.open(f.target) }.exceptionOrNull()
+            assertEquals(Reasons.of("viewportUnsupported"), error?.message)
+            assertEquals(listOf(Proto.OP_PROBE), f.operations())
+        } finally { f.close() }
+    }
+
+    fun testDeviceLandscapeSendsOnlyThePresetAfterOneProbe() {
+        val f = Fixture(viewport = BackgroundPolicy.Viewport.DEVICE_LANDSCAPE)
+        try {
+            f.respond = { request -> f.ack(request).apply {
+                putInt(Proto.VIEWPORT_VERSION, 1)
+                putInt(Proto.DEVICE_VIEWPORT_VERSION, 1)
+                putInt(Proto.DEVICE_LANDSCAPE_VIEWPORT_VERSION, 1)
+            } }
+            assertTrue(f.display.open(f.target).ok)
+            assertEquals(listOf(Proto.OP_PROBE, Proto.OP_LAUNCH), f.operations())
+            val request = f.requests.last()
+            assertFalse(request.containsKey(Proto.SHORT_SIDE))
+            val preset = checkNotNull(BackgroundPolicy.Viewport.parse(request.get(Proto.VIEWPORT_PRESET)))
+            assertEquals(BackgroundPolicy.ViewportMetrics(2347, 1080, 432),
+                preset.metrics { BackgroundPolicy.ViewportMetrics(1200, 2608, 480) })
+        } finally { f.close() }
+    }
+
     fun testOpenCapturesTheAbsoluteDeadlineBeforeEnteringItsIoThread() {
         val f = Fixture()
         try {

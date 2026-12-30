@@ -11,6 +11,17 @@ import io.github.ccch1mneyyy.dsh_app.pet.Side
 import io.github.ccch1mneyyy.dsh_app.pet.SafeArea
 
 class OverlayModelTest {
+    @Test fun statusReturningDuringFadeCancelsThePendingReplacement() {
+        assertEquals(LineChange.ROLL, lineChange("reading", "reading", "waiting", true))
+        // Waiting is queued, but reading is still on the screen.
+        assertEquals(LineChange.SET, lineChange("waiting", "reading", "reading", true))
+        assertEquals(LineChange.SET, lineChange("waiting", "reading", "stopped", true))
+        assertEquals(LineChange.SET, lineChange("waiting", "reading", "waiting", true))
+        assertEquals(LineChange.KEEP, lineChange("waiting", "waiting", "waiting", true))
+        assertEquals(LineChange.SET, lineChange("waiting", "waiting", "waiting", false))
+        assertEquals(LineChange.SET, lineChange(null, "", "reading", true))
+    }
+
     // The core's own formats (values-zh/i18n_strings.xml, values/i18n_strings.xml).
     private val zh = StatusLines("免确认 · %1\$s", "DSH 正在操作 · %1\$s")
     private val en = StatusLines("No approval needed · %1\$s", "DSH is acting · %1\$s")

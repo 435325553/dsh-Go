@@ -163,6 +163,7 @@ void refreshAfterSubscriptionChange(WidgetRef ref) =>
 void refreshAfterSubscriptionChangeIn(ProviderContainer scope) {
   scope.read(readListCredentialEpochProvider.notifier).advance();
   scope.invalidate(subscriptionsProvider);
+  scope.invalidate(subscriptionProfileProvider);
   scope.invalidate(customProvidersProvider);
   scope.invalidate(modelCatalogProvider);
 }

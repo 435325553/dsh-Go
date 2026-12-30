@@ -12,6 +12,7 @@ import 'package:dsh_app/ui/plugins/view/plugin_view.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures.dart';
@@ -225,6 +226,98 @@ void main() {
       expect(find.byType(PluginToolCard), findsOneWidget);
       for (final label in ['Ready', '75%', '1. Check', 'Berlin', '23', 'Pending review']) {
         expect(find.textContaining(label, findRichText: true), findsOneWidget, reason: label);
+      }
+    });
+
+    for (final placement in [ToolCardPlacement.inline, ToolCardPlacement.cardOnly]) {
+      testWidgets('static snapshot text can be selected and copied in ${placement.name}', (tester) async {
+        final copied = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+          return null;
+        });
+        final item = replayed(ok, name: 'ui_render', args: card);
+        await pumpRows(tester, [item], card: placement);
+        final word = find.text('Sunny');
+        await tester.longPressAt(tester.getTopLeft(word) + const Offset(10, 10));
+        await pumpFrames(tester, 18);
+        await tester.tap(find.widgetWithText(TextSelectionToolbarTextButton, '复制'));
+        await pumpFrames(tester, 12);
+        expect(copied, ['Sunny']);
+        if (placement == ToolCardPlacement.inline) {
+          await tester.tap(find.text('详情'));
+          await pumpFrames(tester, 12);
+          expect(find.byType(ToolDetail), findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('static snapshot measurements and numeric identifiers retain their saved precision', (tester) async {
+      final item = replayed(
+        ok,
+        name: 'ui_render',
+        args: {
+          'root': 'page',
+          'components': [
+            {
+              'id': 'page',
+              'type': 'Card',
+              'children': ['amount', 'table'],
+            },
+            {
+              'id': 'amount',
+              'type': 'Stat',
+              'props': {'label': 'Measurement', 'value': 0.00125},
+            },
+            {
+              'id': 'table',
+              'type': 'Table',
+              'props': {
+                'columns': ['Record', 'Delta'],
+                'rows': [
+                  [9007199254740993, -0.0007],
+                ],
+              },
+            },
+          ],
+        },
+      );
+      await pumpRows(tester, [item]);
+      for (final literal in ['0.00125', '9007199254740993', '-0.0007']) {
+        expect(find.textContaining(literal, findRichText: true), findsOneWidget, reason: literal);
+      }
+    });
+
+    test('static snapshot cannot replace the result with a partial table or placeholder', () {
+      for (final components in [
+        [
+          {
+            'id': 'box',
+            'type': 'Table',
+            'props': {
+              'columns': ['Task'],
+              'rows': [
+                ['Backup', 'Failed'],
+              ],
+            },
+          },
+        ],
+        [
+          for (var i = 0; i < 7; i++)
+            {
+              'id': i == 0 ? 'box' : 'level$i',
+              'type': 'Stack',
+              'children': ['level${i + 1}'],
+            },
+          {
+            'id': 'level7',
+            'type': 'Text',
+            'props': {'text': 'Failed'},
+          },
+        ],
+      ]) {
+        final item = tool('i', 'ui_render', {...card, 'components': components}, meta: ok);
+        expect(hasToolCard(item), isFalse);
       }
     });
 
@@ -488,6 +581,31 @@ void main() {
         matching: find.byType(InkWell),
       );
       expect(card.evaluate().where((e) => (e.widget as InkWell).onTap != null), isEmpty);
+    });
+
+    testWidgets('static snapshot selection leaves links inert and code copy usable', (tester) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied.add((call.arguments as Map)['text'] as String);
+        return null;
+      });
+      final item = weather('a', meta: {
+        'dsh-go/view': {
+          'v': 2,
+          'type': 'stack',
+          'children': [
+            {'type': 'text', 'text': '[Status](https://example.test)'},
+            {'type': 'codeBlock', 'language': 'text', 'code': 'Saved output'},
+          ],
+        },
+      });
+      await pumpRows(tester, [item]);
+      await tester.tap(find.text('Status'));
+      expect(copied, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('plugin-code-copy:view.children[1]')));
+      await pumpFrames(tester, 12);
+      expect(copied, ['Saved output']);
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('a session log written by DSH 0.2.1-rc.2', (tester) async {

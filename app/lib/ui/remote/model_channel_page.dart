@@ -133,7 +133,7 @@ class _ModelChannelPageState extends ConsumerState<ModelChannelPage> with FieldP
     final endpoints = _draft.endpointMap;
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _keyError = _needsKey && key.isEmpty ? l10n.agentApiKeyMissing : null;
+      _keyError = _needsKey && key.isEmpty ? l10n.agentApiKeyMissing : _draft.keyError;
       _badProtocol = _draft.badEndpoint;
       // A known service's agents know its models; an address of one's own has to name them.
       _modelError = presetOfEndpoints(endpoints) == null && _draft.models.isEmpty ? l10n.channelModelsMissing : null;
@@ -243,9 +243,12 @@ class _ModelChannelPageState extends ConsumerState<ModelChannelPage> with FieldP
     final l10n = context.l10n;
     final actions = ref.read(modelChannelActionsProvider);
     final key = _draft.typedKey;
-    if (backend == channelDshId && on && key.isEmpty) {
-      setState(() => _keyError = l10n.modelChannelDshNeedsKey);
-      return;
+    if (backend == channelDshId && on) {
+      final error = key.isEmpty ? l10n.modelChannelDshNeedsKey : _draft.keyError;
+      if (error != null) {
+        setState(() => _keyError = error);
+        return;
+      }
     }
     final target = _targets.where((t) => t.backend == backend).firstOrNull;
     setState(() => _busy = backend);

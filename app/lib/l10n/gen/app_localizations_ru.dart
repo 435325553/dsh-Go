@@ -6586,6 +6586,53 @@ class L10nRu extends L10n {
   String get botsPetOverlayChannelFailed => 'Сейчас не удаётся подключиться к службе плавающего окна.';
 
   @override
+  String get botsPetMotionPreview => 'Предпросмотр анимаций';
+
+  @override
+  String get botsPetMotionJuggling => 'Многозадачность';
+
+  @override
+  String get botsPetMotionSweeping => 'Уборка';
+
+  @override
+  String get botsPetMotionNotification => 'Уведомление';
+
+  @override
+  String get botsPetMotionAttention => 'Привлечение внимания';
+
+  @override
+  String get botsPetMotionError => 'Ошибка';
+
+  @override
+  String get botsPetMotionCarrying => 'Перенос';
+
+  @override
+  String get botsPetMotionSleeping => 'Сон';
+
+  @override
+  String get botsPetMotionWaking => 'Пробуждение';
+
+  @override
+  String get botsPetMotionRoam => 'Прогулка';
+
+  @override
+  String get botsPetMotionDocked => 'У края экрана';
+
+  @override
+  String get botsPetMotionReaction => 'Реакция на касание';
+
+  @override
+  String get botsPetMotionDrag => 'Перетаскивание';
+
+  @override
+  String get botsPetMotionFailed => 'Не удалось загрузить анимацию';
+
+  @override
+  String botsBatchTooLarge(String size) {
+    return 'Вложения сверх лимита хоста в $size на сообщение пропущены.';
+  }
+
+  @override
   String get brandXiaomi => 'Xiaomi / Redmi';
 
   @override
@@ -24836,6 +24883,9 @@ class L10nRu extends L10n {
       'Размер и плотность основного экрана на момент создания. Большие экраны уменьшаются. Если версия службы устарела, обновите её и подключитесь снова или выберите книжную ориентацию.';
 
   @override
+  String get phoneViewportDeviceLandscape => 'Альбомная с пропорциями основного экрана';
+
+  @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
 
   @override
@@ -30641,6 +30691,9 @@ class L10nRu extends L10n {
 
   @override
   String get remoteNetworkDirectBudget => 'Лимит прямого подключения';
+
+  @override
+  String get remoteWorkspaceTree => 'Дерево проектов';
 
   @override
   String get remotePairEntry => 'Сопрячь компьютер по QR';

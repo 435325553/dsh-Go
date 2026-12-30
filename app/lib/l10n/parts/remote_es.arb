@@ -650,5 +650,6 @@
   "remoteNetworkRemoteCandidate": "Candidato host remoto recibido",
   "remoteNetworkNotObserved": "Sin observar",
   "remoteNetworkIceLookup": "Tiempo de consulta de servidores ICE",
-  "remoteNetworkDirectBudget": "Tiempo límite de conexión directa"
+  "remoteNetworkDirectBudget": "Tiempo límite de conexión directa",
+  "remoteWorkspaceTree": "Árbol de proyectos"
 }

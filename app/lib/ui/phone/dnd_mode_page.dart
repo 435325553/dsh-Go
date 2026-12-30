@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +22,18 @@ import '../theme/theme.dart';
 import 'phone_widgets.dart';
 import 'background_preview.dart';
 import 'restricted_settings_guide.dart' show RomFamily;
+
+/// A preview only. The privileged process samples the display at creation
+/// and applies the same size budget in BackgroundPolicy.ViewportMetrics.fit.
+String? _viewportSize(PhoneBackgroundViewport preset, Size display) {
+  if (preset == PhoneBackgroundViewport.portrait) return '720 × 1600';
+  if (preset == PhoneBackgroundViewport.landscape) return '1600 × 720';
+  if (display.isEmpty) return null;
+  final short = math.min(display.shortestSide.round(), 1080);
+  final long = math.min((display.longestSide * short / display.shortestSide).round(), short * 3);
+  final landscape = preset == PhoneBackgroundViewport.deviceLandscape || display.width > display.height;
+  return landscape ? '≈ $long × $short' : '≈ $short × $long';
+}
 
 /// Shizuku's own download page (official site).
 const shizukuDownloadUrl = 'https://shizuku.rikka.app/download/';
@@ -98,14 +111,14 @@ class PhoneDndPage extends ConsumerStatefulWidget {
   ConsumerState<PhoneDndPage> createState() => _PhoneDndPageState();
 }
 
-class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
+class _PhoneDndPageState extends ConsumerState<PhoneDndPage> with WidgetsBindingObserver {
   /// The channel unfolded under its row: null until a row is tapped (till then
   /// the one in use unfolds while it isn't ready), off for none.
   PhonePrivilegedMode? _open;
   Object? _pending;
   bool get _busy => _pending != null;
   ({String text, bool Function(PhoneBackgroundStatus)? recovered})? _error;
-  late final AppLifecycleListener _lifecycle;
+  Size _displaySize = Size.zero;
 
   PhoneController get _phone => ref.read(phoneProvider.notifier);
   bool get _ready => ref.read(phoneProvider).status.ready;
@@ -113,12 +126,29 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_phone.refreshStatus()));
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_phone.refreshStatus());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _displaySize = View.of(context).display.size;
+  }
+
+  @override
+  void didChangeMetrics() {
+    final size = View.of(context).display.size;
+    if (size != _displaySize) setState(() => _displaySize = size);
   }
 
   @override
   void dispose() {
-    _lifecycle.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -404,6 +434,7 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
               PhoneBackgroundViewport.portrait,
               PhoneBackgroundViewport.landscape,
               if (bg.supportsDeviceViewport) PhoneBackgroundViewport.device,
+              if (bg.supportsDeviceLandscapeViewport) PhoneBackgroundViewport.deviceLandscape,
             ])
               Semantics(
                 selected: viewport == preset,
@@ -415,7 +446,10 @@ class _PhoneDndPageState extends ConsumerState<PhoneDndPage> {
                     PhoneBackgroundViewport.portrait => l10n.phoneViewportPortrait,
                     PhoneBackgroundViewport.landscape => l10n.phoneViewportLandscape,
                     PhoneBackgroundViewport.device => l10n.phoneViewportDevice,
+                    PhoneBackgroundViewport.deviceLandscape => l10n.phoneViewportDeviceLandscape,
                   },
+                  titleMaxLines: 4,
+                  value: _viewportSize(preset, _displaySize),
                   subtitle: preset == PhoneBackgroundViewport.device ? l10n.phoneViewportDeviceHint : null,
                   subtitleMaxLines: 10,
                   onTap: !_ready || _busy || viewport == preset

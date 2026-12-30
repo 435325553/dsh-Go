@@ -139,6 +139,48 @@ void main() {
       expect(_titles(tester), hasLength(6));
     });
 
+    testWidgets('project tree follows registered parents and can switch back to flat projects', (tester) async {
+      final host = FakeWorkspaceHost()
+        ..seedWorkspace('/work', title: 'Root')
+        ..seedWorkspace('/work/app', title: 'App')
+        ..seedWorkspace('/work/app/docs/', title: 'Docs', sessionIds: ['guide'])
+        ..seedWorkspace('/work/apple', title: 'Apple', sessionIds: ['fruit'])
+        ..seedSession('guide', 'Nested guide', sampleNow)
+        ..seedSession('fruit', 'Sibling fruit', sampleNow);
+      final app = await _pump(
+        tester,
+        HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
+        _live(host),
+      );
+      await _openSwitcher(tester);
+      await tester.tap(find.text('项目树'));
+      await _settle(tester);
+      expect(tester.getTopLeft(find.text('Root')).dy, lessThan(tester.getTopLeft(find.text('App')).dy));
+      expect(tester.getTopLeft(find.text('Docs')).dx, greaterThan(tester.getTopLeft(find.text('App')).dx));
+      expect(
+        tester.getTopLeft(find.text('Nested guide')).dx,
+        greaterThan(tester.getTopLeft(find.text('Sibling fruit')).dx),
+      );
+      await tester.tap(find.byKey(const ValueKey('project-header-ws-2')));
+      await _settle(tester);
+      expect(find.text('Docs'), findsNothing);
+      expect(_titles(tester), ['Sibling fruit']);
+      await tester.tap(find.byKey(const ValueKey('project-header-ws-1')));
+      await _settle(tester);
+      expect(find.text('Apple'), findsNothing);
+      expect(_titles(tester), isEmpty);
+      await tester.tap(find.byKey(const ValueKey('project-header-ws-1')));
+      await _settle(tester);
+      expect(_titles(tester), ['Sibling fruit'], reason: 'keep the previous child collapse');
+      final prefs = WorkspacePrefs.fromJson(app.read(workspacePrefsProvider).toJson());
+      expect(prefs.toJson()['nestedProjects'], isTrue);
+      await _openSwitcher(tester);
+      await tester.tap(find.text('项目'));
+      await _settle(tester);
+      expect(_titles(tester), contains('Nested guide'));
+      expect(app.read(workspacePrefsProvider).byProject, isTrue);
+    });
+
     testWidgets('the switcher filters the list; 全部对话 shows everything again', (tester) async {
       final host = sampleWorkspaceHost();
       final container = await _pump(
@@ -863,6 +905,66 @@ void main() {
       await prefs.toggleProject('ws-2');
       await _settle(tester);
       expect(_titles(tester), ['Shared']);
+    });
+
+    testWidgets('project tree collapse removes hidden selections while leaving unrelated chats visible', (
+      tester,
+    ) async {
+      final host = FakeWorkspaceHost()
+        ..seedWorkspace('/work/', title: 'Root')
+        ..seedWorkspace('/work/category/child', title: 'Child', sessionIds: ['child'])
+        ..seedWorkspace('/other', title: 'Other', sessionIds: ['other'])
+        ..seedSession('child', 'Nested', sampleNow)
+        ..seedSession('other', 'Unrelated', sampleNow);
+      final app = await _pump(tester, projectSidebar(), thisComputerOverrides(host));
+      await _openSwitcher(tester);
+      await tester.tap(find.text('项目树'));
+      await _settle(tester);
+      app.read(drawerSelectionProvider.notifier)
+        ..start('child')
+        ..toggle('other');
+      await _settle(tester);
+      await tester.tap(find.text('Root'));
+      await _settle(tester);
+      expect(app.read(drawerSelectionProvider), {'other'});
+      expect(drawerSelectableIds(app.read(drawerBlocksProvider(null))!), ['other']);
+      expect(_titles(tester), ['Unrelated']);
+      app.read(drawerSelectionProvider.notifier).end();
+      await app.read(workspacePrefsProvider.notifier).showProjects(startIn: 'ws-2');
+      await _settle(tester);
+      expect(_titles(tester), contains('Nested'));
+      expect(app.read(workspacePrefsProvider).selected, 'ws-2');
+    });
+
+    testWidgets('project tree shares Windows path ownership and collapse with external agents', (tester) async {
+      final host = FakeWorkspaceHost()
+        ..seedWorkspace(r'C:\work', title: 'Root')
+        ..seedWorkspace('c:/WORK/app', title: 'Nested')
+        ..seedWorkspace(r'D:\work\app', title: 'Other');
+      final app = await _pump(tester, projectSidebar(), [
+        ...thisComputerOverrides(host),
+        activeAgentBackendProvider.overrideWithValue('test-backend'),
+        agentBackendsConnectionProvider.overrideWithValue(null),
+        agentSessionRowsProvider(null).overrideWithValue(const [
+          (session: AgentSessionSummary(id: 'a', title: 'Chat A', cwd: 'C:/work/app'), current: false, running: false),
+          (session: AgentSessionSummary(id: 'b', title: 'Chat B', cwd: 'D:/work/app'), current: false, running: false),
+        ]),
+      ]);
+      await _openSwitcher(tester);
+      await tester.tap(find.text('项目树'));
+      await _settle(tester);
+      expect(tester.getTopLeft(find.text('Nested')).dx, greaterThan(tester.getTopLeft(find.text('Root')).dx));
+      await tester.tap(find.text('Root'));
+      await _settle(tester);
+      expect(find.text('Nested'), findsNothing);
+      expect(find.text('Chat A'), findsNothing);
+      expect(find.text('Chat B'), findsOneWidget);
+      await tester.tap(find.text('Root'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('project-chat-ws-2')));
+      await _settle(tester);
+      expect(app.read(workspacePrefsProvider).selected, 'ws-2');
+      expect(app.read(workspacePrefsProvider).toJson()['nestedProjects'], isTrue);
     });
 
     testWidgets('desktop external agents keep all project histories when choosing a new chat directory', (

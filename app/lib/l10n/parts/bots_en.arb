@@ -479,5 +479,27 @@
   "botsPetAppShortcutsHint": "Choose apps for the floating pet’s long-press menu.",
   "botsPetOverlayStorageFailed": "Can’t read the companion’s files right now.",
   "botsPetOverlayPageFailed": "Couldn’t open the companion’s page.",
-  "botsPetOverlayChannelFailed": "Can’t connect to the floating window service right now."
+  "botsPetOverlayChannelFailed": "Can’t connect to the floating window service right now.",
+  "botsPetMotionPreview": "Preview animations",
+  "botsPetMotionJuggling": "Multitasking",
+  "botsPetMotionSweeping": "Sweeping",
+  "botsPetMotionNotification": "Notification",
+  "botsPetMotionAttention": "Getting attention",
+  "botsPetMotionError": "Error",
+  "botsPetMotionCarrying": "Carrying",
+  "botsPetMotionSleeping": "Sleeping",
+  "botsPetMotionWaking": "Waking up",
+  "botsPetMotionRoam": "Roaming",
+  "botsPetMotionDocked": "At the edge",
+  "botsPetMotionReaction": "Touch response",
+  "botsPetMotionDrag": "Dragging",
+  "botsPetMotionFailed": "Couldn’t load this animation",
+  "botsBatchTooLarge": "The host accepts up to {size} per message. Extra attachments were skipped.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

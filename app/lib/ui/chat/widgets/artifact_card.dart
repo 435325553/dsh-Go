@@ -17,6 +17,7 @@ import '../../../plugins/native/native_model.dart' show NativeSurface;
 import '../../../state/android_features.dart';
 import '../../../state/artifact_files.dart';
 import '../../../state/artifacts.dart';
+import '../../../state/attachments.dart' show chatImageThumbnail;
 import '../../common/app_sheet.dart';
 import '../../common/sheet_title_bar.dart';
 import '../../plugins/native/native_context_actions.dart' show NativeContextActionGroups, nativeArtifactId;
@@ -394,7 +395,7 @@ class ArtifactThumb extends ConsumerWidget {
           child: Squircle.clip(
             radius: 10,
             child: Image(
-              image: ResizeImage(image, width: (size * MediaQuery.devicePixelRatioOf(context)).round()),
+              image: chatImageThumbnail(image, width: size, dpr: MediaQuery.devicePixelRatioOf(context)),
               fit: BoxFit.cover,
               gaplessPlayback: true,
               errorBuilder: (_, _, _) => _icon(context),

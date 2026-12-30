@@ -208,7 +208,7 @@ internal object PhonePromptUi {
                 else -> { ready(); button.text = AppStrings.get(ctx, R.string.overlay_take_over_failed) }
             }
         }
-        button = PromptButton(ctx, armedAt) { p.live }.apply {
+        button = PromptButton(ctx, armedAt) { p.live && !p.handoffFolded }.apply {
             text = idle
             style(this)
             setOnClickListener {

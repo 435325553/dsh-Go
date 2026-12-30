@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/widgets.dart';
 
 import '../../../state/model_channels_state.dart';
-import '../../../state/providers_state.dart' show normalizeProviderKey;
+import '../../../state/providers_state.dart' show normalizeProviderKey, serviceAccountKeyError;
 import '../../common/masked_text_controller.dart';
 
 /// One address of the channel: a protocol and its base URL.
@@ -210,6 +210,7 @@ class ChannelDraft extends ChangeNotifier {
   Map<String, String> get endpointMap => {for (final e in endpoints) e.protocol: e.url.text.trim()};
 
   String get typedKey => normalizeProviderKey(key.text);
+  String? get keyError => serviceAccountKeyError(typedKey);
 
   Map<String, String> get slotMap => {
     ..._otherSlots,

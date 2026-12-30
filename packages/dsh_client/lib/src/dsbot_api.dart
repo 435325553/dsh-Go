@@ -771,6 +771,8 @@ class DsBotTeam {
   final JsonMap imageLimits;
 
   int? get maxImageBytes => asInt(imageLimits['maxImageBytes']);
+  int? get maxFileBytes => asInt(imageLimits['maxFileBytes']);
+  int? get maxBatchBytes => asInt(imageLimits['maxBatchBytes']);
   int? get maxMessageImageBytes => asInt(imageLimits['maxMessageImageBytes']);
   int? get maxImagesPerMessage => asInt(imageLimits['maxImagesPerMessage']);
   List<String> get imageTypes => asStringList(imageLimits['mediaTypes']);
@@ -875,6 +877,7 @@ class DsBotItem {
     this.role,
     this.roomId,
     this.images = 0,
+    this.fileNames = const [],
     this.duration,
     this.live = false,
     this.whole,
@@ -912,6 +915,7 @@ class DsBotItem {
       role: asString(map['role']),
       roomId: asString(map['roomId']),
       images: asInt(map['images']) ?? 0,
+      fileNames: [for (final entry in asListOrEmpty(map['fileRefs'])) ?asString(asMap(entry)?['name'])],
       duration: asInt(map['duration']) == null ? null : Duration(milliseconds: asInt(map['duration'])!),
       live: asBool(map['live']) ?? false,
       whole: whole == null ? null : DsBotLongText(asInt(whole['length']) ?? 0, asMapOrEmpty(whole['file'])),
@@ -946,6 +950,7 @@ class DsBotItem {
   final String? role;
   final String? roomId;
   final int images;
+  final List<String> fileNames;
   final Duration? duration;
 
   /// Said in the round still running; replaced by the logged one later.
@@ -962,7 +967,12 @@ class DsBotItem {
   bool sameAs(DsBotItem other) {
     if (id != null && other.id != null) return id == other.id;
     if (kind == DsBotItemKind.view && (callId != other.callId || pending != other.pending)) return false;
-    return kind == other.kind && time == other.time && text == other.text;
+    if (kind != other.kind || time != other.time || text != other.text || images != other.images) return false;
+    if (fileNames.length != other.fileNames.length) return false;
+    for (var i = 0; i < fileNames.length; i++) {
+      if (fileNames[i] != other.fileNames[i]) return false;
+    }
+    return true;
   }
 }
 
@@ -1487,10 +1497,16 @@ class DsBotApi {
   }
 
   /// Sends [text] to a Bot (its id) or a group (its id).
-  Future<void> send(String conversationId, String text, {List<String> images = const []}) => call('send', {
+  Future<void> send(
+    String conversationId,
+    String text, {
+    List<String> images = const [],
+    List<String> files = const [],
+  }) => call('send', {
     'sessionId': conversationId,
     'text': text,
     if (images.isNotEmpty) 'images': images,
+    if (files.isNotEmpty) 'files': files,
   }, const Duration(seconds: 40));
 
   /// Reads the Host's bounded preview, retaining its completeness metadata.

@@ -650,5 +650,6 @@
   "remoteNetworkRemoteCandidate": "Получен host-кандидат другой стороны",
   "remoteNetworkNotObserved": "Не наблюдалось",
   "remoteNetworkIceLookup": "Время получения серверов ICE",
-  "remoteNetworkDirectBudget": "Лимит прямого подключения"
+  "remoteNetworkDirectBudget": "Лимит прямого подключения",
+  "remoteWorkspaceTree": "Дерево проектов"
 }

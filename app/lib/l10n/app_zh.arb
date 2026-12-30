@@ -3756,6 +3756,28 @@
   "botsPetOverlayStorageFailed": "暂时无法读取伙伴资料。",
   "botsPetOverlayPageFailed": "伙伴页面启动失败。",
   "botsPetOverlayChannelFailed": "暂时无法连接悬浮窗服务。",
+  "botsPetMotionPreview": "动作预览",
+  "botsPetMotionJuggling": "多任务",
+  "botsPetMotionSweeping": "清扫",
+  "botsPetMotionNotification": "消息提醒",
+  "botsPetMotionAttention": "引起注意",
+  "botsPetMotionError": "出错",
+  "botsPetMotionCarrying": "搬运",
+  "botsPetMotionSleeping": "睡觉",
+  "botsPetMotionWaking": "醒来",
+  "botsPetMotionRoam": "漫游",
+  "botsPetMotionDocked": "贴边",
+  "botsPetMotionReaction": "触摸回应",
+  "botsPetMotionDrag": "拖动",
+  "botsPetMotionFailed": "动作加载失败",
+  "botsBatchTooLarge": "附件合计超过主机上限 {size}，已跳过多出的附件。",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "brandXiaomi": "小米 / Redmi",
   "brandHuawei": "华为",
   "brandHonor": "荣耀",
@@ -13386,6 +13408,7 @@
   "phoneSelfCheckProbeScope": "这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。",
   "phoneViewportDevice": "跟随主屏",
   "phoneViewportDeviceHint": "建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。",
+  "phoneViewportDeviceLandscape": "主屏比例横屏",
   "phoneTaskResultReady": "任务完成 · 查看结果",
   "phoneTaskEndedResult": "任务已结束 · 查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",
@@ -16938,6 +16961,7 @@
   "remoteNetworkNotObserved": "未观测到",
   "remoteNetworkIceLookup": "获取 ICE 服务耗时",
   "remoteNetworkDirectBudget": "直连超时设置",
+  "remoteWorkspaceTree": "项目树",
   "remotePairEntry": "扫码配对电脑",
   "remotePairTitle": "扫码配对电脑",
   "remotePairSubtitle": "免注册 Remote 账号，不传 DeepSeek 密码或登录凭据",

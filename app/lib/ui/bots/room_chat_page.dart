@@ -237,7 +237,12 @@ class _RoomChatPageState extends ConsumerState<RoomChatPage> {
                   BotStreamingRow() => const SizedBox.shrink(),
                   BotTypingRow(:final bot, :final label) => BotTypingLine(bot: bot, label: label),
                   BotItemRow(:final item, :final continued) => switch (item.kind) {
-                    DsBotItemKind.user => BotUserMessage(text: item.text, images: item.images, onQuote: onQuote),
+                    DsBotItemKind.user => BotUserMessage(
+                      text: item.text,
+                      images: item.images,
+                      fileNames: item.fileNames,
+                      onQuote: onQuote,
+                    ),
                     DsBotItemKind.bot => GroupMessage(
                       item: item,
                       bot: team.bot(item.botId),

@@ -78,8 +78,8 @@ class EdgeSnapTest {
         val reach = FramePx(0, 0, w, h)
         val right = Dock(Side.RIGHT, 0.5f)
         val left = Dock(Side.LEFT, 0.5f)
-        val tr = EdgeSnap.tucked(right, w, reach, portrait, m)
-        val tl = EdgeSnap.tucked(left, w, reach, landscape, m)
+        val tr = EdgeSnap.tucked(right, reach, reach, portrait, m)
+        val tl = EdgeSnap.tucked(left, reach, reach, landscape, m)
         // Half on screen, the cutout's inset kept on the left; the height as docked.
         assertEquals(1080 - (w - w / 2), tr.x)
         assertEquals(EdgeSnap.position(right, reach, portrait, m).y, tr.y)
@@ -90,6 +90,28 @@ class EdgeSnapTest {
         assertTrue(pr.x < tr.x && pr.x > EdgeSnap.position(right, reach, portrait, m).x)
         assertTrue(pl.x > tl.x)
         assertEquals(tr.y, pr.y)
+    }
+
+    @Test fun aWideActionDoesNotPushTheWholeIdleBodyOutOfSightOrLeaveAnInvisibleStrip() {
+        val wide = PetBox(0f, 0f, 180f, 36f)
+        for (x in listOf(12f, 144f)) {
+            val body = PetBox(x, 0f, 24f, 36f)
+            val idle = PetAnimation("idle", "idle.png", 24, 36, 1, body, listOf(PetFrame(0, 50)), true)
+            val wideAction = idle.copy(name = "working", frameW = 180, box = wide)
+            val frames = PetFrames(wide, 1f, null, listOf(idle, wideAction), body)
+            for (side in Side.entries) {
+                val dock = Dock(side, 0.5f)
+                val at = EdgeSnap.tucked(dock, frames.body, frames.reach, landscape, m)
+                val drawn = frames.body.at(at)
+                val boundary = if (side == Side.LEFT) landscape.left else landscape.screenW - landscape.right
+                assertEquals(boundary - 12, drawn.left)
+                assertEquals(boundary + 12, drawn.right)
+            }
+            // Trim transparent space only while tucked; keep both cells during a blend.
+            assertEquals(frames.body, frames.frameFor(idle, holding = false, tucked = true))
+            assertEquals(frames.rest, frames.frameFor(idle, holding = false, fadingFrom = wideAction, tucked = true))
+            assertEquals(frames.rest, frames.frameFor(idle, holding = false))
+        }
     }
 
     @Test fun herFloatLeansOnTheSideOrTucksHalfPastIt() {

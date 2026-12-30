@@ -863,7 +863,7 @@ internal object PetOverlay {
     private fun dockedRest(v: PetView, area: SafeArea = safeArea()): WindowPos = when {
         v.companionGeometry != null ->
             EdgeSnap.hug(dock, v.frame.width, v.frame.height, area, edge(v.context), v.context.dp(HUG_DP), tucking.tucked)
-        tucking.tucked -> EdgeSnap.tucked(dock, v.pixelWidth, v.reach, area, edge(v.context))
+        tucking.tucked -> EdgeSnap.tucked(dock, v.pixelBody, v.reach, area, edge(v.context))
         else -> EdgeSnap.position(dock, v.reach, area, edge(v.context))
     }.let { if (petLift == 0) it else WindowPos(it.x, it.y - petLift) }
 
@@ -888,7 +888,7 @@ internal object PetOverlay {
         val home = dockedRest(v, area)
         val out = peeking.out
         if (out == 0f || !tucking.tucked) return home
-        val far = EdgeSnap.peek(home, dock.side, if (v.companionGeometry == null) v.pixelWidth else v.frame.width)
+        val far = EdgeSnap.peek(home, dock.side, if (v.companionGeometry == null) v.pixelBody.width else v.frame.width)
         return WindowPos(home.x + ((far.x - home.x) * out).roundToInt(), home.y)
     }
 
@@ -938,7 +938,10 @@ internal object PetOverlay {
         val v = petView ?: return
         val side = if (tucking.tucked) dock.side else null
         companionView?.edge(side, looking)
-        if (companionView == null) retarget()
+        if (companionView == null) {
+            retarget()
+            fitFrame()
+        }
         val to = when {
             v.companionGeometry != null || side == null || looking -> 0f
             loaded?.pack?.dockedPose(side) != null -> 0f
@@ -1225,7 +1228,7 @@ internal object PetOverlay {
         val p = petParams ?: return
         val l = loaded ?: return
         if (!alive(petTicket)) return
-        val next = l.frames.frameFor(v.shown, dragging, v.fadingFrom)
+        val next = l.frames.frameFor(v.shown, dragging, v.fadingFrom, tucked = tucking.tucked)
         if (next == v.frame) return
         val rest = restPos(v, p)
         v.setFrame(next)

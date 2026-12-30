@@ -12,7 +12,7 @@ import '../../theme/theme.dart';
 import '../empty_actions.dart' show quietCardRim, quietChipFill;
 
 /// The asset of [id]'s mark, and whether it is a one-colour mask; null when
-/// the agent has none. A custom agent named Goose gets Goose's.
+/// the agent has none. Custom names can match a known mark.
 ({String asset, bool mono})? agentMarkOf(String id, {String label = ''}) {
   final name = switch (id) {
     AgentMark.dshId || 'acp:dsh' || 'dsh-desktop' => 'dsh',
@@ -23,6 +23,8 @@ import '../empty_actions.dart' show quietCardRim, quietChipFill;
     'acp:qwen' => 'qwen',
     'acp:opencode' => 'opencode',
     'acp:pi' => 'pi',
+    'acp:minimax' => 'minimax',
+    _ when label.trim().toLowerCase() == 'minimax code' => 'minimax',
     _ when label.trim().toLowerCase() == 'goose' => 'goose',
     _ => null,
   };

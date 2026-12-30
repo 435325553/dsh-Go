@@ -2,7 +2,7 @@
 // display values into a native view. A partial tree can misrepresent the
 // result, so leave the entire call in its ordinary row on any mismatch.
 import 'dsh_ui_bind.dart' show measureDshUiJson;
-import 'dsh_ui_model.dart' show DshUiProfile;
+import 'dsh_ui_model.dart' show DshUiLayout, DshUiNode, DshUiPlaceholder, DshUiProfile;
 
 typedef _Node = Map<String, Object?>;
 
@@ -15,6 +15,14 @@ Map<String, Object?>? intelligentUiCard(Object? spec, {required bool compose}) {
     return null;
   }
 }
+
+/// A native style warning is harmless, but a missing child can hide the
+/// actual outcome of a saved tool call.
+bool completeIntelligentUiCard(DshUiNode node) => switch (node) {
+  DshUiPlaceholder() => false,
+  DshUiLayout(:final children) => node.truncation == null && children.every(completeIntelligentUiCard),
+  _ => true,
+};
 
 Never _unsupported() => throw const FormatException();
 
@@ -77,6 +85,10 @@ _Node _catalog(Map spec) {
 
 bool _scalar(Object? value) => value is String || value is num || value is bool;
 
+// This is a saved result. Native calculated metrics round to two decimals,
+// which would turn small measurements into zero and round long integer IDs.
+Object? _literal(Object? value) => value is num ? value.toString() : value;
+
 _Node _leaf(Object? type, Map props) => switch ((type, props)) {
   ('Text' || 'Badge', {'text': String text}) => _text(text),
   ('Alert', {'text': String text}) => {
@@ -88,7 +100,7 @@ _Node _leaf(Object? type, Map props) => switch ((type, props)) {
   ('Stat', {'label': String label, 'value': final value}) when _scalar(value) => {
     'type': 'metric',
     'label': label,
-    'value': value,
+    'value': _literal(value),
     if (props['delta'] is String || props['hint'] is String)
       'caption': [props['delta'], props['hint']].whereType<String>().join(' · '),
   },
@@ -105,7 +117,12 @@ _Node _leaf(Object? type, Map props) => switch ((type, props)) {
     ],
   },
   ('Table', {'columns': List columns, 'rows': List rows})
-      when columns.every((column) => column is String) && rows.every((row) => row is List && row.every(_scalar)) =>
-    {'type': 'table', 'columns': columns, 'rows': rows},
+      when columns.every((column) => column is String) &&
+          rows.every((row) => row is List && row.length <= columns.length && row.every(_scalar)) =>
+    {
+      'type': 'table',
+      'columns': columns,
+      'rows': [for (final row in rows.cast<List>()) row.map(_literal).toList()],
+    },
   _ => _unsupported(),
 };

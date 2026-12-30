@@ -61,6 +61,7 @@ import '../remote/agent_sign_in_page.dart';
 import '../remote/channels/agent_channel_sheet.dart';
 import '../remote/channels/channel_bits.dart' show agentHasChannels;
 import '../session/agent_conversation_panel.dart' show AgentConversationPanel, openAgentDetail;
+import '../session/agent_session_rename.dart' show agentSessionAliasesProvider;
 import '../terminal/terminal_open.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -1189,7 +1190,9 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                   ),
             header: ChatHeader(
               scrolledUnder: empty ? null : _edges.scrolledUnder,
-              title: view.title?.isNotEmpty == true ? view.title! : l10n.commonNewChat,
+              title:
+                  ref.watch(agentSessionAliasesProvider)[view.sessionId] ??
+                  (view.title?.isNotEmpty == true ? view.title! : l10n.commonNewChat),
               status: status,
               detail: headerDetails.isEmpty ? null : headerDetails.join(' · '),
               onOpenDrawer: widget.onOpenDrawer,

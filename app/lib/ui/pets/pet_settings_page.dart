@@ -28,6 +28,7 @@ import '../theme/app_icons.dart';
 import '../shell/page_frame.dart';
 import '../workshop/workshop_screen.dart';
 import 'overlay_settings_tile.dart';
+import 'pet_animation_preview.dart';
 import 'pet_custom_size.dart';
 import 'pet_picker.dart';
 
@@ -67,14 +68,23 @@ class PetSettingsPage extends ConsumerWidget {
     final hasOutsideOverlay =
         !isDesktop && (ref.watch(androidSystemFeaturesProvider) || ref.watch(operatingSystemProvider) == 'ios');
     final prefs = ref.watch(petPrefsProvider);
+    final pack = prefs.packId == noPetId ? null : ref.watch(petPackProvider(prefs.packId)).value;
     final now = ref.watch(petClockProvider)();
     final hidden = prefs.hiddenAt(now) ? prefs.hiddenUntil : null;
     final notifier = ref.read(petPrefsProvider.notifier);
     return AppPage.list(
       title: l10n.botsPets,
+      actions: [
+        if (pack != null)
+          GlassIconButton(
+            icon: AppIcons.play,
+            tooltip: l10n.botsPetMotionPreview,
+            onPressed: () => unawaited(showPetAnimationPreview(context, pack)),
+          ),
+      ],
       children: [
         SettingsSection(
-          footer: Text(_source(l10n, prefs.packId, ref.watch(petPackProvider(prefs.packId)).value)),
+          footer: Text(_source(l10n, prefs.packId, pack)),
           children: const [PetPicker(importable: true)],
         ),
         // 自己带来的素材：交给新对话里的 AI，用 pet-theme 技能转成宠物包.

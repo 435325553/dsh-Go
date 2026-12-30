@@ -4,7 +4,7 @@ The Companion room is a dedicated full page with an animated Live2D character, s
 
 ## Opening the room and the five tabs
 
-If only the background appears or the stage displays incorrectly on Android, toggle **Web display compatibility** under **Settings** → **Interface**, then leave and reopen the room. Save any drafts on local or SSH pages first, as those pages will reload.
+If only the background appears or the stage displays incorrectly on Android, toggle **Web display compatibility** under **Settings** → **Interface**, then leave and reopen the room. If a blank-frame notice appears, tap **Settings** on the notice to jump to that option. Save any drafts on local or SSH pages before changing it, as those pages will reload.
 
 To hide the companion room row in the sidebar, add `"companionRow"` to the `hide` list in the current host’s `ui.json`. You can still open the room from Switch mode.
 

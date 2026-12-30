@@ -336,16 +336,17 @@ String? baseUrlError(String raw) {
 /// Whitespace a paste may have picked up; keys never contain any.
 String normalizeProviderKey(String raw) => raw.replaceAll(RegExp(r'\s'), '');
 
+/// A pasted service account includes a private key. After whitespace
+/// normalization it can look like a valid bearer key to a gateway.
+String? serviceAccountKeyError(String key) =>
+    key.startsWith('{') && key.contains('"type":"service_account"') ? appL10n.stateProviderKeyServiceAccount : null;
+
 /// Field error for an already normalized key, or null. Mirrors the official
 /// page's checks: printable ASCII only, not a `NAME=value` line, not quoted.
 String? providerKeyError(String key, {required bool required}) {
   if (key.isEmpty) return required ? appL10n.stateProviderKeyRequired : null;
   if (RegExp(r'^[A-Z][A-Z0-9_]*=[^=]').hasMatch(key)) return appL10n.stateProviderKeyOnly;
-  // A pasted Google credential includes a private key and would otherwise
-  // pass the printable-ASCII check after whitespace normalization.
-  if (key.startsWith('{') && key.contains('"type":"service_account"')) {
-    return appL10n.stateProviderKeyServiceAccount;
-  }
+  if (serviceAccountKeyError(key) case final error?) return error;
   final first = key[0];
   if ((first == '"' || first == "'" || first == '`') && key.length > 1 && key.endsWith(first)) {
     return appL10n.stateProviderKeyQuotes;

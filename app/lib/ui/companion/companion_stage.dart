@@ -22,9 +22,11 @@ import '../../diagnostics/app_error_log.dart';
 import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
 import '../../pets/pet_pack_validator.dart' show pngIntact, pngSize;
+import '../../state/android_features.dart';
 import '../../state/settings_state.dart';
 import '../../workshop/workshop_models.dart' show workshopPreviewBytes, workshopPreviewSide;
 import '../plugins/islands/island_platform.dart';
+import '../settings/index/settings_pages.dart';
 import '../web/web_view_background.dart';
 import '../web/web_view_guard.dart';
 
@@ -176,6 +178,7 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
   CompanionServer? _server;
   WebViewController? _web;
   bool _hybridComposition = false;
+  bool _hasCompatibilitySetting = false;
 
   /// The Android WebView behind [_web], once it is guarded.
   int? _webId;
@@ -288,6 +291,7 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
       // stage while preferences change can interrupt its gestures and GL scene.
       if (!cover && !widget.bare && defaultTargetPlatform == TargetPlatform.android) {
         _hybridComposition = container.read(settingsProvider).webHybridComposition;
+        _hasCompatibilitySetting = container.read(operatingSystemProvider) == 'android';
       }
     } on StateError {
       // Standalone widget tests without a ProviderScope keep the default budget.
@@ -515,7 +519,22 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
       case 'emptyFrame':
         appErrorLog.record(AppErrorSource.platform, 'Companion WebGL frame has no visible pixels', StackTrace.empty);
         if (!_lifecycleHidden && _routeVisible && ModalRoute.isCurrentOf(context) != false) {
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.companionBlankFrame)));
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(
+              content: Text(context.l10n.companionBlankFrame),
+              persist: false,
+              action: _hasCompatibilitySetting
+                  ? SnackBarAction(
+                      label: context.l10n.commonSettings,
+                      onPressed: () {
+                        if (mounted && ModalRoute.isCurrentOf(context) == true) {
+                          unawaited(openSpot(context, Spots.webCompatibility));
+                        }
+                      },
+                    )
+                  : null,
+            ),
+          );
         }
       case 'adapted':
         if (CompanionProbe.fromJson(message['probe']) case final probe?) events.onProbe?.call(probe);

@@ -12,6 +12,7 @@ Tap **Pets** in the Appearance group of Settings, or hold the pet in a chat and 
 - Choose **Deepy**, **Whale girl**, **Pink fish** or **None**.
 - **Size**: **Small**, **Standard** (default), **Large** or **Custom** (50–300% slider, saved on release).
 - **Quiet mode**: animations only, no bubbles.
+- Select a pet and tap the play button at the top right to open **Preview animations**. Tap an action to play it once. The preview returns to idle without changing the pet in chats or in the floating window.
 - **Make a pet with AI**: turns GIFs, stickers or a theme into an importable pixel pet pack.
 
 If you have a pet pack, tap **Import** in the pet list and select a ZIP with `pack.json` and the animation sheets. For a GIF or sticker, use **Make a pet with AI** to create a pack first.
@@ -33,7 +34,7 @@ Pet choice, size and Quiet mode apply both inside and outside the app. On Androi
 
    Turn on **Loop the idle animation** to keep your pixel pet moving. Turn off **Fade when idle** to keep its usual opacity. Looping may use more battery and is off by default. Sleep and reduced motion still apply.
 
-   A pixel pet tucked against the screen edge uses the pack’s docked pose if available. Pack creators can add a `docked` animation list to `states` in `pack.json`. Set `dockedLeft` and `dockedRight` to give each side its own pose. Pets without these animations still lean against the edge.
+   When a pixel pet tucks against the edge, half its body stays in view. The window narrows to free up horizontal space reserved for other poses. The pet uses the pack’s docked pose if available. Pack creators can add a `docked` animation list to `states` in `pack.json`. Set `dockedLeft` and `dockedRight` to give each side its own pose. Pets without these animations still lean against the edge.
 3. Controls: tap once to play, double-tap to open the chat that needs you most, drag to snap to an edge; drag to × or hold and choose **Hide for today**, then tap **Restore** on the pet page when needed.
 4. Show the room companion instead: under **Show in the floating window**, pick **Room companion** (**Pixel pet** by default; requires a character in the Companion room, with **Framing** set to **Full body** or **Half body**). Tapping her head, face or body triggers different reactions; uses more battery than the pixel pet, pauses when hidden or screen-off. If rendering fails on Android, the floating window retries once at a lower resolution before falling back to the pixel pet.
 

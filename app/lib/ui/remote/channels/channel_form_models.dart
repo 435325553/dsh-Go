@@ -110,13 +110,18 @@ class _ChannelModelsSectionState extends ConsumerState<ChannelModelsSection> {
     }
   }
 
-  bool get _canAsk => _draft.badEndpoint == null && (_credentials.key != null || _credentials.channelId != null);
+  String? get _requestError {
+    if (_draft.keyError case final error?) return error;
+    if (_draft.badEndpoint != null || (_credentials.key == null && _credentials.channelId == null)) {
+      return context.l10n.channelNeedsAddressAndKey;
+    }
+    return null;
+  }
 
   Future<void> _list() async {
-    final l10n = context.l10n;
     final source = _listedFor = (source: _connection, request: Object());
-    if (!_canAsk) {
-      setState(() => _listFailure = l10n.channelNeedsAddressAndKey);
+    if (_requestError case final error?) {
+      setState(() => _listFailure = error);
       return;
     }
     setState(() {
@@ -180,10 +185,11 @@ class _ChannelModelsSectionState extends ConsumerState<ChannelModelsSection> {
     final l10n = context.l10n;
     final source = _testedFor = (source: (_connection, _probeModel), request: Object());
     final endpoint = _draft.endpoints.where((e) => e.url.text.trim().isNotEmpty || e.protocol == 'gemini').firstOrNull;
-    if (endpoint == null || !_canAsk) {
+    final error = _requestError;
+    if (endpoint == null || error != null) {
       setState(() {
         _probe = null;
-        _probeFailure = l10n.channelNeedsAddressAndKey;
+        _probeFailure = error ?? l10n.channelNeedsAddressAndKey;
       });
       return;
     }

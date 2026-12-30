@@ -16,6 +16,7 @@ import '../../state/bots_state.dart';
 import '../chat/dsh_ui/dsh_ui.dart';
 import '../chat/render/markdown_body.dart';
 import '../chat/render/markdown_image.dart';
+import '../chat/widgets/attachments.dart' show FileCard;
 import '../chat/widgets/chat_card.dart';
 import '../chat/widgets/message_actions.dart';
 import '../chat/widgets/message_selection.dart';
@@ -746,11 +747,19 @@ class BotTypingLine extends StatelessWidget {
 
 /// The person's message.
 class BotUserMessage extends StatelessWidget {
-  const BotUserMessage({super.key, required this.text, this.pending = false, this.images = 0, this.onQuote});
+  const BotUserMessage({
+    super.key,
+    required this.text,
+    this.pending = false,
+    this.images = 0,
+    this.fileNames = const [],
+    this.onQuote,
+  });
 
   final String text;
   final bool pending;
   final int images;
+  final List<String> fileNames;
   final ValueChanged<String>? onQuote;
 
   @override
@@ -762,6 +771,14 @@ class BotUserMessage extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: UserBubble(
         text: shown,
+        attachments: fileNames.isEmpty
+            ? null
+            : Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 8,
+                children: [for (final name in fileNames) FileCard(name: name)],
+              ),
         pendingLabel: pending ? l10n.botsSending : null,
         onQuote: text.trim().isEmpty ? null : onQuote,
       ),

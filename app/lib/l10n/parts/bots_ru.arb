@@ -458,5 +458,27 @@
   "botsPetAppShortcutsHint": "Выберите приложения для меню долгого нажатия на питомца.",
   "botsPetOverlayStorageFailed": "Сейчас не удаётся прочитать файлы компаньона.",
   "botsPetOverlayPageFailed": "Не удалось открыть страницу компаньона.",
-  "botsPetOverlayChannelFailed": "Сейчас не удаётся подключиться к службе плавающего окна."
+  "botsPetOverlayChannelFailed": "Сейчас не удаётся подключиться к службе плавающего окна.",
+  "botsPetMotionPreview": "Предпросмотр анимаций",
+  "botsPetMotionJuggling": "Многозадачность",
+  "botsPetMotionSweeping": "Уборка",
+  "botsPetMotionNotification": "Уведомление",
+  "botsPetMotionAttention": "Привлечение внимания",
+  "botsPetMotionError": "Ошибка",
+  "botsPetMotionCarrying": "Перенос",
+  "botsPetMotionSleeping": "Сон",
+  "botsPetMotionWaking": "Пробуждение",
+  "botsPetMotionRoam": "Прогулка",
+  "botsPetMotionDocked": "У края экрана",
+  "botsPetMotionReaction": "Реакция на касание",
+  "botsPetMotionDrag": "Перетаскивание",
+  "botsPetMotionFailed": "Не удалось загрузить анимацию",
+  "botsBatchTooLarge": "Вложения сверх лимита хоста в {size} на сообщение пропущены.",
+  "@botsBatchTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

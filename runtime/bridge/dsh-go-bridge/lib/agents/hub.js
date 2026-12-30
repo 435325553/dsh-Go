@@ -145,6 +145,8 @@ const commandsOf = async capabilities => (capabilities.commands === undefined ? 
 const nativeDshKey = key => key.startsWith('dsh/') || key.startsWith('dsh-desktop/');
 const DSH_AGENT = { key: 'dsh', label: 'DSH', command: 'dsh', args: ['--profile', 'acp'], versionArgs: ['--version'], hint: 'Install DSH: npm i -g @deepseek-ai/dsh' };
 
+export const MINIMAX_AGENT = { key: 'minimax', label: 'MiniMax Code', command: 'mcode', args: ['acp'], versionArgs: ['--version'], hint: 'Install MiniMax Code: npm i -g @minimax-ai/code' };
+
 /** Synchronous PATH/file existence check without spawning the CLI. */
 function commandExistsOnPath(command, env = process.env) {
   const candidates = [];
@@ -286,7 +288,10 @@ export class AgentHub {
     this.#settings = new SessionSettings(dataRoot, { idleMinutes: this.#idleMs / 60_000, maxLive: this.#maxLive });
     this.#sessionModes = new SessionModes(dataRoot);
     this.#modelMenus = new ModelMenus(dataRoot);
-    this.#load = load ?? (() => import(VENDOR.href));
+    this.#load = load ?? (async () => {
+      const vendor = await import(VENDOR.href);
+      return { ...vendor, ACP_PRESETS: [...vendor.ACP_PRESETS, MINIMAX_AGENT] };
+    });
     this.#gatewayFactory = gatewayFactory ?? (() => import('./gateway.js'));
     this.#mcpServers = mcpServers;
     this.#mcpLenders = Array.isArray(mcpLenders) ? mcpLenders.filter(lender => typeof lender?.lend === 'function') : [];

@@ -650,5 +650,6 @@
   "remoteNetworkRemoteCandidate": "相手の host 候補を受信",
   "remoteNetworkNotObserved": "未確認",
   "remoteNetworkIceLookup": "ICE サーバー取得時間",
-  "remoteNetworkDirectBudget": "直接接続のタイムアウト"
+  "remoteNetworkDirectBudget": "直接接続のタイムアウト",
+  "remoteWorkspaceTree": "プロジェクトツリー"
 }
