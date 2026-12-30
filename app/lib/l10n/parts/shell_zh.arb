@@ -728,6 +728,7 @@
   "shellChooseShareChatHint": "在原生界面接收文件或文字时，选择加入新对话或已有对话的草稿。",
   "shellChooseShareChatTitle": "将分享内容加入哪个对话？",
   "shellDrawerShowTimes": "显示对话时间",
+  "shellDrawerGroupVersions": "折叠同组对话版本",
   "shellMovePinUp": "上移置顶对话",
   "shellMovePinDown": "下移置顶对话",
   "shellAgentHideHere": "仅在本机隐藏",

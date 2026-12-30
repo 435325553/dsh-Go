@@ -75,7 +75,7 @@ class PhoneAndroidShellTest {
     }
 
     private fun parse(command: Any?, extra: Map<String, Any?> = emptyMap()) =
-        PhoneAndroidShell.parse(Args(mapOf("command" to command) + extra))
+        (PhoneAndroidShell.parse(Args(mapOf("command" to command) + extra)) as? Either.Right)?.value
 
     @Test fun parserPreservesTheEntireCommandAndUsesBoundedDefaultTimeout() {
         val command = " \tprintf '%s\n' 'a;b'\r\nprintf done\n "
@@ -89,7 +89,7 @@ class PhoneAndroidShellTest {
     @Test fun commandRequiresARealNonblankStringAndOnlyDocumentedKeys() {
         for (command in listOf(null, true, 1, 1L, listOf("id"), "", " \t\r\n"))
             assertNull("must reject command=$command", parse(command))
-        assertNull(PhoneAndroidShell.parse(Args(emptyMap())))
+        assertTrue(PhoneAndroidShell.parse(Args(emptyMap())) is Either.Left)
         for (key in listOf("backend", "uid", "background", "screen", "max_output_bytes", "confirm"))
             assertNull("must reject extra key $key", parse("id", mapOf(key to null)))
     }
@@ -116,6 +116,33 @@ class PhoneAndroidShellTest {
         for (code in forbidden)
             assertNull("must reject U+${code.toString(16)}", parse("printf a" + code.toChar() + "b"))
         assertNotNull(parse("printf a\t\r\nprintf b\n"))
+    }
+
+    @Test fun argumentErrorsDistinguishFieldsWithoutDisclosingValues() {
+        Fixture().use { f ->
+            fun rejected(command: String, reason: String, extra: Map<String, Any?> = emptyMap()) {
+                val out = f.call(command, extra)
+                assertTrue(out.isError)
+                val result = Json.parse(out.text) as Map<*, *>
+                assertEquals("invalidArguments", result["errorCode"])
+                assertEquals(reason, result["argumentIssue"])
+                assertEquals(false, result["started"])
+                assertNull(result["backend"])
+                assertFalse(out.text.contains("private-marker"))
+            }
+            rejected("private-marker", "unexpectedField", mapOf("private-marker" to 1))
+            rejected("private-marker", "timeout_ms", mapOf("timeout_ms" to null))
+            rejected("private-marker", "timeout_ms", mapOf("timeout_ms" to "30000"))
+            rejected("private-marker\u200e", "command")
+            rejected("private-marker".repeat(200), "command")
+            assertTrue(f.asks.isEmpty())
+            assertEquals(0, f.executorCalls)
+        }
+    }
+
+    @Test fun dollarSignsInTheStringAreDataToTheArgumentParser() {
+        for (command in listOf("echo \$id", "echo \$(echo ok)"))
+            assertEquals(command, checkNotNull(parse(command)).command)
     }
 
     @Test fun invalidArgumentsNeverReachBackendOrConfirmation() {

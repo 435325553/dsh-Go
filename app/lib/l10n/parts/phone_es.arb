@@ -626,5 +626,7 @@
   "phoneOperatorReviewProvider": "El modelo personalizado elegido no está disponible. Revisa el proveedor en este teléfono. Si cambiaste la URL, el protocolo o las cabeceras, vuelve a introducir y guardar la clave API aquí.",
   "phoneAdbPortInputHint": "Pega IP:puerto para usar solo el puerto",
   "phoneDndRouting": "Pide usar la pantalla en segundo plano o la tarea podría usar la principal.",
-  "phoneTaskStoppedAccessibility": "Se interrumpió la conexión de accesibilidad. Comprueba el servicio."
+  "phoneTaskStoppedAccessibility": "Se interrumpió la conexión de accesibilidad. Comprueba el servicio.",
+  "phoneSelfCheckProbeStartFailed": "No se pudo confirmar que la ventana de prueba se abriera en la pantalla temporal en segundo plano. No se envió el toque de prueba.",
+  "phoneSelfCheckProbeScope": "Esta comprobación solo abarca la pantalla en segundo plano. Prueba los toques en la pantalla principal por separado."
 }

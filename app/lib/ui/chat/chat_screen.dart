@@ -2290,11 +2290,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           if (_readAfter != null) _readCompleted(sessionId, state);
           final last = state.turns.lastOrNull;
           final end = turnEndOf(last);
-          _spoken = switch (end) {
-            AlertKind.stopped => l10n.commonStopped,
-            AlertKind.done => l10n.chatTurnCompleted,
-            _ => l10n.chatTurnError,
-          };
+          _spoken = turnEndAnnouncement(l10n, end, last);
           // 声音与触感, while this conversation is the page in front (under a sheet the alerts
           // say it, notify_state.dart): a failure always; a finish in full only after a turn
           // long enough to have looked away from, else barely; a stop was the person's own, felt

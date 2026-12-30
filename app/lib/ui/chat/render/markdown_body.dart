@@ -603,6 +603,7 @@ class MarkdownBody extends StatefulWidget {
       size: size,
       child: Semantics(
         header: true,
+        headingLevel: level,
         container: true,
         child: MarkdownReplyScope.of(context) ? _ReplyHeading(level: level, child: content) : content,
       ),
@@ -615,26 +616,30 @@ class MarkdownBody extends StatefulWidget {
     final colors = Theme.of(context).colorScheme;
     // TaskBox: a bullet item that opens with this box draws no bullet.
     return TaskBox(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        textBaseline: TextBaseline.alphabetic,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        children: [
-          Text.rich(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(end: TaskBox.gap),
-                child: Icon(
-                  checked ? AppIcons.checkboxOn : AppIcons.checkboxOff,
-                  size: TaskBox.size,
-                  color: checked ? colors.primary : colors.onSurfaceVariant,
+      child: Semantics(
+        container: true,
+        checked: checked,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          textBaseline: TextBaseline.alphabetic,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          children: [
+            Text.rich(
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(end: TaskBox.gap),
+                  child: Icon(
+                    checked ? AppIcons.checkboxOn : AppIcons.checkboxOff,
+                    size: TaskBox.size,
+                    color: checked ? colors.primary : colors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
-          ),
-          Flexible(child: content),
-        ],
+            Flexible(child: content),
+          ],
+        ),
       ),
     );
   }

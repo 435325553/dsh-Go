@@ -443,5 +443,6 @@
       }
     }
   },
-  "stateChatSyncRestartHint": "Retrying will start the download over."
+  "stateChatSyncRestartHint": "Retrying will start the download over.",
+  "stateChatSyncRecent": "Load recent messages first"
 }

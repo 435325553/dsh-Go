@@ -174,6 +174,11 @@ List<String> _composerTexts(WidgetTester tester) => [
   return (copied: copied, shared: shared);
 }
 
+class _BranchSessions extends FakeSessions {
+  @override
+  List<SessionSummary> get allSessions => listed;
+}
+
 void main() {
   setUpAll(loadTestFonts);
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -211,6 +216,7 @@ void main() {
       client = _Client(carrier);
       container = ProviderContainer(
         overrides: [
+          sessionsProvider.overrideWith(_BranchSessions.new),
           activeConnectionProvider.overrideWithValue(
             AsyncData<HostConnection?>(HostConnection(client: client, label: '本机', isLocal: true)),
           ),
@@ -261,6 +267,24 @@ void main() {
       expect(carrier.last('session/fork'), {'sessionId': 's1', 'atSeq': 12});
       expect(carrier.last('session/rename'), {'sessionId': 'fork', 'title': '测试标题 (1)'});
       expect(state().error, isNull);
+    });
+
+    test('#2748 manual branches use the next known title without another session listing', () async {
+      await play(_log);
+      final known = container.read(sessionsProvider.notifier) as _BranchSessions;
+      known.listed = [
+        for (final title in ['测试标题 (1)', '测试标题 (3)', '另一个标题 (12)'])
+          SessionSummary.fromJson({
+            'sessionId': title,
+            'projections': {
+              'values': {'title': title},
+            },
+          }),
+      ];
+      final outcome = await chat().branchAfter(reply(18));
+      expect(outcome?.title, '测试标题 (4)');
+      expect(carrier.endpoints, isNot(contains('session/list')));
+      expect(carrier.endpoints, isNot(contains('session/prompt')));
     });
 
     test('edit and resend forks just before the prompt', () async {

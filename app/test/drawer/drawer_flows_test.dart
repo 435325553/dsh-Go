@@ -8,6 +8,7 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart' show notifyPrefsProvider, resultMuteKey;
+import 'package:dsh_app/state/reply_versions_state.dart';
 import 'package:dsh_app/state/session_attention_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -85,7 +86,9 @@ Future<(DrawerHost, ProviderContainer)> _start(
 Finder _tile(String title) => find.widgetWithText(SessionTile, title);
 
 void main() {
-  testWidgets('session list explains a missing host service and retries without exposing raw diagnostics', (tester) async {
+  testWidgets('session list explains a missing host service and retries without exposing raw diagnostics', (
+    tester,
+  ) async {
     final host = _UnavailableHost();
     await _start(tester, server: host);
     expect(find.text('引擎服务未就绪，请查看日志或导出诊断包'), findsOneWidget);
@@ -185,6 +188,33 @@ void main() {
 
     container.read(currentSessionProvider.notifier).select('s2');
     expect(container.read(pendingSessionFolderProvider), isNull);
+  });
+
+  testWidgets('#3638 grouping can be switched off and back on without losing versions or pins', (tester) async {
+    final (_, container) = await _start(tester);
+    await container
+        .read(replyVersionsProvider.notifier)
+        .recordFork(HostRef.local, parentSessionId: 's2', parentPromptSeq: 1, childSessionId: 's3', childPromptSeq: 2);
+    await _settle(tester);
+    int visibleVersions() => _tile('深色模式').evaluate().length + _tile('proot 入门').evaluate().length;
+    Future<void> toggle() async {
+      await tester.tap(find.byType(DrawerViewButton));
+      await _settle(tester);
+      await tester.tap(find.text('折叠同组对话版本'));
+      await _settle(tester);
+      Navigator.of(tester.element(find.text('折叠同组对话版本'))).pop();
+      await _settle(tester);
+    }
+
+    expect(visibleVersions(), 1);
+    await toggle();
+    expect(visibleVersions(), 2);
+    expect(container.read(workspacesProvider).pinnedSessionIds, contains('s3'));
+    expect(container.read(replyVersionsProvider).requireValue.sessionIdsFor('s2'), {'s2', 's3'});
+    await toggle();
+    expect(visibleVersions(), 1);
+    expect(container.read(workspacesProvider).pinnedSessionIds, contains('s3'));
+    expect(container.read(currentSessionProvider), 's2');
   });
 
   testWidgets('chat times follow the drawer option without displacing a live marker or changing row height', (

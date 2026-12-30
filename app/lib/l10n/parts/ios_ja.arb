@@ -133,5 +133,9 @@
   "iosPhoneLinkPickerHelpBody": "「ファイル」で「このiPhone内」または「このiPad内」の DSH Go フォルダにペアリングファイルをコピーし、コピーの名前を pairingFile.plist にします。この画面に戻って「移行」をタップします。移行が完了するとコピーは削除されます。",
   "iosPhoneLinkVpnSetup": "10.7.0.1 への通信をこの iPhone に戻す VPN に別途接続してください。デベロッパ接続をオンにしても VPN 構成は作成されません。",
   "iosPhoneLinkPeerReached": "端末のサービスに接続できました。ペアリングは未確認です。ロックを解除したままペアリング情報を確かめてください。",
-  "iosPhoneLinkPairingReached": "ペアリングは確認済みです。開発者接続はまだ準備中です。ロックを解除したままデベロッパモードがオンか確認し、もう一度チェックしてください。"
+  "iosPhoneLinkPairingReached": "ペアリングは確認済みです。開発者接続はまだ準備中です。ロックを解除したままデベロッパモードがオンか確認し、もう一度チェックしてください。",
+  "iosPhoneLinkPromptUnavailable": "システム画面を開けませんでした。他のダイアログを閉じて、ここでもう一度お試しください。",
+  "iosPhoneLinkPreparationInterrupted": "本体接続の準備が中断されました。接続を再確認してください。",
+  "iosPhoneLinkCheckCopy": "書類内のコピーを確認",
+  "iosPhoneLinkCopyNotFound": "pairingFile.plist が見つかりません。コピーの名前と保存先を確認してください。"
 }

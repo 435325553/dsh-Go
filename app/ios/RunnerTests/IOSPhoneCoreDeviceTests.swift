@@ -105,6 +105,7 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
   }
 
   private func fixture(_ native: Recorder, port: @escaping () async -> UInt16 = { 49152 },
+                       now: @escaping () -> Date = Date.init,
                        stopNow: @escaping () -> TimeInterval? = IOSPhoneContinuousTime.now,
                        lifecycle suppliedLifecycle: Lifecycle? = nil) throws -> Fixture {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent("core-device-tests-" + UUID().uuidString)
@@ -113,7 +114,7 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     try pairing.replace(syntheticRecord(), storage: .session)
     let lifecycle = suppliedLifecycle ?? Lifecycle()
     let owner = IOSPhoneCoreDevice(native: native.client, pairing: pairing,
-      cache: IOSPhoneDDICache(root: directory), port: port, stopNow: stopNow,
+      cache: IOSPhoneDDICache(root: directory), port: port, now: now, stopNow: stopNow,
       foreground: { lifecycle.active }, notifications: lifecycle.notifications)
     addTeardownBlock {
       await MainActor.run {
@@ -758,11 +759,34 @@ final class IOSPhoneCoreDeviceTests: XCTestCase {
     XCTAssertTrue(message.hasPrefix(code))
     XCTAssertTrue(message.contains("应用列表") && message.contains("VPN"))
     XCTAssertTrue(message.contains("不要自动重试"))
+    let screen = IOSPhoneCoreActions.failureText(code, method: .screen, mayHaveActed: false)
+    XCTAssertTrue(screen.hasPrefix(code) && screen.contains("读屏超时"))
+    XCTAssertFalse(screen.contains("应用列表"))
     let unknown = IOSPhoneCoreActions.failureText(code, method: .apps, mayHaveActed: true)
     XCTAssertTrue(unknown.contains("结果不明"))
     XCTAssertFalse(IOSPhoneCoreActions.failureText(code, method: .open, mayHaveActed: false).contains("应用列表"))
     let other = IOSPhoneCoreActions.failureText("ERR_PHONE_TUNNEL", method: .apps, mayHaveActed: false)
     XCTAssertFalse(other.contains("应用列表"))
+  }
+
+  func testSilentNativeDeadlineClassifiesOnlyLiveReadOnlyRequestsAsTimeouts() async throws {
+    for op in ["apps", "screenshot", "launch"] {
+      let clock = StopClock()
+      let native = Recorder()
+      native.beforeStartReturns = { $0.ready() }
+      let value = try fixture(native, now: { Date(timeIntervalSince1970: clock.value ?? 0) })
+      _ = try await value.owner.prepare(ownerID: "owner-a", current: { true }).get()
+      let request = Task { await value.owner.request(["op": op], ownerID: "owner-a", current: { true }) }
+      defer { request.cancel() }
+      try await wait { native.requests.count == 1 }
+      clock.value = 1_036
+      let result = await bounded(request)
+      let mutating = op == "launch"
+      assertFailure(result, code: mutating ? "ERR_PHONE_ACTION_UNCONFIRMED" : "ERR_PHONE_REQUEST_TIMEOUT", acted: mutating)
+      XCTAssertEqual(native.requests.count, 1)
+      XCTAssertEqual(native.cancellations.count, 1)
+      XCTAssertEqual(native.stops, [101])
+    }
   }
 
   func testReadTimeoutRetiresOnlyItsOwnConnectionWithoutReplayingInputs() async throws {

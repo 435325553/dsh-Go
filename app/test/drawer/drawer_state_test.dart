@@ -104,6 +104,27 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('drawerBlocks', () {
+    for (final sort in DrawerSort.values) {
+      test('#4274 newest chat leads the unpinned rows even when appended to the workspace (${sort.name})', () {
+        final earlier = _now.subtract(const Duration(hours: 1));
+        final oldest = earlier.subtract(const Duration(hours: 1));
+        final blocks = drawerBlocks(
+          sessions: [_s('older', earlier), _s('pin', oldest), _s('new', _now).copyWith(blank: true)],
+          projects: const [
+            Workspace(workspaceId: 'w', path: '/work', title: 'Work', sessionIds: ['older', 'pin', 'new']),
+          ],
+          pinnedIds: const ['pin'],
+          view: DrawerView(loaded: true, sort: sort),
+          filter: DrawerFilter.all,
+          pending: const {},
+          unread: const {},
+          createdAt: {'pin': oldest, 'older': earlier},
+          now: _now,
+        );
+        expect(_ids(blocks.single), ['pin', 'new', 'older']);
+      });
+    }
+
     test('no folders: pinned, then days by activity', () {
       final blocks = _blocks(pinned: ['b']);
       expect(blocks.map((b) => b.runtimeType), [PinnedBlock, DayBlock, DayBlock, DayBlock, DayBlock]);

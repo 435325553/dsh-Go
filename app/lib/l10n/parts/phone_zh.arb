@@ -1000,5 +1000,7 @@
   "phoneOperatorReviewProvider": "所选自定义模型暂不可用。请核对本机渠道。改过地址、协议或请求头后，请在本机重新输入 API Key 并保存。",
   "phoneAdbPortInputHint": "可粘贴 IP:端口，只取端口",
   "phoneDndRouting": "请明确指定后台屏，否则任务可能使用主屏。",
-  "phoneTaskStoppedAccessibility": "无障碍连接中断，请检查服务是否仍已连接。"
+  "phoneTaskStoppedAccessibility": "无障碍连接中断，请检查服务是否仍已连接。",
+  "phoneSelfCheckProbeStartFailed": "未能确认测试窗口已在临时后台屏打开，本次没有发送测试触摸。",
+  "phoneSelfCheckProbeScope": "这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。"
 }

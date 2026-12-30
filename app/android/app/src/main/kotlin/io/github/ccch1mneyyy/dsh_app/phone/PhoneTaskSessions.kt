@@ -675,7 +675,11 @@ class PhoneTaskSessions(
     private fun stopMessage(task: Task?, sessionId: String?): String {
         // Legacy calls have no session fence. Their current stop belongs to the PhoneTasks holder.
         val source = if (task === legacy) legacy.tasks.snapshot().stopSource else task?.takeIf { it.stopped }?.stopSource
-        return (source ?: recoverableStoppedSessions[sessionId])?.message ?: PhoneTasks.STOPPED_MESSAGE
+        if (source != null) return source.message
+        if (task?.retired != null) return PhoneTasks.ENV_STOPPED_MESSAGE
+        if (task?.endRequested == true || task?.sessionClosed == true) return PhoneTasks.RUN_ENDED_MESSAGE
+        if (task?.cleanupFailed == true) return CLEANUP_MESSAGE
+        return recoverableStoppedSessions[sessionId]?.message ?: PhoneTasks.STOPPED_MESSAGE
     }
     private fun stopped(admission: Admission): ToolOutput {
         val reason = synchronized(lock) { stopMessage(admission.task, admission.task?.sessionId) }
@@ -794,13 +798,19 @@ class PhoneTaskSessions(
                     val limit = backgroundCapacity()
                     if (needsBackgroundSlot(task, needed) && limit == 0) return BACKGROUND_UNAVAILABLE
                     if (needsBackgroundSlot(task, needed) && hasParkedScreen(task)) return PARKED_MESSAGE
-                    if (mandatoryBlockers(task, needed, known, unknown).isEmpty() &&
-                        (!needsBackgroundSlot(task, needed) || heldSlotCount() < limit)) return acquire()
+                    val blockers = mandatoryBlockers(task, needed, known, unknown)
+                    val backgroundFull = needsBackgroundSlot(task, needed) && heldSlotCount() >= limit
+                    if (blockers.isEmpty() && !backgroundFull) return acquire()
                     // Zero means unavailable for new slots, never a zero-threshold waiting cycle.
                     if (closedWaitSetContains(task, limit))
                         return "屏幕或应用资源形成等待环，本次没有操作。请结束或交还另一任务占用的资源后重试。" // l10n:keep agent resource result
                     val left = until - clock()
-                    if (left <= 0) return "屏幕或应用资源正被另一个对话使用，已等待 30 秒，本次没有操作。请稍后再试或结束占用任务。" // l10n:keep agent resource result
+                    if (left <= 0) {
+                        if (blockers.any { it.cleanupFailed } || backgroundFull &&
+                            (backgroundHolders.any { it.cleanupFailed } || parked.values.any { it.cleanupFailed }))
+                            return "已等待 30 秒，本次没有操作。$CLEANUP_MESSAGE。" // l10n:keep agent resource result
+                        return "屏幕或应用资源仍被其他任务占用，已等待 30 秒，本次没有操作。请稍后再试或结束占用任务。" // l10n:keep agent resource result
+                    }
                     lock.wait(minOf(left, remainingMs(a), 1_000).coerceAtLeast(1))
                 }
             }
@@ -1418,6 +1428,7 @@ class PhoneTaskSessions(
     companion object {
         // l10n:keep agent resource admission
         private const val BACKGROUND_UNAVAILABLE = "后台屏当前无法接纳新任务，本次没有操作。请检查后台通道状态后重试。"
+        private const val CLEANUP_MESSAGE = "旧任务的资源尚未确认释放，请在手机操控页点「重试清理」" // l10n:keep agent resource result
         private const val PARKED_MESSAGE = "旧后台屏尚未确认释放，本次没有操作。下次后台请求会自动重试清理，不会重放旧动作。" // l10n:keep agent resource result
         internal const val PARK_IDLE_MS = 10 * 60 * 1000L
         private const val MAX_APPS_PER_SCOPE = 16

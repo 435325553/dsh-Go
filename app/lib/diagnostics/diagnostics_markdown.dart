@@ -126,6 +126,19 @@ void _environment(StringBuffer b, DiagnosticsSnapshot s) {
     b.writeln(
       '- 显示：${_join([if (d['widthPx'] != null && d['heightPx'] != null) '${d['widthPx']}×${d['heightPx']}', if (d['densityDpi'] != null) '${d['densityDpi']}dpi', if (d['density'] != null) '${d['density']}×', if (d['fontScale'] != null) '字号 ${d['fontScale']}'])}',
     );
+    if (d['refreshMode'] case final String mode) {
+      final rates = _join([
+        mode,
+        for (final (key, label) in const [
+          ('reportedHz', '系统报告'),
+          ('maxHz', '同分辨率最高'),
+          ('requestedHz', '最近请求'),
+          ('beforeReleaseHz', '释放前报告'),
+        ])
+          if (d[key] case final num hz) '$label ${hz.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} Hz',
+      ]);
+      b.writeln('- 刷新率：$rates');
+    }
   }
   if (manifest.isNotEmpty) {
     b.writeln(
@@ -231,9 +244,7 @@ void _phone(StringBuffer b, DiagnosticsSnapshot s) {
       if (phone.confirmMode case final mode?) b.writeln('- 屏幕确认方式（设置值）：${mode.name}');
       b.writeln('- 无障碍开关：${phone.a11y.enabled} · 服务已连接：${phone.a11y.serviceConnected}');
       if (phone.taskCounts case final tasks?) {
-        b.writeln(
-          '- 活跃任务：${tasks.active} · 其中本轮免确认：${tasks.waived} · 等待资源：${tasks.waiting} · 已停止：${tasks.stopped}',
-        );
+        b.writeln('- 活跃任务：${tasks.active} · 其中本轮免确认：${tasks.waived} · 等待资源：${tasks.waiting} · 已停止：${tasks.stopped}');
       }
       if (phone.parkedDisplayCounts case final parked?) {
         final bg = phone.background;

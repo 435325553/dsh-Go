@@ -363,6 +363,15 @@ class _ScheduleDetailPageState extends ConsumerState<ScheduleDetailPage> {
     final session = sessions?.where((s) => s.sessionId == task.sessionId).firstOrNull;
     final sessionTitle = session?.projections.title?.trim();
     final history = ref.watch(scheduleHistoryProvider(widget.task));
+    final available = {for (final s in sessions ?? const <SessionSummary>[]) s.sessionId};
+    VoidCallback? openRun(ScheduleRun run) {
+      // Legacy history was queried for a single chat. Target-based tasks
+      // can deliver each run to a different chat, so only trust its receipt.
+      final target = run.targetSessionId ?? (widget.task.usesTargetProtocol ? null : widget.task.sessionId);
+      if (target == null || !available.contains(target)) return null;
+      return () => openSessionInChat(context, ref, target);
+    }
+
     const gap = SizedBox(height: 24);
     return AppPage(
       title: task.title.isEmpty ? l10n.featuresScheduleUntitled : task.title,
@@ -472,6 +481,7 @@ class _ScheduleDetailPageState extends ConsumerState<ScheduleDetailPage> {
                       icon: AppIcons.history,
                       title: run.deliveredAt == null ? '—' : formatWhen(run.deliveredAt!, now: widget.now),
                       subtitle: run.prompt?.split('\n').first,
+                      onTap: openRun(run),
                     ),
                 ],
                 AsyncError(:final error) => [

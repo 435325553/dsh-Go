@@ -110,6 +110,12 @@ class EngineScreen extends ConsumerWidget {
     final error = status.phase == RuntimePhase.error;
     // Nothing on this phone yet: no log to show, nothing to reset.
     final missing = status.runtimeMissing;
+    final retryTawc = status.phase == RuntimePhase.installed && !status.rootMaintenanceEnabled;
+    final tawcFallback =
+        status.directEngineFallbackReason == 'tawcrootFailed' &&
+        status.tawcEngineAvailable &&
+        !status.tawcEngineEnabled &&
+        !status.directEngineEnabled;
 
     return AppPage(
       title: l10n.phoneEngineTitle,
@@ -165,6 +171,12 @@ class EngineScreen extends ConsumerWidget {
             SettingsSection(
               title: l10n.hubEngineStartup,
               children: [
+                if (tawcFallback && (status.phase == RuntimePhase.running || retryTawc))
+                  SettingsTile(
+                    title: retryTawc ? l10n.phoneFailureRetryWithTawcroot : l10n.phoneLaunchCompatible,
+                    subtitle: retryTawc ? l10n.phoneTawcLaunchFailed : l10n.phoneTawcFailedHint,
+                    onTap: retryTawc ? () => unawaited(SafeModeActions.retryWithTawcroot(context)) : null,
+                  ),
                 SettingsSwitchTile(
                   spot: Spots.autoStart,
                   value: settings.autoStartLocal,

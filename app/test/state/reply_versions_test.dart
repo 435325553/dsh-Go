@@ -220,9 +220,13 @@ void main() {
     first.read(currentSessionProvider.notifier).select('a');
     await pumpEventQueue();
     expect(drawerSelectableIds(blocks(first)), ['ordinary', 'a']);
+    await first.read(drawerViewProvider.notifier).setGroupVersions(false);
+    expect(drawerSelectableIds(blocks(first)), ['b', 'ordinary', 'a']);
     final second = open(connection);
     await second.read(replyVersionsProvider.future);
     await loadDrawer(second);
+    expect(drawerSelectableIds(blocks(second)), ['b', 'ordinary', 'a']);
+    await second.read(drawerViewProvider.notifier).setGroupVersions(true);
     expect(drawerSelectableIds(blocks(second)), ['ordinary', 'a']);
     expect(rows(second), ['b', 'ordinary', 'a']);
     expect(second.read(hostSessionsProvider).keys, unorderedEquals(['a', 'b', 'ordinary']));

@@ -17,6 +17,7 @@ class _Socket extends StreamView<dynamic> implements WebSocket {
   final _Host host;
   final StreamController<dynamic> incoming;
   HiveLink? link;
+  final opens = <String, List<int>>{};
 
   void send(Object? message) {
     if (!incoming.isClosed) incoming.add(jsonEncode(message));
@@ -25,7 +26,12 @@ class _Socket extends StreamView<dynamic> implements WebSocket {
   @override
   void add(dynamic data) {
     final message = jsonDecode(data as String);
-    if (message is List<Object?>) return link!.receive(message);
+    if (message is List<Object?>) {
+      if (message.first == 'open') {
+        (opens[message[2]! as String] ??= []).add(message[1]! as int);
+      }
+      return link!.receive(message);
+    }
     final request = message as Map<String, Object?>;
     void answer(Object? result) => send({'id': request['id'], 'ok': true, 'result': result});
     if (request['op'] == 'link') {
@@ -120,6 +126,61 @@ void main() {
   Future<HiveHostView> until(bool Function(HiveHostView) test) async =>
       test(watch.view) ? watch.view : await watch.changes.firstWhere(test).timeout(const Duration(seconds: 5));
 
+  test('#4187 a room announced before its feed can be followed when announced again', () async {
+    host.here(false);
+    host.node.append('hive', {'room': 'late'});
+    expect(await watch.start(), isTrue);
+    await until((view) => view.rooms.containsKey('late'));
+    host.room('late');
+    final view = await until((view) => view.rooms['late']?.all.length == 1);
+    expect(view.rooms['late']!.view().title, 'fix it');
+    expect(host.socket!.opens['host-1/t/late'], hasLength(2));
+  });
+
+  test('#4187 an acknowledged send resumes a lost room feed once without resending', () async {
+    host
+      ..here(false)
+      ..room('r1');
+    expect(await watch.start(), isTrue);
+    await until((view) => view.rooms['r1']?.all.length == 1);
+    final socket = host.socket!;
+    final opens = socket.opens['host-1/t/r1']!;
+    final lost = opens.single;
+    socket.send(['data', lost, null]);
+    // Wait for a subsequent frame before writing into the Host log.
+    host.here(true);
+    await until((view) => view.sessions.single.busy);
+    host.record('r1', 2, {'by': 'you', 'say': 'sent'});
+    await watch.say('r1', 'sent');
+    final recovered = await until((view) => view.rooms['r1']?.all.length == 2);
+    expect(recovered.rooms['r1']!.all.last.say, 'sent');
+    expect(host.asked.where((request) => request['op'] == 'room-say'), hasLength(1));
+    expect(opens, hasLength(2));
+
+    // A late end frame from the old channel cannot retire the new one.
+    socket.send(['data', lost, null]);
+    host.node.append('hive', {'room': 'r1'});
+    host.record('r1', 3, {'by': 'codex', 'say': 'answer'});
+    final view = await until((view) => view.rooms['r1']?.all.length == 3);
+    expect(view.rooms['r1']!.all.last.say, 'answer');
+    expect(opens, hasLength(2));
+  });
+
+  test('#4392 a quiet room announces a dropped link and same-node recovery without new records', () async {
+    host
+      ..here(false)
+      ..room('quiet');
+    expect(await watch.start(), isTrue);
+    await until((view) => view.rooms['quiet']?.all.length == 1);
+    expect(watch.connectionLost, isFalse);
+    final lost = watch.changes.firstWhere((_) => watch.connectionLost);
+    await host.socket!.close();
+    expect((await lost.timeout(const Duration(seconds: 3))).rooms['quiet']?.all.length, 1);
+    final restored = await watch.changes.firstWhere((_) => !watch.connectionLost).timeout(const Duration(seconds: 5));
+    expect(restored.rooms['quiet']?.all.length, 1);
+    expect(host.asked, isEmpty);
+  });
+
   test('who is here, what they say and their rooms, as it happens and after a restart', () async {
     host
       ..here(false)
@@ -208,6 +269,11 @@ void main() {
     expect(caps.efforts.single.id, 'high');
     expect(host.asked.single['op'], 'capabilities');
     expect(host.asked.single['key'], 'acp:agy/s2');
+    expect(host.asked.single.containsKey('refreshModels'), isFalse);
+    await watch.refreshSessionModels('acp:agy/s2');
+    expect(host.asked.last['op'], 'capabilities');
+    expect(host.asked.last['key'], 'acp:agy/s2');
+    expect(host.asked.last['refreshModels'], isTrue);
   });
 
   test('speaks in rooms', () async {
@@ -637,12 +703,19 @@ void main() {
     host.node.append('hive', {'room': 'r2', 'deleted': true}, {'k': 'r/r2', 'x': 'r/r2'});
     var view = await until((v) => !v.rooms.containsKey('r2') && v.deletedRooms.contains('r2'));
     expect(view.rooms.keys, ['r1']);
+    expect((view.sessions.single.room, view.sessions.single.seat), ('r1', 'codex'));
 
     // Tombstone record on t/r1 drops r1 as well.
     host.record('r1', 2, {'by': 'you', 'deleted': true});
     view = await until((v) => !v.rooms.containsKey('r1') && v.deletedRooms.contains('r1'));
     expect(view.rooms, isEmpty);
     expect(view.deletedRooms, containsAll(['r1', 'r2']));
+    // The room tombstone can arrive before a fresh session inventory (#3917).
+    expect(view.sessions.single.key, 'codex/1');
+    expect((view.sessions.single.room, view.sessions.single.seat), (null, null));
+    host.here(true);
+    view = await until((v) => v.sessions.single.busy);
+    expect((view.sessions.single.room, view.sessions.single.seat), (null, null));
   });
 
   group('link error classification and HiveWatch startup retry recovery', () {

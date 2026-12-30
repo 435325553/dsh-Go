@@ -1,6 +1,8 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dsh_remote/dsh_remote.dart' as remote;
 
+import '../network_watch.dart';
+
 enum RemoteNetworkRoute { local, remote, unknown }
 
 enum RemoteTransportPreference { automatic, skipTurn, turnFirst, relayOnly, cellularRelay }
@@ -30,7 +32,7 @@ List<remote.RemoteTransportMode> transportsForRemoteRoute(RemoteNetworkRoute rou
 
 Future<RemoteNetworkRoute> resolveRemoteNetworkRoute() async {
   try {
-    return remoteNetworkRoute(await Connectivity().checkConnectivity().timeout(const Duration(seconds: 2)));
+    return remoteNetworkRoute(await currentConnectivity().timeout(const Duration(seconds: 2)));
   } catch (_) {
     return RemoteNetworkRoute.unknown;
   }

@@ -91,7 +91,7 @@ class _ChatSyncBannerState extends ConsumerState<ChatSyncBanner> {
     // The header already announces normal sync. Offer recovery on a stall
     // without interrupting a late first snapshot.
     if (!sync.lost && retry == 0 && !_slow) return const SizedBox.shrink();
-    return ErrorBanner(
+    final banner = ErrorBanner(
       maxLines: null,
       info: !sync.lost,
       message: sync.lost
@@ -102,6 +102,17 @@ class _ChatSyncBannerState extends ConsumerState<ChatSyncBanner> {
       action: sync.retrying
           ? null
           : (label: l10n.stateChatSyncRetry, onPressed: () => unawaited(ref.read(chat.notifier).resync())),
+    );
+    if (!_slow || sync.lost || sync.retrying || !ref.read(chat.notifier).canLoadRecent) return banner;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        banner,
+        TextButton(
+          onPressed: () => unawaited(ref.read(chat.notifier).resync(stalled: progress, recentFirst: true)),
+          child: Text(l10n.stateChatSyncRecent),
+        ),
+      ],
     );
   }
 

@@ -126,6 +126,7 @@ class DrawerView {
     this.folders = const [],
     this.sort = DrawerSort.activity,
     this.showTimes = false,
+    this.groupVersions = true,
     this.pinnedCollapsed = false,
     this.pinOrder = const [],
   });
@@ -143,6 +144,7 @@ class DrawerView {
             if (DrawerFolder.fromJson(raw) case final f? when seen.add(f.id)) f,
       ],
       showTimes: map['showTimes'] == true,
+      groupVersions: map['groupVersions'] != false,
       pinnedCollapsed: map['pinnedCollapsed'] == true,
       pinOrder: pins is List ? pins.whereType<String>().toSet().toList() : const [],
       sort: map['sort'] == 'created' ? DrawerSort.created : DrawerSort.activity,
@@ -153,6 +155,7 @@ class DrawerView {
   final List<DrawerFolder> folders;
   final DrawerSort sort;
   final bool showTimes;
+  final bool groupVersions;
   final bool pinnedCollapsed;
 
   /// Manual order of pinned groups on this device. The host still owns membership.
@@ -162,6 +165,7 @@ class DrawerView {
     'folders': [for (final f in folders) f.toJson()],
     'sort': sort.name,
     if (showTimes) 'showTimes': true,
+    if (!groupVersions) 'groupVersions': false,
     if (pinnedCollapsed) 'pinnedCollapsed': true,
     if (pinOrder.isNotEmpty) 'pinOrder': pinOrder,
   };
@@ -184,6 +188,7 @@ class DrawerView {
     List<DrawerFolder>? folders,
     DrawerSort? sort,
     bool? showTimes,
+    bool? groupVersions,
     bool? pinnedCollapsed,
     List<String>? pinOrder,
   }) => DrawerView(
@@ -191,6 +196,7 @@ class DrawerView {
     folders: folders ?? this.folders,
     sort: sort ?? this.sort,
     showTimes: showTimes ?? this.showTimes,
+    groupVersions: groupVersions ?? this.groupVersions,
     pinnedCollapsed: pinnedCollapsed ?? this.pinnedCollapsed,
     pinOrder: pinOrder ?? this.pinOrder,
   );
@@ -406,6 +412,8 @@ class DrawerViewController extends Notifier<DrawerView> {
   Future<void> togglePinnedCollapsed() => _update((view) => view.copyWith(pinnedCollapsed: !view.pinnedCollapsed));
 
   Future<void> setSort(DrawerSort sort) => _update((view) => view.copyWith(sort: sort));
+
+  Future<void> setGroupVersions(bool value) => _update((view) => view.copyWith(groupVersions: value));
 
   Future<void> setShowTimes(bool value) => _update((view) => view.copyWith(showTimes: value));
 
@@ -828,8 +836,10 @@ final drawerScopeProvider = Provider<DrawerScope?>((ref) {
   return result;
 });
 
-/// The reply-version index is local to the current host.
+/// Grouping only affects how the current host's rows are listed and managed.
+/// Keep the message arrows and stored version relationships independent.
 final drawerReplyVersionsProvider = Provider<ReplyVersionsState?>((ref) {
+  if (!ref.watch(drawerViewProvider.select((view) => view.groupVersions))) return null;
   final versions = ref.watch(replyVersionsProvider).value;
   return versions?.host == ref.watch(activeHostProvider) ? versions : null;
 });

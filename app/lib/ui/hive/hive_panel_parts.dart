@@ -351,6 +351,8 @@ class _HivePanelDeviceState extends ConsumerState<HivePanelDevice> {
     final l10n = context.l10n, theme = Theme.of(context), scheme = theme.colorScheme, colors = DshColors.of(context);
     final device = widget.model.devices[widget.device];
     final cells = widget.model.cells.values.where((cell) => cell.device == widget.device);
+    final disconnected = device.watch?.connectionLost == true;
+    final client = device.client;
     final canPairSsh = device.host.kind == HostKind.ssh && device.client?.agentHost != null;
     final quiet = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     return Padding(
@@ -371,8 +373,17 @@ class _HivePanelDeviceState extends ConsumerState<HivePanelDevice> {
             ),
             name: device.name,
             onClose: widget.onClose,
+            action: disconnected && client != null
+                ? IconButton(
+                    tooltip: l10n.commonRetry,
+                    icon: const Icon(AppIcons.refresh),
+                    onPressed: () => ref.invalidate(hiveWatchProvider(client)),
+                  )
+                : null,
             about: Text(
-              device.phone
+              disconnected
+                  ? l10n.chatDisconnected
+                  : device.phone
                   ? (isDesktop ? l10n.hiveOnline : l10n.hiveThisDevice)
                   : [
                       if (device.view.name.isNotEmpty &&

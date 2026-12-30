@@ -610,6 +610,7 @@ class ChatController extends Notifier<ChatState> {
   _WatchEnd? _watchEnd;
   Completer<bool> _syncReady = Completer<bool>();
   Future<bool>? _resyncFuture;
+  bool _recentFirst = false;
   Object? _resyncOwner;
   bool _autoApprove = false;
   Set<String> _autoAnswered = const {};
@@ -721,6 +722,7 @@ class ChatController extends Notifier<ChatState> {
       _transcript = ChatTranscript();
       _lookupKey = null;
       _followSnapshot = null;
+      _recentFirst = false;
       _commands = CommandLog();
       _model = _hostModel = null;
       _skew = null;
@@ -956,11 +958,16 @@ class ChatController extends Notifier<ChatState> {
     return false;
   }
 
+  /// A smaller first snapshot never replaces readable history or a partial download.
+  bool get canLoadRecent =>
+      !_recentFirst && _followSnapshot == null && state.items.isEmpty && state.syncProgress?.transfer == null;
+
   /// Reopens the actual follow, even when the mux itself never disconnected.
   /// Deduplicated and bounded; only an applied fresh snapshot is success.
   /// Only an explicit retry of the still-stalled progress may discard
   /// already received chunks. A new chunk retires the old retry action.
-  Future<bool> resync({SessionSyncEvent? stalled}) {
+  Future<bool> resync({SessionSyncEvent? stalled, bool recentFirst = false}) {
+    if (recentFirst && !canLoadRecent) return Future.value(false);
     if (stalled != null && !identical(state.syncProgress, stalled)) return Future.value(false);
     if (_resyncFuture case final existing?) return existing;
     if (stalled == null && state.syncProgress?.transfer != null) return waitForSync();
@@ -971,6 +978,8 @@ class ChatController extends Notifier<ChatState> {
     // SSH/relay link or wake a pending reconnect without dropping a live link.
     ref.read(hostLinkProvider(ref.read(activeHostProvider)))?.kick();
     final attempt = _resyncOwner = Object();
+    // Keep this choice across transfer retries until the first snapshot lands.
+    if (recentFirst) _recentFirst = true;
     state = state.copyWith(
       resyncing: true,
       syncing: true,
@@ -1040,11 +1049,14 @@ class ChatController extends Notifier<ChatState> {
     // A replacement client may already be ready. Its broadcast state stream
     // will not replay that transition over the old client's closed status.
     _transcript.apply(ConnectionStateEvent(client.mux.state));
+    const defaults = WatchOptions();
     _sub = client
         .watch(
           sessionId,
           options: WatchOptions(
             assistantStream: !_quiet,
+            turnWindow: _recentFirst ? const TurnWindow(1, 1) : defaults.turnWindow,
+            maxMessages: _recentFirst ? 50 : defaults.maxMessages,
             includeSyncEvents: true,
             activate: true,
             activationAllowed: () {
@@ -1153,6 +1165,7 @@ class ChatController extends Notifier<ChatState> {
               _lookupKey = null;
               _snapshotGeneration = client.mux.generation;
               _followSnapshot = event;
+              _recentFirst = false;
               _synchronized = true;
               // One publication: no ready state containing the old inbox.
               _publish(freshSnapshot: true);
@@ -3164,17 +3177,34 @@ class ChatController extends Notifier<ChatState> {
     return _forkAt(cut, action: action, operation: operation, bumpTitle: bumpTitle);
   }
 
+  // The reply menu and the composer can request the same branch. A later
+  // intentional fork is independent, as are versions made by editing a prompt.
+  final _branching = <(Object, MuxGeneration?, int)>{};
+
   Future<ForkOutcome?> _forkAt(int cut, {String? action, _ChatOperation? operation, bool bumpTitle = true}) async {
     final client = operation?.client ?? _client;
     if (client == null) return null;
     final owner = operation ?? _ChatOperation(ref, client, _syncScope);
     if (!_currentOperation(owner)) return null;
+    final branch = (owner.syncScope, owner.generation, cut);
+    if (bumpTitle && !_branching.add(branch)) return null;
     try {
-      final outcome = await client.forkAt(sessionId, cut, sourceTitle: state.title, bumpTitle: bumpTitle);
+      final titles = bumpTitle && ref.exists(sessionsProvider)
+          ? ref.read(sessionsProvider.notifier).allSessions.map((row) => row.title).whereType<String>()
+          : const <String>[];
+      final outcome = await client.forkAt(
+        sessionId,
+        cut,
+        sourceTitle: state.title,
+        bumpTitle: bumpTitle,
+        existingTitles: titles,
+      );
       return _currentOperation(owner) ? outcome : null;
     } catch (e) {
       if (!_currentOperation(owner)) return null;
       _showError(chatError(e, action: action ?? appL10n.stateChatBranchFailed));
+    } finally {
+      if (bumpTitle) _branching.remove(branch);
     }
     return null;
   }

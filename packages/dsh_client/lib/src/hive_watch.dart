@@ -234,6 +234,9 @@ class HiveWatch {
 
   HiveHostView view = HiveHostView.empty;
 
+  /// A previously linked Host is unavailable. [view] still holds its last snapshot.
+  bool get connectionLost => !_closed && _host != null && _channel._linkedValue != true;
+
   /// Every change, at most one per frame's worth of news.
   Stream<HiveHostView> get changes => _changes.stream;
 
@@ -243,7 +246,10 @@ class HiveWatch {
     _again?.cancel();
     _again = null;
     _pushes ??= _channel.pushes.listen((push) {
-      if (push is AgentChannelDown) _retry();
+      if (push is AgentChannelDown) {
+        if (connectionLost) _tell();
+        _retry();
+      }
     });
     try {
       return await _join();
@@ -277,8 +283,13 @@ class HiveWatch {
     final host = _channel._feeds.host!;
     _stopNodes ??= _channel._feeds.node.listenNodes((_) => _syncNeighbours());
     if (host == _host) {
+      // Live feeds resume on their own. A feed that ended with "gone" no longer has a reader.
+      for (final room in _rooms.keys.toList()) {
+        _followRoom(room);
+      }
       _syncNeighbours();
-      return true; // what was followed goes on by itself
+      _tell(); // A quiet room may have no new records to signal that the link is back.
+      return true;
     }
     for (final feed in _feeds.values) {
       feed.close();
@@ -324,7 +335,7 @@ class HiveWatch {
     );
     _follow('talk', (entries, change) {
       _talk = _mergeTalk(change.reset ? const [] : _talk, entries);
-    }, onGone: () {});
+    });
     _syncNeighbours();
     return supported.future.timeout(const Duration(seconds: 20), onTimeout: () => true);
   }
@@ -432,11 +443,23 @@ class HiveWatch {
     _rooms.remove(id);
   }
 
-  void _follow(String name, void Function(List<FeedEntry>, FeedChange) take, {required void Function() onGone}) {
-    _feeds[name] = _channel._feeds.node.subscribe('$_host/$name', (entries, change) {
-      take(entries, change);
-      _tell();
-    }, onGone: onGone);
+  void _follow(String name, void Function(List<FeedEntry>, FeedChange) take, {void Function()? onGone}) {
+    FeedSubscription? reader;
+    var gone = false;
+    reader = _channel._feeds.node.subscribe(
+      '$_host/$name',
+      (entries, change) {
+        take(entries, change);
+        _tell();
+      },
+      onGone: () {
+        gone = true;
+        if (identical(_feeds[name], reader)) _feeds.remove(name);
+        onGone?.call();
+      },
+    );
+    // A local link can reply before subscribe returns.
+    if (!gone) _feeds[name] = reader;
   }
 
   void _followRoom(String id) {
@@ -450,7 +473,7 @@ class HiveWatch {
           if (record.deleted) _dropRoom(id);
         }
       }
-    }, onGone: () {});
+    });
   }
 
   static HiveAsk? _askOf(Object? json) {
@@ -501,6 +524,9 @@ class HiveWatch {
       for (final entry in rooms.entries)
         if (entry.value.view().deleted) entry.key,
     };
+    // Session inventory can lag behind the tombstone. Preserve the independent conversation.
+    String? membership(JsonMap session, String field) =>
+        deleted.contains(asString(session['room'])) ? null : asString(session[field]);
     return HiveHostView(
       id: asString(here['id']) ?? '',
       name: asString(here['name']) ?? '',
@@ -520,8 +546,8 @@ class HiveWatch {
               busy: session['busy'] == true,
               waiting: session['waiting'] == true,
               asks: [for (final ask in asListOrEmpty(session['asks'])) ?_askOf(ask)],
-              room: asString(session['room']),
-              seat: asString(session['seat']),
+              room: membership(session, 'room'),
+              seat: membership(session, 'seat'),
               doing: switch (asMap(session['doing'])) {
                 final doing? => (
                   name: asString(doing['name']) ?? '',
@@ -821,17 +847,21 @@ class HiveWatch {
 
   /// Speaks in a room: to everybody, or to the seat [to], with [attachments] if any. Only for a Host
   /// that takes them ([HiveHostView.attachments]): an older one would drop them without a word.
-  Future<void> say(String room, String text, {String? to, List<HiveAttachment> attachments = const []}) =>
-      _channel.request('room-say', {
-        'room': room,
-        'text': text,
-        'to': ?to,
-        if (attachments.isNotEmpty)
-          'files': [
-            for (final file in attachments)
-              {'name': file.name, 'mediaType': file.mediaType, 'data': base64Encode(file.bytes)},
-          ],
-      });
+  Future<void> say(String room, String text, {String? to, List<HiveAttachment> attachments = const []}) async {
+    final log = _rooms[room];
+    await _channel.request('room-say', {
+      'room': room,
+      'text': text,
+      'to': ?to,
+      if (attachments.isNotEmpty)
+        'files': [
+          for (final file in attachments)
+            {'name': file.name, 'mediaType': file.mediaType, 'data': base64Encode(file.bytes)},
+        ],
+    });
+    // Acknowledgement means the Host has the room. Resume its feed, never resend the message.
+    if (!_closed && log != null && identical(log, _rooms[room])) _followRoom(room);
+  }
 
   /// The bytes of a file said in [room] ([RoomFile.id]). Throws when this Host does not hold them
   /// ([RoomFile.here] is false), or is too old to know of files.
@@ -883,6 +913,10 @@ class HiveWatch {
 
   /// The live seat's model and effort choices, without attaching to its chat.
   Future<AgentSessionCapabilities> sessionCapabilities(String session) => _channel.sessionCapabilities(session);
+
+  /// Re-read the live seat's model options without opening a separate conversation.
+  Future<AgentSessionCapabilities> refreshSessionModels(String session) =>
+      _channel.sessionCapabilities(session, refreshModels: true);
 
   /// Answers what [session] asks ([HiveSession.asks]): the [option] chosen, or the person's own
   /// [text] for a question that takes it. Somebody may have answered already, here or in the

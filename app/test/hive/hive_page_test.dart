@@ -27,6 +27,7 @@ import 'package:dsh_app/ui/hive/room_page.dart';
 import 'package:dsh_app/ui/hive/room_made.dart';
 import 'package:dsh_app/ui/hive/room_board.dart';
 import 'package:dsh_app/ui/hive/room_header.dart';
+import 'package:dsh_app/ui/hive/hive_panel_parts.dart' show HivePanelDevice;
 import 'package:dsh_app/ui/hive/room_members.dart';
 import 'package:dsh_app/ui/hive/hive_recipient.dart';
 import 'package:dsh_app/ui/hive/hive_rooms.dart';
@@ -71,6 +72,9 @@ class _Watch extends HiveWatch {
   _Watch({HiveHostView? initial}) : super(AgentChannel(() => throw const DshClosedException('a test'))) {
     if (initial != null) view = initial;
   }
+
+  @override
+  bool connectionLost = false;
 
   final opened = <(List<String>, bool, Map<String, String>)>[];
 
@@ -291,6 +295,66 @@ void main() {
     expect(find.textContaining('重新核对'), findsOneWidget);
   });
 
+  testWidgets('#4209 flags files already old when the task was claimed, even with passing checks', (tester) async {
+    final pc = hiveSample()[1];
+    final record = pc.view.rooms['r1']!.all.firstWhere((r) => r.task == 't1' && r.change?['made'] != null);
+    final files = record.change!['made']! as List;
+    (files.first as Map)['mtimeMs'] = hiveNow - const Duration(hours: 2).inMilliseconds;
+    final model = HiveModel.of([pc]);
+    final room = model.rooms.firstWhere((room) => room.id == 'r1');
+    final task = room.view.tasks['t1']!;
+    task.report = {
+      'checks': [
+        {'name': '编译', 'state': 'passed'},
+      ],
+    };
+    await open(
+      tester,
+      Scaffold(
+        body: RoomTaskList(room: room, model: model, now: hiveNow, most: double.infinity),
+      ),
+      sources: [pc],
+    );
+    expect(find.text('待复核'), findsOneWidget);
+    await tester.tap(find.text(task.title));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('修改时间早于接手任务'), findsOneWidget);
+    expect(find.text('notes/duplicate-submit.md'), findsOneWidget);
+    expect(find.text('通过 · 编译'), findsOneWidget);
+  });
+
+  testWidgets('#4209 matches later changes to the exact source path of an explicit dependency', (tester) async {
+    final pc = hiveSample()[1];
+    final model = HiveModel.of([pc]);
+    final room = model.rooms.firstWhere((room) => room.id == 'r1');
+    final source = room.view.tasks['t1']!, build = room.view.tasks['t2']!, later = room.view.tasks['t3']!;
+    source.report = {
+      'changed': ['lib/auth/login.dart', 'lib/auth/other.dart'],
+    };
+    build.report = {
+      'checks': [
+        {'name': '编译', 'state': 'passed'},
+      ],
+    };
+    later
+      ..state = RoomTaskState.done
+      ..report = {
+        'changed': ['lib/auth/login.dart', 'test/other.dart'],
+      };
+    await open(
+      tester,
+      Scaffold(
+        body: RoomTaskList(room: room, model: model, now: hiveNow, most: double.infinity),
+      ),
+      sources: [pc],
+    );
+    await tester.tap(find.text(build.title));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('其他任务报告修改了以下文件'), findsOneWidget);
+    expect(find.text('lib/auth/login.dart'), findsOneWidget);
+    expect(find.textContaining('other.dart'), findsNothing);
+  });
+
   testWidgets('board distinguishes member reports from files and surfaces unfinished checks (#4209)', (tester) async {
     final watch = _PreviewWatch(), pc = hiveSample()[1];
     final sources = [HiveSource(host: pc.host, name: pc.name, phone: false, view: pc.view, watch: watch)];
@@ -332,6 +396,48 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     expect(watch.reviews, [('r1', '复核 t1 · 核对本次安装包')]);
+  });
+
+  testWidgets('#4392 a disconnected device shows the last snapshot and can retry just its own connection', (
+    tester,
+  ) async {
+    final pc = hiveSample()[1], watch = _Watch()..connectionLost = true;
+    final client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:1')));
+    final other = DshClient(DshConnection(Uri.parse('http://127.0.0.1:2')));
+    addTearDown(client.close);
+    addTearDown(other.close);
+    final sources = [
+      HiveSource(host: pc.host, name: pc.name, phone: false, view: pc.view, watch: watch, client: client),
+    ];
+    await open(
+      tester,
+      Scaffold(
+        body: HivePanelDevice(model: HiveModel.of(sources), device: 0, onClose: () {}),
+      ),
+      sources: sources,
+    );
+    expect(find.text(pc.name), findsOneWidget);
+    expect(find.text('连接已断开'), findsOneWidget);
+    expect(find.textContaining('已连接'), findsNothing);
+    final container = ProviderScope.containerOf(tester.element(find.byType(HivePanelDevice)), listen: false);
+    final selected = container.listen(hiveWatchProvider(client), (_, _) {});
+    final untouched = container.listen(hiveWatchProvider(other), (_, _) {});
+    final before = selected.read(), survivor = untouched.read();
+    await tester.tap(find.byTooltip('重试'));
+    await tester.pump();
+    expect(selected.read(), isNot(same(before)));
+    expect(untouched.read(), same(survivor));
+    expect(watch.opened, isEmpty);
+    selected.close();
+    untouched.close();
+  });
+
+  testWidgets('#4392 room header does not label the stale snapshot as a live room', (tester) async {
+    final pc = hiveSample()[1], watch = _Watch()..connectionLost = true;
+    final sources = [HiveSource(host: pc.host, name: pc.name, phone: false, view: pc.view, watch: watch)];
+    await open(tester, const RoomPage(room: 'r1'), sources: sources);
+    expect(find.descendant(of: find.byType(RoomHeader), matching: find.text('连接已断开')), findsOneWidget);
+    expect(watch.opened, isEmpty);
   });
 
   testWidgets('refresh rebuilds the active hive watch without leaving the page (#4392)', (tester) async {

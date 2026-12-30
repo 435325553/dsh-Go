@@ -538,9 +538,9 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  for (final stage in ['input_send', 'receipt_wait', 'unrecognized']) {
+  for (final stage in ['activity_start', 'input_send', 'receipt_wait', 'unrecognized']) {
     testWidgets('technical details show only verified probe diagnostics for $stage', (tester) async {
-      final denied = stage == 'input_send';
+      final denied = stage == 'input_send' || stage == 'activity_start';
       final reason = denied ? 'systemOperationDenied' : 'inputUnconfirmed';
       final probe = _step('input_probe', denied ? 'fail' : 'unknown', true, reason: reason)
         ..['probeFailure'] = {
@@ -569,7 +569,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       final l10n = tester.element(find.byType(PhoneSelfCheckPanel)).l10n;
-      expect(find.text(l10n.phoneSelfCheckProbeSendFailed), denied ? findsOneWidget : findsNothing);
+      expect(find.text(l10n.phoneSelfCheckProbeScope), findsOneWidget);
+      expect(find.text(l10n.phoneSelfCheckProbeStartFailed), stage == 'activity_start' ? findsOneWidget : findsNothing);
+      expect(find.text(l10n.phoneSelfCheckProbeSendFailed), stage == 'input_send' ? findsOneWidget : findsNothing);
       expect(find.text(l10n.phoneSelfCheckProbeNoReceipt), stage == 'receipt_wait' ? findsOneWidget : findsNothing);
       expect(find.textContaining('TimeoutException'), findsNothing);
       expect(find.textContaining('SecurityException'), findsNothing);

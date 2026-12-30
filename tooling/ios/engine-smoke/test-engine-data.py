@@ -8,6 +8,7 @@ root = Path(__file__).resolve().parents[3]
 engine = (root / 'app/ios/Runner/EngineChannel.swift').read_text()
 plugin = (root / 'app/ios/Runner/DshPlugin.swift').read_text()
 reader = engine[engine.index('  private var lastState:'):engine.index('/// Read-only roots')]
+tune = engine[engine.index('  private func tunePolling('):engine.index('  private func finishGuestStartupTemporary(')]
 logs = engine[engine.index('  private var logSequence'):engine.index('  private var backgroundTask =')]
 logs += engine.split('  // MARK: Logs', 1)[1].split('  // MARK: Others', 1)[0]
 files = plugin[plugin.index('private enum RelocatedGuestPaths'):plugin.index('/// Opening, saving and previewing')]
@@ -16,6 +17,30 @@ files = files.replace('private func canonical(_ path: String) -> String? {',
 
 program = r'''
 import Foundation
+
+final class PollTimer {
+  var intervals: [Double] = []
+  func schedule(deadline: DispatchTime, repeating: Double) { intervals.append(repeating) }
+}
+
+final class Polls {
+  let timer: PollTimer? = PollTimer()
+  var quietPolls = 0
+''' + tune + r'''
+  func check() {
+    for _ in 1...19 { tunePolling(quiet: true) }
+    precondition(timer?.intervals == [])
+    tunePolling(quiet: false) // A burst interrupts the initial quiet period.
+    for _ in 1...60 { tunePolling(quiet: true) }
+    precondition(timer?.intervals == [1.0]) // Do not keep moving the deadline.
+    tunePolling(quiet: false)
+    tunePolling(quiet: false)
+    precondition(timer?.intervals == [1.0, 0.1])
+    for _ in 1...20 { tunePolling(quiet: true) }
+    precondition(timer?.intervals == [1.0, 0.1, 1.0])
+  }
+}
+Polls().check()
 
 enum JSONSerialization {
   static var reads = 0

@@ -764,5 +764,7 @@
   "phoneOperatorReviewProvider": "The selected custom model is unavailable. Check the provider on this phone. If the URL, protocol, or headers changed, re-enter and save your API key here.",
   "phoneAdbPortInputHint": "Paste IP:port to use just the port",
   "phoneDndRouting": "Ask to use the background display, or tasks may use the main screen.",
-  "phoneTaskStoppedAccessibility": "Accessibility was interrupted. Check that the service is connected."
+  "phoneTaskStoppedAccessibility": "Accessibility was interrupted. Check that the service is connected.",
+  "phoneSelfCheckProbeStartFailed": "Could not confirm that the test window opened on the temporary background display. No test touch was sent.",
+  "phoneSelfCheckProbeScope": "This check only covers the background display. Test taps on the main screen separately."
 }

@@ -1154,6 +1154,7 @@
   "chatErrModelCertificate": "无法验证模型服务的证书，请检查域名和主机时间",
   "chatTawcCommandStartHint": "先检查命令、工作目录和执行权限。若换到已有目录后所有命令仍无法启动，可等任务结束，停止本机引擎，在「诊断」的开发者选项里关闭 tawcroot，再启动引擎对比。",
   "chatCodeSandboxHint": "主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。",
+  "chatPhoneQueries": "手机查询",
   "chatTranslateNewReplies": "自动翻译新回复",
   "chatTranslateNewRepliesHint": "将后续回复正文发给主机配置的翻译服务，离开此对话后关闭。",
   "chatTranslateNewRepliesOff": "停止自动翻译"

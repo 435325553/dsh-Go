@@ -14863,6 +14863,12 @@ abstract class L10n {
   /// **'主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。'**
   String get chatCodeSandboxHint;
 
+  /// No description provided for @chatPhoneQueries.
+  ///
+  /// In zh, this message translates to:
+  /// **'手机查询'**
+  String get chatPhoneQueries;
+
   /// No description provided for @chatTranslateNewReplies.
   ///
   /// In zh, this message translates to:
@@ -30719,6 +30725,54 @@ abstract class L10n {
   /// **'每个群最多 {count} 位成员'**
   String hiveRoomSeatLimitReached(int count);
 
+  /// No description provided for @hivePickExistingDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择已有 DSH 对话'**
+  String get hivePickExistingDsh;
+
+  /// No description provided for @hiveUseExistingDsh.
+  ///
+  /// In zh, this message translates to:
+  /// **'沿用已有 DSH 对话'**
+  String get hiveUseExistingDsh;
+
+  /// No description provided for @hiveExistingAbout.
+  ///
+  /// In zh, this message translates to:
+  /// **'保留各自的上下文和设置。加入后，群成员可以读取后续消息。'**
+  String get hiveExistingAbout;
+
+  /// No description provided for @hiveExistingReplaceDefaults.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选对话将替换自动预选的成员。'**
+  String get hiveExistingReplaceDefaults;
+
+  /// No description provided for @hiveExistingOccupied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已在群里'**
+  String get hiveExistingOccupied;
+
+  /// No description provided for @hiveExistingUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'所选对话已归档、删除或加入其他群，请重新选择。'**
+  String get hiveExistingUnavailable;
+
+  /// No description provided for @hiveReportOlderOutput.
+  ///
+  /// In zh, this message translates to:
+  /// **'这些文件的修改时间早于接手任务的时间，请核对版本。'**
+  String get hiveReportOlderOutput;
+
+  /// No description provided for @hiveReportLaterChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'这项任务完成后，其他任务报告修改了以下文件，请重新核对。'**
+  String get hiveReportLaterChange;
+
   /// No description provided for @hostDetailsConnectionType.
   ///
   /// In zh, this message translates to:
@@ -33586,6 +33640,30 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'本次检查已验证配对，开发者连接尚未就绪。保持手机解锁，确认开发者模式已开启后再检查。'**
   String get iosPhoneLinkPairingReached;
+
+  /// No description provided for @iosPhoneLinkPromptUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统窗口没能打开。请关闭其他弹窗，回到本页重试。'**
+  String get iosPhoneLinkPromptUnavailable;
+
+  /// No description provided for @iosPhoneLinkPreparationInterrupted.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机连接准备中断了。请重新检查连接。'**
+  String get iosPhoneLinkPreparationInterrupted;
+
+  /// No description provided for @iosPhoneLinkCheckCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查文稿中的副本'**
+  String get iosPhoneLinkCheckCopy;
+
+  /// No description provided for @iosPhoneLinkCopyNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'没找到 pairingFile.plist，请检查副本的文件名和位置。'**
+  String get iosPhoneLinkCopyNotFound;
 
   /// No description provided for @launchScreenTitle.
   ///
@@ -41806,6 +41884,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'无障碍连接中断，请检查服务是否仍已连接。'**
   String get phoneTaskStoppedAccessibility;
+
+  /// No description provided for @phoneSelfCheckProbeStartFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未能确认测试窗口已在临时后台屏打开，本次没有发送测试触摸。'**
+  String get phoneSelfCheckProbeStartFailed;
+
+  /// No description provided for @phoneSelfCheckProbeScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。'**
+  String get phoneSelfCheckProbeScope;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -53375,6 +53465,12 @@ abstract class L10n {
   /// **'主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。'**
   String get shellDeleteStorageDenied;
 
+  /// No description provided for @shellDeleteOtherVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'同时删除同组的其他版本'**
+  String get shellDeleteOtherVersions;
+
   /// No description provided for @setupAppearanceTitle.
   ///
   /// In zh, this message translates to:
@@ -55408,6 +55504,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'显示对话时间'**
   String get shellDrawerShowTimes;
+
+  /// No description provided for @shellDrawerGroupVersions.
+  ///
+  /// In zh, this message translates to:
+  /// **'折叠同组对话版本'**
+  String get shellDrawerGroupVersions;
 
   /// No description provided for @shellMovePinUp.
   ///
@@ -60586,6 +60688,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'重试将从头下载。'**
   String get stateChatSyncRestartHint;
+
+  /// No description provided for @stateChatSyncRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'先加载最近消息'**
+  String get stateChatSyncRecent;
 
   /// No description provided for @systemActionsTitle.
   ///

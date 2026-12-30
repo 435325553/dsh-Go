@@ -970,11 +970,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
       _dismissSendToolbar();
       final last = ref.read(agentChatProvider).turns.lastOrNull;
       final end = turnEndOf(last);
-      _spoken = switch (end) {
-        AlertKind.stopped => context.l10n.commonStopped,
-        AlertKind.done => context.l10n.chatTurnCompleted,
-        _ => context.l10n.chatTurnError,
-      };
+      _spoken = turnEndAnnouncement(context.l10n, end, last);
       if (inFront()) feelTurnEnd(end, last?.duration);
     });
     ref.listen(agentChatProvider.select((v) => v.approvals.lastOrNull?.eventId), (previous, next) {

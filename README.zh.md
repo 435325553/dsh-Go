@@ -125,7 +125,9 @@
 - **Windows（x64）**：在 Releases 下 `dsh-go-windows-x64-*.zip`，解压就能跑（自带 Node 22 和 VC++ 运行库，手机扫码即可局域网配对）。
 - **macOS（13 及以上）**：下载 `dsh-go-macos-arm64-*.dmg`（Apple 芯片）或 `dsh-go-macos-x64-*.dmg`（Intel），把 DSH Go 拖进「应用程序」。安装包没有经过 Apple 公证：第一次打开被拦后，到「系统设置 › 隐私与安全性」点**仍要打开**。自带 Node 22 与 npm，支持应用内更新。
 - **Linux（x64）**：下载单文件一键运行包 `dsh-go-linux-x64-*.AppImage`（赋予可执行权限后双击或直接运行，自带 Node 22 与托盘/密钥运行库，无需 `libfuse2`）；或解压 `dsh-go-linux-x64-*.tar.gz` 运行 `./dsh_go`（可选 `./install-linux.sh` 安装应用菜单启动器与图标）。
-- **NixOS（x86_64）** 可用 `tooling/build-desktop-linux.sh --format appimage --out dist` 构建的 AppImage（见下方**从源码构建**），也可从[含 Linux 包的发行版](https://github.com/ccch1mneyyy/dsh-Go/releases)下载。按 [NixOS 官方 Wiki](https://wiki.nixos.org/wiki/AppImage) 的方法在临时 Shell 内运行，把示例路径换成实际文件路径。这会启动应用，不会将它安装为 Nix 软件包。
+- **NixOS / Nix（x86_64 Linux）** 启用 flakes 后，在仓库根目录执行 `nix run .#dsh-go` 即可运行，也可用 `nix profile add .#dsh-go` 安装启动器和桌面菜单入口。Flake 封装的是固定的 [Linux 2.3.0 发行包](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.0)，不会编译当前工作区的改动。
+
+  要试用其他 AppImage（包括用 `tooling/build-desktop-linux.sh --format appimage --out dist` 自行构建的包），可参考 [NixOS AppImage 指南](https://wiki.nixos.org/wiki/AppImage)，把示例路径换成实际文件路径。
 
   ```sh
   nix-shell -p appimage-run
@@ -146,6 +148,15 @@ bash tooling/setup-toolchain.sh && source tooling/env.sh
 bash runtime/build-runtime.sh arm64-v8a
 bash tooling/build-apk.sh -f arm64 --no-companion
 ```
+
+在 x86_64 Android 设备上，可先构建仅连接远程主机的 APK。下面两个兼容选项都可以单独省略。
+
+```bash
+bash tooling/build-apk.sh --debug -f x64 --remote-only --no-companion -- \
+  --dart-define=DSH_WIDE_LANDSCAPE=true --dart-define=DSH_X64_SKIA=true
+```
+
+`DSH_WIDE_LANDSCAPE` 让高度不足 480 逻辑像素的短宽屏也按宽度分栏。遇到 Vulkan 花屏时，`DSH_X64_SKIA` 可让 x64 构建切换到 Skia。当前 Flutter 引擎已将关闭 Impeller 的方式标为弃用，升级 Flutter 后请在目标设备上复测。需要本机引擎时，先运行 `bash runtime/build-runtime.sh x86_64`，再去掉 `--remote-only`。
 
 - **iOS**（macOS + Xcode）：先跑 `tooling/ios/prepare-engine.sh`，再到 `app/` 下构建（[app/ios/README.md](app/ios/README.md)）。
 - **鸿蒙**：见 [app/ohos/README.md](app/ohos/README.md) 和[首次上机指南](docs/design/harmonyos/first-device.md)。

@@ -419,5 +419,6 @@
       }
     }
   },
-  "stateChatSyncRestartHint": "При повторе загрузка начнётся сначала."
+  "stateChatSyncRestartHint": "При повторе загрузка начнётся сначала.",
+  "stateChatSyncRecent": "Сначала загрузить последние сообщения"
 }

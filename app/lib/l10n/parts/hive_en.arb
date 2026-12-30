@@ -296,5 +296,13 @@
   "hiveNewRoomAddAnother": "Add another {name}",
   "@hiveNewRoomAddAnother": {"placeholders": {"name": {"type": "String"}}},
   "hiveRoomSeatLimitReached": "Up to {count} members per room",
-  "@hiveRoomSeatLimitReached": {"placeholders": {"count": {"type": "int"}}}
+  "@hiveRoomSeatLimitReached": {"placeholders": {"count": {"type": "int"}}},
+  "hivePickExistingDsh": "Choose existing DSH chats",
+  "hiveUseExistingDsh": "Use the selected DSH chat",
+  "hiveExistingAbout": "Each chat keeps its context and settings. Group members can read messages sent after joining.",
+  "hiveExistingReplaceDefaults": "Selected chats will replace the suggested members.",
+  "hiveExistingOccupied": "Already in a group",
+  "hiveExistingUnavailable": "A selected chat was archived, deleted, or added to another group. Choose again.",
+  "hiveReportOlderOutput": "These files predate the start of this task. Check their versions.",
+  "hiveReportLaterChange": "Other tasks reported changes to these files after this task finished. Check the results again."
 }

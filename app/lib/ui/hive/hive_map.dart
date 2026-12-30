@@ -323,7 +323,8 @@ class _HiveMapState extends State<HiveMap> with SingleTickerProviderStateMixin, 
                       motion: _motion,
                       child: Semantics(
                         button: true,
-                        label: '${model.devices[index].name}，${l10n.hiveConnected}',
+                        label:
+                            '${model.devices[index].name}，${model.devices[index].watch?.connectionLost == true ? l10n.chatDisconnected : l10n.hiveConnected}',
                         excludeSemantics: true,
                         onTap: () => widget.onPickDevice?.call(index),
                         child: GestureDetector(

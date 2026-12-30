@@ -67,7 +67,11 @@ Expand a member's row and tap the three dots to manage that seat. Available acti
 
 To delete the entire room, choose Delete room from the room card menu and confirm. This stops work in the room and permanently deletes its discussion, task board and room attachments. Members keep their own chats and workspace files.
 
-If you select Use the current DSH chat when creating a room, the seat keeps the chat's context and settings. Other members can read new messages in that chat after it joins.
+When creating a room, tap **Choose existing DSH chats**. Search the current host by title, model, or working directory, then select chats in the order you want. Your first selection replaces the suggested members. If you already configured members or picked who starts, the chats are added to that group. Use the member menu to change a nickname.
+
+You can also select **Use the current DSH chat** in an individual member's settings. Each chat keeps its context and settings. Other members can read new messages in those chats after they join.
+
+Open a task marked **Needs review** on the board to see checks and files. The board flags files last modified before the member took the task. It also flags later changes reported by other tasks to the same files in the same workspace, including files listed by direct prerequisites. Open a file to check its current contents or enter instructions for a follow-up review task. These hints rely on reported changes and timestamps and cannot verify every source dependency.
 
 ## Uninstalling or reinstalling the Claude SDK
 

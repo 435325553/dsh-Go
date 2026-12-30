@@ -90,6 +90,7 @@ final class DshPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDelegate {
       LaunchChannel(messenger: messenger),
       StartupChannel(messenger: messenger),
       LaunchClipChannel(messenger: messenger, textures: registrar.textures()),
+      MediaVideoChannel(messenger: messenger, textures: registrar.textures()),
       NativeFilesChannel(messenger: messenger),
       NativeMediaChannel(messenger: messenger),
       IslandsChannel(registrar: registrar),

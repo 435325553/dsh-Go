@@ -62,8 +62,21 @@ class PerformanceRulesTest {
         assertEquals(512, PerformanceRules.oldSpaceMiB(1024L * PerformanceRules.MIB))
         assertEquals(896, PerformanceRules.oldSpaceMiB(3800L * PerformanceRules.MIB))
         assertEquals(1408, PerformanceRules.oldSpaceMiB(5800L * PerformanceRules.MIB))
-        assertEquals(2048, PerformanceRules.oldSpaceMiB(16L * 1024 * PerformanceRules.MIB))
-        assertEquals(2048, PerformanceRules.oldSpaceMiB(Long.MAX_VALUE))
+        assertEquals(2048, PerformanceRules.oldSpaceMiB(8192L * PerformanceRules.MIB))
+        assertEquals(3584, PerformanceRules.oldSpaceMiB(14690L * PerformanceRules.MIB))
+        assertEquals(4096, PerformanceRules.oldSpaceMiB(16L * 1024 * PerformanceRules.MIB))
+        assertEquals(4096, PerformanceRules.oldSpaceMiB(Long.MAX_VALUE))
+    }
+
+    @Test fun largeHistoriesCanUseTheQuarterBudgetWithoutChangingLightOrExplicitSettings() {
+        val large = high.copy(totalMemoryBytes = 14690L * PerformanceRules.MIB)
+        fun options(profile: DeviceProfile, light: Boolean, explicit: Map<String, String> = emptyMap()) =
+            PerformanceRules.engineEnvironment(profile, light, explicit, emptyMap())["NODE_OPTIONS"]
+        assertEquals("--max-old-space-size=3584", options(large, false))
+        assertEquals("--max-old-space-size=2048", options(large, true))
+        assertEquals("--max-old-space-size=2048", options(large.copy(lowRam = true), false))
+        assertEquals("--max-old-space-size=512", options(large.copy(totalMemoryBytes = null), false))
+        assertEquals("--max-old-space-size=1024", options(large, false, mapOf("NODE_OPTIONS" to "--max-old-space-size=1024")))
     }
 
     @Test fun poolDoesNotExceedAvailableCpusOrTheProfileBudget() {

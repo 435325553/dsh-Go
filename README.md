@@ -125,7 +125,9 @@
 - **Windows (x64):** Download `dsh-go-windows-x64-*.zip`, unzip, and run (includes Node 22 and the VC++ runtime; scan the QR code from your phone to pair over LAN).
 - **macOS (13+):** Download `dsh-go-macos-arm64-*.dmg` (Apple silicon) or `dsh-go-macos-x64-*.dmg` (Intel) and drag DSH Go into Applications. The build is not notarized by Apple: after the first launch is blocked, choose **Open Anyway** in System Settings › Privacy & Security. Bundles Node 22 and npm; updates itself in the app.
 - **Linux (x64):** Download `dsh-go-linux-x64-*.AppImage` (single-file runnable package; `chmod +x` or allow execution and launch directly — bundles Node 22 and tray/secret runtime libs, no `libfuse2` required) or unpack `dsh-go-linux-x64-*.tar.gz` and run `./dsh_go` (optional `./install-linux.sh` for app-menu launcher/icon).
-- **NixOS (x86_64)** — Use the AppImage built with `tooling/build-desktop-linux.sh --format appimage --out dist` (see **Build from source** below) or download one from a [release with Linux assets](https://github.com/ccch1mneyyy/dsh-Go/releases). Follow the [NixOS Wiki](https://wiki.nixos.org/wiki/AppImage) to run it in a temporary shell. Replace the example path with your file's actual path. This launches the app without installing it as a Nix package.
+- **NixOS / Nix (x86_64 Linux)** — With flakes enabled, run `nix run .#dsh-go` from the repository root, or install the launcher and desktop entry with `nix profile add .#dsh-go`. The flake wraps the pinned [Linux 2.3.0 release](https://github.com/ccch1mneyyy/dsh-Go/releases/tag/v2.3.0). Local edits are not part of that binary.
+
+  To try a different AppImage (including one you built with `tooling/build-desktop-linux.sh --format appimage --out dist`), see the [NixOS AppImage guide](https://wiki.nixos.org/wiki/AppImage). Replace the example path with your file's actual path.
 
   ```sh
   nix-shell -p appimage-run
@@ -146,6 +148,15 @@ bash tooling/setup-toolchain.sh && source tooling/env.sh
 bash runtime/build-runtime.sh arm64-v8a
 bash tooling/build-apk.sh -f arm64 --no-companion
 ```
+
+For x86_64 Android, build a remote-only APK without the local runtime. Both compatibility switches below are optional.
+
+```bash
+bash tooling/build-apk.sh --debug -f x64 --remote-only --no-companion -- \
+  --dart-define=DSH_WIDE_LANDSCAPE=true --dart-define=DSH_X64_SKIA=true
+```
+
+`DSH_WIDE_LANDSCAPE` uses the usual width breakpoints even below 480 logical pixels in height. `DSH_X64_SKIA` uses Skia on x64 for devices with Vulkan rendering artifacts. The current Flutter engine warns that opting out of Impeller is deprecated. Retest on the target device after a Flutter upgrade. For an APK with a local engine, first run `bash runtime/build-runtime.sh x86_64` and omit `--remote-only`.
 
 - **iOS** (macOS + Xcode): run `tooling/ios/prepare-engine.sh`, then build under `app/` ([app/ios/README.md](app/ios/README.md)).
 - **HarmonyOS**: see [app/ohos/README.md](app/ohos/README.md) and the [first-device guide](docs/design/harmonyos/first-device.md).

@@ -509,7 +509,7 @@ void main() {
 
   test('#3035 folded tools report the turn outcome, not success of the requested task', () {
     for (final (reason, title) in [
-      ('completed', '这一轮已完成'),
+      ('completed', '手机查询'),
       ('error', '失败'),
       ('aborted', '已停止'),
       ('interrupted', '本轮已中断'),

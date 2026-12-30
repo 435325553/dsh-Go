@@ -158,5 +158,9 @@
   "iosPhoneLinkPickerHelpBody": "在「文件」中把配对文件复制到「我的 iPhone」或「我的 iPad」下的 DSH Go 文件夹，将副本命名为 pairingFile.plist。返回本页后点「迁移」。迁移成功后会删除这份副本。",
   "iosPhoneLinkVpnSetup": "请单独连接能将 10.7.0.1 回送到这台 iPhone 的 VPN。打开开发者连接不会创建 VPN 配置。",
   "iosPhoneLinkPeerReached": "本次检查已连到本机服务，尚未确认配对通过。保持手机解锁并检查配对凭据。",
-  "iosPhoneLinkPairingReached": "本次检查已验证配对，开发者连接尚未就绪。保持手机解锁，确认开发者模式已开启后再检查。"
+  "iosPhoneLinkPairingReached": "本次检查已验证配对，开发者连接尚未就绪。保持手机解锁，确认开发者模式已开启后再检查。",
+  "iosPhoneLinkPromptUnavailable": "系统窗口没能打开。请关闭其他弹窗，回到本页重试。",
+  "iosPhoneLinkPreparationInterrupted": "本机连接准备中断了。请重新检查连接。",
+  "iosPhoneLinkCheckCopy": "检查文稿中的副本",
+  "iosPhoneLinkCopyNotFound": "没找到 pairingFile.plist，请检查副本的文件名和位置。"
 }

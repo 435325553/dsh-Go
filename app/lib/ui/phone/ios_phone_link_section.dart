@@ -21,6 +21,8 @@ import 'phone_widgets.dart';
 /// What a failed step's code means for the user. Null for codes that need no words.
 String phoneLinkFailureText(L10n l10n, String code) => switch (code) {
   'ERR_PHONE_BUSY' => l10n.iosPhoneLinkErrorBusy,
+  'ERR_PHONE_PROMPT_UNAVAILABLE' => l10n.iosPhoneLinkPromptUnavailable,
+  'ERR_PHONE_PREPARATION_INTERRUPTED' => l10n.iosPhoneLinkPreparationInterrupted,
   'ERR_PHONE_FOREGROUND_REQUIRED' || 'ERR_PHONE_CLIPBOARD_FOREGROUND_REQUIRED' => l10n.iosPhoneLinkErrorForeground,
   'ERR_PHONE_PAIRING_INVALID' || 'ERR_PHONE_PAIRING_TOO_LARGE' => l10n.iosPhoneLinkErrorPairingInvalid,
   'ERR_PHONE_PAIRING_STORAGE' => l10n.iosPhoneLinkErrorStorage,
@@ -186,11 +188,26 @@ class PhoneLinkSection extends ConsumerWidget {
             onPressed: busy ? null : () => run(PhoneLinkStep.importPairing),
           ),
         ),
-        if (!paired && !status.legacyPairing)
+        if (!status.legacyPairing)
           PhoneOptionsFold(
             card: false,
             title: l10n.iosPhoneLinkPickerHelp,
-            children: [PhoneNote(text: l10n.iosPhoneLinkPickerHelpBody)],
+            children: [
+              PhoneNote(text: l10n.iosPhoneLinkPickerHelpBody),
+              TextButton.icon(
+                icon: const Icon(AppIcons.refresh),
+                label: Text(l10n.iosPhoneLinkCheckCopy),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        // A copy made in split view need not trigger app resume.
+                        final latest = await link.refresh();
+                        if (!context.mounted || latest == null || latest.legacyPairing) return;
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(l10n.iosPhoneLinkCopyNotFound)));
+                      },
+              ),
+            ],
           ),
         if (status.legacyPairing)
           ListPageRow(

@@ -239,6 +239,10 @@ void main() {
     await tapAndSettle(tester, find.text('导入'));
     expect(find.text('用 Mac 或 Windows 电脑生成的远程配对文件（.plist）'), findsOneWidget);
 
+    link.nextCode = 'ERR_PHONE_PROMPT_UNAVAILABLE';
+    await tapAndSettle(tester, find.text('导入'));
+    expect(find.textContaining('系统窗口没能打开'), findsOneWidget);
+
     link.nextCode = 'ERR_PHONE_PAIRING_INVALID';
     await tapAndSettle(tester, find.text('导入'));
     expect(find.text('这个文件不是可用的远程配对凭据。'), findsOneWidget);
@@ -385,6 +389,33 @@ void main() {
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, '更换')).onPressed, isNull);
     await tapAndSettle(tester, find.text('取消'));
     expect(link.calls, ['cancelPreparation']);
+  }, variant: ios);
+
+  testWidgets('a stopped setup is distinct from declining the mount prompt', (tester) async {
+    link = _Link(_status(paired: true, enabled: true, ddiCached: true));
+    await show(tester);
+    link.nextCode = 'ERR_PHONE_PREPARATION_INTERRUPTED';
+    await tapAndSettle(tester, find.text('挂载'));
+    expect(find.textContaining('本机连接准备中断了'), findsOneWidget);
+    link.nextCode = 'ERR_PHONE_CANCELLED';
+    await tapAndSettle(tester, find.text('挂载'));
+    expect(find.textContaining('本机连接准备中断了'), findsNothing);
+    expect(find.textContaining('CANCELLED'), findsNothing);
+  }, variant: ios);
+
+  testWidgets('rechecking a split-view copy offers migration without opening Files or replacing credentials', (
+    tester,
+  ) async {
+    link = _Link(_status(paired: true));
+    await show(tester);
+    await tester.tap(find.text('无法选择配对文件？'));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('检查文稿中的副本'));
+    expect(find.textContaining('没找到 pairingFile.plist'), findsOneWidget);
+    link.current = _status(paired: true, legacy: true);
+    await tapAndSettle(tester, find.text('检查文稿中的副本'));
+    expect(find.text('迁移'), findsOneWidget);
+    expect(link.calls, isEmpty);
   }, variant: ios);
 
   testWidgets('manual picker help gives way to migration without importing on its own', (tester) async {

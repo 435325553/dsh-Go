@@ -189,6 +189,37 @@ void main() {
       ),
     );
     expect(text, contains('显示：1208×2624 · 420dpi · 2.625× · 字号 1.0'));
+    expect(text, isNot(contains('刷新率：')));
+  });
+
+  test('refresh diagnostics distinguish a request from the rates reported by Android', () {
+    final text = diagnosticsMarkdown(
+      snapshot(
+        device: {
+          'display': {
+            'refreshMode': 'auto',
+            'reportedHz': 60.0,
+            'maxHz': 119.88,
+            'requestedHz': 119.88,
+            'beforeReleaseHz': 90.0,
+          },
+        },
+      ),
+    );
+    expect(text, contains('刷新率：auto · 系统报告 60 Hz · 同分辨率最高 119.88 Hz · 最近请求 119.88 Hz · 释放前报告 90 Hz'));
+  });
+
+  test('system refresh mode does not invent an app vote', () {
+    final text = diagnosticsMarkdown(
+      snapshot(
+        device: {
+          'display': {'refreshMode': 'system', 'reportedHz': 60.0, 'maxHz': 120.0},
+        },
+      ),
+    );
+    expect(text, contains('刷新率：system · 系统报告 60 Hz · 同分辨率最高 120 Hz'));
+    expect(text, isNot(contains('最近请求')));
+    expect(text, isNot(contains('释放前报告')));
   });
 
   test('connection and performance maps are printed as facts', () {

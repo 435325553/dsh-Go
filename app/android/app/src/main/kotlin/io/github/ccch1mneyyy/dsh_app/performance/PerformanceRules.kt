@@ -91,10 +91,13 @@ object PerformanceRules {
     }
 
     /** Old-space budget, not RSS: reserve most physical RAM for Android, Flutter and tools. */
-    fun oldSpaceMiB(memoryBytes: Long?): Int {
+    fun oldSpaceMiB(memoryBytes: Long?, light: Boolean = false): Int {
         if (memoryBytes == null || memoryBytes <= 0) return 512
         val quarter = memoryBytes / MIB / 4
-        return (quarter / 128 * 128).coerceIn(512, 2048).toInt()
+        // Both bundled Node builds are 64-bit. Lift the ceiling for large histories
+        // without raising the initial heap or the budget on devices up to 8 GiB.
+        val ceiling = if (light) 2048L else 4096L
+        return (quarter / 128 * 128).coerceIn(512, ceiling).toInt()
     }
 
     /** Keep libuv's default ceiling of four; a light profile allows at most two workers. */
@@ -128,7 +131,8 @@ object PerformanceRules {
         if (!containsKey("NODE_OPTIONS")) {
             val original = manifestDefaults["NODE_OPTIONS"].orEmpty()
             put("NODE_OPTIONS", if (HEAP_LIMIT.containsMatchIn(original)) original else {
-                listOf(original.trim(), "--max-old-space-size=${oldSpaceMiB(p.totalMemoryBytes)}")
+                val heap = oldSpaceMiB(p.totalMemoryBytes, light || p.tier == DeviceTier.LOW)
+                listOf(original.trim(), "--max-old-space-size=$heap")
                     .filter { it.isNotEmpty() }.joinToString(" ")
             })
         }

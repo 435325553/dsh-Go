@@ -148,6 +148,7 @@ class _RoomTaskListState extends State<RoomTaskList> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n, theme = Theme.of(context), room = widget.room, tasks = room.view.tasks.values.toList();
+    final laterChanges = _laterChanges(room);
     final quiet = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: widget.most),
@@ -161,6 +162,7 @@ class _RoomTaskListState extends State<RoomTaskList> {
               _TaskRow(
                 key: ValueKey(task.id),
                 task: task,
+                sourcesChanged: laterChanges.containsKey(task.id),
                 room: room,
                 at: widget.model.cells[room.cells[task.who]],
                 now: widget.now,
@@ -169,7 +171,7 @@ class _RoomTaskListState extends State<RoomTaskList> {
               ExpandReveal(
                 key: ValueKey('${task.id}+'),
                 open: _open == task.id,
-                child: _More(task: task, room: room),
+                child: _More(task: task, room: room, laterChanges: laterChanges[task.id] ?? const {}),
               ),
             ],
             if (room.source.watch case final watch?)
@@ -229,13 +231,52 @@ extension on RoomTask {
   }
 
   bool get _needsReview =>
-      report != null && (_reported('remaining').isNotEmpty || _checks.any((check) => check.state != 'passed'));
+      filesPredatingTask.isNotEmpty ||
+      _reported('remaining').isNotEmpty ||
+      _checks.any((check) => check.state != 'passed');
+}
+
+// Members report their own paths. Compare only explicit changes to the same file
+// in the same workspace, including sources named by a task's direct prerequisites.
+Map<String, Set<String>> _laterChanges(HiveRoom room) {
+  final tasks = room.view.tasks;
+  final latest = <(String, String, String), int>{};
+  Iterable<(String, String, String)> paths(RoomTask task) sync* {
+    final seat = room.view.seats[task.who] ?? room.view.formerSeats[task.who];
+    if (seat == null || seat.node.isEmpty) return;
+    final cwd = seat.cwd ?? (seat.node == room.source.view.id ? room.view.cwd : null);
+    if (cwd == null || cwd.isEmpty) return;
+    for (final path in task._reported('changed')) {
+      if (path.isNotEmpty) yield (seat.node, cwd, path);
+    }
+  }
+
+  for (final task in tasks.values) {
+    if (task.state != RoomTaskState.done) continue;
+    for (final path in paths(task)) {
+      latest[path] = max(latest[path] ?? 0, task.time);
+    }
+  }
+  final changes = <String, Set<String>>{};
+  if (latest.isEmpty) return changes;
+  for (final task in tasks.values) {
+    if (task.state != RoomTaskState.done || (task._checks.isEmpty && task.made.isEmpty)) continue;
+    for (final id in [task.id, ...task.needs]) {
+      final source = tasks[id];
+      if (source == null) continue;
+      for (final path in paths(source)) {
+        if ((latest[path] ?? 0) > task.time) (changes[task.id] ??= {}).add(path.$3);
+      }
+    }
+  }
+  return changes;
 }
 
 class _TaskRow extends StatelessWidget {
   const _TaskRow({
     super.key,
     required this.task,
+    required this.sourcesChanged,
     required this.room,
     required this.at,
     required this.now,
@@ -243,6 +284,7 @@ class _TaskRow extends StatelessWidget {
   });
 
   final RoomTask task;
+  final bool sourcesChanged;
   final HiveRoom room;
 
   /// Whoever has it.
@@ -258,7 +300,7 @@ class _TaskRow extends StatelessWidget {
         .nonNulls
         .where((each) => each.state != RoomTaskState.done);
     final done = task.state == RoomTaskState.done, mine = task.state == RoomTaskState.need;
-    final review = done && task._needsReview;
+    final review = done && (task._needsReview || sourcesChanged);
     final state = switch (task.state) {
       RoomTaskState.done => review ? l10n.roomReportReview : hiveAgo(l10n, task.time, now),
       RoomTaskState.need => l10n.roomYourCall,
@@ -412,7 +454,9 @@ class _Report extends StatelessWidget {
 }
 
 class _More extends StatelessWidget {
-  const _More({required this.task, required this.room});
+  const _More({required this.task, required this.room, required this.laterChanges});
+
+  final Set<String> laterChanges;
 
   final RoomTask task;
   final HiveRoom room;
@@ -433,6 +477,14 @@ class _More extends StatelessWidget {
             Text(details, maxLines: 6, overflow: TextOverflow.ellipsis, style: quiet),
           if (task.result case final result? when headlineOf(result).isNotEmpty)
             Text(headlineOf(result), maxLines: 3, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+          if (task.filesPredatingTask.isNotEmpty) ...[
+            Text(l10n.hiveReportOlderOutput, style: TextStyle(color: theme.colorScheme.primary)),
+            for (final path in task.filesPredatingTask) Text(path, style: quiet),
+          ],
+          if (laterChanges.isNotEmpty) ...[
+            Text(l10n.hiveReportLaterChange, style: TextStyle(color: theme.colorScheme.primary)),
+            for (final path in laterChanges) Text(path, style: quiet),
+          ],
           if (task.report?.isNotEmpty == true) _Report(task),
           if (task.made.isNotEmpty) RoomMadeChips(room: room, task: task, most: 3),
           if (task.state == RoomTaskState.done && since != null)

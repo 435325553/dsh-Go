@@ -26,6 +26,12 @@ class _Runtime extends RecordingRuntime {
   Future<void> resetKeeping(ResetKeep keep) async => resets.add(keep);
 }
 
+class _TawcBridge extends FakeBridge {
+  final selections = <bool>[];
+  @override
+  Future<void> setTawcEngine(bool enabled) async => selections.add(enabled);
+}
+
 class _Updates extends AppUpdateController {
   _Updates({required this.available});
   final bool available;
@@ -72,6 +78,60 @@ void main() {
     await tester.pump();
     return runtime;
   }
+
+  testWidgets('#3184 a compatibility fallback can retry tawcroot only after a deliberate stop', (tester) async {
+    LocalRuntimeState fallback(RuntimePhase phase, {bool maintenance = false, bool direct = false}) =>
+        LocalRuntimeState(
+          loaded: true,
+          status: RuntimeStatus(
+            phase: phase,
+            directEngineFallbackReason: 'tawcrootFailed',
+            tawcEngineAvailable: true,
+            rootMaintenanceEnabled: maintenance,
+            directEngineEnabled: direct,
+          ),
+        );
+
+    final bridge = _TawcBridge();
+    final runtime = _Runtime(fallback(RuntimePhase.running));
+    usePhoneSurface(tester);
+    await tester.pumpWidget(
+      goldenApp(
+        home: const EngineScreen(),
+        brightness: Brightness.light,
+        overrides: [
+          operatingSystemProvider.overrideWithValue('android'),
+          localRuntimeProvider.overrideWith(() => runtime),
+          runtimeBridgeProvider.overrideWithValue(bridge),
+          settingsProvider.overrideWith(() => FakeSettings(const AppSettings(loaded: true))),
+        ],
+      ),
+    );
+    await tester.pump();
+    final retry = find.text('用 tawcroot 启动');
+    expect(find.textContaining('tawcroot 启动失败'), findsOneWidget);
+    expect(retry, findsNothing);
+    for (final state in [
+      fallback(RuntimePhase.stopping),
+      fallback(RuntimePhase.installed, maintenance: true),
+      fallback(RuntimePhase.installed, direct: true),
+    ]) {
+      runtime.emit(state);
+      await tester.pump();
+      expect(retry, findsNothing);
+    }
+    expect(runtime.starts, isEmpty);
+    expect(runtime.stops, 0);
+    expect(bridge.selections, isEmpty);
+    runtime.emit(fallback(RuntimePhase.installed));
+    await tester.pump();
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pump();
+    expect(bridge.selections, [true]);
+    expect(runtime.starts, ['start']);
+    expect(runtime.stops, 0);
+  });
 
   for (final os in ['android', 'ios']) {
     testWidgets('stop on task removal is Android only ($os)', (tester) async {

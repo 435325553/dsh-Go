@@ -509,6 +509,7 @@
   "chatErrModelCertificate": "No se pudo verificar el certificado del servicio del modelo. Revisa el dominio y la hora del equipo.",
   "chatTawcCommandStartHint": "Revisa el comando, el directorio de trabajo y los permisos de ejecución. Si ningún comando arranca ni siquiera en un directorio que existe, espera a que terminen las tareas, detén el motor local, desactiva tawcroot en las opciones de desarrollador de Diagnóstico y vuelve a iniciar el motor para comparar.",
   "chatCodeSandboxHint": "El host no pudo iniciar el entorno aislado de código. No se ejecutó run_code. Inicia un chat con un ajuste que permita llamar a las herramientas directamente o cambia a un host que admita el entorno aislado.",
+  "chatPhoneQueries": "Consultas del teléfono",
   "chatTranslateNewReplies": "Traducir nuevas respuestas",
   "chatTranslateNewRepliesHint": "Envía el texto de las nuevas respuestas al servicio de traducción del host hasta que salgas del chat.",
   "chatTranslateNewRepliesOff": "Detener la traducción automática"

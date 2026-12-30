@@ -38,6 +38,8 @@ class DrawerViewSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final sort = ref.watch(drawerViewProvider.select((v) => v.sort));
     final showTimes = ref.watch(drawerViewProvider.select((v) => v.showTimes));
+    final groupVersions = ref.watch(drawerViewProvider.select((v) => v.groupVersions));
+    void toggleVersions(bool value) => ref.read(drawerViewProvider.notifier).setGroupVersions(value);
     void toggleTimes(bool value) => ref.read(drawerViewProvider.notifier).setShowTimes(value);
     final hasFolders = ref.watch(drawerViewProvider.select((v) => v.folders.isNotEmpty));
     return SafeArea(
@@ -71,6 +73,13 @@ class DrawerViewSheet extends ConsumerWidget {
                 trailing: Switch(value: showTimes, onChanged: toggleTimes),
                 chevron: false,
                 onTap: () => toggleTimes(!showTimes),
+              ),
+              ListPageRow(
+                icon: AppIcons.foldTurns,
+                title: l10n.shellDrawerGroupVersions,
+                trailing: Switch(value: groupVersions, onChanged: toggleVersions),
+                chevron: false,
+                onTap: () => toggleVersions(!groupVersions),
               ),
               ListPageRow(
                 icon: AppIcons.newFolder,

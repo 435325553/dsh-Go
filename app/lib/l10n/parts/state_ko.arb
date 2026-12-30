@@ -419,5 +419,6 @@
       }
     }
   },
-  "stateChatSyncRestartHint": "다시 시도하면 처음부터 다운로드합니다."
+  "stateChatSyncRestartHint": "다시 시도하면 처음부터 다운로드합니다.",
+  "stateChatSyncRecent": "최근 메시지 먼저 불러오기"
 }

@@ -59,7 +59,7 @@ The Android engine listens on `127.0.0.1` on the phone. It normally uses port 30
 
 If Android schedules an automatic restart after the local engine exits unexpectedly, the latest plan appears above the logs with its timestamp, exit code, attempt number within ten minutes and planned delay. Check the engine status at the top to see whether it recovered. The exit code alone cannot identify the cause.
 
-If startup is slow on Android, open **Diagnostics** → **Developer options** → **Local engine startup timeout** and increase the default 3 minutes to 5 or 10. This takes effect on the next start. A timeout waiting for the startup signal ends that attempt and preserves the tawcroot setting. An explicit launcher failure can still trigger a compatibility fallback.
+If startup is slow on Android, open **Diagnostics** → **Developer options** → **Local engine startup timeout** and increase the default 3 minutes to 5 or 10. This takes effect on the next start. A timeout waiting for the startup signal ends that attempt and preserves the tawcroot setting. An explicit launcher failure can still trigger a compatibility fallback. If tawcroot fails to start, the **Local engine** page shows **Compatible launch**. Once active tasks finish, stop the engine and choose **Start with tawcroot** to retry.
 
 ### Local engine DNS on Android
 

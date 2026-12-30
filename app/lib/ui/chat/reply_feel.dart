@@ -5,6 +5,7 @@
 import 'package:dsh_client/dsh_client.dart';
 
 import '../../feel/feel.dart';
+import '../../l10n/l10n.dart';
 import '../../notify/chat_alerts.dart' show AlertKind;
 
 /// A turn this long lands with its full beat and chime when it finishes in the conversation on
@@ -88,6 +89,20 @@ AlertKind turnEndOf(TurnTrace? last) => switch (last?.endReason?.kind) {
   null || 'completed' || 'max-tokens' => AlertKind.done,
   _ => AlertKind.failed,
 };
+
+bool isPhoneQueryTool(String? name) => name == 'mcp__phone__apps' || name == 'mcp__phone__screen';
+
+/// Announce what the turn did without interpreting a query as a completed action.
+String turnEndAnnouncement(L10n l10n, AlertKind end, TurnTrace? trace) {
+  if (end == AlertKind.stopped) return l10n.commonStopped;
+  if (end != AlertKind.done) return l10n.chatTurnError;
+  if (trace?.endReason?.kind == 'max-tokens') return l10n.activityTraceOutputLimit;
+  final tools = trace?.spans.where((span) => span.kind == TraceKind.tool);
+  if (tools != null && tools.isNotEmpty && tools.every((span) => isPhoneQueryTool(span.toolName))) {
+    return l10n.chatPhoneQueries;
+  }
+  return l10n.chatTurnCompleted;
+}
 
 /// A turn that ended as [end] in the conversation in front: a failure always;
 /// a finish in full only after a turn long enough to have looked away from,

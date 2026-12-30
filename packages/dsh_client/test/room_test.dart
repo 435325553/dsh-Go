@@ -110,6 +110,45 @@ void main() {
     expect(task.made, isEmpty);
   });
 
+  test('#4209 only reports outputs with a known timestamp before the latest claim', () {
+    final log = RoomLog();
+    void put(int n, Map<String, Object?> entry) => log.know(
+      RoomRecord.fromJson({
+        'id': 'r$n',
+        'at': [n, 'A'],
+        'time': n * 1000,
+        'by': 'agent',
+        ...entry,
+      })!,
+    );
+    put(1, {
+      'add': {'id': 'build', 'title': 'Build'},
+    });
+    put(2, {
+      'task': 'build',
+      'on': 'r1',
+      'change': {'state': 'doing', 'who': 'agent'},
+    });
+    put(3, {
+      'task': 'build',
+      'on': 'r2',
+      'change': {
+        'state': 'done',
+        'made': [
+          {'path': 'old.zip', 'mtimeMs': 1999.9},
+          {'path': 'now.zip', 'mtimeMs': 2000},
+          {'path': 'new.zip', 'mtimeMs': 2600},
+          {'path': 'unknown.zip'},
+        ],
+      },
+    });
+    final task = log.view().tasks['build']!;
+    expect(task.filesPredatingTask, ['old.zip']);
+    expect(task.made, hasLength(4));
+    task.since = null;
+    expect(task.filesPredatingTask, isEmpty);
+  });
+
   test('a room can be seen as it was', () {
     final log = RoomLog();
     for (final json in recordings.first['records'] as List) {

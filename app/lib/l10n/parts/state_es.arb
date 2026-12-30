@@ -419,5 +419,6 @@
       }
     }
   },
-  "stateChatSyncRestartHint": "Al reintentar, la descarga comenzará de nuevo."
+  "stateChatSyncRestartHint": "Al reintentar, la descarga comenzará de nuevo.",
+  "stateChatSyncRecent": "Cargar mensajes recientes"
 }

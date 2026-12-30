@@ -28,9 +28,9 @@ val sideBuild = providers.environmentVariable("DSH_SIDE_BUILD").orNull == "1"
 val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
 // Flutter passes each --dart-define as a separate base64 entry. Derive the
 // source sets and the runtime channel's answer from one decision.
-val remoteOnly = providers.environmentVariable("DSH_REMOTE_ONLY").orNull == "1" ||
-    Base64.getEncoder().encodeToString("DSH_REMOTE_ONLY=true".toByteArray()) in
-        providers.gradleProperty("dart-defines").orNull.orEmpty().split(',')
+val dartDefines = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',')
+fun dartFlag(name: String) = Base64.getEncoder().encodeToString("$name=true".toByteArray()) in dartDefines
+val remoteOnly = providers.environmentVariable("DSH_REMOTE_ONLY").orNull == "1" || dartFlag("DSH_REMOTE_ONLY")
 check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both be 1" }
 val variantSuffix = when {
     runBuild -> ".run"
@@ -157,6 +157,11 @@ android {
     }
 
     sourceSets {
+        // Some x86_64 Vulkan drivers corrupt embedded WebGL surfaces. Leave
+        // the engine default untouched on normal x64 builds and on arm64.
+        if (dartFlag("DSH_X64_SKIA")) {
+            getByName("x64").manifest.srcFile("src/x64/AndroidManifest.skia.xml")
+        }
         if (!remoteOnly) {
             getByName("main") {
                 jniLibs.srcDir(File(tawcrootOut, "jniLibs"))

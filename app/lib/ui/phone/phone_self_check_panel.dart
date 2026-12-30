@@ -91,7 +91,9 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
     final reason = _controller.readFailed
         ? 'unavailable'
         : phoneSelfCheckReasonGroup(snapshot.reason ?? failedStep?.reason);
+    final probeFailed = !_controller.readFailed && failedStep?.stage == 'input_probe' && failedStep!.observed;
     final probeHint = switch ((reason, failedStep?.probeStage)) {
+      ('input_window' || 'denied', 'activity_start') => l10n.phoneSelfCheckProbeStartFailed,
       ('input' || 'denied', 'input_send') => l10n.phoneSelfCheckProbeSendFailed,
       ('input', 'receipt_wait') => l10n.phoneSelfCheckProbeNoReceipt,
       _ => null,
@@ -109,6 +111,7 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                   Text(l10n.phoneSelfCheckRunState(snapshot.state), key: const ValueKey('self-check-state')),
                   if (reason != 'none') ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckReason(reason))],
                   if (probeHint != null) ...[const SizedBox(height: 4), Text(probeHint)],
+                  if (probeFailed) ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckProbeScope)],
                   const SizedBox(height: 12),
                   if (snapshot.active)
                     OutlinedButton(

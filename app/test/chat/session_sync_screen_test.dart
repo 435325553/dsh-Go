@@ -105,6 +105,32 @@ Future<void> _close(WidgetTester tester, SyncHarness h) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('#2538 the user can request a smaller opening without interrupting the Host turn', (tester) async {
+    final runtime = _RuntimeSpy();
+    final h = await _start(tester, runtime: runtime, initialSnapshot: false);
+    try {
+      final recent = find.text(appL10n.stateChatSyncRecent);
+      expect(recent, findsNothing);
+      await tester.pump(const Duration(seconds: 11));
+      await pumpFrames(tester);
+      expect(recent, findsOneWidget);
+      await tester.tap(recent);
+      await _pumpUntil(tester, () => h.follows.length == 2);
+      expect(tester.widget<Composer>(find.byType(Composer)).sessionReady, isFalse);
+      expect(_writes(h), isEmpty);
+      final follow = h.follows.last;
+      await tester.runAsync(() async => follow.socket.item(follow.id, syncSnapshot(1)));
+      await _pumpUntil(tester, () => h.state.controlReady);
+      await pumpFrames(tester);
+      expect(recent, findsNothing);
+      expect(tester.widget<Composer>(find.byType(Composer)).sessionReady, isTrue);
+      expect(runtime.stops, 0);
+      expect(_writes(h), isEmpty);
+    } finally {
+      await _close(tester, h);
+    }
+  });
+
   testWidgets('opening unassigned history defers agent lookups until an explicit slash', (tester) async {
     SharedPreferences.setMockInitialValues({
       DraftStore.preferenceKey: '{"S":{"t":"/saved","at":1}}',
@@ -176,6 +202,7 @@ void main() {
           await pumpFrames(tester);
         }
         expect(find.text('重新同步'), findsOneWidget);
+        expect(find.text(appL10n.stateChatSyncRecent), findsNothing);
         final size = tester.getSize(find.widgetWithText(TextButton, '重新同步'));
         expect(size.width, greaterThanOrEqualTo(48));
         expect(size.height, greaterThanOrEqualTo(48));

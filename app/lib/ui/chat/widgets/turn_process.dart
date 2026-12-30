@@ -10,6 +10,7 @@ import '../../../l10n/l10n.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../chat_rows.dart';
+import '../reply_feel.dart' show isPhoneQueryTool;
 import '../turn_summary.dart';
 import 'stream_row.dart';
 import 'tool_images.dart';
@@ -55,8 +56,15 @@ class TurnProcess extends StatefulWidget {
 
 /// The host reports how a turn ended, not whether its tools fulfilled the user's goal.
 (String, IconData) _turnSummary(TurnProcessRow row) {
+  var failed = 0;
+  var phoneQueries = row.toolCalls > 0;
+  for (final tool in _toolsInRows(row.rows)) {
+    if (isToolFailure(tool)) failed++;
+    if (!isPhoneQueryTool(tool.name)) phoneQueries = false;
+  }
   final (status, icon) = switch (row.trace.endReason?.kind) {
     null when row.trace.running => (appL10n.chatGenerating, AppIcons.loading),
+    'completed' when phoneQueries => (appL10n.chatPhoneQueries, AppIcons.thisPhone),
     'completed' => (appL10n.chatTurnCompleted, AppIcons.completed),
     'aborted' => (appL10n.commonStopped, AppIcons.stopped),
     'error' => (appL10n.commonFailed, AppIcons.error),
@@ -66,7 +74,6 @@ class TurnProcess extends StatefulWidget {
     _ => (appL10n.activityTraceTitle, AppIcons.trajectory),
   };
   late final thoughts = row.rows.whereType<AssistantRow>().where((r) => r.item.reasoning.trim().isNotEmpty).length;
-  final failed = _toolsInRows(row.rows).where(isToolFailure).length;
   late final calls = appL10n.chatTurnToolCalls(row.toolCalls);
   final label = [
     status,

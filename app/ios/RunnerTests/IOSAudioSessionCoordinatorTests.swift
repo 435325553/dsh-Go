@@ -75,7 +75,7 @@ private func audioTestOnBackgroundWhileMainWaits(_ work: @escaping @Sendable () 
 
 /// Implements Flutter's binary transport only; production channel dispatch and
 /// codec still run. Replacing/clearing handlers models engine teardown.
-private final class AudioTestMessenger: NSObject, FlutterBinaryMessenger {
+final class AudioTestMessenger: NSObject, FlutterBinaryMessenger {
   private var next: Int64 = 0
   private var handlers: [String: (Int64, FlutterBinaryMessageHandler)] = [:]
   func send(onChannel channel: String, message: Data?) {}
@@ -89,10 +89,10 @@ private final class AudioTestMessenger: NSObject, FlutterBinaryMessenger {
     handlers = handlers.filter { $0.value.0 != connection }
   }
   func retire() { handlers.removeAll() }
-  func invoke(_ method: String, arguments: [String: Any], reply: @escaping (Any?) -> Void) {
+  func invoke(_ method: String, arguments: [String: Any], channel: String = "dsh/native-media", reply: @escaping (Any?) -> Void) {
     let codec = FlutterStandardMethodCodec.sharedInstance()
     let data = codec.encode(FlutterMethodCall(methodName: method, arguments: arguments))
-    guard let handler = handlers["dsh/native-media"]?.1 else { reply(FlutterMethodNotImplemented); return }
+    guard let handler = handlers[channel]?.1 else { reply(FlutterMethodNotImplemented); return }
     handler(data) { data in
       guard let data else { reply(FlutterMethodNotImplemented); return }
       reply(codec.decodeEnvelope(data))

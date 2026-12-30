@@ -199,6 +199,18 @@ class RoomTask {
         ),
   ];
 
+  /// Timestamps captured by the Host when the task was finished, not a fresh file lookup.
+  /// An earlier modification time is a reason to check the version, not proof of an invalid build.
+  Iterable<String> get filesPredatingTask sync* {
+    final start = since;
+    if (start == null) return;
+    for (final file in _made) {
+      if (file case {'path': final String path, 'mtimeMs': final num modified} when modified < start) {
+        yield path;
+      }
+    }
+  }
+
   List<JsonMap> _made = const [];
   String? Function()? _madeHost;
 

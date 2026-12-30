@@ -117,6 +117,7 @@ class _Link implements MuxTransferLink {
   @override
   late void Function(String, MuxTransferProgress) onTransfer;
   late String follow;
+  late Map<String, Object?> request;
   final waits = <String, Map<String, Object?>>{};
   final cancelled = <String>[];
   void progress(int chunks, {int total = 2}) => onTransfer(follow, (
@@ -161,6 +162,7 @@ class _Link implements MuxTransferLink {
     }
     if (endpoint != 'session/follow') throw StateError('unexpected stream $endpoint');
     host.follows++;
+    request = ((payload['args']! as Map)['request']! as Map).cast<String, Object?>();
     follow = streamId;
     if (host.hold) return;
     scheduleMicrotask(() => snapshot(streamId));
@@ -195,8 +197,8 @@ class _Harness {
   ChatController get chat => container.read(chatProvider('s').notifier);
   ChatState get state => container.read(chatProvider('s'));
 
-  static Future<_Harness> start(WidgetTester tester, {bool remote = false}) async {
-    final host = _Host();
+  static Future<_Harness> start(WidgetTester tester, {bool remote = false, bool hold = false}) async {
+    final host = _Host()..hold = hold;
     final first = host.client();
     await first.mux.ready();
     final container = ProviderContainer(
@@ -215,7 +217,7 @@ class _Harness {
       }
     });
     await h.flush(tester);
-    expect(h.state.controlReady, isTrue);
+    expect(h.state.controlReady, !hold);
     return h;
   }
 
@@ -329,6 +331,66 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   }
+
+  testWidgets('#2538 a slow first snapshot can load recent messages without changing later follows', (tester) async {
+    final h = await _Harness.start(tester, hold: true);
+    final link = h.host.links.single;
+    final first = link.follow;
+    expect(link.request['maxMessages'], 500);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: UncontrolledProviderScope(
+            container: h.container,
+            child: const SizedBox(width: 320, child: ChatSyncBanner(sessionId: 's')),
+          ),
+        ),
+      ),
+    );
+    final recent = find.text(appL10n.stateChatSyncRecent);
+    expect(recent, findsNothing);
+    await tester.pump(const Duration(seconds: 11));
+    expect(recent, findsOneWidget);
+    expect(find.text(appL10n.stateChatSyncRetry), findsOneWidget);
+    await tester.tap(recent);
+    await h.flush(tester);
+    expect(link.cancelled, contains(first));
+    expect(h.host.follows, 2);
+    expect(link.request['maxMessages'], 50);
+    expect(link.request['turnWindow'], {'minMessages': 1, 'minTurns': 1});
+    link.snapshot(first);
+    link.progress(1, total: 4);
+    await tester.pump();
+    expect(h.state.controlReady, isFalse);
+    await tester.pump(const Duration(seconds: 2));
+    link.progress(2, total: 4);
+    await h.flush(tester);
+    expect(find.textContaining('256 KB/s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+    expect(recent, findsNothing);
+    expect(find.textContaining(appL10n.stateChatSyncRestartHint), findsOneWidget);
+    await tester.tap(find.text(appL10n.stateChatSyncRetry));
+    await h.flush(tester);
+    expect(link.request['maxMessages'], 50);
+    link.progress(1);
+    await h.flush(tester);
+    expect(find.textContaining('KB/s'), findsNothing);
+    await tester.tap(find.text(appL10n.commonCancel));
+    await h.flush(tester);
+    expect(find.text(appL10n.stateChatSyncCancelled), findsOneWidget);
+    expect(h.state.controlReady, isFalse);
+    h.host.hold = false;
+    await tester.tap(find.text(appL10n.stateChatSyncRetry));
+    await h.flush(tester);
+    expect(link.request['maxMessages'], 50);
+    expect(h.state.controlReady, isTrue);
+    final next = h.chat.resync();
+    await h.flush(tester);
+    expect(await next, isTrue);
+    expect(link.request['maxMessages'], 500);
+    expect(h.host.follows, 5);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('the visible question samples the remaining time and immediately returns the wait to the host', (tester) async {
     final h = await _Harness.start(tester);

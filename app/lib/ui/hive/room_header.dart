@@ -99,7 +99,9 @@ class RoomHeader extends StatelessWidget {
                             ),
                             Text(
                               // Where they are is worth a word once that is more than one place.
-                              room.spread
+                              room.source.watch?.connectionLost == true
+                                  ? l10n.chatDisconnected
+                                  : room.spread
                                   ? l10n.hiveCountsQuiet(
                                       {for (final seat in view.seats.values) seat.node}.length,
                                       view.seats.length,

@@ -626,5 +626,7 @@
   "phoneOperatorReviewProvider": "選択中のカスタムモデルを利用できません。この端末のプロバイダーを確認してください。URL、プロトコル、ヘッダーの変更後はこの端末で API キーを再入力して保存してください。",
   "phoneAdbPortInputHint": "IP:ポートを貼り付けるとポートのみ使用",
   "phoneDndRouting": "バックグラウンド画面を指定しないと、メイン画面が使われる場合があります。",
-  "phoneTaskStoppedAccessibility": "ユーザー補助の接続が切れました。サービスの接続を確認してください。"
+  "phoneTaskStoppedAccessibility": "ユーザー補助の接続が切れました。サービスの接続を確認してください。",
+  "phoneSelfCheckProbeStartFailed": "一時バックグラウンド画面でテストウィンドウの起動を確認できず、テスト用のタッチは送信されていません。",
+  "phoneSelfCheckProbeScope": "この確認の対象はバックグラウンド画面だけです。メイン画面のタップは別途確認してください。"
 }

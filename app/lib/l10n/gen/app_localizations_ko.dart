@@ -8138,6 +8138,9 @@ class L10nKo extends L10n {
       '호스트에서 코드 샌드박스를 시작할 수 없어 run_code가 실행되지 않았습니다. 새 대화에서 도구를 직접 호출하는 프리셋을 선택하거나 코드 샌드박스를 지원하는 호스트로 전환하세요.';
 
   @override
+  String get chatPhoneQueries => '휴대전화 정보 조회';
+
+  @override
   String get chatTranslateNewReplies => '새 답변 자동 번역';
 
   @override
@@ -16809,6 +16812,30 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get hivePickExistingDsh => '기존 DSH 대화 선택';
+
+  @override
+  String get hiveUseExistingDsh => '선택한 DSH 대화 사용';
+
+  @override
+  String get hiveExistingAbout => '각 대화의 맥락과 설정이 유지됩니다. 참여한 이후의 메시지는 그룹 구성원이 볼 수 있습니다.';
+
+  @override
+  String get hiveExistingReplaceDefaults => '자동으로 추천된 구성원을 선택한 대화로 바꿉니다.';
+
+  @override
+  String get hiveExistingOccupied => '이미 그룹에 참여 중';
+
+  @override
+  String get hiveExistingUnavailable => '선택한 대화가 보관, 삭제되었거나 다른 그룹에 추가되었습니다. 다시 선택하세요.';
+
+  @override
+  String get hiveReportOlderOutput => '이 파일들은 작업을 맡기 전에 수정되었습니다. 버전을 확인하세요.';
+
+  @override
+  String get hiveReportLaterChange => '이 작업이 끝난 후 다른 작업에서 다음 파일의 변경을 보고했습니다. 다시 확인하세요.';
+
+  @override
   String get hostDetailsConnectionType => '연결 방식';
 
   @override
@@ -18333,6 +18360,18 @@ class L10nKo extends L10n {
   @override
   String get iosPhoneLinkPairingReached =>
       '페어링을 확인했지만 개발자 연결이 준비되지 않았습니다. 휴대전화를 잠금 해제한 채로 개발자 모드가 켜져 있는지 확인하고 다시 검사하세요.';
+
+  @override
+  String get iosPhoneLinkPromptUnavailable => '시스템 창을 열지 못했어요. 다른 대화 상자를 닫고 여기서 다시 시도하세요.';
+
+  @override
+  String get iosPhoneLinkPreparationInterrupted => '로컬 연결 준비가 중단됐어요. 연결을 다시 확인하세요.';
+
+  @override
+  String get iosPhoneLinkCheckCopy => '문서에서 사본 확인';
+
+  @override
+  String get iosPhoneLinkCopyNotFound => 'pairingFile.plist를 찾지 못했어요. 사본의 이름과 위치를 확인하세요.';
 
   @override
   String get launchScreenTitle => '시작 화면';
@@ -22814,6 +22853,12 @@ class L10nKo extends L10n {
 
   @override
   String get phoneTaskStoppedAccessibility => '접근성 서비스 연결이 끊겼습니다. 연결 상태를 확인하세요.';
+
+  @override
+  String get phoneSelfCheckProbeStartFailed => '임시 백그라운드 화면에 테스트 창이 열렸는지 확인할 수 없어 테스트 터치를 보내지 않았습니다.';
+
+  @override
+  String get phoneSelfCheckProbeScope => '이 검사는 백그라운드 화면만 대상으로 합니다. 기본 화면에서 탭이 되는지는 따로 확인하세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -29247,6 +29292,9 @@ class L10nKo extends L10n {
   String get shellDeleteStorageDenied => '호스트 저장소가 읽기 전용이거나 접근이 거부됐습니다. 쓰기 권한을 확인한 후 대화 목록을 새로 고쳐 삭제 여부를 확인하세요.';
 
   @override
+  String get shellDeleteOtherVersions => '같은 그룹의 다른 버전도 삭제';
+
+  @override
   String get setupAppearanceTitle => '화면 스타일 선택';
 
   @override
@@ -30379,6 +30427,9 @@ class L10nKo extends L10n {
 
   @override
   String get shellDrawerShowTimes => '대화 시간 표시';
+
+  @override
+  String get shellDrawerGroupVersions => '대화 버전 묶기';
 
   @override
   String get shellMovePinUp => '고정한 대화 위로 이동';
@@ -33192,6 +33243,9 @@ class L10nKo extends L10n {
 
   @override
   String get stateChatSyncRestartHint => '다시 시도하면 처음부터 다운로드합니다.';
+
+  @override
+  String get stateChatSyncRecent => '최근 메시지 먼저 불러오기';
 
   @override
   String get systemActionsTitle => '시스템 작업';

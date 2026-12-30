@@ -133,5 +133,9 @@
   "iosPhoneLinkPickerHelpBody": "En Archivos, copia el archivo de emparejamiento en la carpeta DSH Go de «En mi iPhone» o «En mi iPad». Llama a la copia pairingFile.plist. Vuelve aquí y toca «Migrar». La copia se eliminará cuando la migración termine correctamente.",
   "iosPhoneLinkVpnSetup": "Conecta una VPN que redirija 10.7.0.1 a este mismo iPhone. Activar la conexión de desarrollador no crea un perfil VPN.",
   "iosPhoneLinkPeerReached": "Se pudo contactar con el servicio local. Falta confirmar el enlace. Mantén el teléfono desbloqueado y revisa el registro de enlace.",
-  "iosPhoneLinkPairingReached": "Se verificó el enlace, pero la conexión de desarrollador aún no está lista. Mantén el teléfono desbloqueado, confirma que el modo de desarrollador está activo y repite la comprobación."
+  "iosPhoneLinkPairingReached": "Se verificó el enlace, pero la conexión de desarrollador aún no está lista. Mantén el teléfono desbloqueado, confirma que el modo de desarrollador está activo y repite la comprobación.",
+  "iosPhoneLinkPromptUnavailable": "No se pudo abrir la ventana del sistema. Cierra los otros diálogos y vuelve a intentarlo aquí.",
+  "iosPhoneLinkPreparationInterrupted": "Se interrumpió la preparación de la conexión local. Vuelve a comprobar la conexión.",
+  "iosPhoneLinkCheckCopy": "Buscar la copia en Documentos",
+  "iosPhoneLinkCopyNotFound": "No se encontró pairingFile.plist. Revisa el nombre y la ubicación de la copia."
 }

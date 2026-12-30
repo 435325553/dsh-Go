@@ -53,5 +53,6 @@
   "shellDeleteNotAttempted": "还没执行删除，核对列表后再试。",
   "shellDeleteFailed": "主机没确认删没删成，先刷新看看再决定。",
   "shellDeleteStorageFull": "主机存储空间不足。请清理空间后刷新对话列表，确认删除结果。",
-  "shellDeleteStorageDenied": "主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。"
+  "shellDeleteStorageDenied": "主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。",
+  "shellDeleteOtherVersions": "同时删除同组的其他版本"
 }

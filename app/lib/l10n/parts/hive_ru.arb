@@ -245,5 +245,13 @@
   "roomMemberSave": "Сохранить",
   "roomMemberRemoveFromDraft": "Убрать из списка",
   "hiveNewRoomAddAnother": "Добавить ещё {name}",
-  "hiveRoomSeatLimitReached": "До {count} участников в комнате"
+  "hiveRoomSeatLimitReached": "До {count} участников в комнате",
+  "hivePickExistingDsh": "Выбрать существующие чаты DSH",
+  "hiveUseExistingDsh": "Использовать выбранный чат DSH",
+  "hiveExistingAbout": "У каждого чата сохранится свой контекст и настройки. Участники группы смогут читать сообщения, отправленные после присоединения.",
+  "hiveExistingReplaceDefaults": "Выбранные чаты заменят предложенных участников.",
+  "hiveExistingOccupied": "Уже в группе",
+  "hiveExistingUnavailable": "Один из выбранных чатов перенесён в архив, удалён или добавлен в другую группу. Выберите заново.",
+  "hiveReportOlderOutput": "Эти файлы изменены до начала работы над задачей. Проверьте их версии.",
+  "hiveReportLaterChange": "После завершения задачи в других задачах сообщили об изменении этих файлов. Проверьте результаты ещё раз."
 }

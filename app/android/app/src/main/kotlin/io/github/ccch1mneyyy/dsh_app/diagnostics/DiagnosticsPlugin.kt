@@ -9,6 +9,7 @@ import android.os.Looper
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.ccch1mneyyy.dsh_app.MainActivity
 import io.github.ccch1mneyyy.dsh_app.voice.VoiceDiagnostics
 import io.github.ccch1mneyyy.dsh_app.runtime.RuntimeManifest
 import io.github.ccch1mneyyy.dsh_app.update.ApkInstaller
@@ -22,7 +23,8 @@ import kotlin.concurrent.thread
  *
  * - `info` → `{app: {versionName, versionCode, abi}, device: {manufacturer, brand, model,
  *   android, sdkInt, abis, memoryMb, freeStorageMb, display: {widthPx, heightPx, density,
- *   densityDpi, fontScale}}, manifest: {runtimeVersion, abi,
+ *   densityDpi, fontScale, refreshMode?, reportedHz?, maxHz?, requestedHz?, beforeReleaseHz?}},
+ *   manifest: {runtimeVersion, abi,
  *   dshVersion, nodeVersion, pnpmVersion, ubuntuVersion, prootVersion, rootfsBytes,
  *   uncompressedBytes, files}}` (the bundled runtime's `assets/runtime/manifest.json`).
  * - `engineLog {maxBytes}` → the last lines of the engine's log file (`dsh.log`, and the
@@ -68,7 +70,15 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
         when (call.method) {
             "appProcessMemory" -> background(result) { AppProcessMemory.read() }
             "appStorage" -> background(result) { appStorage(context) }
-            "info" -> background(result) { mapOf("app" to app(), "device" to device(), "manifest" to manifest(), "voice" to VoiceDiagnostics.snapshot(context), "evidence" to DiagnosticsEvidence.snapshot(context)) }
+            "info" -> {
+                val refresh = MainActivity.current?.get()?.refreshRateFacts().orEmpty()
+                background(result) {
+                    mapOf(
+                        "app" to app(), "device" to device(refresh), "manifest" to manifest(),
+                        "voice" to VoiceDiagnostics.snapshot(context), "evidence" to DiagnosticsEvidence.snapshot(context),
+                    )
+                }
+            }
             "recordAppError" -> DiagnosticsEvidence.record(context, "appErrors", call.arguments, result)
             "recordVoiceStage" -> DiagnosticsEvidence.record(context, "voiceStages", call.arguments, result)
             "collectSystemIme" -> systemIme.collect(result)
@@ -103,7 +113,7 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
         )
     }
 
-    private fun device(): Map<String, Any?> {
+    private fun device(refresh: Map<String, Any?>): Map<String, Any?> {
         val memory = ActivityManager.MemoryInfo()
         runCatching { (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory) }
         return mapOf(
@@ -117,7 +127,7 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
             "freeStorageMb" to context.filesDir.usableSpace / MB,
             // What dp and the pet's k are computed from (pet/PetPack.kt): a size that looks wrong
             // in the overlay or the app is read against these.
-            "display" to display(),
+            "display" to display() + refresh,
         )
     }
 

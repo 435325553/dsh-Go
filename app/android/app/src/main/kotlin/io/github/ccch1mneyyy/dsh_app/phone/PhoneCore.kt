@@ -1702,8 +1702,10 @@ class PhoneCore(
     }
 
     private fun androidShell(a: Args, scope: SerialWorker.Scope, owner: PhoneTasks.Owner): Out {
-        val request = PhoneAndroidShell.parse(a) ?: return Out(
-            Json.write(PhoneAndroidShell.failure("invalidArguments")), error = true)
+        val request = when (val parsed = PhoneAndroidShell.parse(a)) {
+            is Either.Left -> return Out(Json.write(parsed.value), error = true)
+            is Either.Right -> parsed.value
+        }
         // Arbitrary system effects cannot become an implicitly verified UI replay route.
         skillTrace.markIncomplete(owner, PhoneTaskTrace.Gap.UNCERTAIN_RESULT)
         val result = PhoneAndroidShell.run(request, owner, tasks, scope, env.androidShell(),
@@ -1787,8 +1789,8 @@ class PhoneCore(
         var requestedApp = selectedApp
         when (name) {
             PhoneToolCatalog.ANDROID_SHELL -> {
-                if (PhoneAndroidShell.parse(a) == null) return Either.Left(Out(
-                    Json.write(PhoneAndroidShell.failure("invalidArguments")), error = true))
+                val parsed = PhoneAndroidShell.parse(a)
+                if (parsed is Either.Left) return Either.Left(Out(Json.write(parsed.value), error = true))
                 if (env.isLocked()) return Either.Left(Out(
                     Json.write(PhoneAndroidShell.failure("locked")), error = true))
             }

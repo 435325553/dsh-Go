@@ -12,15 +12,18 @@ import '../../l10n/l10n.dart';
 import '../../state/agent_backend_state.dart' show agentNewChatCwdProvider;
 import '../../state/hive_state.dart';
 import '../../state/hosts_state.dart' show activeHostProvider;
+import '../../state/sessions_state.dart' show sessionsProvider;
 import '../../state/settings_state.dart';
 import '../chat/model_sheet.dart' show effortLabel;
 import '../common/app_sheet.dart';
 import '../common/expand_reveal.dart';
 import '../common/sheet_title_bar.dart';
+import '../shell/sessions_drawer.dart' show sessionTitle;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../workspace/workspace_switcher.dart' show showWorkspaceSheet;
 import '../workspace/workspaces_page.dart' show WorkspacesPage;
+import 'existing_sessions_sheet.dart';
 import 'hive_bits.dart';
 import 'hive_how.dart';
 import 'hive_member_config_sheet.dart';
@@ -41,6 +44,7 @@ class _NewRoomSheet extends ConsumerStatefulWidget {
 class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
   final _text = TextEditingController();
   int _nextId = 1;
+  final _existingTitles = <int, String>{};
 
   /// Draft members in the order they were added; null before the first user edit
   /// (defaults to up to 3 agents on the preferred device).
@@ -71,7 +75,7 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
   }
 
   String _configSummary(RoomDraftMember member) {
-    if (member.session != null) return context.l10n.hiveUseCurrentDsh;
+    if (member.session != null) return _existingTitles[member.id] ?? context.l10n.hiveUseCurrentDsh;
     final parts = <String>[
       if (member.name != null && member.name!.trim().isNotEmpty) hiveAgentName(member.agent.id, member.agent.label),
       if (member.model != null && member.model!.trim().isNotEmpty) hiveShortModelLabel(member.model),
@@ -221,6 +225,26 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
     });
   }
 
+  Future<void> _addExisting(RoomPick pick, List<RoomDraftMember> current, bool replaceDefaults) async {
+    final chosen = await showExistingDshSheet(
+      context,
+      source: pick.device,
+      taken: {for (final member in current) ?member.session},
+      remaining: hiveMaxRoomSeats - (replaceDefaults ? 0 : current.length),
+      replaceDefaults: replaceDefaults,
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      final list = replaceDefaults ? <RoomDraftMember>[] : _materialize(current);
+      for (final row in chosen) {
+        final id = _nextId++;
+        _existingTitles[id] = sessionTitle(row);
+        list.add(RoomDraftMember(id: id, device: pick.device, agent: pick.agent, session: 'dsh/${row.sessionId}'));
+      }
+      _drafts = list;
+    });
+  }
+
   void _duplicateMember(List<RoomDraftMember> current, RoomDraftMember member) {
     if (current.length >= hiveMaxRoomSeats) return;
     Feel.tick();
@@ -321,6 +345,30 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
             case final live?)
           member.copyWith(device: live.device, agent: live.agent),
     ];
+
+    final active = ref.watch(activeHostProvider);
+    final dshPick = all
+        .where((pick) => pick.device.host == active && pick.device.direct && pick.agent.id == 'dsh')
+        .firstOrNull;
+    final replaceDefaults = _drafts == null && _firstIds.isEmpty;
+    final existing = rawPicked.where((member) => member.session != null && _existingTitles.containsKey(member.id));
+    String? unavailable;
+    if (existing.isNotEmpty) {
+      if (dshPick == null ||
+          existing.any((member) => member.device.host != active || member.device.view.id != dshPick.device.view.id)) {
+        unavailable = l10n.pluginsOperationHostChanged;
+      } else {
+        final rows = ref.watch(sessionsProvider).asData?.value;
+        if (existing.any(
+          (member) =>
+              rows == null ||
+              !rows.any((row) => 'dsh/${row.sessionId}' == member.session) ||
+              dshPick.device.view.sessions.any((s) => s.key == member.session && s.room != null),
+        )) {
+          unavailable = l10n.hiveExistingUnavailable;
+        }
+      }
+    }
 
     void add(RoomPick pick) => setState(() {
       final list = _materialize(picked);
@@ -444,6 +492,14 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
                           style: theme.textTheme.labelMedium?.copyWith(color: dsh.textTertiary),
                         ),
                       ),
+              if (dshPick != null &&
+                  picked.length < hiveMaxRoomSeats &&
+                  (replaceDefaults || across || picked.every((member) => member.device.host == active)))
+                _More(
+                  key: const ValueKey('new-room-existing-dsh'),
+                  label: l10n.hivePickExistingDsh,
+                  onTap: () => unawaited(_addExisting(dshPick, picked, replaceDefaults)),
+                ),
               // Who starts on it, when there is somebody to leave out.
               ExpandReveal(
                 open: !_each && picked.length > 1,
@@ -516,10 +572,15 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
                 ),
               ),
               const SizedBox(height: 22),
+              if (unavailable != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: SheetTitleBar.inset),
+                  child: Text(unavailable, style: TextStyle(color: scheme.error)),
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: SheetTitleBar.inset),
                 child: FilledButton(
-                  onPressed: _text.text.trim().isEmpty || picked.isEmpty || _opening
+                  onPressed: _text.text.trim().isEmpty || picked.isEmpty || unavailable != null || _opening
                       ? null
                       : () => unawaited(_start(picked, starters)),
                   child: Text(l10n.hiveNewRoomStart),
@@ -572,7 +633,14 @@ class _More extends StatelessWidget {
               spacing: 13,
               children: [
                 SizedBox(width: 24, child: Icon(AppIcons.add, size: 17, color: scheme.primary)),
-                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.primary)),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(color: scheme.primary),
+                  ),
+                ),
               ],
             ),
           ),

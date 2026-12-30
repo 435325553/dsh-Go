@@ -8122,6 +8122,9 @@ class L10nJa extends L10n {
       'ホストでコード用サンドボックスを起動できず、run_code は実行されませんでした。新しい会話でツールを直接呼び出せるプリセットを選ぶか、コード用サンドボックスに対応したホストに切り替えてください。';
 
   @override
+  String get chatPhoneQueries => 'スマホの情報確認';
+
+  @override
   String get chatTranslateNewReplies => '新しい返信を自動翻訳';
 
   @override
@@ -16783,6 +16786,30 @@ class L10nJa extends L10n {
   }
 
   @override
+  String get hivePickExistingDsh => '既存の DSH チャットを選択';
+
+  @override
+  String get hiveUseExistingDsh => '選択した DSH チャットを使用';
+
+  @override
+  String get hiveExistingAbout => '各チャットの文脈と設定は維持されます。参加後のメッセージはグループのメンバーが読めます。';
+
+  @override
+  String get hiveExistingReplaceDefaults => '自動で選ばれたメンバーを、選択したチャットに置き換えます。';
+
+  @override
+  String get hiveExistingOccupied => 'グループに参加済み';
+
+  @override
+  String get hiveExistingUnavailable => '選択したチャットがアーカイブ、削除、または別のグループに追加されました。選び直してください。';
+
+  @override
+  String get hiveReportOlderOutput => 'これらのファイルの更新日時は作業開始前です。バージョンを確認してください。';
+
+  @override
+  String get hiveReportLaterChange => 'このタスクの完了後、他のタスクで次のファイルの変更が報告されました。再確認してください。';
+
+  @override
   String get hostDetailsConnectionType => '接続方式';
 
   @override
@@ -18305,6 +18332,18 @@ class L10nJa extends L10n {
 
   @override
   String get iosPhoneLinkPairingReached => 'ペアリングは確認済みです。開発者接続はまだ準備中です。ロックを解除したままデベロッパモードがオンか確認し、もう一度チェックしてください。';
+
+  @override
+  String get iosPhoneLinkPromptUnavailable => 'システム画面を開けませんでした。他のダイアログを閉じて、ここでもう一度お試しください。';
+
+  @override
+  String get iosPhoneLinkPreparationInterrupted => '本体接続の準備が中断されました。接続を再確認してください。';
+
+  @override
+  String get iosPhoneLinkCheckCopy => '書類内のコピーを確認';
+
+  @override
+  String get iosPhoneLinkCopyNotFound => 'pairingFile.plist が見つかりません。コピーの名前と保存先を確認してください。';
 
   @override
   String get launchScreenTitle => '起動画面';
@@ -22779,6 +22818,12 @@ class L10nJa extends L10n {
 
   @override
   String get phoneTaskStoppedAccessibility => 'ユーザー補助の接続が切れました。サービスの接続を確認してください。';
+
+  @override
+  String get phoneSelfCheckProbeStartFailed => '一時バックグラウンド画面でテストウィンドウの起動を確認できず、テスト用のタッチは送信されていません。';
+
+  @override
+  String get phoneSelfCheckProbeScope => 'この確認の対象はバックグラウンド画面だけです。メイン画面のタップは別途確認してください。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -29194,6 +29239,9 @@ class L10nJa extends L10n {
   String get shellDeleteStorageDenied => 'ホストのストレージが読み取り専用か、アクセスが拒否されました。書き込み権限を確認してからチャット一覧を更新し、削除結果を確認してください。';
 
   @override
+  String get shellDeleteOtherVersions => '同じグループの他のバージョンも削除';
+
+  @override
   String get setupAppearanceTitle => '外観を選択';
 
   @override
@@ -30325,6 +30373,9 @@ class L10nJa extends L10n {
 
   @override
   String get shellDrawerShowTimes => 'チャットの時刻を表示';
+
+  @override
+  String get shellDrawerGroupVersions => 'チャットのバージョンをまとめる';
 
   @override
   String get shellMovePinUp => '固定したチャットを上へ移動';
@@ -33132,6 +33183,9 @@ class L10nJa extends L10n {
 
   @override
   String get stateChatSyncRestartHint => '再試行すると最初からダウンロードします。';
+
+  @override
+  String get stateChatSyncRecent => '最新のメッセージから読み込む';
 
   @override
   String get systemActionsTitle => 'システム操作';

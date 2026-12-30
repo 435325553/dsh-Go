@@ -136,6 +136,28 @@ void main() {
     // Steered turns and several turns between two user messages fold piece
     // by piece: see rows_fold_test.dart.
 
+    test('#3035 a phone lookup summary identifies the calls without declaring task success', () {
+      String summary(List<ToolChatItem> tools, {String reason = 'completed'}) => turnProcessLabel(
+        TurnProcessRow(
+          trace(startSeq: 1, endSeq: 5, reason: reason),
+          tools.length == 1 ? [ToolCallRow(tools.single)] : [ToolGroupRow(tools)],
+          toolCalls: tools.length,
+          messages: 0,
+        ),
+      );
+      final apps = tool('a', 'mcp__phone__apps', {});
+      final screen = tool('b', 'mcp__phone__screen', {});
+      final tap = tool('c', 'mcp__phone__tap', {});
+      final failed = tool('d', 'mcp__phone__screen', {}, status: ToolStatus.failed);
+      expect(summary([apps]), '手机查询 · 1 次工具调用');
+      expect(summary([apps, screen]), '手机查询 · 2 次工具调用');
+      expect(summary([apps, failed]), '手机查询 · 2 次工具调用，1 个失败');
+      expect(summary([apps, tap]), '这一轮已完成 · 2 次工具调用');
+      expect(summary([tool('x', 'mcp__other__screen', {})]), '这一轮已完成 · 1 次工具调用');
+      expect(summary([screen], reason: 'aborted'), startsWith('已停止'));
+      expect(summary([screen], reason: 'error'), startsWith('失败'));
+    });
+
     test('a completed turn folds all steps and surfaces a failed tool without hiding the answer', () {
       final items = [
         user(1, 'q'),

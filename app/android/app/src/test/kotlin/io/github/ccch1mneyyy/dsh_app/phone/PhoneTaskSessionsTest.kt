@@ -1257,10 +1257,14 @@ class PhoneTaskSessionsTest {
     @Test fun endBeforeQueuedCallCannotStartItAndLaunchRetirementRejectsOldAdmissions() {
         val old = admit("A")
         end("A")
-        assertTrue(sessions.run(old, PhoneToolCatalog.APPS, emptyMap()).isError)
+        val completed = sessions.run(old, PhoneToolCatalog.APPS, emptyMap())
+        assertTrue(completed.isError)
+        assertTrue(completed.text, completed.text.startsWith(PhoneTasks.RUN_ENDED_MESSAGE))
         val beforeRetire = admit("B")
         sessions.retire()
-        assertTrue(sessions.run(beforeRetire, PhoneToolCatalog.APPS, emptyMap()).isError)
+        val retired = sessions.run(beforeRetire, PhoneToolCatalog.APPS, emptyMap())
+        assertTrue(retired.isError)
+        assertTrue(retired.text, retired.text.startsWith(PhoneTasks.ENV_STOPPED_MESSAGE))
         assertFalse(invoke("A").isError) // ended fences belong to the retired launch only
     }
 
@@ -1958,6 +1962,32 @@ class PhoneTaskSessionsTest {
             assertFalse(b.get(5, TimeUnit.SECONDS).isError)
             assertNotNull(task("A").finished)
         } finally { release.countDown() }
+    }
+
+    @Test fun waitingForAnEarlierRunsFailedCleanupDoesNotBlameAnotherConversation() {
+        assertFalse(screen("A").isError)
+        val id = task("A").tasks.snapshot().id
+        cleanup = { error("unconfirmed") }
+        end("A")
+        assertTrue(task("A").cleanupFailed)
+        val waiting = CountDownLatch(1)
+        changed = { if (task("A", "2").waitingScreens.isNotEmpty()) waiting.countDown() }
+        val next = pool.submit<ToolOutput> { invoke("A", "2", PhoneToolCatalog.SCREEN) }
+        try {
+            assertTrue(waiting.await(5, TimeUnit.SECONDS))
+            time.addAndGet(30_001)
+            val refused = next.get(5, TimeUnit.SECONDS)
+            assertTrue(refused.isError)
+            assertTrue(refused.text, refused.text.contains("重试清理"))
+            assertFalse(refused.text.contains("另一个对话"))
+            assertTrue(task("A").cleanupFailed)
+            assertTrue(task("A", "2").resourcesReleased)
+        } finally {
+            changed = {}
+            cleanup = {}
+            assertTrue(sessions.retryCleanup(id))
+        }
+        assertFalse(invoke("A", "2", PhoneToolCatalog.SCREEN).isError)
     }
 
     @Test fun cleanupFailureKeepsPhysicalFenceUntilExplicitRetryAndPreservesTheOriginalReceipt() {

@@ -14,6 +14,7 @@ import 'package:dsh_app/state/schedule_editor_state.dart' show deviceTimeZonePro
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
+import 'package:dsh_app/ui/common/list_page_row.dart';
 import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/search/settings_search_page.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
@@ -599,6 +600,48 @@ void main() {
       await pumpFrames(tester);
       expect(scope.read(notifyPrefsProvider).mutedResults, isEmpty);
     });
+
+    for (final legacy in [false, true]) {
+      testWidgets('#4356 a history row opens its delivery, not the latest one (legacy: $legacy)', (tester) async {
+        final task = ScheduleTask.fromJson({
+          'id': 'report',
+          'kind': 'daily',
+          'title': '日报提醒',
+          'prompt': '写日报',
+          'time': '09:00',
+          if (legacy) 'sessionId': 's2' else 'target': {'kind': 'new'},
+          'lastDelivery': {'targetSessionId': 's1'},
+          'status': 'active',
+        })!;
+        carrier.handlers['schedule/history'] = (_) => {
+          'records': [
+            {'deliveredAt': '2026-10-23T00:00:00Z', 'prompt': '已删除的目标', 'targetSessionId': 'gone'},
+            {'deliveredAt': '2026-10-22T00:00:00Z', 'prompt': '旧回执没记目标'},
+            {'deliveredAt': '2026-10-21T00:00:00Z', 'prompt': '星期三的日报', if (!legacy) 'targetSessionId': 's2'},
+          ],
+        };
+        await _pump(
+          tester,
+          ScheduleDetailPage(task: task, now: _now),
+          overrides: [
+            ...live(),
+            schedulesProvider.overrideWith((ref) async => [task]),
+            deviceTimeZoneProvider.overrideWith((ref) async => 'Asia/Shanghai'),
+          ],
+        );
+        final scope = ProviderScope.containerOf(tester.element(find.byType(ScheduleDetailPage)), listen: false);
+        await _reveal(tester, find.text('星期三的日报'));
+        ListPageRow row(String label) => tester.widget<ListPageRow>(find.widgetWithText(ListPageRow, label));
+        expect(row('已删除的目标').onTap, isNull);
+        expect(row('旧回执没记目标').onTap, legacy ? isNotNull : isNull);
+        expect(row('星期三的日报').onTap, isNotNull);
+        await tester.tap(find.text('星期三的日报'));
+        await pumpFrames(tester);
+        expect(scope.read(currentSessionProvider), 's2');
+        expect(carrier.argsOf('schedule/run'), isEmpty);
+        expect(carrier.argsOf('session/prompt'), isEmpty);
+      });
+    }
 
     for (final target in ['new', 'new_once']) {
       testWidgets('an uncreated $target chat is not deleted and opens the actual delivery', (tester) async {

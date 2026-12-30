@@ -78,15 +78,18 @@ class PhoneLinkController extends Notifier<PhoneLinkView> {
     return const PhoneLinkView();
   }
 
-  Future<void> refresh() async {
+  Future<PhoneLinkStatus?> refresh() async {
     final api = _api;
-    if (api == null) return;
+    if (api == null) return null;
     final read = ++_readVersion;
     try {
       final status = await api.status();
-      if (read == _readVersion) _show(status);
+      if (read != _readVersion) return null;
+      _show(status);
+      return status;
     } on Object {
       // No native side (an app built without it): the section stays away.
+      return null;
     }
   }
 

@@ -363,6 +363,123 @@ void main() {
     expect(_tile('A first'), findsOneWidget);
   });
 
+  const includeVersions = ValueKey('session-delete-include-versions');
+
+  testWidgets('#3034 removing other versions is explicit, reversible until confirmation and scoped to one group', (
+    tester,
+  ) async {
+    final fixture = await _start(tester);
+    await fixture.container
+        .read(replyVersionsProvider.notifier)
+        .recordFork(HostRef.local, parentSessionId: 's1', parentPromptSeq: 1, childSessionId: 's2', childPromptSeq: 2);
+    await _settle(tester);
+    await _singleConfirmation(tester);
+    final option = find.byKey(includeVersions);
+    expect(tester.widget<CheckboxListTile>(option).value, isFalse);
+    await tester.tap(option);
+    await _settle(tester);
+    expect(find.text('永久删除 2 个对话？'), findsOneWidget);
+    expect(find.descendant(of: _confirmation, matching: find.textContaining('A second')), findsOneWidget);
+    expect(find.textContaining('只删除所选版本'), findsNothing);
+    expect(fixture.backend.calls, isEmpty);
+    await tester.tap(option);
+    await _settle(tester);
+    expect(find.text('永久删除「A first」？'), findsOneWidget);
+    // Even a sibling that joins before the box is checked again was never
+    // offered in this confirmation. It must neither block nor join the batch.
+    await fixture.container
+        .read(replyVersionsProvider.notifier)
+        .recordFork(
+          HostRef.local,
+          parentSessionId: 's2',
+          parentPromptSeq: 2,
+          childSessionId: 'running',
+          childPromptSeq: 3,
+        );
+    await _settle(tester);
+    await tester.tap(option);
+    await _settle(tester);
+    expect(find.text('永久删除 2 个对话？'), findsOneWidget);
+    expect(find.descendant(of: _confirmation, matching: find.textContaining('A running')), findsNothing);
+    await tester.tap(_confirm);
+    await _settle(tester);
+    expect(fixture.backend.calls.map((e) => e.id), ['s1', 's2']);
+    expect(_tile('A running'), findsOneWidget);
+    expect(_tile('A second'), findsNothing);
+  });
+
+  testWidgets('#3034 a running sibling cannot be swept into a permanent deletion', (tester) async {
+    final fixture = await _start(tester);
+    await fixture.container
+        .read(replyVersionsProvider.notifier)
+        .recordFork(
+          HostRef.local,
+          parentSessionId: 's1',
+          parentPromptSeq: 1,
+          childSessionId: 'running',
+          childPromptSeq: 2,
+        );
+    await _settle(tester);
+    await _singleConfirmation(tester);
+    final option = find.byKey(includeVersions);
+    await tester.tap(option);
+    await _settle(tester);
+    expect(tester.widget<FilledButton>(_confirm).onPressed, isNull);
+    expect(find.textContaining('请先停掉'), findsOneWidget);
+    await tester.tap(option);
+    await _settle(tester);
+    await tester.tap(_confirm);
+    await _settle(tester);
+    expect(fixture.backend.calls.map((e) => e.id), ['s1']);
+  });
+
+  for (final firstFails in [true, false]) {
+    testWidgets('retry selection includes only visible failed versions (first fails: $firstFails)', (tester) async {
+      final backend = _DeletionBackend()..failures['s2'] = 'session-related';
+      if (firstFails) backend.failures['s1'] = 'session-related';
+      final fixture = await _start(tester, backend: backend);
+      await fixture.container
+          .read(replyVersionsProvider.notifier)
+          .recordFork(
+            HostRef.local,
+            parentSessionId: 's1',
+            parentPromptSeq: 1,
+            childSessionId: 's2',
+            childPromptSeq: 2,
+          );
+      await _settle(tester);
+      fixture.container.read(drawerSelectionProvider.notifier).start('s1');
+      await _settle(tester);
+      await tester.tap(find.descendant(of: find.byType(SelectionActionBar), matching: find.text('删除')));
+      await _settle(tester);
+      await tester.tap(find.byKey(includeVersions));
+      await _settle(tester);
+      await tester.tap(_confirm);
+      await _settle(tester);
+      expect(backend.calls.map((call) => call.id), ['s1', 's2']);
+      expect(find.byKey(const ValueKey('session-delete-failures')), findsOneWidget);
+      expect(_tile('A first'), firstFails ? findsOneWidget : findsNothing);
+      expect(_tile('A second'), firstFails ? findsNothing : findsOneWidget);
+      expect(fixture.container.read(drawerSelectionProvider), {firstFails ? 's1' : 's2'});
+    });
+  }
+
+  testWidgets('ungrouped versions are separate targets and do not offer a hidden batch', (tester) async {
+    final fixture = await _start(tester);
+    await fixture.container
+        .read(replyVersionsProvider.notifier)
+        .recordFork(HostRef.local, parentSessionId: 's1', parentPromptSeq: 1, childSessionId: 's2', childPromptSeq: 2);
+    await fixture.container.read(drawerViewProvider.notifier).setGroupVersions(false);
+    await _settle(tester);
+    expect(_tile('A second'), findsOneWidget);
+    await _singleConfirmation(tester);
+    expect(find.byKey(includeVersions), findsNothing);
+    await tester.tap(_confirm);
+    await _settle(tester);
+    expect(fixture.backend.calls.map((call) => call.id), ['s1']);
+    expect(_tile('A second'), findsOneWidget);
+  });
+
   testWidgets('deleting a folded row explains that other versions remain', (tester) async {
     final fixture = await _start(tester);
     await fixture.container
@@ -513,14 +630,13 @@ void main() {
         ),
       ),
     );
-    String? reason(SessionDeletionSupport support, {List<String> ids = const ['s1']}) =>
-        sessionDeletionDisabledReason(
-          context,
-          available: AsyncData(support),
-          busy: false,
-          sessions: const [],
-          ids: ids,
-        );
+    String? reason(SessionDeletionSupport support, {List<String> ids = const ['s1']}) => sessionDeletionDisabledReason(
+      context,
+      available: AsyncData(support),
+      busy: false,
+      sessions: const [],
+      ids: ids,
+    );
     // Not asked yet (no live connection / no ready mux generation) is a
     // "temporarily unavailable", never "this host does not support it".
     expect(reason(SessionDeletionSupport.unknown), '永久删除暂不可用，请重连或更新主机（未自动归档）。');

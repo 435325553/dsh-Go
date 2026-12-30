@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dsh_app/companion/companion_state.dart' show companionSessionFilterProvider;
 import 'package:dsh_app/desktop/platform.dart';
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/read_aloud.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
@@ -94,6 +95,54 @@ Future<void> _send(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('#3035 the live region distinguishes a phone query from a phone action', (tester) async {
+    usePhoneView(tester);
+    mockClipboard(tester);
+    final h = ChatHarness(session: 's1');
+    await tester.pumpWidget(testApp(const ChatScreen(), overrides: h.overrides));
+    await pumpFrames(tester);
+    final chat = h.controllers['s1']!;
+    final start = DateTime.utc(2026);
+    Future<void> check(List<String> calls, String expected, {String reason = 'completed'}) async {
+      chat.emit(const ChatState(loading: false, running: true));
+      await pumpFrames(tester);
+      chat.emit(
+        ChatState(
+          loading: false,
+          turns: [
+            TurnTrace(
+              turn: 1,
+              startSeq: 0,
+              start: start,
+              endSeq: calls.length + 1,
+              end: start.add(const Duration(seconds: 1)),
+              endReason: TurnEndReason(reason),
+              spans: [
+                for (final (i, tool) in calls.indexed)
+                  TraceSpan(kind: TraceKind.tool, step: 1, seq: i + 1, start: start, toolName: tool),
+              ],
+            ),
+          ],
+        ),
+      );
+      await pumpFrames(tester);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.liveRegion == true && w.properties.label == expected,
+        ),
+        findsOneWidget,
+        reason: expected,
+      );
+    }
+
+    await check(['mcp__phone__apps', 'mcp__phone__screen'], appL10n.chatPhoneQueries);
+    await check(['mcp__phone__screen', 'mcp__phone__tap'], appL10n.chatTurnCompleted);
+    await check(['mcp__phone__screen'], appL10n.commonStopped, reason: 'aborted');
+    await check([], appL10n.activityTraceOutputLimit, reason: 'max-tokens');
+    await check([], appL10n.chatTurnCompleted);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final bound in [false, true]) {
     testWidgets('only a bound room marks the full chat prompt with silent reading off ($bound)', (tester) async {
       final old = debugDesktop;

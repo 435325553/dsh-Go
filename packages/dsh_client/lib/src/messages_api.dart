@@ -137,6 +137,7 @@ extension MessageActions on DshClient {
   ///   together with the next message;
   /// * an inherited title `T` becomes `T (1)` (`T (2)` from `T (1)`), named
   ///   from [sourceTitle] when given — what the official web client does.
+  ///   Use [existingTitles] from a loaded session list to skip taken numbers.
   ///   A manual fork without an inherited title keeps automatic titling.
   ///   Pass [bumpTitle] as false to preserve [sourceTitle] for an in-chat version,
   ///   even when it was set after the fork point.
@@ -150,6 +151,7 @@ extension MessageActions on DshClient {
     int atSeq, {
     String? sourceTitle,
     bool bumpTitle = true,
+    Iterable<String> existingTitles = const [],
   }) async {
     final child = await forkSession(sessionId, atSeq: atSeq);
     SessionProjections? projections;
@@ -172,7 +174,9 @@ extension MessageActions on DshClient {
     final source = sourceTitle?.trim().isNotEmpty == true ? sourceTitle : null;
     String? title = bumpTitle ? null : inherited;
     final desired = bumpTitle
-        ? (inherited == null || inherited.trim().isEmpty ? null : bumpedForkTitle(source ?? inherited))
+        ? (inherited == null || inherited.trim().isEmpty
+              ? null
+              : bumpedForkTitle(source ?? inherited, existingTitles: existingTitles))
         : source;
     if (desired != null && (bumpTitle || desired != inherited)) {
       try {
@@ -248,12 +252,21 @@ Object? _unwrapFeedback(Object? result) {
 
 /// `T` → `T (1)`, `T (1)` → `T (2)`, `T（1）` → `T（2）` (the web client's
 /// `increasedForkTitle`).
-String bumpedForkTitle(String title) {
-  final ascii = RegExp(r'^(.*?)\((\d+)\)$').firstMatch(title);
-  if (ascii != null) return '${ascii[1]}(${BigInt.parse(ascii[2]!) + BigInt.one})';
-  final fullWidth = RegExp(r'^(.*?)（(\d+)）$').firstMatch(title);
-  if (fullWidth != null) return '${fullWidth[1]}（${BigInt.parse(fullWidth[2]!) + BigInt.one}）';
-  return '$title (1)';
+String bumpedForkTitle(String title, {Iterable<String> existingTitles = const []}) {
+  final numbered = RegExp(r'^(.*?)(?:\((\d+)\)|（(\d+)）)$');
+  final current = numbered.firstMatch(title);
+  final base = current?[1] ?? '$title ';
+  final digits = current?[3] == null ? 2 : 3;
+  var highest = BigInt.parse(current?[digits] ?? '0');
+  for (final other in existingTitles) {
+    if (!other.startsWith(base)) continue;
+    final match = numbered.firstMatch(other);
+    if (match == null || match[1] != base || match[digits] == null) continue;
+    final value = BigInt.parse(match[digits]!);
+    if (value > highest) highest = value;
+  }
+  final next = highest + BigInt.one;
+  return digits == 2 ? '$base($next)' : '$base（$next）';
 }
 
 /// Where "branch from this reply" cuts: the `turn/end` seq of the turn that

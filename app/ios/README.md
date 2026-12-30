@@ -47,6 +47,7 @@ python3 tooling/ios/tests/guest-admission.test.py -v
 - **堆与 FD 边界**：V8 老生代初始上限 256 MiB。主引擎逼近上限时，若 iOS 报告当前 App 仍可分配至少 256 MiB，则增加 128 MiB，最多到 2048 MiB。回收后用量足够低时 V8 恢复初始上限。Worker 不随主堆扩容。无法再扩时以退出码 70 停止引擎。因 NodeMobile fd 跟踪哈希不匹配，主线程与 Worker 关闭 fd 跟踪（已打开原始 fd 随 App 退出释放）。
 - **后台与通知**：退后台后系统很快暂停引擎，前台连续两次无法连接本地服务才重启，响应超时仅重试；iOS 26+ 支持 `BGContinuedProcessingTask` 延长运行中回合。未接 APNs，通知仅在 App 运行时送达。
 - **宠物 PiP、小组件与实时活动**：App 外宠物走系统画中画（[tooling/ios/pet-overlay-tests/README.md](../../tooling/ios/pet-overlay-tests/README.md)）；`CompanionWidget` 扩展提供桌面小组件与锁屏/灵动岛实时活动（iOS 16.2+），经专用共享 Keychain 组传递只读快照（与凭据/配对隔离）。
+- **音视频附件**：通过 `dsh/media_video` 用 AVPlayer 播放已落地的本地文件，支持系统解码器可读的格式。离开前台暂停，退出预览关闭播放器并归还纹理，原文件仍归附件缓存管理。
 - **工具能力**：
   - `mcp__phone__*`（13 项共用目录，[tooling/ios/phone/README.md](../../tooling/ios/phone/README.md)）：默认本机 CoreDevice（查询/启动应用 + OCR 读屏），XCTest 为可选增强（[tooling/ios/phone-self-runner/README.md](../../tooling/ios/phone-self-runner/README.md)）；首次 30 分钟任务授权 + 逐次原生前台确认，敏感输入交还用户。
   - `mcp__browser__*`：独立 `WKWebView` 与 content world，按站点首次批准，拒绝填充密码/支付框。
@@ -59,6 +60,7 @@ python3 tooling/ios/tests/guest-admission.test.py -v
 | 场景 | 验证要点 |
 |---|---|
 | 首次引导与权限 | 全新安装仅提示通知与语音权限；拒通知后设置页可跳转系统设置 |
+| 附件预览 | 本地和远程视频首帧、竖屏方向、进度与倍速；音频遇录音或来电暂停，退出后恢复录音；损坏文件可重试或另存 |
 | 远程与语音 | 远程主机流式对话、局域网权限提示、中英文系统听写及来电打断恢复 |
 | 快捷操作与分享 | 长按图标（含冷启动）、Safari 分享文字/HEIC 转 JPEG/超 9 项截断、`.dshgo` 与 `dshgo://` 深链、相册保存与 PDF/文件预览 |
 | 重装与凭据 | 卸载重装后不残留旧登录态 |

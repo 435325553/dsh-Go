@@ -8099,6 +8099,9 @@ class L10nZh extends L10n {
   String get chatCodeSandboxHint => '主机无法启动代码沙箱，run_code 未执行。可在新对话中选用支持直接调用工具的预设，或换到支持代码沙箱的主机。';
 
   @override
+  String get chatPhoneQueries => '手机查询';
+
+  @override
   String get chatTranslateNewReplies => '自动翻译新回复';
 
   @override
@@ -16720,6 +16723,30 @@ class L10nZh extends L10n {
   }
 
   @override
+  String get hivePickExistingDsh => '选择已有 DSH 对话';
+
+  @override
+  String get hiveUseExistingDsh => '沿用已有 DSH 对话';
+
+  @override
+  String get hiveExistingAbout => '保留各自的上下文和设置。加入后，群成员可以读取后续消息。';
+
+  @override
+  String get hiveExistingReplaceDefaults => '所选对话将替换自动预选的成员。';
+
+  @override
+  String get hiveExistingOccupied => '已在群里';
+
+  @override
+  String get hiveExistingUnavailable => '所选对话已归档、删除或加入其他群，请重新选择。';
+
+  @override
+  String get hiveReportOlderOutput => '这些文件的修改时间早于接手任务的时间，请核对版本。';
+
+  @override
+  String get hiveReportLaterChange => '这项任务完成后，其他任务报告修改了以下文件，请重新核对。';
+
+  @override
   String get hostDetailsConnectionType => '连接方式';
 
   @override
@@ -18230,6 +18257,18 @@ class L10nZh extends L10n {
 
   @override
   String get iosPhoneLinkPairingReached => '本次检查已验证配对，开发者连接尚未就绪。保持手机解锁，确认开发者模式已开启后再检查。';
+
+  @override
+  String get iosPhoneLinkPromptUnavailable => '系统窗口没能打开。请关闭其他弹窗，回到本页重试。';
+
+  @override
+  String get iosPhoneLinkPreparationInterrupted => '本机连接准备中断了。请重新检查连接。';
+
+  @override
+  String get iosPhoneLinkCheckCopy => '检查文稿中的副本';
+
+  @override
+  String get iosPhoneLinkCopyNotFound => '没找到 pairingFile.plist，请检查副本的文件名和位置。';
 
   @override
   String get launchScreenTitle => '启动画面';
@@ -22677,6 +22716,12 @@ class L10nZh extends L10n {
 
   @override
   String get phoneTaskStoppedAccessibility => '无障碍连接中断，请检查服务是否仍已连接。';
+
+  @override
+  String get phoneSelfCheckProbeStartFailed => '未能确认测试窗口已在临时后台屏打开，本次没有发送测试触摸。';
+
+  @override
+  String get phoneSelfCheckProbeScope => '这项检查只针对后台屏。要确认主屏能否点按，请单独在主屏测试。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -29062,6 +29107,9 @@ class L10nZh extends L10n {
   String get shellDeleteStorageDenied => '主机存储只读或权限不足。请检查写入权限后刷新对话列表，确认删除结果。';
 
   @override
+  String get shellDeleteOtherVersions => '同时删除同组的其他版本';
+
+  @override
   String get setupAppearanceTitle => '选择外观';
 
   @override
@@ -30188,6 +30236,9 @@ class L10nZh extends L10n {
 
   @override
   String get shellDrawerShowTimes => '显示对话时间';
+
+  @override
+  String get shellDrawerGroupVersions => '折叠同组对话版本';
 
   @override
   String get shellMovePinUp => '上移置顶对话';
@@ -32990,6 +33041,9 @@ class L10nZh extends L10n {
 
   @override
   String get stateChatSyncRestartHint => '重试将从头下载。';
+
+  @override
+  String get stateChatSyncRecent => '先加载最近消息';
 
   @override
   String get systemActionsTitle => '系统操作';

@@ -8625,6 +8625,9 @@ class L10nEs extends L10n {
       'El host no pudo iniciar el entorno aislado de código. No se ejecutó run_code. Inicia un chat con un ajuste que permita llamar a las herramientas directamente o cambia a un host que admita el entorno aislado.';
 
   @override
+  String get chatPhoneQueries => 'Consultas del teléfono';
+
+  @override
   String get chatTranslateNewReplies => 'Traducir nuevas respuestas';
 
   @override
@@ -17743,6 +17746,34 @@ class L10nEs extends L10n {
   }
 
   @override
+  String get hivePickExistingDsh => 'Elegir chats de DSH existentes';
+
+  @override
+  String get hiveUseExistingDsh => 'Usar el chat de DSH seleccionado';
+
+  @override
+  String get hiveExistingAbout =>
+      'Cada chat conserva su contexto y sus ajustes. Los miembros del grupo pueden leer los mensajes enviados tras unirse.';
+
+  @override
+  String get hiveExistingReplaceDefaults => 'Los chats elegidos sustituirán a los miembros sugeridos.';
+
+  @override
+  String get hiveExistingOccupied => 'Ya está en un grupo';
+
+  @override
+  String get hiveExistingUnavailable =>
+      'Un chat elegido se ha archivado, eliminado o añadido a otro grupo. Vuelve a elegir.';
+
+  @override
+  String get hiveReportOlderOutput =>
+      'Estos archivos se modificaron antes de iniciar la tarea. Comprueba las versiones.';
+
+  @override
+  String get hiveReportLaterChange =>
+      'Otras tareas informaron de cambios en estos archivos tras finalizar esta tarea. Vuelve a comprobarlos.';
+
+  @override
   String get hostDetailsConnectionType => 'Tipo de conexión';
 
   @override
@@ -19374,6 +19405,21 @@ class L10nEs extends L10n {
   @override
   String get iosPhoneLinkPairingReached =>
       'Se verificó el enlace, pero la conexión de desarrollador aún no está lista. Mantén el teléfono desbloqueado, confirma que el modo de desarrollador está activo y repite la comprobación.';
+
+  @override
+  String get iosPhoneLinkPromptUnavailable =>
+      'No se pudo abrir la ventana del sistema. Cierra los otros diálogos y vuelve a intentarlo aquí.';
+
+  @override
+  String get iosPhoneLinkPreparationInterrupted =>
+      'Se interrumpió la preparación de la conexión local. Vuelve a comprobar la conexión.';
+
+  @override
+  String get iosPhoneLinkCheckCopy => 'Buscar la copia en Documentos';
+
+  @override
+  String get iosPhoneLinkCopyNotFound =>
+      'No se encontró pairingFile.plist. Revisa el nombre y la ubicación de la copia.';
 
   @override
   String get launchScreenTitle => 'Pantalla de inicio';
@@ -24107,6 +24153,14 @@ class L10nEs extends L10n {
 
   @override
   String get phoneTaskStoppedAccessibility => 'Se interrumpió la conexión de accesibilidad. Comprueba el servicio.';
+
+  @override
+  String get phoneSelfCheckProbeStartFailed =>
+      'No se pudo confirmar que la ventana de prueba se abriera en la pantalla temporal en segundo plano. No se envió el toque de prueba.';
+
+  @override
+  String get phoneSelfCheckProbeScope =>
+      'Esta comprobación solo abarca la pantalla en segundo plano. Prueba los toques en la pantalla principal por separado.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -30936,6 +30990,9 @@ class L10nEs extends L10n {
       'El almacenamiento del host es de solo lectura o se denegó el acceso. Revisa los permisos de escritura y actualiza la lista de chats para comprobar el resultado.';
 
   @override
+  String get shellDeleteOtherVersions => 'Eliminar también las demás versiones de los mismos grupos';
+
+  @override
   String get setupAppearanceTitle => 'Elige la apariencia';
 
   @override
@@ -32191,6 +32248,9 @@ class L10nEs extends L10n {
 
   @override
   String get shellDrawerShowTimes => 'Mostrar horas de chats';
+
+  @override
+  String get shellDrawerGroupVersions => 'Agrupar versiones del chat';
 
   @override
   String get shellMovePinUp => 'Subir chat fijado';
@@ -35138,6 +35198,9 @@ class L10nEs extends L10n {
 
   @override
   String get stateChatSyncRestartHint => 'Al reintentar, la descarga comenzará de nuevo.';
+
+  @override
+  String get stateChatSyncRecent => 'Cargar mensajes recientes';
 
   @override
   String get systemActionsTitle => 'Acciones del sistema';

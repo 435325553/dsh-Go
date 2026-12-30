@@ -15,7 +15,6 @@ Flutter 的 `MethodChannel` 即使 iOS 未注册同名通道也能编译通过�
 | `dsh/attachment-files` | OHOS 专用附件接口 | 无需移植；iOS 走自己的文件入口 |
 | `dsh/authorized-workspaces` | OHOS 手机文件夹授权（系统目录选择与持久授权）；Dart 侧尚未接入界面 | 无需移植；iOS 的工作目录授权走自己的路径 |
 | `dsh/dynamic_color` | 缺失时退回预设配色 | 壁纸取色未实现 |
-| `dsh/media_video` | 缺原生解码/纹理；页面明确说明不可在 App 内播放，并保留相册保存与外部打开 | **仍需实现 iOS 视频预览** |
 | `dsh/paste` | 仅 OHOS（`PasteReader.ohos`）：系统粘贴按钮；其他平台用 Flutter 剪贴板 | 无需移植 |
 | `dsh/phone/preview` | Android 后台预览流 | iOS 后台预览能力未对齐 |
 | `dsh/phone/trace` | 手机操控按步计时的导出，只在 Android 开发者选项里 | iOS 没有同一套原生手机操控，暂不移植 |
@@ -41,6 +40,16 @@ Flutter 的 `MethodChannel` 即使 iOS 未注册同名通道也能编译通过�
 `dsh/app` 的 `recentsPreviewHidden` 仅用于 Android 最近任务预览。iOS 不调用此方法，设置与搜索均不展示该项。
 
 `dsh/files` 的 `pasteImage` 仅用于 iOS 聊天输入框。点按「粘贴图片」后才读取系统剪贴板的首张图片，按分享入口的规则缩放并返回字节，未读取到图片时返回空值。Flutter 侧核对草稿归属后加入附件。系统粘贴授权和照片应用的实际交接须用真机核验。
+
+## 附件音视频
+
+`dsh/media_video` 使用与 Android、鸿蒙相同的八个方法。Flutter 定时调用 `state` 获取进度，视频帧通过纹理提交，无独立事件通道。iOS 仅向 AVPlayer 提供已落地的本地文件，禁止媒体引用外部资源。有声播放通过 `IOSAudioSessionCoordinator` 与录音、通话协调。编解码失败后仍可另存或外部打开。
+
+## 本机网页
+
+特化 iOS 产物时，`web-specialization.mjs` 从本机网页的 `index.html` 定位入口，复用已锁定的 esbuild 按 Safari 15 编译，并对四个客户端模块的字面量后行断言作定点替换。旧版 WebKit 缺少的数组、异步和取消接口按需补齐。远程主机网页、用户文件和其他平台的产物保持原样。
+
+`node --test tooling/ios/tests/web-specialization.test.mjs` 核对命令、文件引用与邮箱的匹配结果及光标偏移。设置 `DSH_PREFIX` 和 `ESBUILD_PREFIX` 后还会检查真实依赖的入口及四个客户端文件。旧版 iOS 真机仍需验证本机网页首屏、切换会话和消息发送。
 
 ## 内核特化与 guest 的验证范围
 

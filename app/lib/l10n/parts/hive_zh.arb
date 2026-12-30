@@ -333,5 +333,13 @@
   "hiveNewRoomAddAnother": "再加一个 {name}",
   "@hiveNewRoomAddAnother": {"placeholders": {"name": {"type": "String"}}},
   "hiveRoomSeatLimitReached": "每个群最多 {count} 位成员",
-  "@hiveRoomSeatLimitReached": {"placeholders": {"count": {"type": "int"}}}
+  "@hiveRoomSeatLimitReached": {"placeholders": {"count": {"type": "int"}}},
+  "hivePickExistingDsh": "选择已有 DSH 对话",
+  "hiveUseExistingDsh": "沿用已有 DSH 对话",
+  "hiveExistingAbout": "保留各自的上下文和设置。加入后，群成员可以读取后续消息。",
+  "hiveExistingReplaceDefaults": "所选对话将替换自动预选的成员。",
+  "hiveExistingOccupied": "已在群里",
+  "hiveExistingUnavailable": "所选对话已归档、删除或加入其他群，请重新选择。",
+  "hiveReportOlderOutput": "这些文件的修改时间早于接手任务的时间，请核对版本。",
+  "hiveReportLaterChange": "这项任务完成后，其他任务报告修改了以下文件，请重新核对。"
 }

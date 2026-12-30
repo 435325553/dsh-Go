@@ -581,6 +581,7 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
   private var phone: IOSPhoneBridge?
   private var phoneLive = false
   private var timer: DispatchSourceTimer?
+  private var quietPolls = 0
   private var lastPhase = "idle"
   private var lastToken = ""
   private var lastExitCode: Int?
@@ -1274,12 +1275,28 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
   }
 
   private func startPolling() {
-    guard timer == nil else { return }
+    if timer != nil {
+      tunePolling(quiet: false)
+      return
+    }
+    quietPolls = 0
     let source = DispatchSource.makeTimerSource(queue: queue)
     source.schedule(deadline: .now() + 0.1, repeating: 0.1)
     source.setEventHandler { [weak self] in self?.collect() }
     timer = source
     source.resume()
+  }
+
+  // Read at 10 Hz through transitions and log bursts. After two quiet
+  // seconds the running engine only needs a once-a-second health check.
+  private func tunePolling(quiet: Bool) {
+    let threshold = 20
+    let wasSlow = quietPolls == threshold
+    quietPolls = quiet ? min(quietPolls + 1, threshold) : 0
+    let slow = quietPolls == threshold
+    guard wasSlow != slow else { return }
+    let interval = slow ? 1.0 : 0.1
+    timer?.schedule(deadline: .now() + interval, repeating: interval)
   }
 
   private func finishGuestStartupTemporary(phase: String) {
@@ -1314,7 +1331,8 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
     if !token.isEmpty { rememberSecret(token) }
 
     var batch: [[String: Any]] = []
-    for event in native.events() {
+    let events = native.events()
+    for event in events {
       switch event["kind"] as? String {
       case "ready":
         if let ready = event["token"] as? String { rememberSecret(ready) }
@@ -1335,7 +1353,9 @@ final class EngineChannel: NSObject, FlutterStreamHandler {
 
     let exitCode = state["exitCode"] as? Int
     let errorCode = state["errorCode"] as? String ?? ""
-    if phase != lastPhase || token != lastToken || exitCode != lastExitCode || errorCode != lastErrorCode {
+    let changed = phase != lastPhase || token != lastToken || exitCode != lastExitCode || errorCode != lastErrorCode
+    tunePolling(quiet: running && !changed && events.isEmpty && queuedStart == nil)
+    if changed {
       if phase == "error" || (phase == "exited" && !requestedStop && queuedStart == nil) {
         failureLines = recent(300).compactMap { $0["line"] as? String }
       }

@@ -853,5 +853,6 @@
       }
     }
   },
-  "stateChatSyncRestartHint": "重试将从头下载。"
+  "stateChatSyncRestartHint": "重试将从头下载。",
+  "stateChatSyncRecent": "先加载最近消息"
 }

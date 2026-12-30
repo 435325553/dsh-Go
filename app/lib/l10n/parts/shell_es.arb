@@ -327,6 +327,7 @@
   "shellChooseShareChatHint": "En la interfaz nativa, añade los archivos o el texto que recibas al borrador de un chat nuevo o existente.",
   "shellChooseShareChatTitle": "¿A qué chat quieres añadir el contenido?",
   "shellDrawerShowTimes": "Mostrar horas de chats",
+  "shellDrawerGroupVersions": "Agrupar versiones del chat",
   "shellMovePinUp": "Subir chat fijado",
   "shellMovePinDown": "Bajar chat fijado",
   "shellAgentHideHere": "Ocultar en este dispositivo",

@@ -129,6 +129,8 @@ class TestWatch implements HiveWatch {
 
   @override
   final HiveHostView view;
+  @override
+  bool get connectionLost => false;
   final asked = <List<Object?>>[];
   final openCalls = <Map<String, Object?>>[];
   final inviteCalls = <({String room, List<RoomMemberSpec> members})>[];

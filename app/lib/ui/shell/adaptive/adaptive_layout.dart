@@ -10,7 +10,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 /// Window size classes (Material 3 breakpoints), with one rule on top: a
-/// window under [compactHeight] tall is [compact] whatever its width.
+/// by default a window under [compactHeight] tall is [compact] whatever its width.
+/// Dedicated landscape displays can opt into the regular width breakpoints.
 ///
 /// That is a phone on its side (915 × 412): wide, but with the status bar,
 /// the header and the composer there is room for a few lines of chat, and
@@ -36,7 +37,9 @@ enum WindowClass {
   /// Material 3's compact height: below it, a window is a phone on its side.
   static const compactHeight = 480.0;
 
-  static WindowClass of(double width, [double height = double.infinity]) => height < compactHeight
+  static const _wideLandscape = bool.fromEnvironment('DSH_WIDE_LANDSCAPE');
+
+  static WindowClass of(double width, [double height = double.infinity]) => height < compactHeight && !_wideLandscape
       ? compact
       : width >= expandedMin
       ? expanded

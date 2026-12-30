@@ -27,7 +27,7 @@ class SpeechChannelContract(unittest.TestCase):
         # These are reviewed in CHANNEL_COVERAGE.md. Some are OHOS/Android-only;
         # unresolved iOS capabilities remain visible there until implemented.
         exceptions = {
-            'dsh/attachment-files', 'dsh/authorized-workspaces', 'dsh/dynamic_color', 'dsh/media_video',
+            'dsh/attachment-files', 'dsh/authorized-workspaces', 'dsh/dynamic_color',
             'dsh/paste', 'dsh/phone/preview', 'dsh/phone/operator', 'dsh/phone/settings_observing',
             'dsh/picture_shortcut', 'dsh/secrets', 'dsh/streaming_asr', 'dsh/update', 'dsh/web-files',
             'dsh/companion_reminders', 'dsh/companion_maps', 'dsh/companion_embeddings',
@@ -97,6 +97,17 @@ class SpeechChannelContract(unittest.TestCase):
             self.assertLess(body.index('current.picker === controller'), body.index('saving = nil'))
             self.assertLess(body.index('saving = nil'), body.index('current.reply('))
 
+    def test_attachment_player_implements_the_method_channel(self):
+        dart = (ROOT / 'app/lib/media/video.dart').read_text()
+        swift = (ROOT / 'app/ios/Runner/MediaVideoChannel.swift').read_text()
+        plugin = (ROOT / 'app/ios/Runner/DshPlugin.swift').read_text()
+        self.assertIn('MediaVideoChannel(messenger: messenger, textures: registrar.textures())', plugin)
+        self.assertIn('FlutterMethodChannel(name: "dsh/media_video"', swift)
+        methods = set(re.findall(r"channel\.invoke\w*(?:<[^>]+>)?\('([^']+)'", dart))
+        self.assertEqual(methods, {'open', 'poster', 'play', 'pause', 'seek', 'state', 'speed', 'close'})
+        handler = swift.split('private func handle(', 1)[1].split('default: return result(', 1)[0]
+        self.assertEqual(methods, set(re.findall(r'(?:case |call\.method == )"([a-z]+)"', handler)))
+
     def test_gallery_video_save_has_a_native_handler(self):
         dart = (ROOT / 'app/lib/media/gallery.dart').read_text()
         swift = (ROOT / 'app/ios/Runner/DshPlugin.swift').read_text()
@@ -140,6 +151,16 @@ class SpeechChannelContract(unittest.TestCase):
         # Completed providers should not be cancelled when the draft is released.
         done = swift.split('private func photosCopied(', 1)[1].split('private func deliver(', 1)[0]
         self.assertLess(done.index('picked.loads.removeAll()'), done.index('deliver('))
+
+    def test_phone_setup_distinguishes_failed_presentation_and_retired_operations(self):
+        source = (ROOT / 'app/ios/Runner/IOSPhoneLink.swift').read_text()
+        self.assertEqual(source.count('let host = try setupPresenter()'), 2)
+        self.assertIn('ERR_PHONE_PROMPT_UNAVAILABLE', source)
+        self.assertIn('ERR_PHONE_PREPARATION_INTERRUPTED', source)
+        result = source.split('switch checked {', 1)[1].split('default: reply(', 1)[0]
+        self.assertIn('failure.code == "ERR_PHONE_CANCELLED"', result)
+        retired = source.split('private func cancelOperation()', 1)[1].split('private func invalidate()', 1)[0]
+        self.assertIn('callback?(answer(false, code: "ERR_PHONE_CANCELLED"))', retired)
 
     def test_pairing_files_swipe_dismissal_reuses_current_picker_cancellation(self):
         swift = (ROOT / 'app/ios/Runner/IOSPhoneLink.swift').read_text()

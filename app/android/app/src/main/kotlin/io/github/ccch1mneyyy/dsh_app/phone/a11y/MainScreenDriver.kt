@@ -1840,7 +1840,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
             if (!coordinatePageAllowed(cap) || !current.reusableCoordinates(snap.observation, point, end, lifted.secretFields)) {
                 val reason = if (nativeSecretPath && !lifted.secretFields)
                     "坐标手势经过密码 / 验证码 / 支付框，或秘密框范围不明，不代操作。请 handoff 交给用户。" // l10n:keep agent safety result
-                else coordinateChangeMessage(cap.windows, ownPackage, point.first, point.second)
+                else coordinateChangeMessage(cap.windows, ownPackage, point.first, point.second, snap.observation, current)
                 return ActionResult(false, reason, toSnapshot(publish(cap, false)))
             }
             val shot = captureVerificationShot(cap)

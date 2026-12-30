@@ -178,6 +178,7 @@ void main() {
     expect(user.flagsCollection.isHeader, isTrue);
     final heading = tester.getSemantics(find.bySemanticsLabel('步骤'));
     expect(heading.flagsCollection.isHeader, isTrue);
+    expect(heading.getSemanticsData().headingLevel, 2);
     final first = tester.getSemantics(find.bySemanticsLabel('第一段回答'));
     final second = tester.getSemantics(find.bySemanticsLabel('第二段回答'));
     expect(first.id, isNot(second.id));

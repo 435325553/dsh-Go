@@ -16,14 +16,16 @@ object PhoneAndroidShell {
     const val GRANT = "android-shell"
     data class Request(val command: String, val timeoutMs: Long)
 
-    fun parse(args: Args): Request? {
-        if (!args.onlyKeys("command", "timeout_ms")) return null
-        val command = args.strictText("command") ?: return null
-        if (!validCommand(command)) return null
-        val timeout = if (args.provided("timeout_ms")) args.strictInt("timeout_ms")?.toLong() ?: return null
+    /** Name the failed check without reflecting model-supplied keys, command text or values. */
+    fun parse(args: Args): Either<Map<String, Any?>, Request> {
+        fun reject(issue: String) = Either.Left(failure("invalidArguments") + ("argumentIssue" to issue))
+        if (!args.onlyKeys("command", "timeout_ms")) return reject("unexpectedField")
+        val command = args.strictText("command") ?: return reject("command")
+        if (!validCommand(command)) return reject("command")
+        val timeout = if (args.provided("timeout_ms")) args.strictInt("timeout_ms")?.toLong() ?: return reject("timeout_ms")
             else DEFAULT_TIMEOUT_MS
-        if (timeout !in 100L..MAX_TIMEOUT_MS) return null
-        return Request(command, timeout)
+        if (timeout !in 100L..MAX_TIMEOUT_MS) return reject("timeout_ms")
+        return Either.Right(Request(command, timeout))
     }
 
     fun validCommand(command: String): Boolean = command.isNotBlank() &&

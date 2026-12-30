@@ -356,6 +356,8 @@ object Reasons {
         // l10n:keep privileged protocol
         "permissionRequired", "channelDisabled" -> "不打扰模式未启用或授权已撤销"
         // l10n:keep privileged protocol
+        "deviceUnavailable" -> "后台屏暂不可用。请在「手机操控 → 更多设置 → 检查手机操控」分别核对设备、通道和临时后台屏创建结果"
+        // l10n:keep privileged protocol
         "systemOperationDenied" -> "系统拒绝了后台屏操作"
         // l10n:keep privileged protocol
         "launchDenied" -> "系统拒绝在后台屏启动此应用"

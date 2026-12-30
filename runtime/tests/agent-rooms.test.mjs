@@ -460,6 +460,30 @@ test('each member has a name of its own, of one kind in a room, in the language 
   await s.settle();
 });
 
+test('#3858 two DSH members keep their original handles through a directed wake', async t => {
+  const s = await stage(t, ['dsh'], async () => 'PASS');
+  const live = await s.open('dsh'), sleeping = await s.open('dsh');
+  const first = s.sessions.get(live);
+  s.sessions.delete(sleeping);
+  const id = await s.rooms.open({
+    cwd: '/work', text: 'start with the reviewer',
+    members: [
+      { agent: 'dsh', session: live, name: 'Review', first: true },
+      { agent: 'dsh', session: sleeping, name: 'Build' },
+    ],
+  });
+  await s.settle();
+  assert.equal(s.sessions.get(live), first);
+  assert.match(first.heard.join(' '), /start with the reviewer/);
+  const before = first.turns;
+  await s.rooms.say({ room: id, to: 'dsh-2', text: 'continue the existing build' });
+  await s.settle();
+  assert.deepEqual([...s.sessions.keys()], [live, sleeping]);
+  assert.equal(s.sessions.get(sleeping).resumed, true);
+  assert.match(s.sessions.get(sleeping).heard.join(' '), /continue the existing build/);
+  assert.equal(first.turns, before);
+});
+
 test('a missing credential during wake does not orphan the sleeping seat', async t => {
   const play = async ({ key }) => `here in ${key}`;
   const before = await stage(undefined, ['a', 'b'], play);

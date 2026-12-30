@@ -128,66 +128,89 @@ Future<void> deleteSessionsFlow(
   final versions = ref.read(drawerReplyVersionsProvider);
   final selected = ids.toSet();
   final selectedGroups = {for (final id in selected) versions?.drawerGroupId(id) ?? id};
-  final keepsVersions =
-      !archived &&
-      versions != null &&
-      titles.keys.any((id) => selectedGroups.contains(versions.drawerGroupId(id)) && !selected.contains(id));
-  final confirmed = await showAppDialog<bool>(
+  // Freeze the actual sibling IDs being offered. A new fork arriving while
+  // this dialog is open must never join a previously displayed selection.
+  final others = [
+    if (!archived && versions != null)
+      for (final id in titles.keys)
+        if (!selected.contains(id) && selectedGroups.contains(versions.drawerGroupId(id))) id,
+  ];
+  var includeOthers = false;
+  final confirmed = await showAppDialog<List<String>>(
     context: context,
-    builder: (dialog) => Consumer(
-      builder: (context, ref, _) {
-        // Rebuild on capability/connection changes; confirmation itself still
-        // checks the lease synchronously immediately before it returns consent.
-        final available = ref.watch(sessionDeletionAvailableProvider);
-        final busy = ref.watch(sessionDeletionBusyProvider);
-        final scope = ref.watch(drawerScopeProvider);
-        final sameSelection = selection == null || identical(ref.watch(drawerSelectionProvider), selection);
-        final reason = !sameSelection
-            ? context.l10n.viewUiExpired
-            : sessionDeletionDisabledReason(
-                context,
-                available: available,
-                busy: busy,
-                sessions: archived
-                    ? ref.read(sessionsProvider.notifier).archivedSessions
-                    : scope?.sessions ?? const <SessionSummary>[],
-                ids: ids,
-              );
-        final current = owner.isCurrent(ref);
-        return AlertDialog(
-          key: const ValueKey('session-delete-confirmation'),
-          title: Text(
-            ids.length == 1
-                ? context.l10n.shellDeleteChatConfirmation(titles[ids.single] ?? ids.single)
-                : context.l10n.shellDeleteChatsConfirmation(ids.length),
-          ),
-          content: SingleChildScrollView(
-            child: Text(
-              current
-                  ? [
-                      if (keepsVersions) context.l10n.shellDeleteSelectedVersions,
-                      context.l10n.shellDeleteWarning,
-                      ?reason,
-                    ].join('\n\n')
-                  : context.l10n.shellDeleteOwnerChanged,
+    builder: (dialog) => StatefulBuilder(
+      builder: (dialog, setState) => Consumer(
+        builder: (context, ref, _) {
+          final targets = includeOthers ? [...ids, ...others] : ids;
+          // Rebuild on capability/connection changes. Check the lease again
+          // synchronously before returning the exact IDs the user confirmed.
+          final available = ref.watch(sessionDeletionAvailableProvider);
+          final busy = ref.watch(sessionDeletionBusyProvider);
+          final scope = ref.watch(drawerScopeProvider);
+          final sameSelection = selection == null || identical(ref.watch(drawerSelectionProvider), selection);
+          final reason = !sameSelection
+              ? context.l10n.viewUiExpired
+              : sessionDeletionDisabledReason(
+                  context,
+                  available: available,
+                  busy: busy,
+                  sessions: archived
+                      ? ref.read(sessionsProvider.notifier).archivedSessions
+                      : scope?.sessions ?? const <SessionSummary>[],
+                  ids: targets,
+                );
+          final current = owner.isCurrent(ref);
+          return AlertDialog(
+            key: const ValueKey('session-delete-confirmation'),
+            title: Text(
+              targets.length == 1
+                  ? context.l10n.shellDeleteChatConfirmation(titles[targets.single] ?? targets.single)
+                  : context.l10n.shellDeleteChatsConfirmation(targets.length),
             ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
-            FilledButton(
-              key: const ValueKey('session-delete-confirm'),
-              style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-              onPressed: current && reason == null && scope?.readOnly == false
-                  ? () => Navigator.pop(dialog, owner.isCurrent(ref))
-                  : null,
-              child: Text(context.l10n.shellDeletePermanently),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (current && others.isNotEmpty)
+                    CheckboxListTile(
+                      key: const ValueKey('session-delete-include-versions'),
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: includeOthers,
+                      title: Text(context.l10n.shellDeleteOtherVersions),
+                      subtitle: Text([for (final id in others) titles[id]!].join('\n')),
+                      onChanged: (value) => setState(() => includeOthers = value == true),
+                    ),
+                  Text(
+                    current
+                        ? [
+                            if (others.isNotEmpty && !includeOthers) context.l10n.shellDeleteSelectedVersions,
+                            context.l10n.shellDeleteWarning,
+                            ?reason,
+                          ].join('\n\n')
+                        : context.l10n.shellDeleteOwnerChanged,
+                  ),
+                ],
+              ),
             ),
-          ],
-        );
-      },
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialog), child: Text(context.l10n.commonCancel)),
+              FilledButton(
+                key: const ValueKey('session-delete-confirm'),
+                style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+                onPressed: current && reason == null && scope?.readOnly == false
+                    ? () => Navigator.pop(dialog, owner.isCurrent(ref) ? targets : null)
+                    : null,
+                child: Text(context.l10n.shellDeletePermanently),
+              ),
+            ],
+          );
+        },
+      ),
     ),
   );
-  if (!context.mounted || confirmed != true || !owner.isCurrent(ref)) return;
+  if (!context.mounted || confirmed == null || !owner.isCurrent(ref)) return;
   // Do not reinterpret an old selection as a newly created selection with the
   // same IDs while the confirmation was open.
   if (selection != null && !identical(ref.read(drawerSelectionProvider), selection)) return;
@@ -215,14 +238,16 @@ Future<void> deleteSessionsFlow(
   List<String> deleted;
   Map<String, String> failures;
   try {
-    final result = await ref.read(sessionDeletionProvider.notifier).delete(ids, owner: owner, archivedOnly: archived);
+    final result = await ref
+        .read(sessionDeletionProvider.notifier)
+        .delete(confirmed, owner: owner, archivedOnly: archived);
     if (!context.mounted || result.retired || !owner.isCurrent(ref)) return;
     deleted = result.deleted;
     failures = result.failures;
   } catch (_) {
     if (!context.mounted || !owner.isCurrent(ref)) return;
     deleted = const [];
-    failures = {for (final id in ids) id: 'failed'};
+    failures = {for (final id in confirmed) id: 'failed'};
   } finally {
     // Remove only our own route, never a host switcher's or another dialog.
     if (navigator.mounted && progress.isActive) navigator.removeRoute(progress);
@@ -231,18 +256,22 @@ Future<void> deleteSessionsFlow(
   if (selection != null) {
     if (!identical(ref.read(drawerSelectionProvider), selection)) return;
     final notifier = ref.read(drawerSelectionProvider.notifier);
-    if (failures.isEmpty) {
+    final retry = failures.keys.toSet();
+    if (includeOthers && retry.isNotEmpty) {
+      // A surviving version can become the new visible row. Never carry a
+      // hidden sibling into the user's next bulk action.
+      retry.retainAll(drawerSelectableIds(ref.read(drawerBlocksProvider(null)) ?? const []));
+    }
+    if (retry.isEmpty) {
       notifier.end();
     } else {
-      // Successful rows disappear only after server acknowledgement. Failed
-      // rows stay selected so they can be inspected or explicitly retried.
-      notifier.setAll(failures.keys);
+      notifier.setAll(retry);
     }
     if (!context.mounted || !owner.isCurrent(ref)) return;
     final current = ref.read(drawerSelectionProvider);
-    final selectionChanged = failures.isEmpty
+    final selectionChanged = retry.isEmpty
         ? current != null
-        : current == null || current.length != failures.length || !current.containsAll(failures.keys);
+        : current == null || current.length != retry.length || !current.containsAll(retry);
     if (selectionChanged) return;
   }
   if (failures.isEmpty) {

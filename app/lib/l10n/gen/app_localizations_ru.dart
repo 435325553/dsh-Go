@@ -8971,6 +8971,9 @@ class L10nRu extends L10n {
       'Хост не смог запустить песочницу для кода. Вызов run_code не выполнен. В новом чате выберите профиль с прямым вызовом инструментов или переключитесь на хост с поддержкой песочницы для кода.';
 
   @override
+  String get chatPhoneQueries => 'Запросы к телефону';
+
+  @override
   String get chatTranslateNewReplies => 'Автоперевод новых ответов';
 
   @override
@@ -18231,6 +18234,33 @@ class L10nRu extends L10n {
   }
 
   @override
+  String get hivePickExistingDsh => 'Выбрать существующие чаты DSH';
+
+  @override
+  String get hiveUseExistingDsh => 'Использовать выбранный чат DSH';
+
+  @override
+  String get hiveExistingAbout =>
+      'У каждого чата сохранится свой контекст и настройки. Участники группы смогут читать сообщения, отправленные после присоединения.';
+
+  @override
+  String get hiveExistingReplaceDefaults => 'Выбранные чаты заменят предложенных участников.';
+
+  @override
+  String get hiveExistingOccupied => 'Уже в группе';
+
+  @override
+  String get hiveExistingUnavailable =>
+      'Один из выбранных чатов перенесён в архив, удалён или добавлен в другую группу. Выберите заново.';
+
+  @override
+  String get hiveReportOlderOutput => 'Эти файлы изменены до начала работы над задачей. Проверьте их версии.';
+
+  @override
+  String get hiveReportLaterChange =>
+      'После завершения задачи в других задачах сообщили об изменении этих файлов. Проверьте результаты ещё раз.';
+
+  @override
   String get hostDetailsConnectionType => 'Тип подключения';
 
   @override
@@ -19913,6 +19943,20 @@ class L10nRu extends L10n {
   @override
   String get iosPhoneLinkPairingReached =>
       'Сопряжение подтверждено. Подключение для разработчиков пока не готово. Не блокируйте телефон, проверьте режим разработчика и повторите проверку.';
+
+  @override
+  String get iosPhoneLinkPromptUnavailable =>
+      'Системное окно не открылось. Закройте другие окна и повторите попытку здесь.';
+
+  @override
+  String get iosPhoneLinkPreparationInterrupted =>
+      'Настройка локального подключения прервана. Проверьте подключение ещё раз.';
+
+  @override
+  String get iosPhoneLinkCheckCopy => 'Проверить копию в документах';
+
+  @override
+  String get iosPhoneLinkCopyNotFound => 'Файл pairingFile.plist не найден. Проверьте имя и расположение копии.';
 
   @override
   String get launchScreenTitle => 'Экран запуска';
@@ -24649,6 +24693,14 @@ class L10nRu extends L10n {
   @override
   String get phoneTaskStoppedAccessibility =>
       'Соединение со службой специальных возможностей прервано. Проверьте подключение.';
+
+  @override
+  String get phoneSelfCheckProbeStartFailed =>
+      'Не удалось подтвердить открытие тестового окна на временном фоновом экране. Тестовое касание не отправлено.';
+
+  @override
+  String get phoneSelfCheckProbeScope =>
+      'Проверка охватывает только фоновый экран. Проверьте касания на основном экране отдельно.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -31729,6 +31781,9 @@ class L10nRu extends L10n {
       'Хранилище хоста доступно только для чтения или доступ запрещён. Проверьте права на запись и обновите список чатов, чтобы узнать результат.';
 
   @override
+  String get shellDeleteOtherVersions => 'Удалить также другие версии из тех же групп';
+
+  @override
   String get setupAppearanceTitle => 'Выберите оформление';
 
   @override
@@ -33053,6 +33108,9 @@ class L10nRu extends L10n {
 
   @override
   String get shellDrawerShowTimes => 'Показывать время чатов';
+
+  @override
+  String get shellDrawerGroupVersions => 'Группировать версии чатов';
 
   @override
   String get shellMovePinUp => 'Переместить закреплённый чат вверх';
@@ -36040,6 +36098,9 @@ class L10nRu extends L10n {
 
   @override
   String get stateChatSyncRestartHint => 'При повторе загрузка начнётся сначала.';
+
+  @override
+  String get stateChatSyncRecent => 'Сначала загрузить последние сообщения';
 
   @override
   String get systemActionsTitle => 'Системные действия';

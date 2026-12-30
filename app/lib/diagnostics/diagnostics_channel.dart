@@ -213,7 +213,8 @@ class NativeDiagnostics {
 
   /// `manufacturer`, `brand`, `model`, `android`, `sdkInt`, `abis`,
   /// `memoryMb`, `freeStorageMb`, and `display` (`widthPx`, `heightPx`,
-  /// `density`, `densityDpi`, `fontScale`).
+  /// `density`, `densityDpi`, `fontScale` and optional Android refresh facts
+  /// `refreshMode`, `reportedHz`, `maxHz`, `requestedHz`, `beforeReleaseHz`).
   final Map<String, Object?> device;
 
   /// Summary of `assets/runtime/manifest.json`: versions, sizes, file count.

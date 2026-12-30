@@ -327,6 +327,7 @@
   "shellChooseShareChatHint": "ネイティブ画面で受け取ったファイルやテキストを、新規または既存のチャットの下書きに追加します。",
   "shellChooseShareChatTitle": "どのチャットに共有内容を追加しますか？",
   "shellDrawerShowTimes": "チャットの時刻を表示",
+  "shellDrawerGroupVersions": "チャットのバージョンをまとめる",
   "shellMovePinUp": "固定したチャットを上へ移動",
   "shellMovePinDown": "固定したチャットを下へ移動",
   "shellAgentHideHere": "この端末でのみ非表示",

@@ -65,6 +65,20 @@ void main() {
   });
   tearDown(thawClocks);
 
+  testWidgets('#3725 short wide displays opt in to side-by-side chat without changing phones', (tester) async {
+    const wide = bool.fromEnvironment('DSH_WIDE_LANDSCAPE');
+    await _pumpHome(tester, size: const Size(1280, 400));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SessionDetailPage), wide ? findsOneWidget : findsNothing);
+    expect(find.byKey(const ValueKey('rail-menu')), wide ? findsOneWidget : findsNothing);
+    final composer = tester.getRect(find.byType(Composer));
+    expect(composer.top, greaterThan(_pill(tester).bottom));
+    expect(composer.bottom, lessThanOrEqualTo(400));
+    if (wide) {
+      expect(tester.getRect(find.byType(SessionDetailPage)).left, greaterThanOrEqualTo(composer.right));
+    }
+  });
+
   group('1280 × 800, 对话详情 beside the chat', () {
     testWidgets('rail keys on the header line and the composer line', (tester) async {
       await _pumpHome(tester);
@@ -241,6 +255,28 @@ void main() {
       expect(tester.getRect(find.byType(SessionDetailPage)).right, _near(1280));
     });
   });
+
+  testWidgets('folding an iOS chat keeps the focused draft above the keyboard', (tester) async {
+    const compact = Size(390, 844);
+    await _pumpHome(tester, size: compact);
+    final chat = tester.state(find.byType(ChatScreen));
+    final edit = find.descendant(of: find.byType(Composer), matching: find.byType(EditableText));
+    await tester.enterText(edit, '还没发出的草稿');
+    final controller = tester.widget<EditableText>(edit).controller;
+    controller.selection = const TextSelection(baseOffset: 1, extentOffset: 3);
+    for (final size in [_medium, _wide, compact]) {
+      useWindow(tester, size);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 540);
+      await pumpFrames(tester, 8);
+      final field = tester.widget<EditableText>(edit);
+      expect(tester.state(find.byType(ChatScreen)), same(chat));
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(field.controller.text, '还没发出的草稿');
+      expect(field.controller.selection, const TextSelection(baseOffset: 1, extentOffset: 3));
+      expect(tester.getRect(edit).bottom, lessThanOrEqualTo(size.height - 270));
+      expect(tester.takeException(), isNull);
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('widening the window keeps the docked sidebar and chat state', (tester) async {
     await _pumpHome(tester, size: const Size(1312, 800));

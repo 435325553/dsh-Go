@@ -180,7 +180,7 @@ class _MediaVideoViewerPageState extends State<MediaVideoViewerPage> with Widget
     try {
       await widget.video.play(texture);
     } on PlatformException catch (error) {
-      // Android and OHOS can pause first, before Flutter gets the lifecycle
+      // A platform can pause first, before Flutter gets the lifecycle
       // event. The prepared clip is still valid and the user can resume it.
       if (error.code != 'background') rethrow;
     }

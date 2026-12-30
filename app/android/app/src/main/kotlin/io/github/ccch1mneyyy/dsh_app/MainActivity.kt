@@ -138,7 +138,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        cachedMaxMode = null
+        if (inForeground) applyRefreshRate()
         // Light / dark: a custom launch screen's plain splash colour (the page's) may change with it.
         LaunchThemeSync.syncAsync(this)
         // The language: other apps' text actions are named in it.
@@ -185,10 +185,15 @@ class MainActivity : FlutterActivity() {
      * auto: fastest mode while Flutter is producing frames, released after the last one.
      * max: pinned. system: never declared.
      */
+    private val refreshSample = UiFrameRateSample()
+
     private fun applyRefreshRate() {
+        @Suppress("DEPRECATION")
+        val display = window.decorView.display ?: windowManager.defaultDisplay
         val want = if (inForeground && (refreshMode == "max" || (refreshMode != "system" && framesActive))) {
-            maxDisplayMode()
+            maxDisplayMode(display)
         } else null
+        refreshSample.update(want?.refreshRate, display.refreshRate)
         val target = want?.modeId ?: 0
         if (window.attributes.preferredDisplayModeId != target) {
             window.attributes = window.attributes.apply { preferredDisplayModeId = target }
@@ -215,29 +220,25 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun maxDisplayMode(): Display.Mode? {
-        @Suppress("DEPRECATION")
-        val display = windowManager.defaultDisplay
+    // The same display and resolution can offer different modes after a
+    // system setting change. Read the list on a vote, never on every frame.
+    private fun maxDisplayMode(display: Display): Display.Mode? {
         val now = display.mode
-        val cached = cachedMaxMode
-        if (cached != null && display.displayId == cachedDisplayId &&
-            now.physicalWidth == cachedWidth && now.physicalHeight == cachedHeight) {
-            return cached
-        }
-        val best = display.supportedModes
+        return display.supportedModes
             .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
             .maxByOrNull { it.refreshRate }
-        cachedDisplayId = display.displayId
-        cachedWidth = now.physicalWidth
-        cachedHeight = now.physicalHeight
-        cachedMaxMode = best
-        return best
     }
 
-    private var cachedMaxMode: Display.Mode? = null
-    private var cachedDisplayId: Int = Display.INVALID_DISPLAY
-    private var cachedWidth: Int = 0
-    private var cachedHeight: Int = 0
+    internal fun refreshRateFacts(): Map<String, Any?> {
+        val display = window.decorView.display ?: return emptyMap()
+        return mapOf(
+            "refreshMode" to refreshMode,
+            "reportedHz" to display.refreshRate,
+            "maxHz" to maxDisplayMode(display)?.refreshRate,
+            "requestedHz" to refreshSample.requestedHz,
+            "beforeReleaseHz" to refreshSample.beforeReleaseHz,
+        )
+    }
 
     /** Flutter's SurfaceView, which [applyRefreshRate] also votes on. */
     private var votedView: WeakReference<SurfaceView>? = null
@@ -369,7 +370,6 @@ class MainActivity : FlutterActivity() {
         appChannel = null
         textActions = null
         votedView = null
-        cachedMaxMode = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
@@ -410,3 +410,20 @@ class MainActivity : FlutterActivity() {
 internal fun uiFrameRateCompatibility(sdk: Int, active: Boolean): Int =
     if (active && sdk >= Build.VERSION_CODES.BAKLAVA) Surface.FRAME_RATE_COMPATIBILITY_AT_LEAST
     else Surface.FRAME_RATE_COMPATIBILITY_DEFAULT
+
+/** An idle diagnostics page can run at 60 Hz even after a 120 Hz scroll. */
+internal class UiFrameRateSample {
+    var requestedHz: Float? = null
+        private set
+    var beforeReleaseHz: Float? = null
+        private set
+
+    fun update(request: Float?, reported: Float) {
+        if (request != null) {
+            requestedHz = request
+            beforeReleaseHz = null
+        } else if (requestedHz != null && beforeReleaseHz == null) {
+            beforeReleaseHz = reported
+        }
+    }
+}

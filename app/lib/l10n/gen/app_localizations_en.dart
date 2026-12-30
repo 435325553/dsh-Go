@@ -8518,6 +8518,9 @@ class L10nEn extends L10n {
       'The host could not start the code sandbox. run_code did not run. Start a new chat with a preset that calls tools directly, or switch to a host that supports the code sandbox.';
 
   @override
+  String get chatPhoneQueries => 'Phone queries';
+
+  @override
   String get chatTranslateNewReplies => 'Auto-translate new replies';
 
   @override
@@ -17529,6 +17532,33 @@ class L10nEn extends L10n {
   }
 
   @override
+  String get hivePickExistingDsh => 'Choose existing DSH chats';
+
+  @override
+  String get hiveUseExistingDsh => 'Use the selected DSH chat';
+
+  @override
+  String get hiveExistingAbout =>
+      'Each chat keeps its context and settings. Group members can read messages sent after joining.';
+
+  @override
+  String get hiveExistingReplaceDefaults => 'Selected chats will replace the suggested members.';
+
+  @override
+  String get hiveExistingOccupied => 'Already in a group';
+
+  @override
+  String get hiveExistingUnavailable =>
+      'A selected chat was archived, deleted, or added to another group. Choose again.';
+
+  @override
+  String get hiveReportOlderOutput => 'These files predate the start of this task. Check their versions.';
+
+  @override
+  String get hiveReportLaterChange =>
+      'Other tasks reported changes to these files after this task finished. Check the results again.';
+
+  @override
   String get hostDetailsConnectionType => 'Connection type';
 
   @override
@@ -19142,6 +19172,20 @@ class L10nEn extends L10n {
   @override
   String get iosPhoneLinkPairingReached =>
       'Pairing was verified, but the developer connection is not ready. Keep the phone unlocked, confirm Developer Mode is on and check again.';
+
+  @override
+  String get iosPhoneLinkPromptUnavailable =>
+      'The system dialog could not open. Dismiss other dialogs and try again here.';
+
+  @override
+  String get iosPhoneLinkPreparationInterrupted =>
+      'Local connection setup was interrupted. Check the connection again.';
+
+  @override
+  String get iosPhoneLinkCheckCopy => 'Check for a copy in Documents';
+
+  @override
+  String get iosPhoneLinkCopyNotFound => 'No pairingFile.plist found. Check the name and location of the copy.';
 
   @override
   String get launchScreenTitle => 'Launch screen';
@@ -23796,6 +23840,14 @@ class L10nEn extends L10n {
 
   @override
   String get phoneTaskStoppedAccessibility => 'Accessibility was interrupted. Check that the service is connected.';
+
+  @override
+  String get phoneSelfCheckProbeStartFailed =>
+      'Could not confirm that the test window opened on the temporary background display. No test touch was sent.';
+
+  @override
+  String get phoneSelfCheckProbeScope =>
+      'This check only covers the background display. Test taps on the main screen separately.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -30537,6 +30589,9 @@ class L10nEn extends L10n {
       'Host storage is read-only or access was denied. Check write permissions, then refresh the chat list to verify the result.';
 
   @override
+  String get shellDeleteOtherVersions => 'Also delete the other versions in these groups';
+
+  @override
   String get setupAppearanceTitle => 'Choose a look';
 
   @override
@@ -31778,6 +31833,9 @@ class L10nEn extends L10n {
 
   @override
   String get shellDrawerShowTimes => 'Show chat times';
+
+  @override
+  String get shellDrawerGroupVersions => 'Group chat versions';
 
   @override
   String get shellMovePinUp => 'Move pinned chat up';
@@ -34698,6 +34756,9 @@ class L10nEn extends L10n {
 
   @override
   String get stateChatSyncRestartHint => 'Retrying will start the download over.';
+
+  @override
+  String get stateChatSyncRecent => 'Load recent messages first';
 
   @override
   String get systemActionsTitle => 'System actions';

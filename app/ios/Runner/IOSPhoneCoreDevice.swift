@@ -258,11 +258,14 @@ final class IOSPhoneCoreDevice: NSObject {
     }
     let deadline = now().addingTimeInterval(["ascii", "prepareInput"].contains(operation) ? 110 : 35)
     while true {
-      guard !Task.isCancelled, current(), active === run, !run.stopping,
-        !run.terminal, !run.faulted, run.pairingGeneration == pairing.generation,
-        now() < deadline else {
+      let live = !Task.isCancelled && current() && active === run && !run.stopping
+        && !run.terminal && !run.faulted && run.pairingGeneration == pairing.generation
+      guard live, now() < deadline else {
         native.cancel(run.handle, pending.id)
         stop(run)
+        // A read that reached the Swift deadline without a native reply
+        // has the same outcome as an explicit native request timeout.
+        if live && !pending.mutating { return .failure(.init(code: "ERR_PHONE_REQUEST_TIMEOUT")) }
         // Dispatch may already have happened. The late result and terminal
         // callback still own cleanup, but this caller never retries/falls back.
         return .failure(.init(code: "ERR_PHONE_ACTION_UNCONFIRMED", mayHaveActed: pending.mutating))
