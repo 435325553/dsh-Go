@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dsh_app/companion/companion_agent.dart';
 import 'package:dsh_app/companion/companion_mind.dart';
@@ -1901,6 +1902,54 @@ void main() {
     }
   });
 
+  test('engine restart revokes a late picture capability before providers publish the new client', () async {
+    const selection = ModelSelection(provider: 'deepseek', model: 'deepseek-chat');
+    final settings = {
+      'vision_enabled': true,
+      'vision_host': companionHostKey(HostRef.local),
+      'vision_selection': selection.toJson(),
+    };
+    final catalog = ModelCatalog.fromJson({
+      'groups': [
+        {
+          'id': selection.provider,
+          'name': 'DeepSeek',
+          'models': [
+            {'id': selection.model, 'name': 'DeepSeek Chat'},
+          ],
+        },
+      ],
+    });
+    final started = Completer<void>();
+    final gate = Completer<void>();
+    final old = DshClient(_DelayedCapabilityConnection(started, gate, supported: true));
+    final fresh = DshClient(_DelayedCapabilityConnection(Completer(), Completer<void>()..complete(), supported: true));
+    addTearDown(fresh.close);
+    final agentProvider = Provider<_StillClockAgent>((ref) => _StillClockAgent(ref: ref));
+    var connection = HostConnection(client: old, isLocal: true);
+    final container = ProviderContainer(
+      overrides: [
+        readListLiveConnectionProvider.overrideWith((_) => connection),
+        currentModelCatalogProvider.overrideWithValue(catalog),
+        modelSelectionScopeProvider.overrideWithValue(Object()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final agent = container.read(agentProvider);
+    addTearDown(agent.dispose);
+    final pending = agent.prepareScreenVision(settings);
+    await started.future;
+    await old.close();
+    gate.complete();
+    expect((await pending)?.available, isFalse);
+    expect(agent.mayCaptureScreenImage(settings), isFalse);
+    connection = HostConnection(client: fresh, isLocal: true);
+    container.invalidate(readListLiveConnectionProvider);
+    final route = await agent.prepareScreenVision(settings);
+    expect(route?.available, isTrue);
+    expect(route?.client, same(fresh));
+  });
+
   testWidgets('skips companionScreenSample when isPresenting turns true while async prepareScreenVision resolves null', (
     tester,
   ) async {
@@ -1925,7 +1974,7 @@ void main() {
     var presenting = false;
     final capabilityStarted = Completer<void>();
     final capabilityGate = Completer<void>();
-    final dshClient = DshClient(_DelayedNotFoundConnection(capabilityStarted, capabilityGate));
+    final dshClient = DshClient(_DelayedCapabilityConnection(capabilityStarted, capabilityGate));
     addTearDown(dshClient.close);
 
     messenger.setMockMethodCallHandler(states, (_) async => null);
@@ -2006,9 +2055,10 @@ class _StillClockAgent extends CompanionAgent {
   int get screenElapsedMs => 0;
 }
 
-class _DelayedNotFoundConnection extends DshConnection {
-  _DelayedNotFoundConnection(this._started, this._gate) : super(Uri.parse('http://127.0.0.1:1'));
+class _DelayedCapabilityConnection extends DshConnection {
+  _DelayedCapabilityConnection(this._started, this._gate, {this.supported = false}) : super(Uri.parse('http://127.0.0.1:1'));
 
+  final bool supported;
   final Completer<void> _started;
   final Completer<void> _gate;
 
@@ -2023,6 +2073,24 @@ class _DelayedNotFoundConnection extends DshConnection {
   }) async {
     if (!_started.isCompleted) _started.complete();
     await _gate.future;
+    if (supported) {
+      final response = jsonEncode({
+        'v': 1,
+        'kind': 'screen',
+        'instanceId': 'mock',
+        'provider': query!['provider'],
+        'model': query['model'],
+        'supported': true,
+        'capability': {
+          'noTools': true,
+          'transientImage': 'jpeg-512-inline',
+          'physicalDispatch': 'fetch-invoked',
+          'rawUsage': 'unavailable',
+          'maxPhysicalRequests': 1,
+        },
+      });
+      return DshHttpResponse(200, 'application/json', utf8.encode(response));
+    }
     return DshHttpResponse(404, 'text/plain', Uint8List(0));
   }
 }

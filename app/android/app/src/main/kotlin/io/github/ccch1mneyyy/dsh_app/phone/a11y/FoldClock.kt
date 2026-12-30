@@ -62,8 +62,12 @@ class FoldClock(val dimMs: Long = DIM_MS, val foldMs: Long = FOLD_MS, val cardMs
     var collapseAt: Long? = null
         private set
 
+    // Published from the serialized screenshot worker before it takes the first window sample.
+    // Only automatic shape changes move windows. Do not wake a dimmed control or block a manual tap.
+    @Volatile var captureUntil: Long = 0
+
     /** The next time [tick] has something to do; null while nothing is due. */
-    val nextAt: Long? get() = listOfNotNull(dimAt, foldAt, collapseAt).minOrNull()
+    val nextAt: Long? get() = dimAt ?: (foldAt ?: collapseAt)?.coerceAtLeast(captureUntil)
 
     private val holds: EnumSet<Hold> = EnumSet.noneOf(Hold::class.java)
 
@@ -164,7 +168,7 @@ class FoldClock(val dimMs: Long = DIM_MS, val foldMs: Long = FOLD_MS, val cardMs
 
     /** The timer went off: what changes now. */
     fun tick(now: Long): Tick {
-        if (!running || held) return Tick.NONE
+        if (!running || held || (autoFold && !folded && now < captureUntil)) return Tick.NONE
         collapseAt?.let { at ->
             if (now >= at && form == Form.CARD) {
                 form = Form.CAPSULE
@@ -193,6 +197,7 @@ class FoldClock(val dimMs: Long = DIM_MS, val foldMs: Long = FOLD_MS, val cardMs
 
     /** The control went away. Holds stay with the cards that set them. */
     fun reset() {
+        captureUntil = 0
         running = false
         form = Form.CAPSULE
         byHand = false

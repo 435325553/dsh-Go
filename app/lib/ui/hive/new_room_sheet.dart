@@ -327,7 +327,6 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
       for (final device in devices)
         for (final agent in device.view.agents) (device: device, agent: agent),
     ];
-    bool samePick(RoomPick a, RoomPick b) => a.device.host == b.device.host && a.agent.id == b.agent.id;
     // Where most can join, unless the person says otherwise.
     final preferred = devices.isEmpty
         ? null
@@ -339,34 +338,38 @@ class _NewRoomSheetState extends ConsumerState<_NewRoomSheet> {
             for (final (i, pick) in all.where((p) => p.device == preferred).take(3).indexed)
               RoomDraftMember(id: -(i + 1), device: pick.device, agent: pick.agent),
         ];
-    final picked = <RoomDraftMember>[
-      for (final member in rawPicked)
-        if (all.where((each) => samePick(each, (device: member.device, agent: member.agent))).firstOrNull
-            case final live?)
-          member.copyWith(device: live.device, agent: live.agent),
-    ];
-
     final active = ref.watch(activeHostProvider);
     final dshPick = all
         .where((pick) => pick.device.host == active && pick.device.direct && pick.agent.id == 'dsh')
         .firstOrNull;
     final replaceDefaults = _drafts == null && _firstIds.isEmpty;
-    final existing = rawPicked.where((member) => member.session != null && _existingTitles.containsKey(member.id));
+    final picked = <RoomDraftMember>[];
     String? unavailable;
-    if (existing.isNotEmpty) {
-      if (dshPick == null ||
-          existing.any((member) => member.device.host != active || member.device.view.id != dshPick.device.view.id)) {
-        unavailable = l10n.pluginsOperationHostChanged;
-      } else {
-        final rows = ref.watch(sessionsProvider).asData?.value;
-        if (existing.any(
-          (member) =>
-              rows == null ||
-              !rows.any((row) => 'dsh/${row.sessionId}' == member.session) ||
-              dshPick.device.view.sessions.any((s) => s.key == member.session && s.room != null),
-        )) {
-          unavailable = l10n.hiveExistingUnavailable;
+    for (final member in rawPicked) {
+      RoomPick? live;
+      if (member.session != null) {
+        // A bound chat belongs to the original account. Leave the draft intact
+        // during reconnect, but don't carry it into the next account's picks.
+        if (dshPick == null || !sameDshSessionSource(dshPick.device, member.device)) {
+          unavailable = l10n.pluginsOperationHostChanged;
+          continue;
         }
+        live = dshPick;
+      } else {
+        live = all.where(member.isOf).firstOrNull;
+      }
+      if (live != null) picked.add(member.copyWith(device: live.device, agent: live.agent));
+    }
+    final existing = picked.where((member) => member.session != null && _existingTitles.containsKey(member.id));
+    if (dshPick != null && existing.isNotEmpty) {
+      final rows = ref.watch(sessionsProvider).asData?.value;
+      if (existing.any(
+        (member) =>
+            rows == null ||
+            !rows.any((row) => 'dsh/${row.sessionId}' == member.session) ||
+            dshPick.device.view.sessions.any((s) => s.key == member.session && s.room != null),
+      )) {
+        unavailable = l10n.hiveExistingUnavailable;
       }
     }
 

@@ -240,6 +240,39 @@ void main() {
     expect(room.sessions.of(HostRef.local), same(whale));
   });
 
+  test('removing a pack releases only its own conversations across hosts, even after restart', () async {
+    _savedA();
+    const removed = 'workshop:["origin","companion","A"]';
+    const other = 'local:other';
+    final room = _Room();
+    await room.loaded();
+    await room.sessions.ensureForCharacter(removed);
+    room.host.change(_Room.bHost);
+    await room.sessions.ensureForCharacter(removed);
+    room.b.held['session/create'] = (_) async => const RpcOk({'sessionId': 'shelved'});
+    await room.sessions.ensureForCharacter(other);
+    final hidden = room.container.read(companionSessionFilterProvider);
+    expect(hidden(HostRef.local, 'a-created'), isTrue);
+    expect(hidden(_Room.bHost, 'b-created'), isTrue);
+    await room.sessions.releaseRemovedPack(removed);
+    final reopened = _Room();
+    await reopened.loaded();
+    for (final instance in [room, reopened]) {
+      final filter = instance.container.read(companionSessionFilterProvider);
+      expect(filter(HostRef.local, 'a-created'), isFalse);
+      expect(filter(_Room.bHost, 'b-created'), isFalse);
+      expect(filter(HostRef.local, 'a-existing'), isTrue);
+      expect(filter(_Room.bHost, 'shelved'), isTrue);
+    }
+    await room.sessions.releaseRemovedPack(companionBundledCharacterKey);
+    final after = room.container.read(companionSessionFilterProvider);
+    expect(after(HostRef.local, 'a-existing'), isFalse);
+    expect(after(_Room.bHost, 'shelved'), isTrue);
+    for (final host in [room.a, room.b]) {
+      expect(host.argsOf('workspace/archiveSession'), isEmpty);
+    }
+  });
+
   test('a new conversation archives only the current role after its in-flight creation', () async {
     _savedA();
     final room = _Room();
@@ -672,6 +705,27 @@ void main() {
     expect(room.sessions.ofCharacter(HostRef.local, 'pack:next'), same(next));
     expect(room.a.argsOf('workspace/archiveSession'), isEmpty);
     expect(room.a.argsOf('agentPresets/select'), hasLength(1));
+  });
+
+  test('#4564 removing a shelved character cannot cancel a new room while the old create is draining', () async {
+    final room = _Room();
+    await room.loaded();
+    final old = Completer<RpcResult>(), next = Completer<RpcResult>();
+    room.a.held['session/create'] = (_) => old.future;
+    final retiring = _outcome(room.sessions.ensureForCharacter('pack:first'));
+    await _flush();
+    room.sessions.retirePending();
+    room.a.held['session/create'] = (_) => next.future;
+    final opening = _outcome(room.sessions.ensureForCharacter('pack:next'));
+    await _flush();
+    expect(room.a.argsOf('session/create'), hasLength(2));
+    await room.sessions.releaseRemovedPack('pack:first');
+    old.complete(const RpcOk({'sessionId': 'late-first'}));
+    next.complete(const RpcOk({'sessionId': 'next'}));
+    expect(await retiring, isA<DshClosedException>());
+    expect(await opening, isA<CompanionBinding>());
+    expect(room.sessions.ofCharacter(HostRef.local, 'pack:first'), isNull);
+    expect(room.sessions.ofCharacter(HostRef.local, 'pack:next')?.sessionId, 'next');
   });
 
   test('a stale binding never selects a preset on or archives a work session', () async {

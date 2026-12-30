@@ -931,11 +931,20 @@ test('finish review drops stale queued wakes when new tasks arrive, deduplicates
   // Let b finish t2 before a becomes idle, triggering cycle 2 finish wake while cycle 1 is still in a's inbox.
   await until(() => [...s.room(id).board().values()].filter(task => task.state === 'done').length >= 2);
   await tick(); await tick();
+  // The last wake in the batch is a direct message, but the review still needs t1.
+  await s.rooms.say({ room: id, to: 'a', text: 'Mention both tasks.' });
+  await until(() => !s.rooms.waking('a/1'));
   releaseA();
   await s.settle();
   assert.equal(aFinishes.length, 1, 'stale cycle 1 wake was dropped; only cycle 2 was delivered once');
+  assert.match(aFinishes[0], /Mention both tasks/);
+  assert.equal(aFinishes[0].match(/Use work to see the board/g)?.length, 1);
+  assert.match(aFinishes[0], /"t1": done by a: t1 ok/);
   assert.match(aFinishes[0], /"t2": done by b: t2 ok/);
   assert.equal(s.room(id).all().filter(record => record.finished).at(-1).finished, 2);
+  await s.rooms.say({ room: id, to: 'a', text: 'Anything else?' });
+  await s.settle();
+  assert.match(s.sessions.get('a/1').heard.at(-1), /No task changes/);
 
   // Fallback when first reviewer (mute) refuses delivery: no misleading finished record for mute; b takes over.
   const reviewedBy = [];
@@ -1954,4 +1963,176 @@ test('the hive reports a shared session once and identifies the room of its acti
   await until(() => !here()[0].busy);
   assert.deepEqual(here().map(item => item.key), [session]);
   assert.equal(here()[0].room, second);
+});
+
+test('#4548 archive is append-only, idempotent, survives restart and keeps old results readable', async t => {
+  const play = async ({ text, call }) => {
+    if (offered(text)) {
+      await call('work', { take: offered(text), done: 'checked the result' });
+    }
+    return 'PASS';
+  };
+  const s = await stage(t, ['a'], play);
+  const room = await s.rooms.open({ agents: ['a'], cwd: '/work', text: 'wait' });
+  await s.settle();
+  const commands = createAgentCommands({ rooms: s.rooms });
+  const archive = () => runAgentCommand(commands, { op: 'room-board-archive', room });
+  assert.deepEqual((await archive()).result, { archived: 0, ids: [] });
+  await s.rooms.add({ room, title: 'test result' });
+  await s.settle();
+  const [task] = s.room(room).board().values();
+  assert.equal(task.state, 'done');
+  const first = await Promise.all([archive(), archive()]);
+  assert.deepEqual(first.map(reply => reply.result.archived), [1, 0]);
+  assert.deepEqual(first[0].result.ids, [task.id]);
+  assert.equal(s.room(room).board().size, 0);
+  assert.equal(s.room(room).all().filter(entry => entry.boardCleared).length, 1);
+  assert.match(await s.peers.call('a/1', 'read', { from: `room/${room}/${task.id}` }), /checked the result/);
+  assert.match(await s.peers.call('a/1', 'work', { room }), /No tasks yet/);
+  await s.rooms.dispose();
+  const back = await stage(t, ['a'], play, s.dataRoot);
+  assert.equal(back.room(room).board().size, 0);
+  assert.equal(back.room(room).board({ withArchived: true }).get(task.id).result, 'checked the result');
+  await back.rooms.add({ room, title: 'new task' });
+  await back.settle();
+  assert.deepEqual([...back.room(room).board().values()].map(row => row.title), ['new task']);
+  assert.equal(back.room(room).board({ withArchived: true }).size, 2);
+});
+
+test('#4548 a concurrent addition remains on the board in any journal order', () => {
+  const entries = [
+    { id: 'a', at: [1, 'a'], add: { id: 'old', title: 'done' } },
+    { id: 'b', at: [2, 'a'], on: 'a', change: { state: 'done', result: 'ok' } },
+    { id: 'c', at: [3, 'b'], add: { id: 'new', title: 'another host', needs: ['old'] } },
+    { id: 'd', at: [4, 'a'], boardCleared: { ids: ['old'] } },
+  ];
+  for (const list of [entries, [...entries].reverse()]) {
+    const log = new RoomLog('a');
+    for (const record of list) {
+      log.know(record);
+      log.board();
+    }
+    assert.deepEqual([...log.board().keys()], ['new']);
+    assert.equal(log.ready()[0].id, 'new');
+    assert.equal(log.board({ withArchived: true }).get('old').result, 'ok');
+  }
+});
+
+test('#4548 a pending question prevents archiving and leaves its answer channel intact', async t => {
+  const s = await stage(t, ['a'], async ({ text, call }) => {
+    if (offered(text)) await call('work', { take: offered(text), ask: 'Which account?' });
+    return 'PASS';
+  });
+  const room = await s.rooms.open({ agents: ['a'], cwd: '/work', text: 'wait' });
+  await s.rooms.add({ room, title: 'confirm' });
+  await s.settle();
+  await assert.rejects(s.rooms.archiveBoard({ room }), /finish all tasks/);
+  assert.equal([...s.room(room).board().values()][0].state, 'need');
+  assert.ok(!s.room(room).all().some(record => record.boardCleared));
+});
+
+test('#4548 a direct message batched with an offer keeps its completed prerequisite', async t => {
+  const s = await stage(t, ['a'], async ({ text, call }) => {
+    if (/opened a room/.test(text)) {
+      const board = await call('work', { add: [{ title: 'original' }, { title: 'follow-up', needs: ['original'] }] });
+      await call('work', { take: idOf(board, 'original'), done: 'baseline verified' });
+    } else if (offered(text)) {
+      await call('work', { take: offered(text), done: 'checked' });
+    }
+    return 'PASS';
+  });
+  // Deliver both wakes in the same turn of the event loop.
+  const wake = s.peers.wake.bind(s.peers);
+  let pending;
+  s.peers.wake = (key, item) => {
+    if (item.offer) { pending = [key, item]; return; }
+    if (pending) { wake(...pending); pending = undefined; }
+    wake(key, item);
+  };
+  const room = await s.rooms.open({ agents: ['a'], cwd: '/work', text: 'start' });
+  await until(() => pending);
+  await s.rooms.say({ room, to: 'a', text: 'Check it carefully.' });
+  await s.settle();
+  const combined = s.sessions.get('a/1').heard.find(text => offered(text));
+  assert.match(combined, /Check it carefully/);
+  assert.match(combined, /"original": done by a: baseline verified/);
+  assert.match(combined, /"follow-up": free/);
+});
+
+test('#4477 #4548 a wake gives guidance and only the task changes; explicit work stays complete', async t => {
+  const s = await stage(t, ['a'], async ({ text, call }) => {
+    if (offered(text)) await call('work', { take: offered(text), done: 'result' });
+    return 'PASS';
+  });
+  const room = await s.rooms.open({ agents: ['a'], cwd: '/work', text: 'wait' });
+  await s.settle();
+  for (let i = 0; i < 4; ++i) {
+    await s.rooms.add({ room, title: 'old-' + i });
+    await s.settle();
+  }
+  const say = async text => {
+    await s.rooms.say({ room, text });
+    await s.settle();
+    return s.sessions.get('a/1').heard.at(-1);
+  };
+  const last = await say('How is it going?');
+  assert.match(last, /Use work.*report.*made.*@seat/);
+  assert.match(last, /No task changes/);
+  assert.doesNotMatch(last, /old-0/);
+  assert.match(await s.rooms.work('a/1', { room }), /old-0.*done by/);
+  await s.rooms.dispose();
+  const back = await stage(t, ['a'], () => 'PASS', s.dataRoot);
+  await back.rooms.say({ room, text: 'Review the summary' });
+  await back.settle();
+  const compact = back.sessions.get('a/1').heard.at(-1);
+  assert.match(compact, /done: 4 tasks/);
+  assert.doesNotMatch(compact, /old-0/);
+  const { ids } = await back.rooms.archiveBoard({ room });
+  await back.rooms.say({ room, text: 'What is left?' });
+  await back.settle();
+  const cleared = back.sessions.get('a/1').heard.at(-1);
+  assert.match(cleared, /Archived:/);
+  assert.ok(ids.every(id => cleared.includes(id)));
+});
+
+test('#4535 the first room window keeps state and pages speech across live appends', async t => {
+  const s = await stage(t, ['a'], () => 'PASS');
+  const room = await s.rooms.open({ agents: ['a'], cwd: '/work', text: 'start' });
+  await s.settle();
+  await s.rooms.dispose();
+  const line = (n, fields) => JSON.stringify({ room, record: {
+    id: `r${n}`, at: [n + 100, 'host'], time: n, by: 'a', to: [], ...fields,
+  } });
+  const rows = [
+    line(0, { add: { id: 'task', title: 'old task' } }),
+    line(1, { say: 'approval', kind: 'ask', ask: 'q1' }),
+    line(2, { say: 'file', files: [{ id: 'pic', name: 'file' }] }),
+    ...Array.from({ length: 76 }, (_, i) => line(i + 3, { say: `text-${i + 1}` })),
+  ];
+  await appendFile(join(s.dataRoot, 'hive', 'rooms.jsonl'), rows.join('\n') + '\n');
+  const next = await stage(t, ['a'], () => 'PASS', s.dataRoot);
+  const feed = next.node.feed(`t/${room}/recent`);
+  const initial = [...feed.entries.values()];
+  const words = initial.filter(entry => entry[2]?.n);
+  assert.equal(words.length, 30);
+  assert.equal(words[0][2].n, 47);
+  assert.ok(initial.some(([, record]) => record.add?.id === 'task'));
+  assert.ok(initial.some(([, record]) => record.ask === 'q1'));
+  assert.ok(initial.some(([, record]) => record.files?.length));
+  assert.ok(initial.some(([, record]) => record.start));
+  assert.equal(next.room(room).all().filter(record => record.say?.startsWith('text-')).length, 76);
+  const commands = createAgentCommands({ rooms: next.rooms });
+  const page = async (before, epoch = feed.epoch) =>
+    (await runAgentCommand(commands, { op: 'room-earlier', room, before, epoch })).result;
+  const middle = await page(words[0][2].n);
+  assert.equal(middle.before, 17);
+  await next.rooms.say({ room, text: 'live' });
+  await next.settle();
+  const first = await page(middle.before);
+  assert.equal(first.before, 1);
+  const complete = [...first.records, ...middle.records, ...words.map(([, record]) => record)];
+  assert.deepEqual(complete.map(record => record.say), Array.from({ length: 76 }, (_, i) => `text-${i + 1}`));
+  assert.deepEqual((await page(1)).records, []);
+  assert.deepEqual(await page(2, 'expired'), { reset: true });
+  assert.deepEqual(await page(90), { reset: true });
 });

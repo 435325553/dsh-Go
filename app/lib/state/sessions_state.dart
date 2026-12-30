@@ -1142,6 +1142,10 @@ class CurrentSessionController extends Notifier<String?> {
     }
   }
 
+  /// An agent notification wins over a pending cold restore without erasing
+  /// the last native conversation.
+  void cancelPendingRestore() => _touched = true;
+
   void select(String? sessionId) {
     _selectionRevision++;
     _touched = true;

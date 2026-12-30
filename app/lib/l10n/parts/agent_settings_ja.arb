@@ -99,5 +99,7 @@
   "agentRemoveComponent": "コンポーネントを削除",
   "agentRemoveSdk": "Claude SDK を削除",
   "agentRemoveSdkConfirm": "このホスト上で DSH Go がインストールした Claude SDK と付属プログラムのみを削除します。別途インストールした CLI、ログイン情報、チャンネル、会話履歴は残ります。後から再インストールできます。",
-  "agentComponentBusy": "コンポーネントを使用中です。該当するセッションを閉じ、ログインまたはインストールの完了後にもう一度お試しください。"
+  "agentComponentBusy": "コンポーネントを使用中です。該当するセッションを閉じ、ログインまたはインストールの完了後にもう一度お試しください。",
+  "agentRemoveAgy": "Antigravity CLI をアンインストール",
+  "agentRemoveAgyConfirm": "このホストに DSH Go がダウンロードした agy のみを削除します。ログイン情報と会話履歴は残ります。再インストールするまで他の端末でも使用できません。"
 }

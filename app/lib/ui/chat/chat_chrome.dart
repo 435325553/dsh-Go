@@ -8,6 +8,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +60,7 @@ class ChatChrome extends StatelessWidget {
     required this.veiled,
     required this.aside,
     required this.body,
+    this.composerFocus,
     this.pluginOverlay = const SizedBox.shrink(),
     required this.header,
     required this.palette,
@@ -79,6 +81,7 @@ class ChatChrome extends StatelessWidget {
   final bool aside;
 
   final Widget body;
+  final FocusNode? composerFocus;
 
   /// Web content between the header and the composer (plugins' seats).
   final Widget pluginOverlay;
@@ -126,7 +129,21 @@ class ChatChrome extends StatelessWidget {
         asideTop: aside ? headerHeightOf(context, typing: true) : null,
       ),
       children: [
-        LayoutId(id: _Slot.body, child: RepaintBoundary(child: body)),
+        // A short conversation cannot be dragged to dismiss an iPhone
+        // keyboard. Only unclaimed taps in the chat body go to the composer.
+        LayoutId(
+          id: _Slot.body,
+          child: RepaintBoundary(
+            child: defaultTargetPlatform == TargetPlatform.iOS
+                ? GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    excludeFromSemantics: true,
+                    onTap: composerFocus?.unfocus,
+                    child: body,
+                  )
+                : body,
+          ),
+        ),
         LayoutId(id: _Slot.pluginOverlay, child: pluginOverlay),
         // Progressive blur aligned 1:1 with the bottom veil's dynamic feather
         // band (+6dp tucked behind the solid composer veil), positioned

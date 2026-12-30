@@ -63,6 +63,18 @@ class L10nKo extends L10n {
       '여기에서 Shizuku를 설정하거나 자체 ADB를 페어링하세요. Android Shell을 켤 필요는 없습니다. 완료되면 접근성 자동 복원으로 돌아가서 권한을 부여하세요.';
 
   @override
+  String get a11yRestorePause => 'DSH 접근성 끄기 및 복원 일시 중지';
+
+  @override
+  String get a11yRestorePaused => '자동 복원 일시 중지됨';
+
+  @override
+  String get a11yRestoreResume => 'DSH 접근성 복원';
+
+  @override
+  String get a11yRestorePauseHint => '이 서비스를 사용하는 작업이 중지됩니다. 다른 접근성 서비스에는 영향이 없습니다. 복원하려면 여기로 돌아오세요.';
+
+  @override
   String get accessPickTitle => 'DSH Go가 어떤 일을 도와드릴까요?';
 
   @override
@@ -1791,6 +1803,12 @@ class L10nKo extends L10n {
   }
 
   @override
+  String get activityCumulativeCost => '누적';
+
+  @override
+  String get activityLoadedCost => '불러온 합계';
+
+  @override
   String get agentApiKeyUseAccount => '계정으로 로그인';
 
   @override
@@ -2442,6 +2460,9 @@ class L10nKo extends L10n {
   String get agentStartupUnavailable => '현재 감지되지 않음';
 
   @override
+  String get agentOpenCwdMissing => '호스트의 작업 디렉터리가 없거나 접근할 수 없습니다. 접근 권한을 복구한 후 다시 시도하세요.';
+
+  @override
   String get channelOfficial => '공식 로그인';
 
   @override
@@ -2791,6 +2812,18 @@ class L10nKo extends L10n {
 
   @override
   String get channelUsersNote => '켜 둔 에이전트의 새 채팅이 이 채널을 사용해요. 게이트웨이를 거치면 프로토콜이 다른 에이전트도 사용할 수 있어요.';
+
+  @override
+  String get channelModelDeclared => '서비스가 명시한 정보';
+
+  @override
+  String get channelModelTools => '도구 호출 지원';
+
+  @override
+  String get channelModelNoTools => '도구 호출 미지원';
+
+  @override
+  String get channelModelOutputType => '출력 유형';
 
   @override
   String get agentSendSteer => '개입 중';
@@ -3997,6 +4030,13 @@ class L10nKo extends L10n {
 
   @override
   String get agentComponentBusy => '구성 요소를 사용 중입니다. 해당 세션을 닫고 로그인 또는 설치가 끝난 후 다시 시도하세요.';
+
+  @override
+  String get agentRemoveAgy => 'Antigravity CLI 제거';
+
+  @override
+  String get agentRemoveAgyConfirm =>
+      'DSH Go가 이 호스트에 다운로드한 agy 프로그램만 제거합니다. 로그인 정보와 대화 기록은 유지됩니다. 다시 설치할 때까지 다른 기기에서도 사용할 수 없습니다.';
 
   @override
   String get agentSlashGroupApp => '앱';
@@ -6505,6 +6545,9 @@ class L10nKo extends L10n {
 
   @override
   String get catalogArtifactsAlias => '결과물';
+
+  @override
+  String get catalogDshChatOnly => '이 기능을 사용하려면 DSH 대화를 여세요';
 
   @override
   String get chatBackgroundTaskNotice => '백그라운드 작업 알림';
@@ -11349,6 +11392,35 @@ class L10nKo extends L10n {
   String get companionVoiceLimitHint => '요청이 너무 많습니다. 잠시 후 다시 시도하거나 서비스의 동시 요청 한도와 남은 할당량을 확인하세요.';
 
   @override
+  String get companionTaskDeleteConfirm => '이 종료된 부탁 기록만 삭제할까요? 대화와 기억은 유지됩니다.';
+
+  @override
+  String get companionTouchReply => '터치에 모델로 응답';
+
+  @override
+  String get companionTouchReplyHint => '현재 파트너 모델을 하루 최대 20회 사용하며 요금이 부과될 수 있어요. 꺼져 있거나 사용할 수 없으면 기본 대사를 사용해요.';
+
+  @override
+  String get companionMemoryExchange => '기억 가져오기 및 내보내기';
+
+  @override
+  String get companionMemoryExchangeHint =>
+      '기억 본문만 가져오거나 내보냅니다. 알림, 대화 및 식별 필드는 제외됩니다. JSON을 붙여 넣고 항목 하나를 선택한 뒤 확인하고 저장하세요.';
+
+  @override
+  String get companionMemoryCopyJson => '기억을 JSON으로 복사';
+
+  @override
+  String get companionMemoryInvalidJson => '가져올 기억이 없습니다. JSON의 memories와 text 필드를 확인하세요.';
+
+  @override
+  String get companionRecoverChats => '삭제한 친구의 대화 복구';
+
+  @override
+  String get companionRecoverChatsHint =>
+      '이 휴대전화에는 친구 팩이 없습니다. 이 기기에 저장된 친구 대화 연결을 모두 해제할까요? 대화는 각 호스트 목록으로 돌아가며 보관한 대화는 보관함에 남습니다.';
+
+  @override
   String companionHiveLineDecide(String room, String question) {
     return '\'$room\' 방에서 결정을 기다리고 있어요: $question';
   }
@@ -14192,6 +14264,19 @@ class L10nKo extends L10n {
   String get engineWaitingForServer => '프로세스가 시작되었습니다. 로컬 엔진이 준비될 때까지 기다리는 중…';
 
   @override
+  String get engineIllegalInstruction =>
+      '로컬 엔진을 시작하는 중 잘못된 명령어(SIGILL)가 발생했습니다. 가상 머신에서 CPU 아키텍처와 명령어 변환의 호환성을 확인하세요. 호스트 기기에서 직접 실행하거나 원격 호스트에 연결할 수도 있습니다.';
+
+  @override
+  String get engineLocalScriptInvalid => '로컬 시작 스크립트가 existsSync를 찾지 못했습니다. 설정과 작업 공간은 유지하고 엔진만 다시 설치해 보세요.';
+
+  @override
+  String get engineSubscriptionFreshLogin => '새 로그인 시작';
+
+  @override
+  String get engineSubscriptionFreshHint => '브라우저에서 인증이 반복되면 이전 페이지를 닫고 다시 시작하세요. 이전 링크는 만료됩니다.';
+
+  @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
 
   @override
@@ -15523,7 +15608,7 @@ class L10nKo extends L10n {
   String get feelStreamHapticsHint => '응답이 나올 때 흐름에 맞춰 진동해요. 글자는 가볍게, 새 문단은 조금 더 선명하게, 코드는 또렷하게, 도구 시작과 반환마다 한 번씩 울려요';
 
   @override
-  String get feelStreamHapticsCoarse => '이 기기의 진동 모터는 연속된 미세 진동이 뭉개질 수 있어 누르기, 전환, 완료 진동만 유지해요';
+  String get feelStreamHapticsCoarse => '이 기기에서는 연속된 짧은 진동이 하나로 이어질 수 있습니다. 기본값은 꺼짐이며 직접 켜서 사용해 볼 수 있습니다.';
 
   @override
   String get feelSounds => '인터페이스 효과음';
@@ -15728,6 +15813,12 @@ class L10nKo extends L10n {
 
   @override
   String get fileSharingBackupUnavailable => '저장 위치를 선택할 수 없습니다. 유지보수 모드를 확인하거나 파일 관리자에서 직접 복사하세요.';
+
+  @override
+  String get fileSharingBackupDshOnly => '/root/.dsh만 백업';
+
+  @override
+  String get fileSharingBackupDshOnlyHint => '이 폴더에서 읽을 수 있는 대화, 기록 캐시와 설정을 저장합니다. 작업 공간 등 다른 폴더는 제외합니다.';
 
   @override
   String get harmonyUnknownResults => '도구 호출이 중단되어 결과를 알 수 없어요(이미 실행되었을 수 있어요). 먼저 이를 확인해야 이 대화에서 도구를 계속 호출할 수 있어요.';
@@ -17027,6 +17118,12 @@ class L10nKo extends L10n {
   String get hiveReportLaterChange => '이 작업이 끝난 후 다른 작업에서 다음 파일의 변경을 보고했습니다. 다시 확인하세요.';
 
   @override
+  String get roomArchiveDone => '완료된 작업 보관';
+
+  @override
+  String get roomArchiveBody => '완료된 작업을 보드에서 치웁니다. 대화방의 기록과 결과, 파일은 그대로 유지됩니다.';
+
+  @override
   String get hostDetailsConnectionType => '연결 방식';
 
   @override
@@ -18146,6 +18243,21 @@ class L10nKo extends L10n {
 
   @override
   String get hubCompactColumnsHint => '펼친 폴더블이나 작은 태블릿에서 공간이 충분하면 대화 목록을 옆에 표시합니다. 세부 정보를 열면 목록이 아이콘 열로 접힐 수 있습니다.';
+
+  @override
+  String get hubMobileWebEnterSends => '모바일 웹 화면에서 Enter로 전송';
+
+  @override
+  String get hubMobileWebEnterSendsHint => '업데이트된 내장 DSH 웹 화면에서 사용됩니다. 끄면 Enter로 줄을 바꾸며 켜도 Shift+Enter로 줄을 바꿀 수 있어요.';
+
+  @override
+  String get hubHideReplyFork => '분기를 더보기 메뉴로 이동';
+
+  @override
+  String get hubHideReplyRegenerate => '다시 답변을 더보기 메뉴로 이동';
+
+  @override
+  String get hubSessionQuestionIndex => '내 질문 목록';
 
   @override
   String get iosSaveToFiles => '\'파일\'에 저장';
@@ -19964,6 +20076,21 @@ class L10nKo extends L10n {
   String get mcpReconnectOrder => '첫 대기 시간은 최대 대기 시간보다 길 수 없어요';
 
   @override
+  String get mcpPlaywrightTemplate => 'Playwright MCP 명령 채우기';
+
+  @override
+  String get mcpPlaywrightHint => '호스트에 Playwright MCP와 브라우저가 설치되어 있어야 합니다. 창 없이 실행하며 브라우저를 닫으면 로그인 상태가 사라집니다.';
+
+  @override
+  String get mcpJsonImport => 'JSON에서 가져오기';
+
+  @override
+  String get mcpJsonHint => 'mcpServers 또는 단일 서버 구성을 붙여 넣으세요. 저장하기 전에 명령어와 보안 값을 확인하세요.';
+
+  @override
+  String get mcpJsonInvalid => '구성을 확인하세요. stdio에는 command가, HTTP에는 url이 필요합니다.';
+
+  @override
   String get mediaGenerateTile => '생성';
 
   @override
@@ -20929,6 +21056,12 @@ class L10nKo extends L10n {
   @override
   String get performanceSlowConnectHint =>
       '느린 네트워크에서 재시도가 잦을 때 사용하세요. 로컬 엔진을 다시 시작하면 다음 주소를 시도하기 전 최대 2초 동안 기다립니다. IPv6가 응답하지 않으면 더 느려질 수 있습니다.';
+
+  @override
+  String get performanceEngineHeapCap => '로컬 엔진 힙 상한 (MiB)';
+
+  @override
+  String get performanceEngineHeapHint => '다음 실행부터 선택한 값과 기기 자동 설정값 중 작은 값을 Node 구세대 힙에 적용합니다. 너무 낮으면 긴 대화가 중단될 수 있어요.';
 
   @override
   String get petActionSending => '전송 중…';
@@ -23089,6 +23222,12 @@ class L10nKo extends L10n {
 
   @override
   String get phoneRemoteAutoStartHint => '원격 호스트에 다시 연결할 때는 기본적으로 로컬 엔진을 시작하지 않습니다. 함께 시작하려면 켜세요.';
+
+  @override
+  String get phoneActionCursor => '조작 커서';
+
+  @override
+  String get phoneActionCursorHint => '메인 화면에서 AI가 탭하거나 길게 누르거나 스와이프하는 위치 표시';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -28350,6 +28489,16 @@ class L10nKo extends L10n {
   String get remoteNetworkWifiRetry => '호스트와 같은 Wi-Fi로 돌아오면 다시 연결을 눌러 직접 연결을 재시도할 수 있습니다. 현재 연결이 잠시 끊깁니다.';
 
   @override
+  String get remoteSshCredentialsReadFailed => '이 호스트의 로그인 정보를 읽지 못했습니다.';
+
+  @override
+  String get remoteSshReenter => '인증 정보 다시 입력';
+
+  @override
+  String get remoteSshReenterHint =>
+      '다시 읽어 성공한 항목은 유지합니다. 키 암호를 포함한 나머지 정보를 다시 입력하세요. 저장하면 읽지 못한 채 비워 둔 항목은 삭제됩니다. 편집을 취소하면 저장된 정보는 바뀌지 않습니다.';
+
+  @override
   String get remotePairEntry => 'QR 코드로 컴퓨터 페어링';
 
   @override
@@ -29269,6 +29418,12 @@ class L10nKo extends L10n {
   String get searchKwMoveDevice => '기기 변경,새 휴대폰,설정 이전';
 
   @override
+  String get searchKwHideReplyFork => '분기 숨기기,대화 분기,답변 버튼,더보기 메뉴';
+
+  @override
+  String get searchKwHideReplyRegenerate => '다시 생성 숨기기,다시 답변,재시도,답변 버튼,더보기 메뉴';
+
+  @override
   String get selfUpdateTransport => '설치 경로';
 
   @override
@@ -29464,6 +29619,12 @@ class L10nKo extends L10n {
 
   @override
   String get backupDeleteConfirm => '이 휴대폰의 백업과 복구 기록을 삭제할까요? 호스트의 원본 대화는 영향을 받지 않아요.';
+
+  @override
+  String get backupOnlyNew => '백업 이후 새 메시지가 없는 대화 건너뛰기';
+
+  @override
+  String get backupNoNewMessages => '선택한 대화의 백업이 최신 상태입니다.';
 
   @override
   String get shellDeletePermanently => '영구 삭제';
@@ -29733,10 +29894,10 @@ class L10nKo extends L10n {
 
   @override
   String get shellOfficialChannelsMessage =>
-      '최근 DSH Go를 사칭한 비공식 사이트와 변조된 설치 파일이 발견되었으며 악성코드 위험이 있어요. 반드시 아래 유일한 공식 경로에서만 다운로드하고 서드파티 출처는 이용하지 마세요.';
+      '아래 공식 채널에서 DSH Go를 받는 것을 권장합니다. 제3자도 AGPL-3.0 조건에 따라 재배포할 수 있습니다. 제3자 빌드의 출처, 변경 사항과 체크섬을 확인하고 사칭 사이트와 공개되지 않은 변경 사항에 주의하세요.';
 
   @override
-  String get shellOfficialDownloadSection => '유일한 공식 다운로드 경로';
+  String get shellOfficialDownloadSection => '공식 다운로드 경로';
 
   @override
   String get shellOfficialGithubRepo => 'GitHub 저장소';
@@ -30878,16 +31039,24 @@ class L10nKo extends L10n {
   String get skydiveStart => '시작';
 
   @override
-  String get skydiveSubtitle => '시작하면 선택한 화면이 ChatGPT와 공유돼요';
+  String skydiveSubtitle(String service) {
+    return '시작하면 선택한 화면이 $service와 공유돼요';
+  }
 
   @override
-  String get skydiveVoiceSubtitle => '시작하면 화면과 마이크 소리가 ChatGPT와 공유돼요';
+  String skydiveVoiceSubtitle(String service) {
+    return '시작하면 화면과 마이크 소리가 $service와 공유돼요';
+  }
 
   @override
-  String get skydiveSharing => '선택한 화면을 ChatGPT와 공유하는 중';
+  String skydiveSharing(String service) {
+    return '선택한 화면을 $service와 공유하는 중';
+  }
 
   @override
-  String get skydiveVoiceSharing => '화면과 마이크 소리를 ChatGPT와 공유하는 중';
+  String skydiveVoiceSharing(String service) {
+    return '화면과 마이크 소리를 $service와 공유하는 중';
+  }
 
   @override
   String get skydiveConnecting => '연결 중';
@@ -31145,6 +31314,47 @@ class L10nKo extends L10n {
 
   @override
   String get skydiveClearActions => '비우기';
+
+  @override
+  String get skydiveService => '실시간 서비스';
+
+  @override
+  String get skydiveCompatible => '사용자 지정 Skydive 호환 서비스';
+
+  @override
+  String get skydiveEndpoint => 'HTTPS 세션 주소';
+
+  @override
+  String get skydiveModelSlug => '모델 ID(선택 사항)';
+
+  @override
+  String get skydiveSavedKey => '주소가 같으면 비워 두어 기존 키 사용';
+
+  @override
+  String get skydiveInvalidGateway =>
+      'HTTPS 주소, 전용 API 키 및 모델 ID를 확인하세요. 주소에는 계정이나 쿼리 매개변수를 넣지 말고 ID에는 영문 소문자, 숫자, 하이픈, 밑줄을 사용하세요.';
+
+  @override
+  String get skydiveGatewayConsent =>
+      '선택한 화면, 작업 및 활성화한 마이크 오디오를 이 서비스에 공유하며 서비스가 휴대전화 조작을 요청할 수 있습니다. Skydive 우선 작업에도 사용됩니다. 신뢰할 수 있는 서비스만 켜세요.';
+
+  @override
+  String get skydiveGatewayTrust => '신뢰하고 켜기';
+
+  @override
+  String get skydiveLocalCheck => '형식만 확인하며 저장할 때 연결하지 않습니다';
+
+  @override
+  String get skydiveProbeCost => '테스트 시 WebRTC 세션을 시작하며 요금이 발생할 수 있습니다';
+
+  @override
+  String get skydiveGatewayError => '실시간 서비스 설정을 읽을 수 없습니다. 다시 설정하세요';
+
+  @override
+  String get skydiveGatewayProtocol => 'Skydive 호환 WebRTC 세션이 없습니다. 주소와 H.264 지원을 확인하세요.';
+
+  @override
+  String get skydiveGatewayAuth => 'API 키가 거부되었습니다. 키와 권한을 확인하세요.';
 
   @override
   String get slimTitle => '간편 모드';
@@ -39620,6 +39830,12 @@ class L10nKo extends L10n {
 
   @override
   String get viewStartChatFromPreset => '프리셋을 선택해 새 대화 시작';
+
+  @override
+  String get viewModelThinkingUltra => '울트라';
+
+  @override
+  String get viewModelThinkingPersistent => '지속';
 
   @override
   String get viewAppUntitled => '미니 앱';

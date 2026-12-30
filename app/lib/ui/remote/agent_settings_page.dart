@@ -155,11 +155,16 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
     final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null) return;
     final l10n = context.l10n;
+    final agy = backend.id == 'acp:agy';
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(remove ? l10n.agentRemoveSdk : l10n.agentCodexReinstall),
-        content: Text(remove ? l10n.agentRemoveSdkConfirm : l10n.agentCodexReinstallConfirm(backend.installVersion!)),
+        title: Text(remove ? (agy ? l10n.agentRemoveAgy : l10n.agentRemoveSdk) : l10n.agentCodexReinstall),
+        content: Text(
+          remove
+              ? (agy ? l10n.agentRemoveAgyConfirm : l10n.agentRemoveSdkConfirm)
+              : l10n.agentCodexReinstallConfirm(backend.installVersion!),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
           FilledButton(
@@ -491,7 +496,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                   ListPageRow(
                     key: const ValueKey('agent-remove-component'),
                     icon: AppIcons.delete,
-                    title: l10n.agentRemoveSdk,
+                    title: _id == 'acp:agy' ? l10n.agentRemoveAgy : l10n.agentRemoveSdk,
                     trailing: _removing ? const AgentRowSpinner() : null,
                     chevron: false,
                     onTap: installing || _removing ? null : () => unawaited(_confirmChange(backend, remove: true)),

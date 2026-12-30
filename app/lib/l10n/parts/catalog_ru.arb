@@ -109,5 +109,6 @@
   "diagnosticsForAiFailed": "Не удалось записать: локальная среда не установлена",
   "catalogSearchFeatures": "Поиск функций",
   "catalogNoFeaturesFound": "Подходящих функций нет",
-  "catalogArtifactsAlias": "Артефакты"
+  "catalogArtifactsAlias": "Артефакты",
+  "catalogDshChatOnly": "Чтобы воспользоваться функцией, откройте чат DSH"
 }

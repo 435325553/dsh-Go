@@ -278,6 +278,33 @@ void main() {
     expect(fixture.runtime.wire['rootMaintenanceEnabled'], isTrue);
   });
 
+  testWidgets('a recovery backup can select only .dsh without a restart or changing the next default', (tester) async {
+    final fixture = await pumpWidget(
+      tester,
+      const FileSharingSettings(),
+      runtime: _TestRuntime(phase: RuntimePhase.error, rootMaintenanceEnabled: true),
+    );
+    const scope = ValueKey('saf-backup-dsh-only');
+    await tester.tap(find.byKey(backup));
+    await tester.pumpAndSettle();
+    expect(find.text(appL10n.fileSharingBackupBody), findsOneWidget);
+    expect(find.textContaining('/root/.dsh'), findsOneWidget);
+    await tester.tap(find.byKey(scope));
+    await tester.pumpAndSettle();
+    expect(fixture.runtime.calls, isEmpty);
+    await tester.tap(find.byKey(confirmBackup));
+    await tester.pumpAndSettle();
+    expect(fixture.calls.last.$1, 'backupHome');
+    expect(fixture.calls.last.$2, {'dshOnly': true});
+    expect(fixture.runtime.wire['phase'], 'error');
+    await tester.tap(find.byKey(backup));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(confirmBackup));
+    await tester.pumpAndSettle();
+    expect(fixture.calls.last, ('backupHome', null));
+    expect(fixture.runtime.calls, ['backupHome', 'backupHome']);
+  });
+
   testWidgets('openDocumentsUi falls back to manual mount guide dialog on ROMs without DocumentsUI', (tester) async {
     final fixture = await pumpWidget(
       tester,

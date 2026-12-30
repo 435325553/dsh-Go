@@ -72,6 +72,16 @@ class GeometryTracker(initial: GeometrySnapshot) {
 
     fun load(): GeometrySnapshot = ref.get()
 
+    /** Encoded size and touch bounds belong to one frame and must change atomically. */
+    fun updateProjection(frame: GeometrySnapshot): Boolean {
+        fun sameSize(old: GeometrySnapshot) = old.videoW == frame.videoW && old.videoH == frame.videoH &&
+            old.wireW == frame.wireW && old.wireH == frame.wireH
+        val previous = ref.getAndUpdate { old ->
+            if (sameSize(old)) old else frame.copy(rotationEpoch = old.rotationEpoch + 1)
+        }
+        return !sameSize(previous)
+    }
+
     fun updateVideoSize(videoW: Int, videoH: Int) {
         if (videoW <= 0 || videoH <= 0) return
         ref.updateAndGet { cur ->
@@ -146,7 +156,28 @@ class SkydiveActionPlanner(private val geometry: GeometryTracker) {
     private var dragging = false
     private var edgeState: EdgeState = EdgeState.None
 
+    // Planning a release does not release an injected finger. A size change can
+    // invalidate the planned Up before dispatch, and an edge drag may never start.
+    private var pressedEpoch: Long? = null
+
+    internal fun dispatched(action: ResolvedAction, epoch: Long) {
+        when (action) {
+            is ResolvedAction.TouchDown -> pressedEpoch = epoch
+            is ResolvedAction.TouchUp -> pressedEpoch = null
+            else -> Unit
+        }
+    }
+
+    /** Called on the command thread. A queued resize must not cancel a newer drag. */
+    internal fun cancelStaleDrag(epoch: Long? = geometry.load().rotationEpoch): Boolean {
+        val held = pressedEpoch
+        if (epoch != null && (held == null || held == epoch)) return false
+        reset()
+        return held != null
+    }
+
     fun reset() {
+        pressedEpoch = null
         cursorInitialized = false
         lastRotationEpoch = -1L
         wireX = 0.0
@@ -157,6 +188,7 @@ class SkydiveActionPlanner(private val geometry: GeometryTracker) {
 
     fun plan(cmd: SkydiveCommand): List<ResolvedAction> {
         val snap = geometry.load()
+        if (lastRotationEpoch != snap.rotationEpoch) ensureCursor(snap)
         return when (cmd) {
             is SkydiveCommand.Move -> planMove(snap, cmd)
             is SkydiveCommand.Click -> {
@@ -430,6 +462,7 @@ class SkydiveActionPlanner(private val geometry: GeometryTracker) {
             wireY = snap.wireH / 2.0
             cursorInitialized = true
             lastRotationEpoch = snap.rotationEpoch
+            dragging = false
             edgeState = EdgeState.None
         }
     }

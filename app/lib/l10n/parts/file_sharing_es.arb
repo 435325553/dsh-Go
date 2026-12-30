@@ -43,5 +43,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fileSharingBackupDshOnly": "Guardar solo /root/.dsh",
+  "fileSharingBackupDshOnlyHint": "Incluye los chats, la caché del historial y los ajustes que se puedan leer en esta carpeta. Excluye el espacio de trabajo y las demás carpetas."
 }

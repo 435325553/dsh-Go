@@ -14,8 +14,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
-import '../../plugins/native/native_model.dart' show NativeSurface;
+import '../../plugins/native/native_model.dart' show NativeAction, NativeSurface;
 import '../../plugins/native/native_state.dart' show nativeFilesActionsProvider;
+import '../../state/agent_workspace.dart';
 import '../../state/artifact_files.dart';
 import '../../state/artifacts.dart';
 import '../../state/workspace_state.dart';
@@ -159,6 +160,10 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
 
   bool get _searching => _query.isNotEmpty;
 
+  // The DSH uploader and recent list use the active DSH connection. They
+  // cannot consume an Agent workspace id, even on a dual-channel Host.
+  bool get _dsh => widget.backend == 'dsh' && !isAgentWorkspace(widget.sessionId);
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -241,12 +246,14 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
             value: () => setState(() => _order = order),
             child: Text(label),
           ),
-        const PopupMenuDivider(),
-        CheckedPopupMenuItem(
-          checked: _showHidden,
-          value: () => setState(() => _showHidden = !_showHidden),
-          child: Text(l.fileShowHidden),
-        ),
+        if (!isAgentWorkspace(widget.sessionId)) ...[
+          const PopupMenuDivider(),
+          CheckedPopupMenuItem(
+            checked: _showHidden,
+            value: () => setState(() => _showHidden = !_showHidden),
+            child: Text(l.fileShowHidden),
+          ),
+        ],
       ],
     );
   }
@@ -275,7 +282,7 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
 
   void _openFile(String rel, int? bytes) {
     final root = ref.read(workspaceRootProvider(widget.sessionId));
-    if (widget.backend == 'dsh') {
+    if (_dsh) {
       openWorkspaceVisit(context, ref, (sessionId: widget.sessionId, root: root, relative: rel), bytes: bytes);
       return;
     }
@@ -322,7 +329,7 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
     final slivers = <Widget>[
       ...?widget.header?.call(_rel),
       // The Remote upload protocol places files at the workspace root only.
-      if (_rel.isEmpty && widget.backend == 'dsh') SliverToBoxAdapter(child: WorkspaceUploadRow(sessionId: sessionId)),
+      if (_rel.isEmpty && _dsh) SliverToBoxAdapter(child: WorkspaceUploadRow(sessionId: sessionId)),
       SliverToBoxAdapter(
         key: _contentKey,
         child: Padding(
@@ -366,7 +373,7 @@ class _WorkspaceBrowserState extends ConsumerState<WorkspaceBrowser> with Single
             ],
           ),
         ),
-        if (_rel.isEmpty && widget.backend == 'dsh')
+        if (_rel.isEmpty && _dsh)
           SliverToBoxAdapter(
             child: RecentWorkspaceFiles(
               sessionId: sessionId,
@@ -733,8 +740,10 @@ class _FolderSliver extends ConsumerWidget {
     final folders = entries.where((e) => e.isDirectory).length;
     final files = entries.length - folders;
     final clock = now();
-    final local = ref.watch(artifactFilesProvider.select((f) => f.isLocal));
-    final fileActions = ref.watch(nativeFilesActionsProvider(backend));
+    final local = ref.watch(artifactFilesFor(sessionId).select((f) => f.isLocal));
+    final fileActions = isAgentWorkspace(sessionId)
+        ? const <NativeAction>[]
+        : ref.watch(nativeFilesActionsProvider(backend));
     return SliverMainAxisGroup(
       slivers: [
         WorkspaceCardSliver(
@@ -980,7 +989,9 @@ class _SearchSliver extends ConsumerWidget {
       );
     }
     final dsh = DshColors.of(context);
-    final fileActions = ref.watch(nativeFilesActionsProvider(backend));
+    final fileActions = isAgentWorkspace(sessionId)
+        ? const <NativeAction>[]
+        : ref.watch(nativeFilesActionsProvider(backend));
     return SliverMainAxisGroup(
       slivers: [
         const SliverToBoxAdapter(child: SizedBox(height: 12)),
@@ -1042,22 +1053,25 @@ Future<void> showWorkspaceFileMenu(
   int? bytes,
   String backend = 'dsh',
 }) async {
-  final files = ref.read(artifactFilesProvider);
+  final files = ref.read(artifactFilesFor(sessionId));
   final rel = relativePath ?? nativeRelativeWorkspacePath(ref.read(workspaceRootProvider(sessionId)), path);
   final artifact = Artifact(path: path, origin: ArtifactOrigin.linked, turn: 0, bytes: bytes);
   final action = await showArtifactMenu(
     context,
     artifact: artifact,
     canFetch: files.canFetch,
+    source: files,
     officeToPdf: files.canConvertOffice,
-    extraBuilder: (sheet) => NativeContextActionGroups(
-      surface: NativeSurface.filesActions,
-      scope: DshGoScope(sessionId: sessionId, path: rel, backend: backend),
-      pathForFilter: rel,
-      hostContext: context,
-      hostRef: ref,
-      onBeforeRun: () => Navigator.pop(sheet),
-    ),
+    extraBuilder: isAgentWorkspace(sessionId)
+        ? null
+        : (sheet) => NativeContextActionGroups(
+            surface: NativeSurface.filesActions,
+            scope: DshGoScope(sessionId: sessionId, path: rel, backend: backend),
+            pathForFilter: rel,
+            hostContext: context,
+            hostRef: ref,
+            onBeforeRun: () => Navigator.pop(sheet),
+          ),
   );
   if (action == null || !context.mounted) return;
   await runArtifactAction(context, ref, sessionId: sessionId, artifact: artifact, action: action);
@@ -1129,15 +1143,16 @@ Future<bool?> showWorkspaceFolderMenu(
                   ),
                 ],
               ),
-              NativeContextActionGroups(
-                surface: NativeSurface.filesActions,
-                scope: DshGoScope(sessionId: sessionId, path: rel, backend: backend),
-                pathForFilter: rel,
-                isDirectory: true,
-                hostContext: context,
-                hostRef: ref,
-                onBeforeRun: () => Navigator.pop(sheet),
-              ),
+              if (!isAgentWorkspace(sessionId))
+                NativeContextActionGroups(
+                  surface: NativeSurface.filesActions,
+                  scope: DshGoScope(sessionId: sessionId, path: rel, backend: backend),
+                  pathForFilter: rel,
+                  isDirectory: true,
+                  hostContext: context,
+                  hostRef: ref,
+                  onBeforeRun: () => Navigator.pop(sheet),
+                ),
               const SizedBox(height: 12),
             ],
           ),

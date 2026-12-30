@@ -1,6 +1,6 @@
 // User actions from the floating pet. Offers pin the host, connection and
-// generation; sending still goes through ChatController, including sync,
-// history, prompt receipts and retries. No background host is selected here.
+// generation and the selected engine. Both DSH and external questions use
+// their regular chat controller. No background host is selected here.
 import 'dart:async';
 import 'dart:convert';
 
@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../state/agent_backend_state.dart';
 import '../state/chat_state.dart';
 import '../state/compose_inbox.dart';
 import '../state/connection_state.dart';
@@ -51,13 +52,24 @@ final petHostChoicesProvider = Provider<List<PetHostChoice>>((ref) {
 });
 
 class _AskOffer {
-  _AskOffer(this.id, this.host, this.connection, this.generation, this.sessionId, {required this.allowFresh});
+  _AskOffer(
+    this.id,
+    this.host,
+    this.connection,
+    this.generation,
+    this.sessionId, {
+    required this.allowFresh,
+    this.backend,
+    this.conversation,
+  });
   final int id;
   final HostRef host;
   final HostConnection? connection;
   final MuxGeneration? generation;
-  final String? sessionId;
+  String? sessionId;
   final bool allowFresh;
+  final String? backend;
+  int? conversation;
   String? created;
 }
 
@@ -68,10 +80,14 @@ class PetOverlayActions {
   int _next = 0;
   bool _sending = false;
 
+  HostConnection? _connection(String? backend) =>
+      backend == null ? ref.read(activeConnectionProvider).value : ref.read(agentBackendsConnectionProvider);
+
   bool _current(_AskOffer offer) =>
       ref.mounted &&
       ref.read(activeHostProvider) == offer.host &&
-      identical(ref.read(activeConnectionProvider).value, offer.connection) &&
+      (!offer.allowFresh || ref.read(activeAgentBackendProvider) == offer.backend) &&
+      identical(_connection(offer.backend), offer.connection) &&
       identical(offer.connection?.client.mux.generation, offer.generation);
 
   Future<Object?> handle(MethodCall call) async {
@@ -148,14 +164,18 @@ class PetOverlayActions {
 
   Future<Map<String, Object?>> _target(Map args) async {
     final host = ref.read(activeHostProvider);
-    final connection = ref.read(activeConnectionProvider).value;
-    final generation = connection?.client.mux.generation;
-    // The pet may already be following a different chat when its result is tapped.
+    // A reply on a completed DSH turn always stays with that turn.
     final reply = args.containsKey('sessionId');
-    final pet = ref.read(petStateProvider).target;
+    final backend = reply ? null : ref.read(activeAgentBackendProvider);
+    final agent = backend == null ? null : ref.read(agentChatProvider);
+    final connection = _connection(backend);
+    final generation = connection?.client.mux.generation;
+    final pet = agent == null ? ref.read(petStateProvider).target : null;
     final targetHost = reply ? petActionHost(args['host']) : pet?.host;
     final id = reply ? args['sessionId'] : pet?.sessionId;
-    final sessions = ref.read(sessionsProvider).value ?? const <SessionSummary>[];
+    final sessions = agent == null
+        ? ref.read(sessionsProvider).value ?? const <SessionSummary>[]
+        : const <SessionSummary>[];
     final session = targetHost == host
         ? sessions.where((s) => s.sessionId == id && !s.running && s.agentAvailable).firstOrNull
         : null;
@@ -163,20 +183,30 @@ class PetOverlayActions {
       _offer = null;
       return {'problem': appL10n.petActionTargetChanged};
     }
-    final offer = _AskOffer(++_next, host, connection, generation, session?.sessionId, allowFresh: !reply);
+    final offer = _AskOffer(
+      ++_next,
+      host,
+      connection,
+      generation,
+      agent?.sessionId ?? session?.sessionId,
+      allowFresh: !reply,
+      backend: backend,
+      conversation: agent?.conversation,
+    );
     _offer = offer;
     final voice = await _voice();
     final label = snippet(connection?.label ?? hostLabel(host.kind, host.name), max: 40)!;
+    final engine = backend == null ? '' : '$backend · ';
     return {
       'offer': offer.id,
-      if (offer.allowFresh) 'fresh': {'host': host.encode(), 'line': '${appL10n.commonNewChat} · $label'},
-      if (session != null)
+      if (offer.allowFresh) 'fresh': {'host': host.encode(), 'line': '$engine${appL10n.commonNewChat} · $label'},
+      if (offer.sessionId != null)
         'current': {
           'host': host.encode(),
-          'sessionId': session.sessionId,
-          'line': '${snippet(session.title, max: 20) ?? appL10n.commonUntitledChat} · $label',
+          'sessionId': offer.sessionId,
+          'line': '$engine${snippet(agent?.title ?? session?.title, max: 20) ?? appL10n.commonUntitledChat} · $label',
         },
-      if (connection == null || generation == null) 'problem': appL10n.commonEngineUnreachable,
+      if (connection == null || (backend == null && generation == null)) 'problem': appL10n.commonEngineUnreachable,
       'voice': ref.read(localConnectionProvider).value?.client.mux.generation == null
           ? 'off'
           : voice == null
@@ -200,10 +230,13 @@ class PetOverlayActions {
         (!fresh && offer.sessionId == null)) {
       return problem(appL10n.petActionTargetChanged);
     }
-    if (offer.connection == null || offer.generation == null) return problem(appL10n.commonEngineUnreachable);
+    if (offer.connection == null || (offer.backend == null && offer.generation == null)) {
+      return problem(appL10n.commonEngineUnreachable);
+    }
     if (text is! String || text.trim().isEmpty || text.length > 4000) return problem(appL10n.petActionSendFailed);
     _sending = true;
     try {
+      if (offer.backend != null) return await _sendAgent(offer, text, fresh);
       final id = fresh ? offer.created ??= await ref.read(sessionsProvider.notifier).create() : offer.sessionId!;
       if (!_current(offer)) return problem(appL10n.petActionTargetChanged);
       final chat = ref.read(chatProvider(id).notifier);
@@ -232,6 +265,44 @@ class PetOverlayActions {
     } finally {
       _sending = false;
     }
+  }
+
+  Future<Map<String, Object?>> _sendAgent(_AskOffer offer, String text, bool fresh) async {
+    final view = ref.read(agentChatProvider);
+    if (view.backendId != offer.backend ||
+        view.conversation != offer.conversation ||
+        view.sessionId != offer.sessionId) {
+      return {'problem': appL10n.petActionTargetChanged};
+    }
+    bool busy(AgentChatView state) =>
+        state.opening ||
+        state.loading ||
+        state.pending != null ||
+        state.running ||
+        state.approvals.isNotEmpty ||
+        state.questions.isNotEmpty;
+    if (busy(view)) return {'problem': appL10n.agentBackendBusy};
+
+    final chat = ref.read(agentChatProvider.notifier);
+    if (fresh && view.sessionId != null) {
+      // The bar keeps this offer on a failed launch. A manual retry belongs
+      // to the blank chat we opened, even if detaching takes a while.
+      final detached = chat.newChat();
+      offer.conversation = ref.read(agentChatProvider).conversation;
+      offer.sessionId = null;
+      await detached;
+    }
+    bool same(AgentChatView next) =>
+        _current(offer) &&
+        next.backendId == offer.backend &&
+        next.conversation == offer.conversation &&
+        next.sessionId == offer.sessionId;
+    if (!ref.mounted || !same(ref.read(agentChatProvider))) return {'problem': appL10n.petActionTargetChanged};
+    // Recheck after a sleeping agent reconnects, just like an inline answer.
+    final sent = await chat.answerCard(text, (next) => same(next) && !busy(next));
+    if (sent) return {'sent': true, 'host': offer.host.encode()};
+    if (!ref.mounted || !same(ref.read(agentChatProvider))) return {'problem': appL10n.petActionTargetChanged};
+    return {'problem': ref.read(agentChatProvider).error ?? appL10n.petActionSendFailed};
   }
 
   /// Only the phone's installed SenseVoice model. A remote or cloud selection

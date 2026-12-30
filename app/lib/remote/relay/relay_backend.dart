@@ -117,6 +117,8 @@ typedef RelayStateCallback = void Function(RelayConnectionState state, HostLinkE
 /// protocol), implemented by `DshRemoteRelayBackend`. [UnavailableRelayBackend]
 /// turns the relay off; tests use a fake.
 abstract class RelayBackend {
+  const RelayBackend();
+
   /// False when the relay is turned off ([UnavailableRelayBackend]).
   bool get available;
 
@@ -141,6 +143,13 @@ abstract class RelayBackend {
 
   /// Hosts on the account with live presence. [refresh] bypasses caches.
   Future<List<RelayHost>> listHosts({bool refresh = false});
+
+  /// Fresh presence and trust for the selected Host. Backends that can
+  /// resolve a single descriptor need not wait for the rest of the directory.
+  Future<RelayHost?> resolveHost(String hostId) async {
+    final hosts = await listHosts(refresh: true);
+    return hosts.where((host) => host.id == hostId).firstOrNull;
+  }
 
   /// The person confirmed [host]'s fingerprint: pin it on the next connect,
   /// but only if the Host still presents exactly that key.
@@ -186,7 +195,7 @@ abstract interface class RelayHostRemovalBackend {
 }
 
 /// The relay turned off: nothing to sign in to or connect to.
-class UnavailableRelayBackend implements RelayBackend {
+class UnavailableRelayBackend extends RelayBackend {
   const UnavailableRelayBackend();
 
   static HostLinkError get _error => HostLinkError(HostLinkErrorKind.unavailable, appL10n.remoteUnavailable);
@@ -249,8 +258,10 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
   final RelayBackend backend;
   final String hostId;
 
-  /// Looks the host up in the account's (refreshed) list.
+  /// Looks the host up in the account's authorized directory.
   final Future<RelayHost?> Function() resolveHost;
+  String? _resolvedName;
+  String? get resolvedName => _resolvedName;
   final Backoff _backoff;
 
   final _statuses = StreamController<HostLinkStatus>.broadcast(sync: true);
@@ -344,6 +355,7 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
     if (host == null) {
       throw HostLinkError(HostLinkErrorKind.notLoggedIn, appL10n.remoteErrHostNotFound);
     }
+    _resolvedName = host.name;
     if (!host.online) {
       throw HostLinkError(HostLinkErrorKind.hostOffline, appL10n.remoteErrHostOffline, retryable: true);
     }

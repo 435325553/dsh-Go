@@ -179,6 +179,7 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
       LoginPhase.open => _OpenBody(
         key: const ValueKey('open'),
         browserFailed: _browserFailed,
+        onRestart: widget.subscription == Subscription.chatgptOfficial ? _retry : null,
         copied: _copied == 'link',
         onReopen: step.url == null ? null : () => unawaited(_open(step.url!)),
         onCopy: step.url == null ? null : () => unawaited(_copy('link', step.url!)),
@@ -226,8 +227,15 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
                 duration: quick,
                 switchInCurve: AppMotion.enter,
                 switchOutCurve: AppMotion.exit,
-                layoutBuilder: (current, previous) =>
-                    Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+                // A second tap during the fade must not restart a login
+                // while the old browser callback is still being cancelled.
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    for (final child in previous) IgnorePointer(child: child),
+                    ?current,
+                  ],
+                ),
                 child: Padding(
                   key: ValueKey(step.phase),
                   padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 8, SheetTitleBar.inset, 20),
@@ -342,12 +350,14 @@ class _OpenBody extends StatelessWidget {
     required this.browserFailed,
     required this.copied,
     required this.onReopen,
+    required this.onRestart,
     required this.onCopy,
   });
 
   final bool browserFailed;
   final bool copied;
   final VoidCallback? onReopen;
+  final VoidCallback? onRestart;
   final VoidCallback? onCopy;
 
   @override
@@ -375,6 +385,11 @@ class _OpenBody extends StatelessWidget {
           left: OutlinedButton(onPressed: onReopen, child: Text(l10n.engineSubscriptionReopen)),
           right: OutlinedButton(onPressed: onCopy, child: Text(copied ? l10n.commonCopied : l10n.commonCopyLink)),
         ),
+        if (onRestart != null) ...[
+          const SizedBox(height: 16),
+          Text(l10n.engineSubscriptionFreshHint, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+          TextButton(onPressed: onRestart, child: Text(l10n.engineSubscriptionFreshLogin)),
+        ],
       ],
     );
   }

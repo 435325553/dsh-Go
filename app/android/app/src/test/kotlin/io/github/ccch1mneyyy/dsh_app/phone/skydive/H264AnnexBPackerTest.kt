@@ -84,6 +84,26 @@ class H264AnnexBPackerTest {
             packer.processFrame(concat(sc4, idr), true, 480, 1056)!!.bytes)
     }
 
+    @Test fun rotationDuringSafetyPauseKeepsOnlyParametersUntilFreshIdr() {
+        val packer = H264AnnexBPacker()
+        packer.processFrame(concat(sc4, sps, sc4, pps, sc4, idr), true, 480, 1056)
+        packer.requireNewIdr()
+
+        val newSps = byteArrayOf(0x67, 0x42, 0xE0.toByte(), 0x20)
+        val newPps = byteArrayOf(0x68, 0xCE.toByte(), 0x3C, 0x81.toByte())
+        val mixed = concat(sc3, newSps, sc4, newPps, sc3, sei, sc4, idr)
+        val config = H264AnnexBPacker.codecConfig(mixed)!!
+        assertArrayEquals(concat(sc4, newSps, sc4, newPps), config)
+        assertNull(H264AnnexBPacker.codecConfig(concat(sc4, idr)))
+        assertNull(packer.processFrame(config, false, 1056, 480))
+        assertNull(packer.lastIdrFrame())
+        assertNull(packer.processFrame(concat(sc4, pSlice), false, 1056, 480))
+
+        val freshIdr = byteArrayOf(0x65, 0x12, 0x34)
+        assertArrayEquals(concat(config, sc4, freshIdr),
+            packer.processFrame(concat(sc4, freshIdr), true, 1056, 480)!!.bytes)
+    }
+
     @Test fun resolutionChangeResetsCacheAndWaitsForNewIdr() {
         val packer = H264AnnexBPacker()
         val idrPortrait = packer.processFrame(

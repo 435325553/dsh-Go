@@ -253,5 +253,7 @@
   "hiveExistingOccupied": "グループに参加済み",
   "hiveExistingUnavailable": "選択したチャットがアーカイブ、削除、または別のグループに追加されました。選び直してください。",
   "hiveReportOlderOutput": "これらのファイルの更新日時は作業開始前です。バージョンを確認してください。",
-  "hiveReportLaterChange": "このタスクの完了後、他のタスクで次のファイルの変更が報告されました。再確認してください。"
+  "hiveReportLaterChange": "このタスクの完了後、他のタスクで次のファイルの変更が報告されました。再確認してください。",
+  "roomArchiveDone": "完了したタスクをアーカイブ",
+  "roomArchiveBody": "完了したタスクをボードから移動します。ルームの履歴、結果、ファイルは残ります。"
 }

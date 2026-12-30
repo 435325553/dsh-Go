@@ -106,6 +106,8 @@ object CrashClassifier {
     private const val NODE_THREAD_FAILED = "#  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))"
     // The fixed guest env command could not execute its shell before DSH started.
     private const val ENV_SHELL_EXEC_FAILED = "/usr/bin/env: '/bin/sh': No such file or directory"
+    private const val PROOT_SIGILL = "proot info: vpid 1: terminated with signal 4"
+    private const val WEB_IMPORT_MISSING = "ReferenceError: existsSync is not defined"
     // PRoot revisions move the assertion without changing its file, function or condition.
     private val PROOT_ASSERT_FAILED = Regex(
         """\./tracee/event\.c:[0-9]+: int handle_tracee_event\(Tracee \*, int\): assertion "IS_IN_SYSENTER\(tracee\)" failed""",
@@ -183,12 +185,15 @@ object CrashClassifier {
         val early = exitCode != 0 && (readyAt == null || now - readyAt <= EARLY_WINDOW_MS)
         val heapFailure = if (exitCode != 0) tail.firstOrNull { HEAP_OOM.matches(it) } else null
         val fatal = tail.firstOrNull(::isFatal) ?: heapFailure?.takeIf { early }
-        val launch = if (readyAt == null && exitCode != 0) tail.firstOrNull {
-            it.startsWith(WEB_OVERLAY) || EXEC_FAILED.matches(it) || it.trimStart() == NODE_THREAD_FAILED ||
-                (!directEngine && (PROOT_EXEC_FAILED.matches(it) || isProotTraceFailure(it) ||
-                (exitCode == 127 && it == ENV_SHELL_EXEC_FAILED))) ||
-                (directEngine && DIRECT_FAILED.any { pattern -> pattern.matches(it) })
-        } ?: (if (directEngine && exitCode == SIGSYS_EXIT) SECCOMP_KILLED else null) else null
+        val launch = if (readyAt == null && exitCode != 0) tail.withIndex().firstOrNull { (index, line) ->
+            line.startsWith(WEB_OVERLAY) || EXEC_FAILED.matches(line) || line.trimStart() == NODE_THREAD_FAILED ||
+                (!directEngine && (PROOT_EXEC_FAILED.matches(line) || isProotTraceFailure(line) ||
+                    (exitCode == 127 && line == ENV_SHELL_EXEC_FAILED) || (exitCode == 132 && line == PROOT_SIGILL))) ||
+                // A plugin's ReferenceError is not evidence that a bundled file needs repair.
+                (line == WEB_IMPORT_MISSING &&
+                    tail.getOrNull(index + 1)?.trimStart()?.startsWith("at file:///opt/dsh-go/local-web.mjs:") == true) ||
+                (directEngine && DIRECT_FAILED.any { pattern -> pattern.matches(line) })
+        }?.value ?: (if (directEngine && exitCode == SIGSYS_EXIT) SECCOMP_KILLED else null) else null
         val kind = when {
             tail.any { NO_SPACE.containsMatchIn(it) } -> FailureKind.NO_SPACE
             fatal == null && launch != null -> FailureKind.LAUNCH_FAILED

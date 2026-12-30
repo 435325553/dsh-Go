@@ -240,6 +240,8 @@ class PhoneController extends Notifier<PhoneState> {
 
   Future<bool> openAccessibilitySettings() => _channel.openAccessibilitySettings();
 
+  Future<bool> setAccessibilityPaused(bool paused) => _thenRefresh(_channel.setAccessibilityPaused(paused));
+
   Future<PhoneResult> grantSecureSettings() => _thenRefresh(_channel.grantSecureSettings());
 
   Future<bool> openAppDetails() => _channel.openAppDetails();

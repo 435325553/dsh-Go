@@ -15,5 +15,9 @@
   "a11yRestoreComputer": "也可以连接电脑，执行一次：",
   "a11yRestoreCopy": "复制授权命令",
   "a11yRestoreCopied": "授权命令已复制",
-  "a11yRestoreIndependentSetup": "在这里配置 Shizuku 或配对自连 ADB，无需打开 Android Shell。完成后返回「自动恢复无障碍」，再点按授权。"
+  "a11yRestoreIndependentSetup": "在这里配置 Shizuku 或配对自连 ADB，无需打开 Android Shell。完成后返回「自动恢复无障碍」，再点按授权。",
+  "a11yRestorePause": "停用 DSH 无障碍并暂停恢复",
+  "a11yRestorePaused": "已暂停自动恢复",
+  "a11yRestoreResume": "恢复 DSH 无障碍",
+  "a11yRestorePauseHint": "会停止依赖此服务的操控任务。其他无障碍服务不受影响。要恢复时，请回到这里手动开启。"
 }

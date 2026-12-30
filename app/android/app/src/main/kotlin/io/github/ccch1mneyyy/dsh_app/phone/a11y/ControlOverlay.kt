@@ -211,7 +211,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
     private var systemIsland = OverlayPrefs.from(overlayPrefs).systemIsland
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == OverlayPrefs.K_OPACITY || key == OverlayPrefs.K_AUTO_FOLD || key == OverlayPrefs.K_EDGE_GLOW ||
-            key == OverlayPrefs.K_GLOW_ON_ACTION_ONLY || key == OverlayPrefs.K_SYSTEM_ISLAND) {
+            key == OverlayPrefs.K_GLOW_ON_ACTION_ONLY || key == OverlayPrefs.K_ACTION_CURSOR || key == OverlayPrefs.K_SYSTEM_ISLAND) {
             main.post { onPrefsChanged() }
         }
     }
@@ -415,6 +415,8 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         if (changed) SystemClock.sleep(80) // input windows update a frame after the layout
     }
 
+    fun deferAutoFold(until: Long) { fold.captureUntil = until }
+
     /** Paired hides for full-display screenshots; captures may overlap. */
     fun hideForCapture(hide: Boolean) { captureHiddenResult(hide, false) }
 
@@ -469,7 +471,7 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             confirmCard?.root?.visibility = v
             handoffCard?.root?.visibility = v
             screen?.setHidden(captureHidden)
-            beam.setHidden(captureHidden || passThrough)
+            syncBeamVisibility()
         }
         return hide && (pill != null || confirmCard != null || handoffCard != null || screen != null || beam.attached)
     }
@@ -830,7 +832,20 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         val on = glowPrefs.showEdgeGlow(executing, paused, asking) &&
             pill != null && !stoppedNote && handoffCard == null && !onBackground()
         beam.set(on = on, paused = paused, asking = asking)
-        beam.setHidden(captureHidden || passThrough)
+        if (!cursorAllowed()) beam.cursor(null)
+        syncBeamVisibility()
+    }
+
+    private fun cursorAllowed() = glowPrefs.actionCursor && !paused && !waiting() && !captureHidden &&
+        pill != null && !stoppedNote && handoffCard == null && !onBackground()
+
+    /** Admission already ran on the worker. Never hold up dispatch for an animation. */
+    fun showCursor(stroke: ActionCursor) {
+        main.post { if (cursorAllowed()) beam.cursor(stroke) }
+    }
+
+    private fun syncBeamVisibility() {
+        beam.setHidden(captureHidden || passThrough && !cursorAllowed(), passing = passThrough)
     }
 
     /** 「已解除限制」 in bold over what is lifted (「系统设置、密码和验证码」), a size smaller. */
@@ -1688,7 +1703,8 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         }
         fold.setAutoFold(p.autoFold, now())
         // 屏幕边缘光效 turned off fades the glow out at once; turned on, it fades in for a live task.
-        if (p.edgeGlow != glowPrefs.edgeGlow || p.glowOnActionOnly != glowPrefs.glowOnActionOnly) {
+        if (p.edgeGlow != glowPrefs.edgeGlow || p.glowOnActionOnly != glowPrefs.glowOnActionOnly ||
+            p.actionCursor != glowPrefs.actionCursor) {
             glowPrefs = p
             syncBeam()
         }
@@ -1981,9 +1997,9 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
             update(root, params)
             any = true
         }
-        // The beam never takes a touch; while a stroke is injected it is not drawn at all.
+        // Only the optional pointer draws in the non-touchable window during injection.
         if (beam.attached) {
-            beam.setHidden(captureHidden || on)
+            syncBeamVisibility()
             any = true
         }
         return any

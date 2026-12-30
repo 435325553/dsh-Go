@@ -1072,6 +1072,26 @@ void main() {
     await _unmount(tester);
   });
 
+  testWidgets('#4425 a pet screenshot opens on the selected external agent, unsent', (tester) async {
+    natives(tester);
+    SharedPreferences.setMockInitialValues({PetPrefsController.keys.screenshotHere: true});
+    final image = cached('pet-shot.png', tinyPng);
+    final harness = ChatHarness();
+    final agent = _SharedAgent();
+    final scope = await _pump(tester, harness, agent: agent);
+    await tester.enterText(find.descendant(of: find.byType(Composer), matching: find.byType(TextField)), '原会话草稿');
+    await _entries.push({'kind': 'screenshot', 'path': image.path});
+    await _settle(tester, () => _tray(tester).isNotEmpty);
+    expect(agent.opens, 1);
+    expect(_tray(tester), ['pet-shot.png']);
+    expect(scope.read(agentChatProvider).pending, isNull);
+    expect(scope.read(composeInboxProvider), isEmpty);
+    expect(scope.read(draftStoreProvider).drafts.values.map((d) => d.text), contains('原会话草稿'));
+    expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
+    expect(image.existsSync(), isFalse);
+    await _unmount(tester);
+  });
+
   testWidgets('a pet screenshot opens an editable image draft without sending or losing text', (tester) async {
     natives(tester);
     final image = cached('screenshot.png', tinyPng);

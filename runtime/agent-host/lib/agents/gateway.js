@@ -857,6 +857,7 @@ export function createChannelGateway({
               ...signatureOptions,
               omitStreamOptions,
               legacyMaxTokens,
+              deepseekChat: url.startsWith('https://api.deepseek.com/'),
               passReasoningEffort: Boolean(cand.channel?.passReasoningEffort),
             });
             ir = resObj.ir;
@@ -981,6 +982,7 @@ export function createChannelGateway({
           const translatedResp = translateResponse(upstreamProtocol, inboundProtocol, upJson, {
             model: requestedModel || targetModel,
             ...signatureOptions,
+            responseTools: ir?.responseTools,
             onResponsesCompleted,
           });
           return sendJson(res, 200, translatedResp);
@@ -1004,6 +1006,8 @@ export function createChannelGateway({
           ? createStreamTranslator(upstreamProtocol, inboundProtocol, {
               model: requestedModel || targetModel,
               ...signatureOptions,
+              responseTools: ir?.responseTools,
+              tools: ir?.tools,
               onResponsesCompleted,
               redactError: msg => redactSecrets(msg, secrets),
             })

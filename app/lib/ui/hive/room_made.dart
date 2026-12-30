@@ -9,17 +9,22 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gpt_markdown/custom_widgets/svg_image.dart' show memorySvg;
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/hive_state.dart';
+import '../chat/artifact_preview.dart' show CachedPdfPreview;
 import '../chat/render/markdown_body.dart';
+import '../chat/render/markdown_image.dart' show MarkdownImageScope;
 import '../common/app_sheet.dart';
 import '../common/smooth_size.dart';
 import '../theme/app_icons.dart';
@@ -32,6 +37,32 @@ final _madeProvider = FutureProvider.autoDispose.family<HiveMadePreview, (HiveWa
   (ref, key) => key.$1.roomMadePreview(key.$2, key.$3, key.$4),
   retry: (_, _) => null,
 );
+
+// PDF renderers need a path. Only cache the bytes returned by room-made,
+// never open the task's path on this phone or another connected host.
+final roomPdfFileProvider = FutureProvider.autoDispose.family<File, Uint8List>((ref, bytes) async {
+  final dir = await (await getTemporaryDirectory()).createTemp('hive-report-');
+  Future<void> remove() async {
+    try {
+      await dir.delete(recursive: true);
+    } on FileSystemException {
+      // A desktop PDF reader can still have the temporary copy open.
+    }
+  }
+
+  try {
+    final file = await File('${dir.path}/report.pdf').writeAsBytes(bytes);
+    if (ref.mounted) {
+      ref.onDispose(remove);
+    } else {
+      await remove();
+    }
+    return file;
+  } catch (_) {
+    await remove();
+    rethrow;
+  }
+}, retry: (_, _) => null);
 
 /// What a file is called, off its [path].
 String madeName(String path) => path.split(RegExp(r'[/\\]')).last;
@@ -127,14 +158,27 @@ class _Made extends ConsumerWidget {
       body = note(l10n.hiveFilesElsewhere);
     } else {
       body = switch (current?.bytes) {
-        final value? when _pictures.contains(kind) => InteractiveViewer(
-          child: Padding(padding: const EdgeInsets.all(16), child: Image.memory(value)),
+        final value? when kind == 'pdf' =>
+          ref
+              .watch(roomPdfFileProvider(value))
+              .when(
+                data: (file) => CachedPdfPreview(file: file),
+                error: (_, _) => note(l10n.viewArtifactPdfFailed),
+                loading: () => const Center(child: CircularProgressIndicator()),
+              ),
+        final value? when _pictures.contains(kind) || kind == 'svg' => InteractiveViewer(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: kind == 'svg'
+                ? memorySvg(value, fit: BoxFit.contain, error: (_) => note(l10n.roomMadeNoPreview))
+                : Image.memory(value, errorBuilder: (_, _, _) => note(l10n.roomMadeNoPreview)),
+          ),
         ),
         // Text reads as text whatever it is called; anything with a zero byte in it is not text.
         final value? when !value.take(2048).contains(0) => SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
           child: kind == 'md' || kind == 'markdown'
-              ? MarkdownBody(text: utf8.decode(value, allowMalformed: true))
+              ? MarkdownImageScope(sessionId: null, child: MarkdownBody(text: utf8.decode(value, allowMalformed: true)))
               : SelectableText(
                   utf8.decode(value, allowMalformed: true),
                   style: AppType.mono(size: 12.5, height: 1.5, color: scheme.onSurface),
@@ -212,7 +256,7 @@ class RoomMadeList extends StatefulWidget {
 
   final HiveRoom room;
 
-  static bool has(HiveRoom room) => room.view.tasks.values.any((task) => task.made.isNotEmpty);
+  static bool has(HiveRoom room) => room.view.allTasks.values.any((task) => task.made.isNotEmpty);
 
   @override
   State<RoomMadeList> createState() => _RoomMadeListState();

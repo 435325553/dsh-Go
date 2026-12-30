@@ -313,7 +313,8 @@ class VoiceCallController extends ChangeNotifier {
 
   Future<void> start() async {
     unawaited(const DiagnosticsChannel().recordVoiceStage('call_started'));
-    _replySub = conversation.replies.listen(_onReply);
+    // A minimized call can outlive the character that owned its microphone.
+    _replySub = conversation.replies.listen(_onReply, onDone: () => hangUp(CallHangUp.pageClosed));
     _audioSub = audio.events.listen(_onAudio);
     final chosen = await choices();
     if (_disposed || _phase == CallPhase.ended) return;

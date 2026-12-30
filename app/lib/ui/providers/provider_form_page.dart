@@ -15,6 +15,7 @@ import '../../state/draft_store.dart' show chatDraftOwnerProvider;
 import '../../state/providers_state.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
+import '../common/capsule_chip.dart';
 import '../common/discard_guard.dart';
 import '../common/expand_reveal.dart';
 import '../common/field_paste.dart';
@@ -1004,6 +1005,7 @@ Future<ModelPickerResult?> showModelPicker(
   required Map<String, ProviderModelSpec> added,
   ModelDefaults defaults = const ModelDefaults(),
   Set<String>? picked,
+  Set<String> unlisted = const {},
   String Function(int count)? confirmLabel,
 }) => showAppSheet<ModelPickerResult>(
   context,
@@ -1014,6 +1016,7 @@ Future<ModelPickerResult?> showModelPicker(
     added: added,
     defaults: defaults,
     picked: picked,
+    unlisted: unlisted,
     confirmLabel: confirmLabel,
   ),
 );
@@ -1025,6 +1028,7 @@ class ModelPickerSheet extends StatefulWidget {
     required this.added,
     this.defaults = const ModelDefaults(),
     this.picked,
+    this.unlisted = const {},
     this.confirmLabel,
   });
 
@@ -1035,6 +1039,10 @@ class ModelPickerSheet extends StatefulWidget {
 
   /// What starts ticked; null ticks a short list whole and a long one not at all.
   final Set<String>? picked;
+
+  /// Saved channel IDs absent from the latest response. A partial catalog
+  /// doesn't imply removal, so these start selected like other saved IDs.
+  final Set<String> unlisted;
 
   /// The button's words for a choice of this many; null says they are being added.
   final String Function(int count)? confirmLabel;
@@ -1061,6 +1069,7 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
   // mark an existing route for removal.
   late final _omitted = widget.added.keys.toSet().difference({for (final m in widget.candidates) m.id});
   String _query = '';
+  bool _onlyUnlisted = false;
 
   void _toggleField(String id, _ModelField field) => setState(() {
     final fields = _updates[id] ??= {};
@@ -1070,9 +1079,12 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
 
   List<DiscoveredModel> get _visible {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return widget.candidates;
+    final models = _onlyUnlisted
+        ? widget.candidates.where((m) => widget.unlisted.contains(m.id)).toList()
+        : widget.candidates;
+    if (q.isEmpty) return models;
     return [
-      for (final m in widget.candidates)
+      for (final m in models)
         if (m.id.toLowerCase().contains(q) ||
             (m.name?.toLowerCase().contains(q) ?? false) ||
             (widget.added[m.id]?.label.toLowerCase().contains(q) ?? false))
@@ -1112,6 +1124,18 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetTitleBar(l10n.engineProviderSelectModels),
+            if (widget.unlisted.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(inset, 0, inset, 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: CapsuleChoiceChip(
+                    label: '${l10n.engineModelsNotListed} (${widget.unlisted.length})',
+                    selected: _onlyUnlisted,
+                    onSelected: () => setState(() => _onlyUnlisted = !_onlyUnlisted),
+                  ),
+                ),
+              ),
             if (widget.candidates.length + _omitted.length > ModelPickerSheet.shortList)
               Padding(
                 padding: const EdgeInsets.fromLTRB(inset, 0, inset, 8),
@@ -1183,6 +1207,7 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
                           return _CandidateRow(
                             model: m,
                             checked: added || _picked.contains(m.id),
+                            unlisted: widget.unlisted.contains(m.id),
                             added: added,
                             onTap: added ? null : () => _toggle(m.id),
                           );
@@ -1221,12 +1246,36 @@ class _ModelPickerSheetState extends State<ModelPickerSheet> {
   }
 }
 
+/// Display the service's declarations without changing manual model limits.
+String discoveredModelSummary(L10n l10n, DiscoveredModel model) {
+  final levels = {...?model.efforts, ?model.defaultEffort};
+  return [
+    if (model.name != null && model.name != model.id) model.name!,
+    if (model.contextWindow case final c?) l10n.engineProviderContext(formatTokens(c)),
+    if (model.maxTokens case final max?) '${l10n.engineModelMaxOutput} ${formatTokens(max)}',
+    if (model.inputModalities case final types? when types.isNotEmpty)
+      '${l10n.engineModelInputType} ${types.join('/')}',
+    if (model.outputModalities case final types? when types.isNotEmpty)
+      '${l10n.channelModelOutputType} ${types.join('/')}',
+    if (model.tools case final tools?) tools ? l10n.channelModelTools : l10n.channelModelNoTools,
+    if (levels.isNotEmpty)
+      '${l10n.viewModelEffort} ${levels.map((level) => level == model.defaultEffort ? '$level (${l10n.commonDefault})' : level).join('/')}',
+  ].join(' · ');
+}
+
 class _CandidateRow extends StatelessWidget {
-  const _CandidateRow({required this.model, required this.checked, required this.added, required this.onTap});
+  const _CandidateRow({
+    required this.model,
+    required this.checked,
+    required this.added,
+    required this.unlisted,
+    required this.onTap,
+  });
 
   final DiscoveredModel model;
   final bool checked;
   final bool added;
+  final bool unlisted;
   final VoidCallback? onTap;
 
   @override
@@ -1235,13 +1284,13 @@ class _CandidateRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
     final subtitle = [
-      if (model.name != null && model.name != model.id) model.name!,
-      if (model.contextWindow case final c?) l10n.engineProviderContext(formatTokens(c)),
-    ].join(' · ');
+      if (unlisted) l10n.engineModelsNotListed,
+      discoveredModelSummary(l10n, model),
+    ].where((part) => part.isNotEmpty).join(' · ');
     return Semantics(
       checked: checked,
       enabled: onTap != null,
-      label: model.id,
+      label: subtitle.isEmpty ? model.id : '${model.id}, $subtitle',
       excludeSemantics: true,
       onTap: onTap,
       child: InkWell(
@@ -1269,12 +1318,7 @@ class _CandidateRow extends StatelessWidget {
                       ),
                       if (subtitle.isNotEmpty) ...[
                         const SizedBox(height: 1),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary),
-                        ),
+                        Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: colors.textTertiary)),
                       ],
                     ],
                   ),

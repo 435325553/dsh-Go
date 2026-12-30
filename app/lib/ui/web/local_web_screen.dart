@@ -56,6 +56,7 @@ class LocalWebScreen extends ConsumerWidget {
         localEngine: true,
         unauthorizedHint: context.l10n.webLocalAuthRejected,
         dshWeb: true,
+        mobileEnterSends: ref.watch(settingsProvider.select((s) => s.mobileWebEnterSends)),
         phoneLayout: phoneLayout,
         hybridComposition: hybrid,
         openTarget: target,

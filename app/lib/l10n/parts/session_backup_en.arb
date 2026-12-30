@@ -27,5 +27,7 @@
   "backupOnPhone": "Backups on this phone",
   "backupEmpty": "No backups yet. They live only on this phone and are removed if you uninstall the app.",
   "backupRestore": "Restore to current workspace",
-  "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe."
+  "backupDeleteConfirm": "Delete this local backup and its restore records? The chat on your host stays safe.",
+  "backupOnlyNew": "Skip backed-up chats with no new messages",
+  "backupNoNewMessages": "The selected chat backups are up to date."
 }

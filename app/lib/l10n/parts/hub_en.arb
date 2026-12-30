@@ -450,5 +450,10 @@
   "hubSessionSearchLoaded": "Search loaded messages",
   "hubSessionSearchLoadedEmpty": "No matches in the loaded questions and replies.",
   "hubCompactColumns": "Side by side on smaller screens",
-  "hubCompactColumnsHint": "Keep the chat list beside the conversation on an open foldable or small tablet when space allows. Opening details may fold the list into a column of icons."
+  "hubCompactColumnsHint": "Keep the chat list beside the conversation on an open foldable or small tablet when space allows. Opening details may fold the list into a column of icons.",
+  "hubMobileWebEnterSends": "Send on Enter in the mobile web view",
+  "hubMobileWebEnterSendsHint": "For the updated built-in DSH web view. Enter inserts a new line when off. Shift+Enter still inserts a new line when on.",
+  "hubHideReplyFork": "Move Fork to the More menu",
+  "hubHideReplyRegenerate": "Move Regenerate to the More menu",
+  "hubSessionQuestionIndex": "Your questions"
 }

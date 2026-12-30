@@ -70,6 +70,37 @@ void main() {
     runClock = DateTime.now;
   });
 
+  for (final fork in [true, false]) {
+    testWidgets('#4503 move just one shortcut to More (fork: $fork)', (tester) async {
+      usePhoneView(tester);
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: AssistantMessage(
+              item: const AssistantChatItem(id: 'reply', seq: 1, text: '回答', reasoning: ''),
+              showActions: true,
+              onBranch: () {},
+              onRegenerate: () {},
+            ),
+          ),
+          overrides: [
+            settingsProvider.overrideWith(
+              () => TestSettings(AppSettings(loaded: true, hideReplyFork: fork, hideReplyRegenerate: !fork)),
+            ),
+          ],
+        ),
+      );
+      await pumpFrames(tester, 6);
+      expect(find.byTooltip('复制'), findsOneWidget);
+      expect(find.byTooltip('从这里分叉'), fork ? findsNothing : findsOneWidget);
+      expect(find.byTooltip('重新回答'), fork ? findsOneWidget : findsNothing);
+      await tester.tap(find.byTooltip('更多'));
+      await pumpFrames(tester);
+      expect(find.text('从这里分叉'), findsOneWidget);
+      expect(find.text('重新回答'), findsOneWidget);
+    });
+  }
+
   group('turnFooter & tokenCount', () {
     test('TurnFootnote.variants omits token count and speed when showTokens is false', () {
       final trace = runInfoState(finished: true).turns.single;

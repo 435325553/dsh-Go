@@ -130,5 +130,7 @@
   "searchKwSlimMode": "simple,simplificar,ocultar,reducir,demasiadas funciones,compañero,sala,taberna,mascota,Isla de la Ballena,comunidad,foro",
   "searchKwAgents": "agentes,Claude,Codex,Antigravity,agy,agente externo,inicio de sesión de agente,modo de permisos",
   "searchKwAgentChannels": "canal personalizado,canal de terceros,retransmisor,agregador,clave API,inicio de sesión oficial,OAuth,puerta de enlace local,cambiar canal",
-  "searchKwMoveDevice": "cambiar de móvil,teléfono nuevo,transferir ajustes"
+  "searchKwMoveDevice": "cambiar de móvil,teléfono nuevo,transferir ajustes",
+  "searchKwHideReplyFork": "ocultar bifurcación,ramificar conversación,botones de respuesta,menú más",
+  "searchKwHideReplyRegenerate": "ocultar regenerar,reintentar,generar de nuevo,botones de respuesta,menú más"
 }

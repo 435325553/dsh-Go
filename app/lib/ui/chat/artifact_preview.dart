@@ -23,6 +23,7 @@ import '../../l10n/l10n.dart';
 import '../../media/gallery.dart' show imageProviderBytes, mediaChannelProvider;
 import '../../media/video.dart';
 import '../../plugins/native/native_model.dart' show NativeSurface;
+import '../../state/agent_workspace.dart';
 import '../../state/artifact_files.dart';
 import '../../state/artifacts.dart';
 import '../../state/image_snapshots.dart';
@@ -219,7 +220,7 @@ Future<void> runArtifactAction(
       if (context.mounted) await copyPath(context, target.path);
       return;
     }
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(sessionId));
     switch (action) {
       case ArtifactAction.open:
         await files.open(sessionId, target);
@@ -476,32 +477,35 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
 
   Future<void> _menu() async {
     final epoch = _selectionEpoch;
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     final artifact = _artifact;
     final action = await showArtifactMenu(
       context,
       artifact: artifact,
       canFetch: files.canFetch,
+      source: files,
       officeToPdf: files.canConvertOffice,
-      extraBuilder: (sheet) => NativeContextActionGroups(
-        surface: NativeSurface.artifactsActions,
-        scope: DshGoScope(
-          sessionId: widget.sessionId,
-          path: artifact.path,
-          artifactId: nativeArtifactId(artifact),
-          backend: 'dsh',
-        ),
-        pathForFilter: artifact.path,
-        hostContext: context,
-        hostRef: ref,
-        onBeforeRun: () => Navigator.pop(sheet),
-      ),
+      extraBuilder: isAgentWorkspace(widget.sessionId)
+          ? null
+          : (sheet) => NativeContextActionGroups(
+              surface: NativeSurface.artifactsActions,
+              scope: DshGoScope(
+                sessionId: widget.sessionId,
+                path: artifact.path,
+                artifactId: nativeArtifactId(artifact),
+                backend: 'dsh',
+              ),
+              pathForFilter: artifact.path,
+              hostContext: context,
+              hostRef: ref,
+              onBeforeRun: () => Navigator.pop(sheet),
+            ),
     );
     if (action != null && mounted && epoch == _selectionEpoch) await _act(action);
   }
 
   List<Widget> get _actions => [
-    if (isDesktop && ref.watch(artifactFilesProvider.select((files) => files.canFetch)))
+    if (isDesktop && ref.watch(artifactFilesFor(widget.sessionId).select((files) => files.canFetch)))
       GlassIconButton(
         icon: ArtifactAction.open.icon,
         tooltip: context.l10n.chatOpenInDefaultApp,
@@ -520,9 +524,14 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
   // The browser navigates within this session's workspace. Don't reinterpret
   // a sibling project's absolute path as a relative path under the current one.
   bool _openDirectory() {
-    final root = ref.read(workspaceRootProvider(widget.sessionId));
+    var root = ref.read(workspaceRootProvider(widget.sessionId));
     if (root == null || _artifact.origin != ArtifactOrigin.linked) return false;
-    final path = _artifact.path;
+    var path = _artifact.path;
+    // Agent links use the Host's separators even on a phone.
+    if (isAgentWorkspace(widget.sessionId) && RegExp(r'^[A-Za-z]:[/\\]').hasMatch(root)) {
+      root = root.replaceAll(r'\', '/');
+      path = path.replaceAll(r'\', '/');
+    }
     final prefix = root.endsWith('/') ? root : '$root/';
     if (path != root && !path.startsWith(prefix)) return false;
     final rel = path == root ? '' : path.substring(prefix.length).replaceFirst(RegExp(r'/$'), '');
@@ -546,6 +555,14 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    // A wide preview can outlive the conversation that supplied its bytes.
+    if (isAgentWorkspace(widget.sessionId) && ref.watch(agentWorkspaceProvider(widget.sessionId)) == null) {
+      return _FramePage(
+        title: context.l10n.hubTabFiles,
+        actions: const [],
+        child: PreviewNotice(icon: AppIcons.disconnected, title: context.l10n.botsFullTextChanged),
+      );
+    }
     ref.listen(workspaceSourceProvider(widget.sessionId), (_, _) {
       // Keep a pending refresh for the selected file.
       if (_directory != null) setState(() => _directory = null);
@@ -557,7 +574,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     }
     final l10n = context.l10n;
     // Only Office files depend on the connection (can the Host convert?).
-    final office = isOfficePath(_artifact.path) ? ref.watch(artifactFilesProvider) : null;
+    final office = isOfficePath(_artifact.path) ? ref.watch(artifactFilesFor(widget.sessionId)) : null;
     final convert = office?.canConvertOffice ?? false;
     final textMode = _officeTextMode(_extensionOf(_artifact.path));
     final textToggle = textMode != null && convert && (office?.canFetch ?? false);
@@ -590,7 +607,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
             name: artifact.name,
             load: () async {
               final file = await ref
-                  .read(artifactFilesProvider)
+                  .read(artifactFilesFor(widget.sessionId))
                   .materialize(widget.sessionId, await _absolute(ref, widget.sessionId, artifact));
               return file.readAsBytes();
             },
@@ -1396,7 +1413,7 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
   }
 
   Future<List<SheetGrid>> _workbook() async {
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     if (!files.isLocal) {
       final source = ref.read(workspaceSourceProvider(widget.sessionId));
       final stat = await source?.stat(widget.artifact.path);
@@ -1496,6 +1513,35 @@ class _TablePreviewState extends ConsumerState<_TablePreview> {
 
 // ── PDF and Office ──────────────────────────────────────────────────────────
 
+/// Renders an authorized local copy without resolving the original path again.
+class CachedPdfPreview extends ConsumerWidget {
+  const CachedPdfPreview({super.key, required this.file});
+
+  final File file;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    if (isDesktop) {
+      // Open the cached PDF itself, including conversions made on the Host.
+      final name = file.uri.pathSegments.last;
+      return PreviewNotice(
+        glyph: FileGlyph(name: name, size: 56),
+        title: name,
+        actionLabel: l10n.chatOpenInDefaultApp,
+        onAction: () async {
+          try {
+            await ref.read(filesChannelProvider).open(file.path, name: name, mime: 'application/pdf');
+          } catch (e) {
+            if (context.mounted) ScaffoldMessenger.of(context).showBriefNotice(artifactErrorText(e));
+          }
+        },
+      );
+    }
+    return _PdfPages(key: ValueKey(file.path), path: file.path);
+  }
+}
+
 class _PdfPreview extends ConsumerStatefulWidget {
   const _PdfPreview({
     super.key,
@@ -1539,7 +1585,7 @@ class _PdfPreviewState extends ConsumerState<_PdfPreview> {
 
   Future<void> _load() async {
     final token = ++_token;
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     try {
       final File file;
       if (widget.office) {
@@ -1575,26 +1621,7 @@ class _PdfPreviewState extends ConsumerState<_PdfPreview> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final file = _file;
-    if (file != null) {
-      if (isDesktop) {
-        // The toolbar still opens the original. This button opens the PDF
-        // produced by the Host, even when no Office app is installed.
-        final name = file.uri.pathSegments.last;
-        return PreviewNotice(
-          glyph: FileGlyph(name: name, size: 56),
-          title: name,
-          actionLabel: l10n.chatOpenInDefaultApp,
-          onAction: () async {
-            try {
-              await ref.read(filesChannelProvider).open(file.path, name: name, mime: 'application/pdf');
-            } catch (e) {
-              if (context.mounted) ScaffoldMessenger.of(context).showBriefNotice(artifactErrorText(e));
-            }
-          },
-        );
-      }
-      return _PdfPages(key: ValueKey(_shown), path: file.path);
-    }
+    if (file != null) return CachedPdfPreview(key: ValueKey(_shown), file: file);
     if (_error case final error?) {
       if (widget.office && _problemOf(error).fix == _Fix.retry) {
         // Conversion failed: the phone's own apps stay one tap away.
@@ -1672,7 +1699,7 @@ class _ImagePreviewState extends ConsumerState<_ImagePreview> {
 
   Future<void> _load() async {
     final token = ++_token;
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     try {
       if (!files.isLocal && !widget.artifact.snapshotImage) {
         final stat = await ref.read(workspaceSourceProvider(widget.sessionId))?.stat(widget.artifact.path);

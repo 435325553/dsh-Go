@@ -35,6 +35,7 @@ class _Socket extends StreamView<dynamic> implements WebSocket {
     }
     final request = message as Map<String, Object?>, op = request['op'];
     host.ops.add(op);
+    host.requests.add(request);
     void answer(Object? result) => send({'id': request['id'], 'ok': true, 'result': result});
     switch (op) {
       case 'link' when host.links:
@@ -53,6 +54,16 @@ class _Socket extends StreamView<dynamic> implements WebSocket {
           unawaited(gate.future.then((_) => answer(reply)));
         } else {
           answer(reply);
+        }
+      case 'session-earlier':
+        if (host.earlier case final page?) {
+          unawaited(page.future.then(answer));
+        } else {
+          send({
+            'id': request['id'],
+            'ok': false,
+            'error': {'code': 'history-expired'},
+          });
         }
       case 'permission':
         answer(host.already == null ? {} : {'already': host.already});
@@ -85,6 +96,8 @@ class _Host {
   final bool links;
   final node = HiveNode('host');
   final ops = <Object?>[];
+  final requests = <Map<String, Object?>>[];
+  Completer<Object?>? earlier;
   final events = <Object?>[];
   var bytes = 0;
   var ignoreOpen = false;
@@ -112,6 +125,346 @@ Iterable<Object?> texts(List<Map<String, Object?>> events) => events.map((event)
 Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
+  _Host paged() {
+    final host = _Host();
+    for (var i = 1; i <= 65; i++) {
+      host.tell({'type': 'turn.start', 'turn': i, 'text': 'start $i'});
+      host.tell({'type': 'turn.end', 'turn': i, 'text': 'end $i'});
+    }
+    host.attachFields = {
+      'instanceId': 'current',
+      'activeTurn': null,
+      'cost': {'amount': 17, 'currency': 'USD', 'source': 'reported'},
+      'history': {
+        'epoch': host.node.feed('s/$key').epoch,
+        'before': 71,
+        'seed': [
+          {'type': 'session.ready', 'text': 'seed'},
+        ],
+      },
+    };
+    return host;
+  }
+
+  test('a retained task and the first whole turn load without an empty earlier page', () async {
+    final host = _Host(), channel = host.channel();
+    final feed = host.node.feed('s/$key', maxEntries: 4);
+    final task = {'type': 'task.start', 'taskId': 'active', 'text': 'work'};
+    host.tell({'type': 'turn.start', 'turn': 1});
+    host.say('prompt');
+    host.tell(task);
+    host.say('orphan reply');
+    host.tell({'type': 'turn.start', 'turn': 2, 'text': 'start 2'});
+    host.tell({'type': 'turn.end', 'turn': 2, 'text': 'end 2'});
+    expect(feed.floor, 2);
+    host.attachFields = {
+      'instanceId': 'current',
+      'history': {
+        'epoch': feed.epoch,
+        'before': 5,
+        'hasEarlier': false,
+        'seed': [task],
+      },
+    };
+    final first = await channel.attach(key);
+    expect(texts(first.events), ['work', 'start 2', 'end 2']);
+    expect(first.history, isNull);
+    host.tell({'type': 'turn.start', 'turn': 3, 'text': 'start 3'});
+    await settle();
+    final again = await channel.attach(key);
+    expect(texts(again.events), ['work', 'start 2', 'end 2', 'start 3']);
+    expect(again.history, isNull);
+  });
+
+  test('windowed first attach keeps the tail live and a reconnect keeps the older pages too', () async {
+    final host = paged(), channel = host.channel(), pushed = <Object?>[];
+    channel.pushes.listen((push) {
+      if (push is AgentEventsPush) pushed.addAll(texts(push.events));
+    });
+    final attachment = await channel.attach(key);
+    expect(host.requests.last['historyTurns'], 30);
+    expect(attachment.events, hasLength(61));
+    expect(texts(attachment.events).take(3), ['seed', 'start 36', 'end 36']);
+    expect(attachment.session.cost?.amount, 17);
+    final cursor = attachment.history!;
+    expect(cursor.before, 71);
+    host.earlier = Completer();
+    final pending = channel.earlier(attachment.session, cursor);
+    host.say('new');
+    await settle();
+    expect(pushed, ['new']);
+    expect(host.requests.last['before'], 71);
+    expect(host.requests.last['instanceId'], 'current');
+    expect(host.requests.last['epoch'], cursor.epoch);
+    host.earlier!.complete({
+      'history': {
+        'epoch': cursor.epoch,
+        'before': 11,
+        'seed': [
+          {'type': 'session.ready', 'text': 'earlier seed'},
+        ],
+      },
+      'events': host.node.feed('s/$key').after(10).take(60).map((e) => e[1]).toList(),
+    });
+    final page = await pending;
+    expect(page.history?.before, 11);
+    final merged = page.prepend(cursor, attachment.events);
+    expect(merged, hasLength(121));
+    expect(texts(merged).take(2), ['earlier seed', 'start 6']);
+    expect(texts(merged), isNot(contains('seed')));
+    expect(texts(merged).last, 'end 65');
+    host.socket.drop();
+    await settle();
+    host.say('missed');
+    final again = await channel.attach(key);
+    expect(again.history?.before, 11);
+    expect(texts(again.events), [...texts(merged), 'new', 'missed']);
+    expect(pushed, ['new']);
+    host.earlier = Completer()
+      ..complete({'events': host.node.feed('s/$key').after(0).take(10).map((e) => e[1]).toList()});
+    final last = await channel.earlier(again.session, again.history!);
+    expect(last.history, isNull);
+    await channel.detach(key);
+    final detached = await channel.attach(key);
+    expect(detached.history, isNull);
+    expect(detached.events, hasLength(132));
+    expect(texts(detached.events).first, 'start 1');
+  });
+
+  test('resetting a session fences a pending older page, a child reset leaves it alone', () async {
+    final host = paged()..earlier = Completer(), channel = host.channel();
+    final first = await channel.attach(key);
+    final page = channel.earlier(first.session, first.history!);
+    host.tell({'type': 'session.reset', 'parentCallId': 'child'});
+    await settle();
+    expect((await channel.attach(key)).history, same(first.history));
+    host.tell({'type': 'session.reset'});
+    await settle();
+    host.earlier!.complete({'events': []});
+    await expectLater(page, throwsA(isA<DshClosedException>()));
+    expect((await channel.attach(key)).history, isNull);
+  });
+
+  for (final first in [1, 69]) {
+    test('a streamed page from $first stops at the boundary while the original tail stays subscribed', () async {
+      final host = paged()..earlier = Completer(), channel = host.channel();
+      final view = await channel.attach(key);
+      await settle();
+      final cursor = view.history!;
+      final pending = channel.earlier(view.session, cursor);
+      final updates = <Object?>[];
+      channel.pushes.listen((push) {
+        if (push is AgentEventsPush) updates.addAll(texts(push.events));
+      });
+      host.say('during');
+      host.earlier!.complete({
+        'events': [],
+        'streamFrom': first,
+        if (first > 1) 'history': {'epoch': cursor.epoch, 'before': first},
+      });
+      final older = await pending;
+      expect(host.requests.last['feed'], isTrue);
+      expect(texts(older.events), [
+        for (var i = (first + 1) ~/ 2; i <= 35; i++) ...['start $i', 'end $i'],
+      ]);
+      host.say('after');
+      await settle();
+      expect(updates, ['during', 'after']);
+      expect(host.node.feed('s/$key').readers, hasLength(1));
+      await channel.detach(key);
+      final again = await channel.attach(key);
+      expect(again.history?.before, first > 1 ? first : null);
+      expect(texts(again.events), [...texts(older.events), ...texts(view.events).skip(1), 'during', 'after']);
+    });
+  }
+
+  for (final action in ['detach', 'session.reset', 'host.closed', 'drop']) {
+    test('a paused history stream is cancelled immediately on $action', () async {
+      final host = paged()..earlier = Completer(), channel = host.channel();
+      final view = await channel.attach(key);
+      await settle();
+      final cursor = view.history!;
+      host.ignoreOpen = true;
+      final stale = channel.earlier(view.session, cursor);
+      host.earlier!.complete({
+        'events': [],
+        'streamFrom': 69,
+        'history': {'epoch': cursor.epoch, 'before': 69},
+      });
+      final discarded = expectLater(stale, throwsA(isA<DshClosedException>()));
+      await settle();
+      host.ignoreOpen = false;
+      switch (action) {
+        case 'detach':
+          await channel.detach(key);
+        case 'drop':
+          host.socket.drop();
+        default:
+          host.tell({'type': action});
+      }
+      await discarded.timeout(const Duration(seconds: 1));
+      if (action == 'detach' || action == 'drop') {
+        final again = await channel.attach(key);
+        expect(again.history, same(cursor));
+        expect(texts(again.events), texts(view.events));
+      }
+    });
+  }
+
+  void appendTurns(_Host host, int first, int last) {
+    final feed = host.node.feed('s/$key');
+    var pos = feed.head;
+    feed.accept([
+      for (var i = first; i <= last; i++) ...[
+        [
+          ++pos,
+          {'type': 'turn.start', 'turn': i},
+        ],
+        [
+          ++pos,
+          {'type': 'turn.end', 'turn': i},
+        ],
+      ],
+    ]);
+  }
+
+  test('a once short conversation uses the new window if retention cut through its first turn', () async {
+    final host = _Host(), channel = host.channel();
+    final feed = host.node.feed('s/$key', maxEntries: 20001);
+    host.attachFields = {'instanceId': 'current'};
+    host.tell({'type': 'turn.start', 'turn': 1});
+    host.tell({'type': 'user.message', 'text': 'old question'});
+    host.tell({'type': 'assistant.message', 'text': 'old answer'});
+    host.tell({'type': 'turn.end', 'turn': 1});
+    expect((await channel.attach(key)).history, isNull);
+    await channel.detach(key);
+    appendTurns(host, 2, 10000);
+    host.tell({'type': 'host.state'});
+    final before = feed.head - 60;
+    host.attachFields = {
+      'instanceId': 'current',
+      'history': {'epoch': feed.epoch, 'before': before},
+    };
+    final again = await channel.attach(key);
+    expect(again.events.first['turn'], 9971);
+    expect(again.history?.before, before);
+    expect(texts(again.events), isNot(contains('old answer')));
+  });
+
+  for (final reading in [true, false]) {
+    test('a clipped live copy cannot revive a completed task after attach (reading: $reading)', () async {
+      final host = _Host(), channel = host.channel();
+      final feed = host.node.feed('s/$key', maxEntries: 20001);
+      final task = {'type': 'task.start', 'taskId': 'job'};
+      host.tell({'type': 'turn.start', 'turn': 1});
+      host.tell(task);
+      host.tell({'type': 'turn.end', 'turn': 1});
+      for (var i = 2; i <= 31; i++) {
+        host.tell({'type': 'turn.start', 'turn': i});
+        if (i == 2) host.tell({'type': 'task.end', 'taskId': 'job'});
+        host.tell({'type': 'turn.end', 'turn': i});
+      }
+      host.attachFields = {
+        'instanceId': 'current',
+        'history': {
+          'epoch': feed.epoch,
+          'before': 4,
+          'seed': [task],
+        },
+      };
+      final first = await channel.attach(key);
+      expect((AgentTranscript()..reset(first.events)).tasks.single.status, 'completed');
+      host.earlier = Completer();
+      final pending = channel.earlier(first.session, first.history!);
+      await settle();
+      if (!reading) await channel.detach(key);
+      // The reader's cursor remains valid, but its retained copy evicts the
+      // task.end between the prefix and the new tail, possibly during attach.
+      appendTurns(host, 32, 10031);
+      if (reading) await settle();
+      final before = feed.head - 59;
+      host.attachFields = {
+        'instanceId': 'current',
+        'history': {'epoch': feed.epoch, 'before': before},
+      };
+      final again = await channel.attach(key);
+      expect((AgentTranscript()..reset(again.events)).tasks, isEmpty);
+      expect(again.history?.before, before);
+      expect(again.events.first['turn'], 10002);
+      expect(again.events.last['turn'], 10031);
+      host.earlier!.complete({
+        'events': [task],
+      });
+      await expectLater(pending, throwsA(isA<DshClosedException>()));
+      expect((await channel.attach(key)).history, same(again.history));
+      expect(feed.readers, hasLength(1));
+    });
+  }
+
+  test('a late page cannot move the cached cursor after leaving and returning to the same session', () async {
+    final host = paged()..earlier = Completer(), channel = host.channel();
+    final first = await channel.attach(key);
+    final stale = channel.earlier(first.session, first.history!);
+    await settle();
+    await channel.detach(key);
+    final next = await channel.attach(key);
+    host.earlier!.complete({
+      'events': [
+        {'type': 'notice', 'text': 'stale'},
+      ],
+    });
+    await expectLater(stale, throwsA(isA<DshClosedException>()));
+    final check = await channel.attach(key);
+    expect(check.history, same(next.history));
+    expect(texts(check.events), isNot(contains('stale')));
+  });
+
+  test('a short display reset keeps the current settings without exposing a page before the reset', () async {
+    final host = _Host()..say('discarded');
+    host.tell({'type': 'session.reset'});
+    host.tell({'type': 'user.message', 'id': 'fresh', 'text': 'visible', 'seq': 1});
+    host.attachFields = {
+      'instanceId': 'current',
+      'history': {
+        'epoch': host.node.feed('s/$key').epoch,
+        'before': 2,
+        'seed': [
+          {'type': 'session.ready', 'mode': 'plan'},
+        ],
+      },
+    };
+    final view = await host.channel().attach(key);
+    expect(view.history, isNull);
+    expect(texts(view.events), isNot(contains('discarded')));
+    final transcript = AgentTranscript()..reset(view.events);
+    expect(transcript.mode, 'plan');
+    expect(transcript.items.whereType<UserChatItem>().single.text, 'visible');
+  });
+
+  for (final stage in ['request', 'stream']) {
+    test('an expired cursor during $stage discards the old subscription before reattaching', () async {
+      final host = paged(), channel = host.channel();
+      final first = await channel.attach(key);
+      if (stage == 'stream') {
+        // The RPC still knew this turn but its start was evicted before the second reader arrived.
+        host.earlier = Completer()..complete({'events': [], 'streamFrom': 69});
+        host.node.feed('s/$key').trim(69);
+      }
+      await expectLater(
+        channel.earlier(first.session, first.history!),
+        throwsA(isA<DshRemoteException>().having((error) => error.code, 'code', 'agent-backends/history-expired')),
+      );
+      host.attachFields = {
+        'instanceId': 'current',
+        'history': {'epoch': first.history!.epoch, 'before': 101},
+      };
+      final again = await channel.attach(key);
+      expect(again.history?.before, 101);
+      expect(texts(again.events).first, 'start 51');
+      expect(host.node.feed('s/$key').readers, hasLength(1));
+    });
+  }
+
   test('attaching brings the log, then what follows, each once', () async {
     final host = _Host()
           ..say('one')

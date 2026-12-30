@@ -54,6 +54,9 @@ enum RefreshRateMode {
   system,
 }
 
+/// Optional Android cap on the automatic V8 old-space budget for the next launch.
+enum EngineHeapCap { auto, mib512, mib1024, mib2048 }
+
 /// Null per-feature values mean "use the current profile". Defaults are never persisted.
 class PerformancePrefs {
   const PerformancePrefs({
@@ -68,6 +71,7 @@ class PerformancePrefs {
     this.refreshRate = RefreshRateMode.auto,
     this.frameCache = true,
     this.keepScreenOn = false,
+    this.engineHeapCap = EngineHeapCap.auto,
     this.slowConnect = false,
     this.loaded = false,
   });
@@ -96,6 +100,7 @@ class PerformancePrefs {
   /// delay. A switch because the difference can only be judged on a device.
   final bool frameCache;
   final bool keepScreenOn;
+  final EngineHeapCap engineHeapCap;
   final bool slowConnect;
   final bool loaded;
 
@@ -121,6 +126,7 @@ class PerformancePrefs {
     RefreshRateMode? refreshRate,
     bool? frameCache,
     bool? keepScreenOn,
+    EngineHeapCap? engineHeapCap,
     bool? slowConnect,
     bool? loaded,
     bool resetEffects = false,
@@ -136,6 +142,7 @@ class PerformancePrefs {
     refreshRate: refreshRate ?? this.refreshRate,
     frameCache: frameCache ?? this.frameCache,
     keepScreenOn: keepScreenOn ?? this.keepScreenOn,
+    engineHeapCap: engineHeapCap ?? this.engineHeapCap,
     slowConnect: slowConnect ?? this.slowConnect,
     loaded: loaded ?? this.loaded,
   );

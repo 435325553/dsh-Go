@@ -800,5 +800,9 @@
   "engineNetworkProxyHint": "下次启动本机引擎时生效",
   "engineNetworkProxyCaption": "本机 DSH 的 HTTP 和 HTTPS 请求将使用这个代理。继承这些设置的工具也会使用它。请只填写信任的地址，不要包含账号密码。清空后沿用原有配置。",
   "engineNetworkProxyInvalid": "请输入不含账号密码的 HTTP 或 HTTPS 代理地址",
-  "engineWaitingForServer": "进程已启动，正在等待本机引擎就绪…"
+  "engineWaitingForServer": "进程已启动，正在等待本机引擎就绪…",
+  "engineIllegalInstruction": "本机引擎启动时遇到非法指令（SIGILL）。使用虚拟机时，请检查处理器架构和指令转译是否兼容。也可改在宿主设备上运行，或连接远程主机。",
+  "engineLocalScriptInvalid": "本机启动脚本找不到 existsSync。可尝试仅重装引擎层，保留个人配置和工作区。",
+  "engineSubscriptionFreshLogin": "重新发起授权",
+  "engineSubscriptionFreshHint": "浏览器反复要求授权？先关闭旧页面，再重新发起授权。旧链接将失效。"
 }

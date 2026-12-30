@@ -7,7 +7,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:dsh_client/dsh_client.dart' show DshGoScope;
+import 'package:dsh_client/dsh_client.dart' show DshFilesApi, DshGoScope;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -16,6 +16,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_model.dart' show NativeSurface;
 import '../../../state/android_features.dart';
+import '../../../state/agent_workspace.dart';
 import '../../../state/artifact_files.dart';
 import '../../../state/artifacts.dart';
 import '../../../state/attachments.dart' show chatImageThumbnail;
@@ -128,6 +129,15 @@ class ArtifactTile extends ConsumerStatefulWidget {
   ConsumerState<ArtifactTile> createState() => _ArtifactTileState();
 }
 
+// External Agents report paths, without the size metadata in DSH deliveries.
+// Look it up only for visible tiles, on the same session as the preview.
+final _agentFileBytes = FutureProvider.autoDispose.family<int?, (String, String)>((ref, key) async {
+  final (sessionId, path) = key;
+  final workspace = ref.watch(agentWorkspaceProvider(sessionId));
+  if (workspace == null) return null;
+  return (await workspace.connection.client.statFile(sessionId, path)).bytes;
+}, retry: (_, _) => null);
+
 class _ArtifactTileState extends ConsumerState<ArtifactTile> {
   _Busy? _busy;
   double? _progress;
@@ -169,7 +179,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
       _failed = false;
     });
     try {
-      final note = await action(ref.read(artifactFilesProvider));
+      final note = await action(ref.read(artifactFilesFor(widget.sessionId)));
       if (!mounted) return;
       if (note == null) {
         setState(() => _busy = null);
@@ -215,7 +225,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
   });
 
   void _tap() {
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     if (artifactPreviewable(_artifact, officeToPdf: files.canConvertOffice)) {
       unawaited(openPreview(context, ArtifactPreviewPage(sessionId: widget.sessionId, artifact: _artifact)));
     } else {
@@ -224,25 +234,28 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
   }
 
   Future<void> _menu() async {
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     final action = await showArtifactMenu(
       context,
       artifact: _artifact,
       canFetch: files.canFetch,
+      source: files,
       officeToPdf: files.canConvertOffice,
-      extraBuilder: (sheet) => NativeContextActionGroups(
-        surface: NativeSurface.artifactsActions,
-        scope: DshGoScope(
-          sessionId: widget.sessionId,
-          path: _artifact.path,
-          artifactId: nativeArtifactId(_artifact),
-          backend: 'dsh',
-        ),
-        pathForFilter: _artifact.path,
-        hostContext: context,
-        hostRef: ref,
-        onBeforeRun: () => Navigator.pop(sheet),
-      ),
+      extraBuilder: isAgentWorkspace(widget.sessionId)
+          ? null
+          : (sheet) => NativeContextActionGroups(
+              surface: NativeSurface.artifactsActions,
+              scope: DshGoScope(
+                sessionId: widget.sessionId,
+                path: _artifact.path,
+                artifactId: nativeArtifactId(_artifact),
+                backend: 'dsh',
+              ),
+              pathForFilter: _artifact.path,
+              hostContext: context,
+              hostRef: ref,
+              onBeforeRun: () => Navigator.pop(sheet),
+            ),
     );
     if (!mounted || action == null) return;
     switch (action) {
@@ -268,6 +281,11 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
 
   String get _subtitle {
     final artifact = _artifact;
+    final bytes =
+        artifact.bytes ??
+        (isAgentWorkspace(widget.sessionId)
+            ? ref.watch(_agentFileBytes((widget.sessionId, artifact.path))).value
+            : null);
     return switch (_busy) {
       _Busy.fetching =>
         _progress == null ? appL10n.chatDownloading : appL10n.chatDownloadingPercent((_progress! * 100).round()),
@@ -278,10 +296,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
             : wordsForIos
             ? appL10n.iosSavingToFiles
             : appL10n.chatSavingToDownloads,
-      null =>
-        _note ??
-            artifact.description ??
-            [artifact.typeLabel, if (artifact.bytes case final b?) formatBytes(b)].join(' · '),
+      null => _note ?? artifact.description ?? [artifact.typeLabel, if (bytes != null) formatBytes(bytes)].join(' · '),
     };
   }
 
@@ -293,7 +308,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
     final dsh = DshColors.of(context);
     final artifact = _artifact;
     final busy = _busy != null;
-    final office = ref.watch(artifactFilesProvider.select((files) => files.canConvertOffice));
+    final office = ref.watch(artifactFilesFor(widget.sessionId).select((files) => files.canConvertOffice));
     final noteColor = _failed
         ? dsh.danger
         : _note != null
@@ -564,6 +579,7 @@ Future<ArtifactAction?> showArtifactMenu(
   BuildContext context, {
   required Artifact artifact,
   required bool canFetch,
+  ArtifactFiles? source,
   bool officeToPdf = false,
   WidgetBuilder? extraBuilder,
 }) {
@@ -571,7 +587,10 @@ Future<ArtifactAction?> showArtifactMenu(
   final container = ProviderScope.containerOf(context, listen: false);
   final os = container.read(operatingSystemProvider);
   final harmony = os == 'ohos';
-  final reveal = canFetch && os == 'windows' && container.read(artifactFilesProvider).canReveal(artifact);
+  final reveal =
+      canFetch &&
+      os == 'windows' &&
+      (source?.canReveal(artifact) ?? container.read(artifactFilesProvider).canReveal(artifact));
   // HarmonyOS has no /sdcard: a path that reads like one isn't in this phone's Downloads.
   // A turn snapshot can differ from the current file at its original path.
   final inDownloads = !harmony && !artifact.snapshotImage && artifact.inPhoneDownloads;

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/phone_state.dart';
+import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/brief_notice.dart';
 import '../common/risk_notice.dart';
@@ -37,6 +38,31 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
   void dispose() {
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  Future<void> _pause(bool paused) async {
+    final l = context.l10n;
+    if (paused) {
+      final confirmed = await showAppDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(l.a11yRestorePause),
+          content: Text(l.a11yRestorePauseHint),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l.commonCancel)),
+            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(l.commonConfirm)),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+    }
+    final status = ref.read(phoneProvider).status;
+    if (!status.ready || !status.enabled || !status.a11yKeeper.granted || status.a11yKeeper.paused == paused) return;
+    setState(() => _busy = true);
+    final ok = await ref.read(phoneProvider.notifier).setAccessibilityPaused(paused);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) showBriefNotice(context, l.commonFailedTryAgain);
   }
 
   Future<void> _grant(String path) async {
@@ -123,7 +149,14 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
                   const SizedBox(height: 12),
                   Text(l10n.a11yRestoreForceStop, style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 20),
-                  if (keeper.granted && status.ready && status.enabled && disconnected) ...[
+                  if (keeper.granted && keeper.paused) ...[
+                    Text(l10n.a11yRestorePaused),
+                    FilledButton(
+                      key: const Key('a11y-resume'),
+                      onPressed: idle ? () => _pause(false) : null,
+                      child: Text(l10n.a11yRestoreResume),
+                    ),
+                  ] else if (keeper.granted && status.ready && status.enabled && disconnected) ...[
                     Text(l10n.phoneControlAccessibilityReconnect),
                     TextButton(
                       key: const Key('a11y-restore-open-settings'),
@@ -133,9 +166,15 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
                       },
                       child: Text(l10n.phoneControlGoSettings),
                     ),
-                  ] else if (keeper.granted)
-                    Text(status.enabled ? l10n.phoneEnabled : l10n.phoneDisabled)
-                  else ...[
+                  ] else if (keeper.granted) ...[
+                    Text(status.enabled ? l10n.phoneEnabled : l10n.phoneDisabled),
+                    if (status.a11y.serviceConnected)
+                      OutlinedButton(
+                        key: const Key('a11y-pause'),
+                        onPressed: idle ? () => _pause(true) : null,
+                        child: Text(l10n.a11yRestorePause),
+                      ),
+                  ] else ...[
                     FilledButton(
                       key: const Key('a11y-restore-grant'),
                       onPressed: !idle

@@ -29,6 +29,7 @@ import 'hive/node.dart';
 import 'json.dart';
 import 'mux.dart';
 import 'peer_message.dart';
+import 'providers_api.dart' show DiscoveredModel;
 import 'hive/room.dart';
 import 'session_api.dart';
 
@@ -286,6 +287,7 @@ class AgentLiveSession {
   const AgentLiveSession({
     required this.key,
     this.instanceId,
+    this.workspaceFiles = false,
     required this.backendId,
     required this.sessionId,
     required this.cwd,
@@ -304,6 +306,7 @@ class AgentLiveSession {
     return AgentLiveSession(
       key: asString(map['key']) ?? '',
       instanceId: asString(map['instanceId']),
+      workspaceFiles: map['workspaceFiles'] == true,
       backendId: asString(map['backendId']) ?? '',
       sessionId: asString(map['sessionId']) ?? '',
       cwd: asString(map['cwd']) ?? '',
@@ -333,6 +336,7 @@ class AgentLiveSession {
   /// `<backendId>/<sessionId>`: the handle the channel addresses it by.
   final String key;
   final String? instanceId;
+  final bool workspaceFiles;
   final String backendId;
   final String sessionId;
   final String cwd;
@@ -430,7 +434,14 @@ class AgentSessionSummary {
 
 /// A selectable option (a model, a mode, an effort level).
 class AgentOption {
-  const AgentOption({required this.id, required this.label, this.description, this.group, this.groupName});
+  const AgentOption({
+    required this.id,
+    required this.label,
+    this.description,
+    this.group,
+    this.groupName,
+    this.efforts,
+  });
 
   factory AgentOption.fromJson(Object? json) {
     final map = asMapOrEmpty(json);
@@ -441,6 +452,7 @@ class AgentOption {
       description: asString(map['description']),
       group: asString(map['group']),
       groupName: asString(map['groupName']),
+      efforts: asList(map['efforts'])?.map(AgentOption.fromJson).toList(growable: false),
     );
   }
 
@@ -452,12 +464,16 @@ class AgentOption {
   final String? group;
   final String? groupName;
 
+  /// Null on older hosts. An empty list explicitly means no reasoning control.
+  final List<AgentOption>? efforts;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'label': label,
     'description': ?description,
     'group': ?group,
     'groupName': ?groupName,
+    'efforts': ?efforts?.map((e) => e.toJson()).toList(),
   };
 }
 
@@ -539,6 +555,7 @@ class AgentSessionCapabilities {
     this.compact = false,
     this.init = false,
     this.context = false,
+    this.rateLimits = false,
     this.tasks = false,
     this.account = false,
     this.login = false,
@@ -574,6 +591,7 @@ class AgentSessionCapabilities {
       compact: asBool(map['compact']) ?? false,
       init: asBool(map['init']) ?? false,
       context: asBool(map['context']) ?? false,
+      rateLimits: asBool(map['rateLimits']) ?? false,
       tasks: asBool(map['tasks']) ?? false,
       account: asBool(map['account']) ?? false,
       login: asBool(asMap(map['auth'])?['login']) ?? false,
@@ -610,10 +628,13 @@ class AgentSessionCapabilities {
   /// Reasoning effort; empty [efforts] when the model has no such knob.
   final String? effort;
   final List<AgentOption> efforts;
+
+  List<AgentOption> effortsFor(String? id) => models.where((option) => option.id == id).firstOrNull?.efforts ?? efforts;
   final List<AgentCommand> commands;
   final bool compact;
   final bool init;
   final bool context;
+  final bool rateLimits;
   final bool tasks;
   final bool account;
 
@@ -674,6 +695,7 @@ class AgentSessionCapabilities {
     compact: compact,
     init: init,
     context: context,
+    rateLimits: rateLimits,
     tasks: tasks,
     account: account,
     login: login,
@@ -741,15 +763,58 @@ class AgentContextUsage {
   final List<({String name, int tokens, String? server})> tools;
 }
 
+/// Exclusive boundary of the first displayed turn in one live session.
+/// [seed] contains the ongoing tasks and settings from the omitted part.
+class AgentHistoryCursor {
+  const AgentHistoryCursor({required this.epoch, required this.before, this.seed = const []});
+
+  final String epoch;
+  final int before;
+  final List<JsonMap> seed;
+
+  static AgentHistoryCursor? fromJson(Object? json) {
+    final map = asMap(json);
+    final epoch = asString(map?['epoch']), before = asInt(map?['before']);
+    if (epoch == null || epoch.isEmpty || before == null || before < 1) return null;
+    return AgentHistoryCursor(
+      epoch: epoch,
+      before: before,
+      seed: asListOrEmpty(map?['seed']).map(asMapOrEmpty).toList(growable: false),
+    );
+  }
+}
+
+/// Older whole turns. Replace the old synthetic prefix with the new one
+/// while retaining everything that arrived while the request was in flight.
+class AgentHistoryPage {
+  const AgentHistoryPage({required this.events, this.history});
+
+  final List<JsonMap> events;
+  final AgentHistoryCursor? history;
+
+  List<JsonMap> prepend(AgentHistoryCursor cursor, List<JsonMap> current) => [
+    ...?history?.seed,
+    ...events,
+    ...current.skip(cursor.seed.length),
+  ];
+}
+
 /// An attached session: its identity, capabilities and the log so far.
 class AgentAttachment {
-  const AgentAttachment({required this.session, required this.capabilities, required this.events, this.idle = false});
+  const AgentAttachment({
+    required this.session,
+    required this.capabilities,
+    required this.events,
+    this.idle = false,
+    this.history,
+  });
 
-  factory AgentAttachment.fromJson(Object? json) {
+  factory AgentAttachment.fromJson(Object? json, {AgentHistoryCursor? history}) {
     final map = asMapOrEmpty(json);
     final caps = AgentSessionCapabilities.fromJson(map['capabilities']);
     return AgentAttachment(
       session: AgentLiveSession.fromJson(map),
+      history: history,
       idle: map['status'] == 'idle' && map.containsKey('activeTurn') && map['activeTurn'] == null,
       capabilities: asBool(map['syntheticBypass']) == true && !caps.syntheticBypass
           ? caps.copyWith(syntheticBypass: true)
@@ -764,7 +829,10 @@ class AgentAttachment {
   /// Explicit in the snapshot. A missing status or cancel target says nothing.
   final bool idle;
 
-  /// The session's settled log plus whatever is still streaming, in order.
+  /// Null on an older Host and when the entire retained log is here.
+  final AgentHistoryCursor? history;
+
+  /// The current window (including its standing prefix) plus live events.
   final List<JsonMap> events;
 }
 
@@ -939,6 +1007,62 @@ class AgentChannel {
 
   Future<AgentAttachment> attach(String key) => _attachment('attach', {'key': key});
 
+  /// Older turns of the attached instance. The feed stays subscribed to
+  /// the tail, even if the Host is still delivering this page.
+  Future<AgentHistoryPage> earlier(AgentLiveSession session, AgentHistoryCursor cursor) async {
+    final source = _feeds._sessions[session.key];
+    // A quick return to the same session can reuse the feed and the cursor.
+    final attachment = _detachSeq[session.key];
+    bool current() =>
+        source != null &&
+        attachment == _detachSeq[session.key] &&
+        identical(source, _feeds._sessions[session.key]) &&
+        source.instanceId == session.instanceId &&
+        identical(source.history, cursor);
+    if (!current()) throw const DshClosedException('agent history detached');
+    try {
+      final reply = asMapOrEmpty(
+        await request('session-earlier', {
+          'feed': true,
+          'key': session.key,
+          'instanceId': session.instanceId,
+          'epoch': cursor.epoch,
+          'before': cursor.before,
+        }),
+      );
+      if (!current()) throw const DshClosedException('agent history changed');
+      final history = AgentHistoryCursor.fromJson(reply['history']);
+      final streamFrom = asInt(reply['streamFrom']);
+      if (reply['events'] is! List ||
+          reply['streamFrom'] != null &&
+              (streamFrom == null ||
+                  streamFrom < 1 ||
+                  streamFrom >= cursor.before ||
+                  history != null && streamFrom != history.before) ||
+          reply['history'] != null &&
+              (history == null || history.epoch != cursor.epoch || history.before >= cursor.before)) {
+        throw const DshProtocolException('invalid agent history page');
+      }
+      final events = asListOrEmpty(reply['events']).map(asMapOrEmpty).toList();
+      if (streamFrom != null) {
+        events.addAll(await source!.streamEarlier(cursor, streamFrom));
+        if (!current()) throw const DshClosedException('agent history changed');
+      }
+      final page = AgentHistoryPage(history: history, events: events);
+      source!.prepend(cursor, page);
+      return page;
+    } on DshRemoteException catch (error) {
+      if (error.code == 'agent-backends/history-expired' && current()) {
+        // The next attach must start with a fresh view even if the feed
+        // name and session instance have not changed.
+        source!
+          ..ended = true
+          ..leave();
+      }
+      rethrow;
+    }
+  }
+
   Future<void> detach(String key) async {
     _detachSeq[key] = (_detachSeq[key] ?? 0) + 1;
     _feeds.leave(key);
@@ -960,7 +1084,7 @@ class AgentChannel {
       linked = await (_linked ??= _link());
       checkCurrent();
     }
-    final reply = await request(op, linked ? {...args, 'feed': true} : args);
+    final reply = await request(op, linked ? {...args, 'feed': true, 'historyTurns': 30} : args);
     checkCurrent();
     if (!linked) return AgentAttachment.fromJson(reply);
     return _feeds.follow(asMapOrEmpty(reply), const Duration(seconds: 90));
@@ -1121,7 +1245,7 @@ class AgentChannel {
   /// Whether the switch happened; the backend may refuse.
   Future<bool> setModel(String key, String model) async => (await switchModel(key, model)).switched;
 
-  /// Newer Hosts return Claude and ACP effort controls inline.
+  /// Newer Hosts return the selected model’s effort controls inline.
   /// An absent field (older Hosts) keeps the existing controls.
   Future<({bool switched, AgentSessionCapabilities? controls})> switchModel(String key, String model) async {
     final reply = asMapOrEmpty(await request('model', {'key': key, 'model': model}));
@@ -1168,6 +1292,9 @@ class AgentChannel {
   /// [full]: every section, file, skill and tool too, where the backend itemizes them.
   Future<AgentContextUsage> contextUsage(String key, {bool full = false}) async =>
       AgentContextUsage.fromJson(await request('context', {'key': key, if (full) 'detail': 'full'}));
+
+  /// Refreshes subscription windows via regular rate-limit events.
+  Future<void> refreshRateLimits(String key) => request('refresh-limits', {'key': key});
 
   /// Sets or replaces the goal; the agent reports it back as goal events.
   Future<void> setGoal(String key, String objective, {int? tokenBudget}) =>

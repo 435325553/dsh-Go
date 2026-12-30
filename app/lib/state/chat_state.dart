@@ -14,6 +14,7 @@ import '../diagnostics/app_error_log.dart';
 import '../l10n/l10n.dart';
 import '../remote/direct/direct_host.dart';
 import '../usage/usage_stats.dart';
+import 'agent_backend_state.dart' show activeAgentBackendProvider;
 import 'attachments.dart';
 import 'chat_error_text.dart';
 import 'connection_state.dart';
@@ -313,7 +314,13 @@ extension QuestionInput on UserQuestionRequest {
   bool isScheduleAuthorization(int i) =>
       raw['purpose'] == 'schedule-authorization' && questions[i].id.startsWith('dsh-go-schedule-authorization-');
 
-  bool acceptsCustomAnswer(int i) => !isScheduleAuthorization(i) && questions[i].intent?['kind'] != 'approval';
+  bool acceptsCustomAnswer(int i) {
+    if (isScheduleAuthorization(i) || questions[i].intent?['kind'] == 'approval') return false;
+    // An ACP form may mix fixed choices with fields that allow a written answer.
+    final fields = raw['questions'];
+    final field = fields is List ? fields.elementAtOrNull(i) : null;
+    return field is! Map || field['hideCustomInput'] != true;
+  }
 }
 
 /// Render state for one session's conversation.
@@ -578,6 +585,7 @@ class ChatController extends Notifier<ChatState> {
   Timer? _flush;
   Timer? _stopTimeout;
   Timer? _echoCheck;
+  Timer? _statusCheck;
   _ChatOperation? _stoppingOperation;
   bool _dirty = false;
   // Keep the displayed choice optimistic while the Host can still update
@@ -803,6 +811,7 @@ class ChatController extends Notifier<ChatState> {
       _stopTimeout?.cancel();
       _awayTimer?.cancel();
       _echoCheck?.cancel();
+      _statusCheck?.cancel();
       unawaited(_sub?.cancel());
       unawaited(_states?.cancel());
     });
@@ -842,6 +851,53 @@ class ChatController extends Notifier<ChatState> {
       _onScreen(liveNeeded(), building: true);
       ref.listen(appForegroundProvider, (_, _) => _onScreen(liveNeeded()));
       ref.listen(callChatProvider, (_, _) => _onScreen(liveNeeded()));
+    }
+    if (host.kind == HostKind.ssh) {
+      // SSH may answer a keepalive while this forwarded WebSocket is stuck.
+      // Give the selected follow the same grace as the foreground SSH ping.
+      // Any new attempt, chunk or snapshot makes this check obsolete.
+      Timer? stalled;
+      final owner = ref;
+      // An external agent shares the SSH mux and leaves the native session ID in place.
+      bool selected() =>
+          owner.read(currentSessionProvider) == sessionId &&
+          (!owner.exists(activeAgentBackendProvider) || owner.read(activeAgentBackendProvider) == null);
+      void arm() {
+        final waiting = _syncReady, generation = client.mux.generation;
+        stalled?.cancel();
+        stalled = Timer(const Duration(seconds: 5), () {
+          if (!waiting.isCompleted &&
+              identical(generation, client.mux.generation) &&
+              state.syncProgress?.transfer == null &&
+              selected()) {
+            client.mux.reconnect();
+          }
+        });
+      }
+
+      // Shrinking an oversized window or adopting a child route opens a
+      // different follow without changing the retry count or mux generation.
+      listenSelf((previous, next) {
+        if (stalled?.isActive != true || identical(previous?.syncProgress, next.syncProgress)) return;
+        final progress = next.syncProgress;
+        if (progress == null || progress.transfer != null) {
+          stalled?.cancel();
+        } else if (progress.epoch.generation != null && progress.epoch.isCurrent) {
+          arm();
+        }
+      });
+      final kicks = ref.read(networkKicksProvider).listen((_) {
+        if (!owner.mounted || _sub == null || _canControl || !selected()) return;
+        if (_watchEnd == _WatchEnd.retryable && client.mux.state == DshConnectionState.connected) {
+          _relisten();
+        }
+        if (_watchEnd != null || state.syncProgress?.transfer != null || client.mux.generation == null) return;
+        arm();
+      });
+      ref.onDispose(() {
+        stalled?.cancel();
+        unawaited(kicks.cancel());
+      });
     }
     // Even a local session can exhaust its retries while the mux stays
     // connected in the background. No new generation will wake that watch.
@@ -940,6 +996,7 @@ class ChatController extends Notifier<ChatState> {
     if (_syncReady.isCompleted) _syncReady = Completer<bool>();
     _stopTimeout?.cancel();
     _echoCheck?.cancel();
+    _statusCheck?.cancel();
     _stoppingOperation = null;
     if (!building) {
       state = state.copyWith(
@@ -1131,6 +1188,23 @@ class ChatController extends Notifier<ChatState> {
                 (event is SessionSnapshotEvent && event.isResync);
             final before = reconcile ? _inboxIds() : const <String>{};
             if (event is SessionSnapshotEvent) _trackSnapshotClaims(event.events);
+            // The Host can announce a plugin's turn on the status stream
+            // while the local follow is silent. There is no send echo to check.
+            if (_statusCheck != null && event is SessionLogEvent && event.seq > _transcript.cursor) {
+              _statusCheck?.cancel();
+              _statusCheck = null;
+            } else if (_sameClock &&
+                event is SessionStatusEvent &&
+                _canControl &&
+                event.running != _transcript.running) {
+              final cursor = _transcript.cursor;
+              final operation = _ChatOperation(owner, client, _syncScope);
+              _statusCheck?.cancel();
+              _statusCheck = Timer(
+                const Duration(seconds: 2),
+                () => _repairGap(operation, () => _transcript.cursor == cursor),
+              );
+            }
             final changed = _transcript.apply(event);
             if (_awayLong && !_quiet && _transcript.running) scheduleMicrotask(_quietIfRunning);
             if (reconcile) {
@@ -2125,18 +2199,20 @@ class ChatController extends Notifier<ChatState> {
       );
     }
 
-    _echoCheck = Timer(const Duration(seconds: 10), () async {
-      if (!_currentOperation(operation) || !missing()) return;
-      final SessionProjections? live;
-      try {
-        live = await operation.client.projections(sessionId);
-      } on DshException {
-        return; // A failed read cannot establish a gap.
-      }
-      if (_currentOperation(operation) && missing() && live != null && live.asOfSeq > _transcript.cursor) {
-        _relisten();
-      }
-    });
+    _echoCheck = Timer(const Duration(seconds: 10), () => _repairGap(operation, missing));
+  }
+
+  Future<void> _repairGap(_ChatOperation operation, bool Function() missing) async {
+    if (!_currentOperation(operation) || !missing()) return;
+    final SessionProjections? live;
+    try {
+      live = await operation.client.projections(sessionId);
+    } on DshException {
+      return; // A failed read cannot establish a gap.
+    }
+    if (_currentOperation(operation) && missing() && live != null && live.asOfSeq > _transcript.cursor) {
+      _relisten();
+    }
   }
 
   /// A message went out: one more turn in the usage statistics (only how

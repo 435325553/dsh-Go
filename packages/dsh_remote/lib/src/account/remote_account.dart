@@ -1096,34 +1096,45 @@ class RemoteAccount {
   Future<List<RemoteHost>> listHosts() => _guard(() async {
     final listings = await _withToken(api.listHosts);
     final pins = await _loadPins();
-    return Future.wait(
-      listings.map((listing) async {
-        final peer = await _withToken((token) => api.device(token, listing.deviceId));
-        final pin = pins[listing.deviceId];
-        final key = peer.role == 'host' && identityKeyPattern.hasMatch(peer.identityKey) ? peer.identityKey : null;
-        final trust = key == null
-            ? RemoteHostTrust.unknown
-            : pin == null
-            ? RemoteHostTrust.unpinned
-            : pin.identityKey == key
-            ? RemoteHostTrust.pinned
-            : RemoteHostTrust.keyChanged;
-        return RemoteHost(
-          id: listing.deviceId,
-          name: listing.name,
-          platform: listing.platform,
-          online: peer.online ?? listing.online,
-          trust: trust,
-          harnessVersion: listing.harnessVersion ?? peer.harnessVersion,
-          pluginVersion: listing.clientVersion ?? peer.clientVersion,
-          lastSeenAt: peer.lastSeenAt ?? listing.lastSeenAt,
-          identityKey: key,
-          pinnedIdentityKey: pin?.identityKey,
-          membershipId: listing.membershipId,
-        );
-      }),
-    );
+    return Future.wait(listings.map((listing) => _describeHost(listing, pins[listing.deviceId])));
   });
+
+  /// Resolves one Host from the authorized directory. A saved id alone
+  /// doesn't confer membership, and unrelated descriptors may be slow.
+  Future<RemoteHost?> resolveHost(String hostId) => _guard(() async {
+    final listings = await _withToken(api.listHosts);
+    final listing = listings.where((host) => host.deviceId == hostId).firstOrNull;
+    if (listing == null) return null;
+    return _describeHost(listing, (await _loadPins())[hostId]);
+  });
+
+  Future<RemoteHost> _describeHost(ServerHostListing listing, _Pin? pin) async {
+    final peer = await _withToken((token) => api.device(token, listing.deviceId));
+    final key =
+        peer.role == 'host' && peer.deviceId == listing.deviceId && identityKeyPattern.hasMatch(peer.identityKey)
+        ? peer.identityKey
+        : null;
+    final trust = key == null
+        ? RemoteHostTrust.unknown
+        : pin == null
+        ? RemoteHostTrust.unpinned
+        : pin.identityKey == key
+        ? RemoteHostTrust.pinned
+        : RemoteHostTrust.keyChanged;
+    return RemoteHost(
+      id: listing.deviceId,
+      name: listing.name,
+      platform: listing.platform,
+      online: peer.online ?? listing.online,
+      trust: trust,
+      harnessVersion: listing.harnessVersion ?? peer.harnessVersion,
+      pluginVersion: listing.clientVersion ?? peer.clientVersion,
+      lastSeenAt: peer.lastSeenAt ?? listing.lastSeenAt,
+      identityKey: key,
+      pinnedIdentityKey: pin?.identityKey,
+      membershipId: listing.membershipId,
+    );
+  }
 
   /// Forgets a Host's pinned key, so the next connect trusts (or prompts
   /// for) the key the Server reports. Use after a legitimate Host reinstall.

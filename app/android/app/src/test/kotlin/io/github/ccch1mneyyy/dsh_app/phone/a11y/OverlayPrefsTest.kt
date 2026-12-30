@@ -16,9 +16,10 @@ class OverlayPrefsTest {
         assertTrue(p.systemIsland)
         assertEquals(
             mapOf("idleOpacity" to 0.7f.toDouble(), "autoCollapse" to false, "edgeGlow" to true,
-                "systemIsland" to true, "glowOnActionOnly" to false),
+                "systemIsland" to true, "glowOnActionOnly" to false, "actionCursor" to false),
             p.toMap(),
         )
+        assertTrue(p.copy(actionCursor = true).toMap()["actionCursor"] as Boolean)
         assertTrue(p.copy(autoFold = true).toMap()["autoCollapse"] as Boolean)
         assertFalse(p.copy(edgeGlow = false).toMap()["edgeGlow"] as Boolean)
         assertFalse(p.copy(systemIsland = false).toMap()["systemIsland"] as Boolean)

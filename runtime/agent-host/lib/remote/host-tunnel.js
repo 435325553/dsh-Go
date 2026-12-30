@@ -996,6 +996,7 @@ export class HostTunnel extends EventEmitter {
           'harness.remote.v3',
           'agent.backends.v1',
           'dsh.go.agents.v1',
+          'dsh.go.hive.room-text.v1',
           ...(hasDsh ? [] : ['dshgo.agents-only.v1']),
         ],
         harnessVersion: dshVersion,
@@ -1003,6 +1004,24 @@ export class HostTunnel extends EventEmitter {
         hasDsh,
       });
       return;
+    }
+
+    if (method === 'dsh.go.hive.room-text') {
+      const { from, node, room, text, to } = params;
+      if (!conn.hiveReplies.has(from) || node !== this.#hub.node.id) {
+        return reject('FORBIDDEN', 'This Hive link is no longer active.');
+      }
+      if (!agentString(room, 64) || !agentString(text, 100_000)?.trim()
+          || (to !== undefined && !agentString(to, 128)) || params.files !== undefined) {
+        return reject('INVALID_ARGUMENT', 'Expected a room, text and optional recipient.');
+      }
+      try {
+        await this.#hub.rooms.say({ room, text, to });
+      } catch (error) {
+        const failure = agentFailure(error);
+        return reject(failure.code, failure.message);
+      }
+      return respond({ sent: true });
     }
 
     if (method === 'remote.secure.negotiate') {

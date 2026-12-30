@@ -4,7 +4,7 @@
 // way its official install.sh does, in Node because a phone has no curl. No
 // login, session or input here.
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, createWriteStream, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { chmodSync, copyFileSync, createWriteStream, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -58,7 +58,27 @@ async function download(url, signal) {
 }
 
 /** Fetch the manifest, check the payload's SHA-512, take `antigravity` out of a .tar.gz, rename it into place. */
-async function installAgy({ signal, onProgress }) {
+// This is also the default location of an independently installed CLI.
+// A receipt identifies our file, never a path supplied by the request.
+function agyIdentity(file) {
+  const stat = lstatSync(file, { bigint: true });
+  return stat.isFile() ? [stat.dev, stat.ino, stat.mtimeNs, stat.size].join(':') : undefined;
+}
+
+export function hasManagedAgy(dataRoot) {
+  try {
+    return readFileSync(join(dataRoot, 'agy-install'), 'utf8') === agyIdentity(join(agyRelease.dir, 'agy'));
+  } catch { return false; }
+}
+
+export function removeManagedAgy(dataRoot) {
+  if (!hasManagedAgy(dataRoot)) return false;
+  rmSync(join(agyRelease.dir, 'agy'));
+  rmSync(join(dataRoot, 'agy-install'), { force: true });
+  return true;
+}
+
+async function installAgy(dataRoot, { signal, onProgress }) {
   const tail = [];
   const line = text => {
     tail.push(text);
@@ -105,7 +125,12 @@ async function installAgy({ signal, onProgress }) {
     try {
       copyFileSync(binary, staged);
       chmodSync(staged, 0o755);
+      const identity = agyIdentity(staged);
       renameSync(staged, join(agyRelease.dir, 'agy'));
+      mkdirSync(dataRoot, { recursive: true });
+      const receipt = join(dataRoot, 'agy-install');
+      rmSync(receipt, { force: true });
+      writeFileSync(receipt, identity, { flag: 'wx' });
     } finally {
       rmSync(staged, { force: true });
     }
@@ -146,7 +171,7 @@ export async function installAgent(id, module, dataRoot, { signal: shutdown, ins
   const manager = spec.kind === 'agy-release' ? 'agy' : 'npm';
   try {
     const result = spec.kind === 'agy-release'
-      ? await installAgy({ signal, onProgress })
+      ? await installAgy(dataRoot, { signal, onProgress })
       : await installPackages(spec.packages, { global: true, signal, onProgress, env });
     let ok = result.code === 0 && !signal.aborted;
     if (ok) {

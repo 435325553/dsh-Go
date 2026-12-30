@@ -33,6 +33,14 @@ class _DirectoryAccount extends Fake implements remote.RemoteAccount {
   @override
   remote.RemotePeerConnector? peerConnector;
   final reads = <Completer<List<remote.RemoteHost>>>[];
+  final targets = <Completer<remote.RemoteHost?>>[];
+
+  @override
+  Future<remote.RemoteHost?> resolveHost(String hostId) {
+    final target = Completer<remote.RemoteHost?>();
+    targets.add(target);
+    return target.future;
+  }
 
   @override
   Future<List<remote.RemoteHost>> listHosts() {
@@ -75,6 +83,32 @@ void main() {
     await backend.logout();
     account.reads.last.complete([host(true)]);
     expect(await beforeLogout, isEmpty);
+  });
+
+  test('selected Hosts do not supersede one another or revive removed memberships', () async {
+    final account = _DirectoryAccount();
+    final backend = DshRemoteRelayBackend(secrets: MemorySecretStore(), account: account);
+    remote.RemoteHost host(String id, bool online) =>
+        remote.RemoteHost(id: id, name: id, platform: 'linux', online: online, trust: remote.RemoteHostTrust.unknown);
+
+    final directory = backend.listHosts();
+    final a = backend.resolveHost('a');
+    final b = backend.resolveHost('b');
+    account.targets.last.complete(host('b', true));
+    final currentB = (await b)!;
+    account.targets.first.complete(host('a', true));
+    expect((await a)?.online, isTrue);
+    final staleB = backend.resolveHost('b');
+    await backend.removeHost(currentB);
+    account.targets.last.complete(host('b', true));
+    expect(await staleB, isNull);
+
+    account.reads.single.complete([host('a', false), host('b', true), host('c', false)]);
+    expect({for (final h in await directory) h.id: h.online}, {'a': true, 'c': false});
+    final staleA = backend.resolveHost('a');
+    await backend.logout();
+    account.targets.last.complete(host('a', true));
+    expect(await staleA, isNull);
   });
 
   group('failure mapping', () {

@@ -182,6 +182,62 @@ void main() {
     expect(answers.single.custom, isNull);
   });
 
+  testWidgets('#4558 ACP cards allow custom text only on the fields that accept it', (tester) async {
+    usePhoneView(tester);
+    final transcript = AgentTranscript()
+      ..apply([
+        {
+          'type': 'question.request',
+          'request': {
+            'requestId': 'acp-form-1',
+            'questions': [
+              {
+                'question': 'Confirm',
+                'hideCustomInput': true,
+                'options': [
+                  {'label': 'Yes'},
+                  {'label': 'No'},
+                ],
+              },
+              {
+                'question': 'Choose',
+                'hideCustomInput': false,
+                'options': [
+                  {'label': 'A'},
+                ],
+              },
+            ],
+          },
+        },
+      ]);
+    final answers = <QuestionAnswer>[];
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: SingleChildScrollView(
+            child: QuestionCard(
+              request: transcript.questions.single,
+              onAnswer: (_, value) async => answers.addAll(value),
+            ),
+          ),
+        ),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(find.text('其他回答'), findsOneWidget);
+    await tester.tap(find.text('Yes'));
+    await tester.tap(find.text('其他回答'));
+    await pumpFrames(tester);
+    await tester.enterText(find.byType(TextField), 'B');
+    await tester.pump();
+    await tester.ensureVisible(find.text('提交'));
+    await tester.tap(find.text('提交'));
+    await pumpFrames(tester);
+    expect(answers.first.selected, ['Yes']);
+    expect(answers.first.custom, isNull);
+    expect(answers.last.custom, 'B');
+  });
+
   testWidgets('selection and custom text survive scrolling and route remount', (tester) async {
     usePhoneView(tester);
     final bucket = PageStorageBucket();

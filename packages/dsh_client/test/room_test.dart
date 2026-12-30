@@ -52,6 +52,51 @@ void main() {
     });
   }
 
+  test('#4548 archived tasks survive playback but cannot finish the next board', () {
+    final log = RoomLog();
+    RoomRecord record(int i, Map<String, Object?> fields) => RoomRecord.fromJson({
+      'id': '$i.pc.a',
+      'at': [i, 'pc'],
+      'time': i,
+      'by': 'you',
+      ...fields,
+    })!;
+    final entries = [
+      record(1, {
+        'add': {'id': 'old', 'title': 'old'},
+      }),
+      record(2, {
+        'on': '1.pc.a',
+        'task': 'old',
+        'change': {'state': 'done', 'result': 'ok'},
+      }),
+      record(3, {'finished': 1}),
+      record(4, {
+        'add': {'id': 'new', 'title': 'new'},
+      }),
+      record(5, {
+        'boardCleared': {
+          'ids': ['old'],
+        },
+      }),
+      record(6, {
+        'on': '4.pc.a',
+        'task': 'new',
+        'change': {'state': 'done'},
+      }),
+    ];
+    entries.reversed.forEach(log.know);
+    expect(log.view(until: 3).allFinished, isTrue);
+    final current = log.view();
+    expect(current.tasks.keys, ['new']);
+    expect(current.allTasks['old']?.result, 'ok');
+    expect(current.allFinished, isFalse);
+    log.know(record(7, {'finished': 2}));
+    expect(log.view().allFinished, isFalse);
+    log.know(record(8, {'finished': 1}));
+    expect(log.view().allFinished, isTrue);
+  });
+
   test('a replay cut cannot reveal a fast reply before its question on another clock', () {
     final log = RoomLog();
     for (final (clock, host, time, say) in [

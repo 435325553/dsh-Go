@@ -40,6 +40,8 @@ In the native interface, opens the current host's DSH Web without changing your 
 
 Further down **Interface** are DSH Web's own options, kept in the current host's engine and read only by DSH Web: under **Web display**, **Show coding view**, how work steps show and when they fold, and performance and usage; under **Web sending**, how messages send while the AI works and how links open. They appear once a host is connected.
 
+Under **Settings** → **Interface** → **Web**, turn on **Send on Enter in the mobile web view** for the updated built-in DSH editor. Enter inserts a line break by default. Shift+Enter still inserts a line break when enabled. The native hardware keyboard setting is independent.
+
 ## If it won't open
 
 If a local or SSH page returns HTTP 401 after the login redirect, the app tries the original launch address once. If it still fails, check your host connection and tap **Retry**.

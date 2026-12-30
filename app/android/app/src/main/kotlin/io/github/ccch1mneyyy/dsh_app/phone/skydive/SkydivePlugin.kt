@@ -146,6 +146,7 @@ class SkydivePlugin :
             "probe" -> {
                 val accessToken = call.argument<String>("accessToken").orEmpty()
                 val accountId = call.argument<String>("accountId").orEmpty()
+                val gateway = parseGateway(call)
                 val speed = call.argument<String>("speed") ?: "default"
                 val model = call.argument<String>("model")
                 val reasoning = call.argument<String>("reasoning") ?: "low"
@@ -153,6 +154,7 @@ class SkydivePlugin :
                     controller.probe(
                         accessToken = accessToken,
                         accountId = accountId,
+                        gateway = gateway,
                         speed = speed,
                         model = model,
                         reasoning = reasoning,
@@ -228,6 +230,13 @@ class SkydivePlugin :
         }
     }
 
+    private fun parseGateway(call: MethodCall): SkydiveGateway? {
+        val url = call.argument<String>("gatewayUrl")
+        val key = call.argument<String>("gatewayKey")
+        if (url == null && key == null) return null
+        return SkydiveGateway(url.orEmpty(), key.orEmpty())
+    }
+
     private fun parseStartParams(call: MethodCall, forceOnce: Boolean): SkydiveController.StartParams {
         val once = forceOnce || call.argument<Boolean>("once") == true
         val maxDur = when (val raw = call.argument<Any>("maxDurationSec")) {
@@ -239,6 +248,7 @@ class SkydivePlugin :
         return SkydiveController.StartParams(
             accessToken = call.argument<String>("accessToken").orEmpty(),
             accountId = call.argument<String>("accountId").orEmpty(),
+            gateway = parseGateway(call),
             prompt = call.argument<String>("prompt").orEmpty(),
             captureMode = call.argument<String>("captureMode") ?: SkydiveController.MODE_BACKGROUND_VIRTUAL,
             speed = call.argument<String>("speed") ?: "default",

@@ -2,7 +2,7 @@
 // when asked, installed when asked. Its settings and keys are never touched: it is only run as
 // `dsh web --host 127.0.0.1 --port 0 --no-open`, like the app does over SSH (remote_bootstrap.dart).
 import { execFile, spawn } from 'node:child_process';
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { closeSync, openSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { chmod, mkdir, readFile, readlink, rm, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
@@ -147,8 +147,20 @@ function launcher(file) {
   if (!WINDOWS || !/\.(cmd|bat)$/i.test(file)) return { file, args: [] };
   const text = readFileSync(file, 'utf8');
   const script = /"(?:%~?dp0%?|%dp0%|\$\{?basedir\}?)[\\/]?([^"\r\n]+\.[cm]?js)"/i.exec(text)?.[1];
-  const entry = script && join(dirname(file), script);
-  return entry && existsSync(entry) ? { file: process.execPath, args: [entry] } : { file, args: [], shell: true };
+  const shim = { file, args: [], shell: true };
+  if (script) {
+    try {
+      // Resolve pnpm's global package junction before probing or launching the script.
+      const entry = realpathSync(join(dirname(file), script));
+      if (isFile(entry)) return { file: process.execPath, args: [entry] };
+    } catch (error) {
+      // A custom shim may still work. Preserve the resolution failure if it does not.
+      const reason = Math.abs(error.errno) === 448 || error.code === 'ERROR_UNTRUSTED_MOUNT_POINT'
+        ? 'ERROR_UNTRUSTED_MOUNT_POINT (448)' : error.code ?? error.errno;
+      shim.entryError = `Cannot resolve the DSH script (${reason}). Check the installation and Windows junctions.`;
+    }
+  }
+  return shim;
 }
 
 /** `dsh` on this computer: `{ file, args, shell? }`, or undefined. */
@@ -598,7 +610,7 @@ export function createDsh({ dataRoot, home = homedir(), env, cliEnv: sharedCliEn
     await rm(pidFile, { force: true });
     if (epoch !== lifecycle) throw Object.assign(new Error('DSH start was cancelled'), { code: 'stopped' });
     const tail = redactTokens(await readFile(logFile, 'utf8').catch(() => '')).trim().split(/\r?\n/).slice(-5).join('\n');
-    const detail = tail || spawnError?.message || '';
+    const detail = [command.entryError, tail || spawnError?.message].filter(Boolean).join('\n');
     throw Object.assign(new Error(`DSH did not start${detail ? `: ${detail}` : ''}`), { code: 'start-failed' });
   }
 

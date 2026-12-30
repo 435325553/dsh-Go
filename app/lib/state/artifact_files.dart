@@ -17,6 +17,7 @@ import '../app_platform.dart';
 import '../desktop/runner_channel.dart' show runnerChannel;
 import '../desktop/save_file.dart';
 import '../l10n/l10n.dart';
+import 'agent_workspace.dart';
 import 'android_features.dart' show operatingSystemProvider;
 import 'artifacts.dart';
 import 'connection_state.dart';
@@ -100,6 +101,15 @@ class ArtifactFiles {
        _operatingSystem = operatingSystem ?? appOperatingSystem;
 
   final HostConnection? connection;
+
+  // An Agent path may never fall back to the active DSH client or local
+  // filesystem, even when a share sheet outlives its conversation.
+  HostConnection? _sourceFor(String sessionId) {
+    final host = connection;
+    if (host != null && isAgentWorkspace(sessionId) && !servesAgentWorkspace(host.client, sessionId)) return null;
+    return host;
+  }
+
   final FilesChannel channel;
   final ImageSnapshots snapshots;
   final Future<void> Function(ShareParams params) _share;
@@ -140,7 +150,7 @@ class ArtifactFiles {
   }
 
   Future<void> reveal(String sessionId, Artifact artifact) async {
-    if (!canReveal(artifact)) throw const ArtifactError('unsupported');
+    if (isAgentWorkspace(sessionId) || !canReveal(artifact)) throw const ArtifactError('unsupported');
     final stat = await connection!.client.statFile(sessionId, artifact.path);
     final path = stat.absolutePath.replaceAll('/', r'\');
     if (!RegExp(r'^[A-Za-z]:\\').hasMatch(path)) throw const ArtifactError('unsupported');
@@ -160,7 +170,7 @@ class ArtifactFiles {
   /// A PDF of an Office file, converted by the Host (as the official Web
   /// client previews them) and kept in the cache until the file changes.
   Future<File> officePdf(String sessionId, Artifact artifact) async {
-    final conn = connection;
+    final conn = _sourceFor(sessionId);
     if (conn == null) throw const ArtifactError('offline');
     if (!canConvertOffice) throw const ArtifactError('unsupported');
     final client = conn.client;
@@ -216,7 +226,7 @@ class ArtifactFiles {
     if (!artifact.snapshotImage || artifact.kind != ArtifactKind.image) {
       return _materializeCurrent(sessionId, artifact, onProgress: onProgress, maxBytes: maxBytes, asked: asked);
     }
-    final conn = connection;
+    final conn = _sourceFor(sessionId);
     if (conn == null) throw const ArtifactError('offline');
     final limit = maxBytes < 20 * 1024 * 1024 ? maxBytes : 20 * 1024 * 1024;
     return snapshots.get(
@@ -267,7 +277,7 @@ class ArtifactFiles {
     bool asked = false,
     DshFileStat? prefetchedStat,
   }) async {
-    final conn = connection;
+    final conn = _sourceFor(sessionId);
     if (conn == null) throw const ArtifactError('offline');
     // This prefix selects a transport, not authority. The existing Session
     // file service still resolves the path and checks its workspace grant.
@@ -393,7 +403,7 @@ class ArtifactFiles {
     final target = await desktopSaveLocation(_safeName(artifact.name));
     if (target == null) return null;
 
-    final host = connection;
+    final host = _sourceFor(sessionId);
     final File source;
     if (host != null && host.isThisComputer && !artifact.snapshotImage && await target.exists()) {
       // The computer's own Host also downloads into the cache. Check the
@@ -423,7 +433,7 @@ class ArtifactFiles {
     if (artifact.kind != ArtifactKind.image || path.toLowerCase().endsWith('.svg')) {
       return null;
     }
-    final conn = connection;
+    final conn = _sourceFor(sessionId);
     if (conn == null) return null;
     DshFileStat? stat;
     if (!conn.isLocal && turn == null) {
@@ -518,6 +528,17 @@ final artifactFilesProvider = Provider<ArtifactFiles>(
   ),
 );
 
+final _agentFiles = Provider.autoDispose.family<ArtifactFiles, String>(
+  (ref, id) => ArtifactFiles(
+    connection: ref.watch(agentWorkspaceProvider(id))?.connection,
+    channel: ref.watch(filesChannelProvider),
+    snapshots: ref.watch(imageSnapshotsProvider),
+    operatingSystem: ref.watch(operatingSystemProvider),
+  ),
+);
+
+Provider<ArtifactFiles> artifactFilesFor(String id) => isAgentWorkspace(id) ? _agentFiles(id) : artifactFilesProvider;
+
 /// Chat thumbnails share the same immutable file as the turn's inline image.
 final turnArtifactThumbnailProvider = FutureProvider.autoDispose.family<ImageProvider?, (String, String, int)>((
   ref,
@@ -525,7 +546,7 @@ final turnArtifactThumbnailProvider = FutureProvider.autoDispose.family<ImagePro
 ) async {
   final (sessionId, path, turn) = key;
   try {
-    return await ref.watch(artifactFilesProvider).thumbnail(sessionId, path, turn: turn);
+    return await ref.watch(artifactFilesFor(sessionId)).thumbnail(sessionId, path, turn: turn);
   } catch (_) {
     return null;
   }
@@ -535,7 +556,7 @@ final turnArtifactThumbnailProvider = FutureProvider.autoDispose.family<ImagePro
 final artifactThumbnailProvider = FutureProvider.autoDispose.family<ImageProvider?, (String, String)>((ref, key) async {
   final (sessionId, path) = key;
   try {
-    return await ref.watch(artifactFilesProvider).thumbnail(sessionId, path);
+    return await ref.watch(artifactFilesFor(sessionId)).thumbnail(sessionId, path);
   } catch (_) {
     return null;
   }

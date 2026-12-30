@@ -806,6 +806,7 @@
     voice: null, // { levels, frameMs, start }
     sleep: 0,
     time: 0,
+    breathPhase: 0,
     // From the Host: how pleased, how lively, how familiar (0–1).
     vitals: { valence: 0.25, energy: 0.75, closeness: 0 },
   };
@@ -1161,8 +1162,10 @@
       m.set('ParamEyeBallX', Math.tanh(eyeX * 1.25) * (1 - asleep));
       m.set('ParamEyeBallY', Math.tanh(eyeY * 1.25) * (1 - asleep));
       // Slow breath; slower still asleep.
-      const breathRate = lerp(1.75, 0.95, asleep);
-      m.set('ParamBreath', 0.5 + 0.5 * Math.sin(t * breathRate));
+      // Integrate the current speed: changing it must not rescale all the
+      // time spent awake before the transition.
+      life.breathPhase += dt * lerp(1.75, 0.95, asleep);
+      m.set('ParamBreath', 0.5 + 0.5 * Math.sin(life.breathPhase));
 
       // Face: every parameter eases to where the emotion wants it.
       const want = emotions[life.emotion]?.face ?? {};
@@ -1262,13 +1265,13 @@
     },
   };
 
-  function setMood(mood) {
+  function setMood(mood, stretch = true) {
     if (life.mood === mood) return;
     const wasAsleep = life.mood === 'sleeping';
     life.mood = mood;
     post({ type: 'mood', mood });
     if (wasAsleep) {
-      playAction('stretch');
+      if (stretch) playAction('stretch');
       life.blink.next = performance.now() + 300;
     }
     life.wanderAt = 0;
@@ -1643,10 +1646,10 @@
     return zone?.id ? zone : null;
   }
 
-  function touched() {
+  function touched(stretch = true) {
     life.lastTouch = performance.now();
     if (life.mood === 'sleeping') {
-      setMood('idle');
+      setMood('idle', stretch);
       post({ type: 'wake' });
     }
   }
@@ -1674,7 +1677,6 @@
   if (!FLOAT) canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    touched();
     if (pointers.size === 2) {
       const info = pinchInfo();
       Object.assign(gesture, { pinching: true, pinch: info.distance, zoom: camera.zoom, midX: info.midX, midY: info.midY, camX: camera.x, camY: camera.y });
@@ -1707,6 +1709,9 @@
       lastY: e.clientY,
       modelX: point.x,
     };
+    // A tap on her has its own reaction. Keep the stretch for a wake
+    // elsewhere, so it never flashes for just the frames until pointerup.
+    touched(!press.zone);
     life.pointer = toGaze(e.clientX, e.clientY);
     scene.marks.ripple(e.clientX, e.clientY);
     // A finger that stays on her becomes a hug.

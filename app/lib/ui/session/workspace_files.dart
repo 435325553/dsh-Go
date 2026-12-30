@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
+import '../../state/agent_workspace.dart';
 import '../../state/artifacts.dart';
 import '../chat/artifact_preview.dart';
 import '../files/workspace_browser.dart';
@@ -37,8 +38,10 @@ class _WorkspaceFilesTabState extends ConsumerState<WorkspaceFilesTab> with Auto
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final id = widget.sessionId;
     return WorkspaceBrowser(
-      sessionId: widget.sessionId,
+      sessionId: id,
+      backend: isAgentWorkspace(id) ? ref.watch(agentWorkspaceProvider(id))?.backend ?? '' : 'dsh',
       // Delivered and generated files (possibly outside the workspace): on top at the root.
       header: (rel) => [
         if (rel.isEmpty) SliverToBoxAdapter(child: SessionArtifactsSection(sessionId: widget.sessionId)),

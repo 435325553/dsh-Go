@@ -123,6 +123,7 @@ object PerformanceRules {
         slowConnect: Boolean = false,
         proxy: String? = null,
         safe: Boolean = false,
+        heapCap: String? = null,
     ): Map<String, String> = LinkedHashMap(explicit).apply {
         if (slowConnect) putIfAbsent("DSH_GO_SLOW_CONNECT", "1")
         // DSH resolves lowercase first, including .env values. Set both spellings
@@ -138,7 +139,13 @@ object PerformanceRules {
         if (!containsKey("NODE_OPTIONS")) {
             val original = manifestDefaults["NODE_OPTIONS"].orEmpty()
             put("NODE_OPTIONS", if (HEAP_LIMIT.containsMatchIn(original)) original else {
-                val heap = oldSpaceMiB(p.totalMemoryBytes, light || p.tier == DeviceTier.LOW)
+                val automatic = oldSpaceMiB(p.totalMemoryBytes, light || p.tier == DeviceTier.LOW)
+                val heap = when (heapCap) {
+                    "mib512" -> 512
+                    "mib1024" -> minOf(automatic, 1024)
+                    "mib2048" -> minOf(automatic, 2048)
+                    else -> automatic
+                }
                 listOf(original.trim(), "--max-old-space-size=$heap")
                     .filter { it.isNotEmpty() }.joinToString(" ")
             })

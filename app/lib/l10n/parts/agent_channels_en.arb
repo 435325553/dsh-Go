@@ -120,5 +120,9 @@
   "channelPairAdd": "Add",
   "channelPairValue": "value",
   "channelUsers": "Use for these agents",
-  "channelUsersNote": "New chats of the agents switched on run on this channel; through the gateway, agents of another protocol can use it too."
+  "channelUsersNote": "New chats of the agents switched on run on this channel; through the gateway, agents of another protocol can use it too.",
+  "channelModelDeclared": "Service declaration",
+  "channelModelTools": "Tool calls supported",
+  "channelModelNoTools": "Tool calls unsupported",
+  "channelModelOutputType": "Output type"
 }

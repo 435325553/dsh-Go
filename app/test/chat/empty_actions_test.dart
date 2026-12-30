@@ -80,6 +80,29 @@ void main() {
     tipStart = (_) => 0;
   });
 
+  for (final ios in [true, false]) {
+    testWidgets('a tap in the blank chat dismisses the iPhone keyboard only (iOS: $ios)', (tester) async {
+      await _pumpChat(tester);
+      final field = find.descendant(of: find.byType(Composer), matching: find.byType(TextField));
+      await tester.enterText(field, '还没发的草稿');
+      await tester.pump();
+      tester.view.viewInsets = FakeViewPadding(bottom: 270 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await pumpFrames(tester, 8);
+      final focus = tester.widget<TextField>(field).focusNode!;
+      expect(focus.hasFocus, isTrue);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.tapAt(const Offset(5, 130));
+      await pumpFrames(tester, 4);
+      expect(focus.hasFocus, !ios);
+      expect(tester.testTextInput.isVisible, !ios);
+      expect(tester.widget<TextField>(field).controller!.text, '还没发的草稿');
+      await tester.tap(field);
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+    }, variant: TargetPlatformVariant.only(ios ? TargetPlatform.iOS : TargetPlatform.android));
+  }
+
   group('geometry', () {
     testWidgets('suggestions: two equal columns of cards, edge to edge with the composer', (tester) async {
       await _pumpChat(tester);

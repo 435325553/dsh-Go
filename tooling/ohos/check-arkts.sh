@@ -491,6 +491,21 @@ if not result["verified"]:
     print("check-arkts: source or HAP identity mismatch; see " + str(work / "build-identity.json"), file=sys.stderr)
 sys.exit(0 if result["verified"] else 1)
 PY_IDENTITY
+# Check actual module requests before shipping the unsigned HAP. The declaration
+# names in the public SDK must keep their dots, even though imports use colons.
+if [ "$HMS_STUBS" = 1 ] && [ -f "$ABC_TEXT" ]; then
+  python3 -I -X utf8 - "$ABC_TEXT" "$REPO/tooling/ohos/hms-stubs/kit_configs" <<'PY_HMS'
+import json, pathlib, re, sys
+abc, kits = map(pathlib.Path, sys.argv[1:])
+requests = set(re.findall(r'module_request: (@hms[.:][^;\s]+);', abc.read_text(errors='replace')))
+expected = {symbol['source'].removesuffix('.d.ts').replace('@hms.', '@hms:', 1)
+            for kit in kits.glob('*.json') for symbol in json.loads(kit.read_text())['symbols'].values()}
+dotted = {request for request in requests if request.startswith('@hms.')}
+if dotted or expected - requests:
+    sys.exit(f'check-arkts: invalid HMS module requests {sorted(dotted)}, missing {sorted(expected - requests)}')
+print(f'check-arkts: verified {len(expected)} HMS module requests in the packaged bytecode')
+PY_HMS
+fi
 # The three settled exits of PasteboardUtils, in the bytecode that was packaged: resolve('').
 if [ "$MODE" = release ] && [ -f "$ABC_TEXT" ]; then
   python3 -I -X utf8 - "$ABC_TEXT" <<'PY_PASTEBOARD' || IDENTITY_RC=$?

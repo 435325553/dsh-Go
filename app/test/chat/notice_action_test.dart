@@ -695,6 +695,87 @@ void main() {
       expect(find.text('这段对话还在走 API Key 渠道'), findsOneWidget);
     });
   });
+  testWidgets('#4626 the Codex auth hint shows a local command and keeps the response folded', (tester) async {
+    final transcript = AgentTranscript()
+      ..reset([
+        {'type': 'turn.start', 'turn': 1},
+        {
+          'type': 'turn.end',
+          'turn': 1,
+          'reason': {'kind': 'error', 'category': 'unauthorized', 'message': 'provider response body'},
+        },
+        {'type': 'notice', 'key': 'codex-hint:auth', 'level': 'error', 'text': 'untrusted hint body'},
+      ]);
+    final items = transcript.items.whereType<NoticeChatItem>();
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: Column(children: [for (final item in items) NoticeRow(item: item, fromAgent: true)]),
+        ),
+      ),
+    );
+    expect(find.text('登录已失效，请重新登录'), findsOneWidget);
+    expect(find.text('在主机上运行 codex login'), findsOneWidget);
+    expect(find.text('本轮出错了'), findsNothing);
+    expect(find.textContaining('provider response body'), findsNothing);
+    expect(find.textContaining('untrusted hint body'), findsNothing);
+    await tester.tap(find.text('详情'));
+    await pumpFrames(tester, 4);
+    expect(find.text('unauthorized\nprovider response body'), findsOneWidget);
+    expect(find.textContaining('untrusted hint body'), findsNothing);
+  });
+
+  testWidgets('#4626 a replaced agent error folds its new details', (tester) async {
+    final transcript = AgentTranscript();
+    Future<void> show(String text) async {
+      transcript.apply([
+        {'type': 'notice', 'key': 'request', 'level': 'error', 'text': text},
+      ]);
+      final item = transcript.items.whereType<NoticeChatItem>().single;
+      await tester.pumpWidget(testApp(Scaffold(body: NoticeRow(item: item, fromAgent: true))));
+      await pumpFrames(tester, 4);
+    }
+
+    await show('first error');
+    await tester.tap(find.text('详情'));
+    await pumpFrames(tester, 4);
+    expect(find.text('first error'), findsOneWidget);
+    await show('another response body');
+    expect(find.textContaining('another response body'), findsNothing);
+    expect(find.text('详情'), findsOneWidget);
+  });
+
+  testWidgets('#4626 Codex errors retain their category and disclose the failed turn on request', (tester) async {
+    final transcript = AgentTranscript()
+      ..reset([
+        {'type': 'turn.start', 'turn': 1},
+        {
+          'type': 'turn.end',
+          'turn': 1,
+          'reason': {'kind': 'error', 'category': 'usage-limit-exceeded', 'message': 'raw limit explanation'},
+        },
+      ]);
+    final item = transcript.items.whereType<NoticeChatItem>().single;
+    await tester.pumpWidget(testApp(Scaffold(body: NoticeRow(item: item, fromAgent: true))));
+    expect(find.text('账号额度已用完'), findsOneWidget);
+    expect(find.textContaining('raw limit explanation'), findsNothing);
+    await tester.tap(find.text('详情'));
+    await pumpFrames(tester, 4);
+    expect(find.text('usage-limit-exceeded\nraw limit explanation'), findsOneWidget);
+    await tester.tap(find.text('收起'));
+    await pumpFrames(tester, 4);
+    expect(find.textContaining('raw limit explanation'), findsNothing);
+  });
+
+  testWidgets('#4626 unstructured agent errors have an accessible disclosure too', (tester) async {
+    const item = NoticeChatItem(seq: 1, kind: 'error', text: 'Unexpected backend response');
+    await tester.pumpWidget(testApp(const Scaffold(body: NoticeRow(item: item, fromAgent: true))));
+    expect(find.text(item.text), findsNothing);
+    await tester.tap(find.text('详情'));
+    await pumpFrames(tester, 4);
+    expect(find.text(item.text), findsOneWidget);
+  });
+
   testWidgets('raw failure details are disclosed only on request', (tester) async {
     await tester.pumpWidget(testApp(Scaffold(body: NoticeRow(item: notice()))));
     expect(find.textContaining('raw English error'), findsNothing);

@@ -229,20 +229,23 @@ class AgentHostDefaultsController extends Notifier<AgentChatDefaults> {
   }
 
   /// A pick for new chats; null leaves that one to the agent.
-  Future<void> pick({Object? model = _keep, Object? mode = _keep, Object? effort = _keep}) => _update(
-    (d) => AgentChatDefaults(
-      model: identical(model, _keep) ? d.model : model as String?,
+  Future<void> pick({Object? model = _keep, Object? mode = _keep, Object? effort = _keep}) => _update((d) {
+    final selected = identical(model, _keep) ? d.model : model as String?;
+    final levels = d.models.where((row) => row.id == selected).firstOrNull?.efforts;
+    final chosen = identical(effort, _keep) ? d.effort : effort as String?;
+    return AgentChatDefaults(
+      model: selected,
       mode: identical(mode, _keep) ? d.mode : mode as String?,
-      effort: identical(effort, _keep) ? d.effort : effort as String?,
+      effort: levels == null || levels.any((row) => row.id == chosen) ? chosen : null,
       loaded: true,
       learned: d.learned,
       models: d.models,
       modes: d.modes,
-      efforts: d.efforts,
+      efforts: levels ?? d.efforts,
       images: d.images,
       commands: d.commands,
-    ),
-  );
+    );
+  });
 
   /// Model ids and effort levels belong to the old route. Codex accepts the
   /// configured ids directly, so it can offer them even before its first chat.
@@ -274,7 +277,7 @@ class AgentHostDefaultsController extends Notifier<AgentChatDefaults> {
       learned: true,
       models: caps.models,
       modes: caps.modes,
-      efforts: caps.efforts,
+      efforts: caps.effortsFor(d.model),
       images: caps.images,
       commands: caps.commands.isEmpty ? d.commands : caps.commands,
     ),

@@ -130,5 +130,7 @@
   "searchKwSlimMode": "シンプル,簡潔,非表示,機能が多い,コンパニオン,ルーム,タバーン,デスクトップペット,クジラ島,コミュニティ,フォーラム",
   "searchKwAgents": "エージェント,Claude,Codex,Antigravity,agy,外部エージェント,エージェントログイン,権限モード",
   "searchKwAgentChannels": "カスタムチャンネル,サードパーティチャンネル,リレー,APIキー,公式ログイン,OAuth,ローカルゲートウェイ,チャンネル切替",
-  "searchKwMoveDevice": "機種変更,新しいスマホ,データ移行"
+  "searchKwMoveDevice": "機種変更,新しいスマホ,データ移行",
+  "searchKwHideReplyFork": "分岐を隠す,会話を分岐,返信ボタン,その他のメニュー",
+  "searchKwHideReplyRegenerate": "再生成を隠す,再回答,やり直す,返信ボタン,その他のメニュー"
 }

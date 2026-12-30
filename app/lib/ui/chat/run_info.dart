@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/question_text.dart';
 import '../../state/chat_state.dart';
+import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/run_activity.dart';
 import '../../state/token_prices.dart';
 import '../../state/usage_state.dart';
@@ -77,6 +78,34 @@ String? turnCostLabel(TurnTrace trace, {TokenPricing? price}) {
   if (pricing == null || trace.usage.isEmpty) return null;
   return formatCost(estimateTraceCost(trace.usage, pricing), pricing.currency);
 }
+
+typedef CumulativeCost = ({double amount, String currency, bool partial});
+
+/// Price each completed turn at its own measured route, in a single pass shared
+/// by all visible footnotes. A missing rate or mixed currency breaks the sum.
+final cumulativeTurnCostsProvider = Provider.autoDispose.family<Map<int, CumulativeCost>, String>((ref, id) {
+  final (turns, partial) = ref.watch(chatProvider(id).select((s) => (s.turns, s.hasMoreHistory)));
+  final totals = <int, CumulativeCost>{};
+  if (turns.length < 2) return totals;
+  final host = ref.watch(activeHostProvider);
+  final rates = <TokenPriceKey, TokenPricing?>{};
+  String? currency;
+  var amount = 0.0;
+  for (final turn in turns) {
+    if (turn.running) break;
+    if (!turn.spans.any((s) => s.kind == TraceKind.model)) continue;
+    final route = measuredTokenRoute([turn]);
+    if (route == null) break;
+    final key = (host: host, provider: route.provider, model: route.model);
+    final rate = rates.putIfAbsent(key, () => ref.watch(tokenPriceProvider(key)).asData?.value);
+    if (rate == null || (currency != null && rate.currency != currency)) break;
+    amount += estimateTraceCost(turn.usage, rate);
+    // On the first billed turn the per-turn estimate already says it all.
+    if (currency != null) totals[turn.turn] = (amount: amount, currency: currency, partial: partial);
+    currency = rate.currency;
+  }
+  return totals;
+});
 
 /// 这些回合的出字速度:模型请求的输出 token 合计 ÷ 解码时长合计。
 ///

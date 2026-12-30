@@ -92,10 +92,26 @@ class _Sessions extends SessionsController {
   Future<void> refresh() async {}
 }
 
+class _CheckingStore extends Fake implements SessionBackupStore {
+  _CheckingStore(this.backups);
+
+  @override
+  final List<SessionBackup> backups;
+
+  @override
+  List<BackupRestore> get restores => const [];
+
+  final verdict = Completer<bool>();
+
+  @override
+  Future<bool> hasVerifiedData(SessionBackup backup) => verdict.future;
+}
+
 class _Rpc implements remote.RemoteRpcClient {
   final calls = <(String, Map<String, Object?>)>[];
   Future<void> Function()? beforeResult;
   bool statusUnknown = false;
+  int? throughSeq;
   bool _closed = false;
 
   List<String> get methods => calls.map((entry) => entry.$1).toList();
@@ -109,7 +125,21 @@ class _Rpc implements remote.RemoteRpcClient {
     calls.add((method, args));
     switch (method) {
       case 'session.transfer.export.open':
-        return {'handle': 'export-handle', 'chunkBytes': 256 * 1024, 'sessions': []};
+        return {
+          'handle': 'export-handle',
+          'chunkBytes': 256 * 1024,
+          'sessions': [
+            if (throughSeq != null) {'sessionId': 'selected-chat', 'throughSeq': throughSeq},
+          ],
+        };
+      case 'session.transfer.export.read':
+        final bytes = gzip.encode(utf8.encode('messages through $throughSeq'));
+        return {
+          'offset': 0,
+          'data': base64Encode(bytes),
+          'totalBytes': bytes.length,
+          'sha256': crypto.sha256.convert(bytes).toString(),
+        };
       case 'session.transfer.export.close':
         return {};
       case 'session.transfer.import.open':
@@ -272,6 +302,60 @@ void main() {
 
   Future<SessionBackupStore> reopen(WidgetTester tester) async =>
       (await tester.runAsync(() => SessionBackupStore.open(root, secrets)))!;
+
+  testWidgets('#4473 manual sync skips unchanged chats and downloads a new snapshot after a message', (tester) async {
+    carrier.session = remote.RemoteHostSession(
+      rpc: rpc,
+      capabilities: const ['session.transfer.import.v1', 'session.transfer.export.v1'],
+    );
+    await pump(tester);
+    final save = find.widgetWithText(SettingsTile, appL10n.backupToPhone);
+    Future<void> sync(int throughSeq) async {
+      rpc.calls.clear();
+      rpc.throughSeq = throughSeq;
+      await tester.tap(save);
+      await _until(tester, () => rpc.methods.contains('session.transfer.export.close'), 'export closed');
+      await tester.pumpAndSettle();
+    }
+
+    await sync(42);
+    expect(rpc.methods, contains('session.transfer.export.read'));
+    expect(store.backups.length, 2);
+    await tester.tap(find.text(appL10n.backupOnlyNew));
+    await tester.pumpAndSettle();
+    await sync(42);
+    expect(rpc.methods, ['session.transfer.export.open', 'session.transfer.export.close']);
+    expect(store.backups.length, 2);
+    expect(_messageContaining(appL10n.backupNoNewMessages), findsOneWidget);
+    await sync(43);
+    expect(rpc.methods, contains('session.transfer.export.read'));
+    expect(store.backups.first.throughSeq, 43);
+    expect(store.backups.length, 3);
+  });
+
+  testWidgets('#4473 cancelling while checking the last backup still reports cancellation', (tester) async {
+    carrier.session = remote.RemoteHostSession(
+      rpc: rpc,
+      capabilities: const ['session.transfer.import.v1', 'session.transfer.export.v1'],
+    );
+    final checking = _CheckingStore([
+      SessionBackup.fromJson({...backup.toJson(), 'workspaceId': _workspace.workspaceId, 'sessionId': 'selected-chat'}),
+    ]);
+    store = checking;
+    rpc.throughSeq = backup.throughSeq;
+    await pump(tester);
+    await tester.tap(find.text(appL10n.backupOnlyNew));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SettingsTile, appL10n.backupToPhone));
+    await tester.pump();
+    expect(rpc.methods, ['session.transfer.export.open']);
+    await tester.tap(find.widgetWithText(TextButton, appL10n.commonCancel));
+    checking.verdict.complete(true);
+    await tester.pumpAndSettle();
+    expect(rpc.methods, ['session.transfer.export.open', 'session.transfer.export.close']);
+    expect(_messageContaining(appL10n.backupCancelled), findsOneWidget);
+    expect(_messageContaining(appL10n.backupNoNewMessages), findsNothing);
+  });
 
   testWidgets('#1143 a workspace refresh cannot retarget an export or a restore', (tester) async {
     carrier.session = remote.RemoteHostSession(

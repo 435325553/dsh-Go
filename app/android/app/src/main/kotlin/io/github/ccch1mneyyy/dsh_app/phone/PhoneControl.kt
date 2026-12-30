@@ -1285,6 +1285,31 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         linkedMapOf("mode" to "off", "ready" to false, "reason" to (e.message ?: AppStrings.get(app, R.string.phone_background_error)), "androidOk" to (Build.VERSION.SDK_INT >= 34), "preview" to preview.status())
     }
 
+    /** Only a local, explicit choice can suspend or resume our accessibility service.
+     * The keeper observes the pause before Android disconnects us, including after app restart. */
+    fun setAccessibilityPaused(paused: Boolean): Boolean {
+        synchronized(keeperSwitchLock) {
+            if (!isEnabled() || !A11yKeeper.granted(app)) return false
+            val service = PhoneA11yService.instance
+            if (paused && service == null) return false
+            if (!prefs.edit().putBoolean(K_A11Y_PAUSED, paused).commit()) return false
+            if (paused) {
+                try {
+                    service?.disableSelf()
+                } catch (_: Exception) {
+                    prefs.edit().putBoolean(K_A11Y_PAUSED, false).apply()
+                    return false
+                }
+            }
+        }
+        ticker.execute {
+            keep()
+            syncTicker()
+        }
+        emitStatus()
+        return true
+    }
+
     /** 自动恢复无障碍: whether it may work (the permission), the one-tap way to it, the command for the other. */
     private fun keeperStatus(snapshot: BackgroundControl.StatusSnapshot? = null): Map<String, Any?> {
         val granted = A11yKeeper.granted(app)
@@ -1295,8 +1320,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         }
         return linkedMapOf(
             "granted" to granted,
+            "paused" to prefs.getBoolean(K_A11Y_PAUSED, false),
             "path" to path,
-            "command" to SecureSettingsGrant.command(app.packageName),
+            "command" to SecureSettingsGrant.command(app.packageName, android.os.Process.myUid() / 100_000),
         )
     }
 
@@ -1409,6 +1435,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         enabled = isEnabled(),
         a11yConnected = PhoneA11yService.isConnected(),
         a11yKeeperGranted = A11yKeeper.granted(app),
+        a11yPaused = prefs.getBoolean(K_A11Y_PAUSED, false),
         a11yListed = { PhoneA11yService.isEnabled(app) },
         appVisible = AppVisibility.visible,
         hasSinks = sinks.isNotEmpty(),
@@ -1578,6 +1605,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         const val SERVER_VERSION = "1"
         private const val PREFS = "dsh_phone"
         private const val K_ENABLED = "enabled"
+        private const val K_A11Y_PAUSED = "accessibilityPaused"
         private const val K_LEARN_SKILLS = "learnPhoneSkills"
         private const val K_SKILL_PROMPT = "skillSavePrompt"
 
@@ -1631,6 +1659,9 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         /** Without creating it (DshService builds notifications before anything else may exist). */
         fun peek(): PhoneControl? = instance
 
+        internal fun keeperEnabled(context: Context): Boolean = switchedOn(context) &&
+            !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_A11Y_PAUSED, false)
+
         /** The master switch 「手机操控」, without creating the controller. */
         fun switchedOn(context: Context): Boolean =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(K_ENABLED, false)
@@ -1667,6 +1698,7 @@ internal fun phoneNeedsPeriodicTick(
     enabled: Boolean,
     a11yConnected: Boolean,
     a11yKeeperGranted: Boolean,
+    a11yPaused: Boolean,
     a11yListed: () -> Boolean,
     appVisible: Boolean,
     hasSinks: Boolean,
@@ -1677,7 +1709,7 @@ internal fun phoneNeedsPeriodicTick(
     if (enabled && appVisible && hasSinks && settingsObserving) return true
     // A listed but unbound service is waiting on Android, not a write to retry.
     // The settings observer wakes the keeper if the entry actually disappears.
-    return enabled && !a11yConnected && a11yKeeperGranted && !a11yListed()
+    return enabled && !a11yPaused && !a11yConnected && a11yKeeperGranted && !a11yListed()
 }
 
 /** Strip a stale capacity block; never splice a new limit into old effective/held facts. */

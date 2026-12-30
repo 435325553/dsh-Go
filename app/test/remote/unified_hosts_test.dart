@@ -70,6 +70,24 @@ class _PendingCarrier extends DshCarrier {
   Future<void> close() async {}
 }
 
+class _RetryMux extends DshMux {
+  _RetryMux(super.carrier);
+
+  @override
+  DshConnectionState state = DshConnectionState.connected;
+
+  @override
+  bool waitingToRetry = false;
+}
+
+class _RetryClient extends DshClient {
+  _RetryClient() : super.withCarrier(_PendingCarrier());
+
+  late final _retryMux = _RetryMux(carrier);
+  @override
+  _RetryMux get mux => _retryMux;
+}
+
 class _StubRemoteCarrier extends RemoteTunnelCarrier {
   _StubRemoteCarrier({
     required super.hostId,
@@ -521,6 +539,80 @@ void main() {
   });
 
   group('UnifiedComputerLink smart fallback & pin security', () {
+    test('retry on a missing computer cannot borrow another host configuration', () async {
+      const missing = HostRef.computer('missing');
+      final relay = _MultiHostFakeRelay(user: sampleRelayUser, hosts: sampleRelayHosts);
+      final scope = ProviderContainer(
+        overrides: [
+          activeHostProvider.overrideWithBuild((_, _) => missing),
+          relayBackendProvider.overrideWithValue(relay),
+        ],
+      );
+      addTearDown(scope.dispose);
+      await scope.read(computersProvider.notifier).ready;
+      final watch = scope.listen(remoteConnectionProvider(missing), (_, _) {});
+      addTearDown(watch.close);
+      scope.read(remoteConnectionProvider(missing).notifier).retry();
+      await scope.pump();
+      expect(watch.read().requireValue, isNull);
+      expect(relay.connected, isEmpty);
+    });
+
+    test('manual fallback retry replaces a stalled handshake only, including its gateway road', () async {
+      final paired = HostRef.computer(computerA.id);
+      final relay = _MultiHostFakeRelay(
+        user: sampleRelayUser,
+        hosts: [RelayHost(id: 'r-study', name: computerA.name, online: true, identityKey: keyA)],
+        clientFactory: (_) => _RetryClient(),
+      );
+      final roads = <_FakeRoad>[];
+      SharedPreferences.setMockInitialValues({
+        ComputersController.prefsKey: jsonEncode([computerA.toJson()]),
+      });
+      final scope = ProviderContainer(
+        overrides: [
+          activeHostProvider.overrideWithBuild((_, _) => paired),
+          relayBackendProvider.overrideWithValue(relay),
+          computerRoadProvider(paired).overrideWith((_) {
+            final road = _FakeRoad(null);
+            roads.add(road);
+            return road;
+          }),
+        ],
+      );
+      addTearDown(scope.dispose);
+      await scope.read(computersProvider.notifier).ready;
+      await scope.read(relayAccountProvider.future);
+      final provider = remoteConnectionProvider(paired);
+      final watch = scope.listen(provider, (_, _) {});
+      addTearDown(watch.close);
+      final original = (await scope.read(provider.future))!.client as _RetryClient;
+      expect(roads, hasLength(1));
+      relay.lastOnState!(RelayConnectionState.reconnecting, null);
+      await scope.pump();
+      void retry() => scope.read(provider.notifier).retry();
+      retry(); // The transport recovered before its ready event reached the UI.
+      await scope.pump();
+      expect(roads, hasLength(1));
+      original.mux
+        ..state = DshConnectionState.reconnecting
+        ..waitingToRetry = true;
+      retry(); // The current backoff can be skipped in place.
+      await scope.pump();
+      expect(roads, hasLength(1));
+      expect(relay.reconnected, contains(original));
+      original.mux.waitingToRetry = false;
+      retry();
+      await scope.pump();
+      final fresh = (await scope.read(provider.future))!.client;
+      expect(fresh, isNot(same(original)));
+      expect(roads, hasLength(2));
+      await pumpEventQueue(); // The retired link drains its fallback before closing the road.
+      expect(roads.first.closed, isTrue);
+      expect(roads.last.closed, isFalse);
+      expect(relay.connected, ['r-study', 'r-study']);
+    });
+
     test('uses Gateway primary directly when reachable and never touches Relay', () async {
       await HttpOverrides.runWithHttpOverrides(() async {
         final host = await _FakeHostHttp.start(hasDsh: false);

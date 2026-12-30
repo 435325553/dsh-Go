@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class Stat(val st_uid: Int)
+class Utsname(val release: String)
 class ErrnoException(val functionName: String, val errno: Int) : Exception(functionName)
 
 /** JVM adapter: only the review's own child may be denied or signalled. */
@@ -19,6 +20,8 @@ object Os {
     val signalledPids = mutableListOf<Int>()
     var deniedReads = 0
     var sentSignals = 0
+
+    fun uname(): Utsname = Utsname(System.getProperty("os.version"))
 
     fun stat(path: String): Stat {
         val pid = Path.of(path).fileName.toString().toIntOrNull()
@@ -46,6 +49,8 @@ object Os {
 }
 
 object OsConstants {
+    const val EPERM = 1
+    const val EACCES = 13
     const val ENOENT = 2
     const val ESRCH = 3
     const val SIGTERM = 15

@@ -12,7 +12,7 @@
 // on the host when someone picks Claude Code.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -45,6 +45,12 @@ const overlay = {
     cpSync(join(tui, 'src/backends'), join(scratch, 'src/backends'), { recursive: true });
     execFileSync('git', ['apply', join(ROOT, patch)], {
       cwd: scratch, env: { ...process.env, GIT_CEILING_DIRECTORIES: dirname(scratch) },
+    });
+    // A patch can add a module that esbuild cannot find in the upstream checkout.
+    build.onResolve({ filter: /^\.\.?\/.*\.js$/ }, ({ resolveDir, path }) => {
+      const source = resolve(resolveDir, path.slice(0, -3) + '.ts');
+      const local = relative(tui, source);
+      if (/^src[\\/]backends[\\/]/.test(local) && existsSync(join(scratch, local))) return { path: source };
     });
     // Keep the original paths for esbuild's imports, module names and dependencies.
     build.onLoad({ filter: /[\\/]src[\\/]backends[\\/].*\.ts$/ }, ({ path }) => ({

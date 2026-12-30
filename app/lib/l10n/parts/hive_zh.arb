@@ -341,5 +341,7 @@
   "hiveExistingOccupied": "已在群里",
   "hiveExistingUnavailable": "所选对话已归档、删除或加入其他群，请重新选择。",
   "hiveReportOlderOutput": "这些文件的修改时间早于接手任务的时间，请核对版本。",
-  "hiveReportLaterChange": "这项任务完成后，其他任务报告修改了以下文件，请重新核对。"
+  "hiveReportLaterChange": "这项任务完成后，其他任务报告修改了以下文件，请重新核对。",
+  "roomArchiveDone": "归档已完成的任务",
+  "roomArchiveBody": "将已完成的任务从看板移走。群里的历史记录、结果和文件会保留。"
 }

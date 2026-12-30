@@ -68,6 +68,8 @@ String effortLabel(String id, [String? fallback]) => switch (id) {
   'medium' => appL10n.viewModelThinkingMedium,
   'high' => appL10n.viewModelThinkingHigh,
   'xhigh' => appL10n.viewModelThinkingXhigh,
+  'ultra' => appL10n.viewModelThinkingUltra,
+  'persistent' => appL10n.viewModelThinkingPersistent,
   'max' => appL10n.viewModelThinkingMax,
   _ => fallback ?? id,
 };

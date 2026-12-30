@@ -21,6 +21,19 @@ class FoldClockTest {
 
     // ---- 胶囊：默认形态，闲置后变淡，一碰就恢复 --------------------------------------------------------
 
+    @Test fun aScreenshotDefersAutoFoldWithoutChangingTheControlOrRefusingManualActions() {
+        val c = open(auto = true)
+        c.captureUntil = 4_800
+        assertEquals(Tick.NONE, c.tick(fold))
+        assertEquals(4_800L, c.nextAt)
+        assertEquals(Form.CAPSULE, c.form)
+        assertEquals(Tick.FOLD, c.tick(4_800))
+        assertTrue(c.unfold(4_801))
+        c.captureUntil = 9_601
+        assertTrue(c.foldByHand(4_802))
+        assertEquals(Tick.DIM, c.tick(4_802 + dim))
+    }
+
     @Test fun itStartsAsTheCapsuleAndFadesWhenLeftAlone() {
         val c = open(1_000)
         assertEquals(Form.CAPSULE, c.form)

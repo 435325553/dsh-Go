@@ -845,6 +845,54 @@ void main() {
       expect(client.mux.generation, same(generation));
     });
 
+    test('one lost probe during a pending RPC is confirmed without repeating that RPC', () async {
+      final target = await signInAndFindHost();
+      final client = await account.connectHost(
+        target,
+        muxOptions: fastMux,
+        healthTimeout: const Duration(milliseconds: 300),
+      );
+      final carrier = client.remoteCarrier!, session = carrier.session!;
+      final held = Completer<Object?>();
+      host.configureHistory = (_) => held.future;
+      final pending = session.rpc.call('remote.history.configure', const {});
+      await _eventually(() => host.historyConfigurations.isNotEmpty);
+      host.stallDescribe = true;
+      final first = carrier.probe();
+      expect(carrier.probe(), same(first));
+      await _eventually(() => host.rpcMethods.where((m) => m == 'harness.transport.describe').length == 2);
+      host.stallDescribe = false;
+      expect(await first, isTrue);
+      expect(carrier.session, same(session));
+      held.complete({'configured': true});
+      expect(await pending, {'configured': true});
+      expect(host.historyConfigurations, hasLength(1));
+      expect(host.rpcMethods.where((m) => m == 'harness.transport.describe'), hasLength(3));
+    });
+
+    for (final explicit in [false, true]) {
+      test('a busy but silent tunnel still expires (explicit deadline: $explicit)', () async {
+        const deadline = Duration(milliseconds: 120);
+        final target = await signInAndFindHost();
+        final client = await account.connectHost(target, muxOptions: fastMux, healthTimeout: deadline);
+        final carrier = client.remoteCarrier!, session = carrier.session!;
+        host.configureHistory = (_) => Completer<Object?>().future;
+        final pending = expectLater(
+          session.rpc.call('remote.history.configure', const {}),
+          throwsA(isA<RemoteRpcException>()),
+        );
+        await _eventually(() => host.historyConfigurations.isNotEmpty);
+        host.stallDescribe = true;
+        final failure = carrier.failures.first;
+        expect(await carrier.probe(timeout: explicit ? deadline : null), isFalse);
+        expect((await failure).code, 'RPC_TIMEOUT');
+        expect(host.rpcMethods.where((m) => m == 'harness.transport.describe'), hasLength(explicit ? 2 : 3));
+        expect(session.isClosed, isTrue);
+        expect(host.historyConfigurations, hasLength(1));
+        await pending;
+      });
+    }
+
     test('probe detects a stalled tunnel, shares its RPC, and reconnects', () async {
       final target = await signInAndFindHost();
       final client = await account.connectHost(target, muxOptions: fastMux);

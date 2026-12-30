@@ -159,6 +159,26 @@ void main() {
       expect(unavailable.secondary, isNot(contains(FailureAction.reinstallEngine)));
     });
 
+    test('an illegal instruction points to compatibility without blaming plugins or memory', () {
+      const signal = 'proot info: vpid 1: terminated with signal 4';
+      final failure = RuntimeFailure(kind: FailureKind.launchFailed, at: failedAt, exitCode: 132, summary: signal);
+      final card = FailureCardModel.of(failure, lkgUseful: true, engineRepairAvailable: true);
+      expect(card.body, contains('SIGILL'));
+      expect(card.body, contains('虚拟机'));
+      expect(card.detail, signal);
+      expect(card.secondary, isNot(contains(FailureAction.enterSafe)));
+      expect(card.body, isNot(contains('内存不足')));
+    });
+
+    test('a missing import in the packaged script offers repair only when available', () {
+      const summary = 'ReferenceError: existsSync is not defined';
+      final failure = RuntimeFailure(kind: FailureKind.launchFailed, at: failedAt, exitCode: 1, summary: summary);
+      final card = FailureCardModel.of(failure, lkgUseful: false, engineRepairAvailable: true);
+      expect(card.body, contains('仅重装引擎层'));
+      expect(card.secondary, contains(FailureAction.reinstallEngine));
+      expect(FailureCardModel.of(failure, lkgUseful: false).body, isNot(contains('仅重装引擎层')));
+    });
+
     test('zero exit after readiness alone cannot identify a system kill', () {
       final failure = RuntimeFailure.fromMap({
         'kind': 'killed',

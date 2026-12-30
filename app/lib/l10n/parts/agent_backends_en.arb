@@ -284,5 +284,6 @@
   "agentStartupNote": "Saved per host. Switching chats or opening history won't overwrite this.",
   "agentStartupLastUsed": "Follow last used",
   "agentStartupLastUsedSubtitle": "Reopen whichever engine you used last",
-  "agentStartupUnavailable": "Not currently detected"
+  "agentStartupUnavailable": "Not currently detected",
+  "agentOpenCwdMissing": "The working directory on the host is missing or inaccessible. Restore access and try again."
 }

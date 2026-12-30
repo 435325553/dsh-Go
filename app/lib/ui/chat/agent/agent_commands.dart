@@ -76,7 +76,12 @@ List<SlashCommand> agentSlashCommands(L10n l10n, AgentChatView view, {required S
     'new',
     if (caps.canSwitchModel || caps.efforts.isNotEmpty) 'model',
     if (caps.modes.isNotEmpty) mode,
-    if (caps.context || caps.compact || transcript.contextMax != null || transcript.rateLimits.isNotEmpty) 'context',
+    if (caps.context ||
+        caps.rateLimits ||
+        caps.compact ||
+        transcript.contextMax != null ||
+        transcript.rateLimits.isNotEmpty)
+      'context',
     if (caps.goals) 'goal',
     if (caps.compact) 'compact',
     if (caps.init) 'init',

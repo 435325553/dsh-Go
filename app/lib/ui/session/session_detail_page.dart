@@ -863,7 +863,7 @@ class TrajectoryTab extends ConsumerWidget {
         .items;
     final more = ref.watch(chatProvider(sessionId).select((s) => (s.hasMoreHistory, s.loadingOlder)));
     final skew = ref.watch(chatProvider(sessionId).select((s) => s.clockSkew));
-    if (turns.isEmpty && !more.$1) {
+    if (turns.isEmpty && !more.$1 && !items.any((i) => i is UserChatItem)) {
       return _Empty(l10n.hubSessionNoTurns, icon: AppIcons.trajectory, message: l10n.hubSessionTrajectoryHint);
     }
     final tools = toolsById(items);
@@ -902,13 +902,16 @@ class TrajectoryTab extends ConsumerWidget {
       if (ref.read(chatProvider(sessionId)).items.contains(prompt)) open(prompt);
     }
 
-    Future<void> searchLoaded() async {
+    Future<void> searchLoaded({bool questionsOnly = false}) async {
       final host = ref.read(activeHostProvider);
       final hit = await Navigator.of(context).push<ChatItem>(
-        MaterialPageRoute(builder: (_) => TrajectorySearch(sessionId: sessionId, host: host)),
+        MaterialPageRoute(
+          builder: (_) => TrajectorySearch(sessionId: sessionId, host: host, questionsOnly: questionsOnly),
+        ),
       );
       if (!context.mounted || hit == null || ref.read(activeHostProvider) != host) return;
       if (!ref.read(chatProvider(sessionId)).items.contains(hit)) return;
+      if (questionsOnly && hit is UserChatItem) return open(hit);
       final id = hit is AssistantChatItem ? hit.id : hit.key;
       ref.read(chatRevealProvider.notifier).reveal(sessionId, messageId: id, toTurn: true);
     }
@@ -963,6 +966,11 @@ class TrajectoryTab extends ConsumerWidget {
                   icon: const Icon(AppIcons.calendar),
                   label: Text(l10n.hubSessionJumpByDate),
                 ),
+              TextButton.icon(
+                onPressed: () => searchLoaded(questionsOnly: true),
+                icon: const Icon(AppIcons.question),
+                label: Text(l10n.hubSessionQuestionIndex),
+              ),
               IconButton(
                 onPressed: searchLoaded,
                 icon: const Icon(AppIcons.search),
@@ -1009,6 +1017,56 @@ class TrajectoryTab extends ConsumerWidget {
   }
 }
 
+/// The loaded part of an Agent transcript. Reuses the turn timeline but
+/// never asks a DSH conversation for step details, clock skew or prices.
+class AgentTrajectoryTab extends StatelessWidget {
+  const AgentTrajectoryTab({
+    super.key,
+    required this.items,
+    required this.turns,
+    this.loadEarlier,
+    this.loadingEarlier = false,
+  });
+
+  final List<ChatItem> items;
+  final List<TurnTrace> turns;
+  final VoidCallback? loadEarlier;
+  final bool loadingEarlier;
+
+  @override
+  Widget build(BuildContext context) {
+    final tools = toolsById(items);
+    // AgentTranscript starts each turn immediately after its opening prompt.
+    final prompts = {for (final item in items.whereType<UserChatItem>()) item.seq + 1: withoutAppNotes(item.text)};
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      itemCount: turns.length + (loadEarlier != null || loadingEarlier ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == turns.length) {
+          return Center(
+            child: loadingEarlier
+                ? const CircularProgressIndicator()
+                : TextButton(onPressed: loadEarlier, child: Text(context.l10n.hubSessionLoadEarlier)),
+          );
+        }
+        final trace = turns[turns.length - index - 1];
+        return Padding(
+          key: ValueKey(trace.startSeq),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: _TurnCard(
+            sessionId: null,
+            trace: trace,
+            prompt: prompts[trace.startSeq],
+            tools: tools,
+            skew: Duration.zero,
+            initiallyExpanded: trace.running,
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// One turn: its number and when it started, what was asked, what it took. A
 /// tap reads it in the chat ([onOpen]); the chevron's strip at the right opens
 /// its steps here. Without a prompt to land on, the whole card opens the steps.
@@ -1023,7 +1081,7 @@ class _TurnCard extends ConsumerStatefulWidget {
     this.initiallyExpanded = false,
   });
 
-  final String sessionId;
+  final String? sessionId;
   final TurnTrace trace;
   final String? prompt;
   final VoidCallback? onOpen;
@@ -1051,7 +1109,7 @@ class _TurnCardState extends ConsumerState<_TurnCard> {
       if (!trace.usage.isEmpty) '${formatTokens(trace.usage.total)} tokens',
       ?turnSpeedLabel(trace),
       if (trace.waitTime > Duration.zero) l10n.hubSessionWaitTime(formatSpan(trace.waitTime)),
-      ?turnCostLabel(trace, price: watchTokenPrice(ref, trace)),
+      if (widget.sessionId != null) ?turnCostLabel(trace, price: watchTokenPrice(ref, trace)),
     ];
     final (String? state, StatusTone? tone) = trace.running
         ? (l10n.commonInProgress, StatusTone.busy)
@@ -1072,8 +1130,11 @@ class _TurnCardState extends ConsumerState<_TurnCard> {
       trace: trace,
       total: trace.duration ?? elapsed ?? Duration.zero,
       tools: widget.tools,
-      onOpen: (span) =>
-          Navigator.of(context).push(StepDetailPage.route(sessionId: widget.sessionId, turn: trace.turn, span: span)),
+      onOpen: widget.sessionId == null
+          ? null
+          : (span) =>
+                Navigator.of(context)
+                    .push(StepDetailPage.route(sessionId: widget.sessionId!, turn: trace.turn, span: span)),
     );
 
     Widget live(Widget Function(Duration?) child) => trace.running

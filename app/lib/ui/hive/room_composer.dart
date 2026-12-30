@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/clipboard_attachments.dart';
 import '../../desktop/platform.dart';
+import '../../desktop/this_computer.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/attachments.dart';
@@ -15,6 +16,24 @@ import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'hive_bits.dart';
 import 'hive_files.dart';
+
+/// Mesh presence alone grants no write access. Match the node seen from
+/// this computer with the unique live tunnel advertised by its own host.
+RemoteAccountHost? remoteRoomWriter(WidgetRef ref, HiveModel model, HiveRoom room) {
+  if (!isDesktop || room.source.direct) return null;
+  final node = room.source.view.id;
+  final here = model.devices.where((source) => source.host.isThisComputer).firstOrNull;
+  if (here == null || !here.view.neighbours.any((n) => n.id == node && n.rooms.containsKey(room.id))) return null;
+  final computer = ref.watch(thisComputerProvider);
+  final account = computer.remoteAccount;
+  if (computer.phase != ThisComputerPhase.ready || account == null || !account.signedIn || account.hostOnly) {
+    return null;
+  }
+  final matching = account.hosts.where((host) => host.roomTextNode == node);
+  if (matching.length != 1) return null;
+  final host = matching.single;
+  return host.online && host.connected && host.roomTextLink?.isNotEmpty == true ? host : null;
+}
 
 /// Page-owned so a temporary loss of the room does not discard the draft.
 class RoomDraft extends HiveDraft {
@@ -29,6 +48,7 @@ class RoomComposer extends ConsumerStatefulWidget {
   RoomComposer({
     required this.room,
     required this.watch,
+    required this.remote,
     required this.draft,
     required this.onEverybody,
     required this.onSendError,
@@ -37,7 +57,8 @@ class RoomComposer extends ConsumerStatefulWidget {
   final RoomDraft draft;
 
   final HiveRoom room;
-  final HiveWatch watch;
+  final HiveWatch? watch;
+  final RemoteAccountHost? remote;
   final ValueChanged<String?> onSendError;
 
   /// The words are for everybody again.
@@ -52,7 +73,7 @@ class RoomComposerState extends ConsumerState<RoomComposer> {
   List<DraftAttachment> get _files => widget.draft.files;
 
   /// What this Host takes; null: words alone.
-  HiveAttachmentLimits? get _limits => widget.room.source.view.attachments;
+  HiveAttachmentLimits? get _limits => widget.watch == null ? null : widget.room.source.view.attachments;
 
   @override
   void dispose() {
@@ -116,7 +137,11 @@ class RoomComposerState extends ConsumerState<RoomComposer> {
     final draft = widget.draft, files = List.of(_files);
     widget.onSendError(null);
     try {
-      await widget.watch.say(
+      if (widget.remote case final remote?) {
+        await ref.read(thisComputerProvider.notifier).remoteRoomText(remote, widget.room.id, text, to: draft.to);
+        return true;
+      }
+      await widget.watch!.say(
         widget.room.id,
         text.isEmpty ? context.l10n.hiveFilesOnly : text,
         to: draft.to,

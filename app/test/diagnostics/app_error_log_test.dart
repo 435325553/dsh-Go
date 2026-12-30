@@ -82,6 +82,39 @@ void main() {
     expect(log.snapshot(), hasLength(5));
   });
 
+  test('#4508 split debug stacks keep symbolizable offsets without native process details', () {
+    final channel = _EvidenceChannel();
+    final log = AppErrorLog(diagnostics: channel);
+    for (final address in ['00007f70139ec92d', '00007f342ffc921a']) {
+      log.record(
+        AppErrorSource.flutter,
+        'Null check operator used on a null value',
+        StackTrace.fromString(
+          'pid: 234, tid: 9999, name DartWorker\n'
+          'isolate_dso_base: 7f7013983000, vm_dso_base: 0\n'
+          '    #00 abs $address virt 000000000006992d _kDartSnapshotText+0x3592d\n'
+          '    #01 abs 00007f70139f5b19 virt 0000000000072B19 _kDartSnapshotText+0x3eb19\n'
+          '    #02 abs 0000000000123456 virt INVALID /home/private.dart',
+        ),
+      );
+    }
+    final record = log.snapshot().single;
+    expect(record.count, 2);
+    expect(record.stack, '#00 (aot:0x000000000006992d)\n#01 (aot:0x0000000000072b19)');
+    const offsets = 'aot:0x000000000006992d\naot:0x0000000000072b19';
+    expect(channel.records.single['stack'], offsets);
+    final facts = diagnosticEvidenceFacts({
+      'appErrors': [
+        {
+          ...channel.records.single,
+          'at': 1,
+          'stack': '$offsets\nabs 00007f70\naot:0x001 private\naot:0x12345678901234567',
+        },
+      ],
+    });
+    expect((facts['appErrors'] as List).single['stack'], offsets);
+  });
+
   test('release frames without columns survive persistence and native evidence import', () {
     final channel = _EvidenceChannel();
     final log = AppErrorLog(diagnostics: channel);

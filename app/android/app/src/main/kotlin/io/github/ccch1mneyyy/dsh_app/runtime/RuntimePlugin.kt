@@ -267,7 +267,7 @@ class RuntimePlugin :
                     else controller.setRootMaintenance(enabled, done)
                 }
             }
-            "backupHome" -> homeBackup.choose(activity?.activity, result)
+            "backupHome" -> homeBackup.choose(activity?.activity, call.argument<Boolean>("dshOnly") == true, result)
             "openDocumentsUi" -> {
                 val raw = (call.arguments as? Map<*, *>)?.get("scope")
                 val scope = raw ?: "workspace"

@@ -180,6 +180,7 @@ class _ApprovalCardState extends State<ApprovalCard> {
       icon: AppIcons.approval,
       title: phoneLabel == null ? _title : l10n.chatApproveTool(phoneLabel),
       tone: ChatCardTone.attention,
+      titleMaxLines: null,
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(ChatCard.inset, 0, ChatCard.inset, ChatCard.inset),
@@ -254,15 +255,14 @@ class _ApprovalCardState extends State<ApprovalCard> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(double.infinity, 40),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     ),
                     child: _BusySwap(
                       busy: _busy == _ApprovalBusy.allowAlways,
                       color: colors.onSecondaryContainer,
                       child: Text(
                         formatAllowAlwaysLabel(l10n, widget.request.allowAlwaysLabel),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ),

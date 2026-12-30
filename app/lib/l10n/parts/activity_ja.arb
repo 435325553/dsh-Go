@@ -460,5 +460,7 @@
   "activityCacheUnreported": "報告なし",
   "activityStepFirstText": "本文の先頭",
   "activityStepChunks": "出力チャンク",
-  "activityStepChunkSpan": "{count} 件 · {elapsed}"
+  "activityStepChunkSpan": "{count} 件 · {elapsed}",
+  "activityCumulativeCost": "累計",
+  "activityLoadedCost": "読み込み済み合計"
 }

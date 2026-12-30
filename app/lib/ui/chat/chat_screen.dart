@@ -2540,6 +2540,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               child: ChatChrome(
                 followWindow: isDesktop && ref.watch(settingsProvider.select((s) => s.chatFollowWindow)),
                 edges: _edges,
+                composerFocus: _focus,
                 veiled: sessionId != null && !idleBlank,
                 aside: typing,
                 body: sessionId == null || idleBlank

@@ -232,6 +232,16 @@ void main() {
     ]);
   });
 
+  test('#4623 a rate-limits refresh is independent of context usage', () async {
+    final (socket, channel) = fixture();
+    final caps = AgentSessionCapabilities.fromJson({'rateLimits': true});
+    expect(caps.rateLimits, isTrue);
+    expect(caps.context, isFalse);
+    socket.result = {};
+    await channel.refreshRateLimits('k1');
+    expect((socket.sent.single['op'], socket.sent.single['key']), ('refresh-limits', 'k1'));
+  });
+
   test('context usage asks for the full detail only when told, and keeps the summary shape either way', () async {
     final (socket, channel) = fixture();
     socket.result = {'used': 10, 'max': 100, 'categories': [{'name': 'Messages', 'tokens': 6, 'kind': 'messages'}]};
@@ -1078,6 +1088,46 @@ void main() {
       {'op': 'close', 'key': 'codex/a', 'instanceId': 'old'},
       {'op': 'close', 'key': 'codex/legacy'},
     ]);
+  });
+
+  test('#4547 a model catalog round-trip preserves false and sends only selected details', () async {
+    final (socket, channel) = fixture();
+    const source = {
+      'example': {
+        'name': 'Example',
+        'tools': false,
+        'contextWindow': 65536,
+        'maxTokens': 32768,
+        'inputModalities': ['text'],
+        'outputModalities': ['text'],
+        'efforts': ['high'],
+        'defaultEffort': 'high',
+      },
+      'other': {'tools': true},
+    };
+    socket.result = {
+      'models': ['example', 'other'],
+      'modelDetails': source,
+    };
+    final catalog = await channel.channelModelCatalog({}, channelId: 'relay');
+    final selected = {'example': source['example']};
+    expect(catalog.modelDetails['example']!.tools, isFalse);
+    socket.result = {
+      'channel': {
+        'id': 'relay',
+        'name': 'Relay',
+        'models': ['example'],
+        'modelDetails': selected,
+      },
+    };
+    final saved = await channel.saveModelChannel(
+      name: 'Relay',
+      endpoints: {},
+      models: ['example'],
+      modelDetails: catalog.modelDetails,
+    );
+    expect(socket.sent.last['modelDetails'], selected);
+    expect(saved.modelDetails['example']!.channelDetails, selected['example']);
   });
 
   test('listChannelModels omits empty endpoints for a saved channel so the Host uses stored endpoints', () async {

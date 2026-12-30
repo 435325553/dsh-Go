@@ -6,13 +6,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../desktop/platform.dart';
 import '../../l10n/l10n.dart';
+import '../../state/agent_backend_state.dart';
+import '../../state/agent_workspace.dart';
 import '../../state/artifacts.dart';
+import '../chat/turn_summary.dart' show agentReplyArtifacts;
 import '../chat/widgets/artifact_card.dart';
 import '../common/empty_view.dart';
 import '../common/list_page_row.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+
+List<TurnArtifacts> _groups(WidgetRef ref, String sessionId) {
+  if (!isAgentWorkspace(sessionId)) return ref.watch(sessionArtifactsProvider(sessionId));
+  final workspace = ref.watch(agentWorkspaceProvider(sessionId));
+  if (workspace == null) return const [];
+  final agent = ref.watch(agentChatProvider);
+  return agentReplyArtifacts(agent.items, agent.turns, workspace.root);
+}
 
 /// Newest first, each path once (its latest turn).
 List<Artifact> latestArtifacts(List<TurnArtifacts> groups) {
@@ -50,7 +61,7 @@ class _SessionArtifactsSectionState extends ConsumerState<SessionArtifactsSectio
   Widget build(BuildContext context) {
     final sessionId = widget.sessionId;
     final l10n = context.l10n;
-    final groups = ref.watch(sessionArtifactsProvider(sessionId));
+    final groups = _groups(ref, sessionId);
     final files = latestArtifacts(groups);
     if (files.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
@@ -168,7 +179,7 @@ class _SessionArtifactsPageState extends ConsumerState<SessionArtifactsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final groups = ref.watch(sessionArtifactsProvider(widget.sessionId));
+    final groups = _groups(ref, widget.sessionId);
     final total = latestArtifacts(groups).length;
     final theme = Theme.of(context);
     var focusAssigned = false;

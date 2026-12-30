@@ -632,5 +632,7 @@
   "phoneViewportDevice": "Igualar a la pantalla principal",
   "phoneViewportDeviceHint": "Usa el tamaño y la densidad de la pantalla principal al crearla. Las pantallas grandes se reducen. Si el servicio es antiguo, actualízalo y vuelve a conectar o elige la opción vertical.",
   "phoneViewportDeviceLandscape": "Horizontal con las proporciones de la pantalla principal",
-  "phoneRemoteAutoStartHint": "Al volver a un host remoto, el motor local no se inicia de forma predeterminada. Activa esta opción para iniciarlo también."
+  "phoneRemoteAutoStartHint": "Al volver a un host remoto, el motor local no se inicia de forma predeterminada. Activa esta opción para iniciarlo también.",
+  "phoneActionCursor": "Cursor de acciones",
+  "phoneActionCursorHint": "Mostrar dónde toca, mantiene pulsado y desliza la IA en la pantalla principal"
 }

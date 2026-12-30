@@ -95,6 +95,7 @@ class _Host {
   final listed = <String?>[];
   final tested = <String?>[];
   Completer<List<String>>? pendingModels;
+  Map<String, DiscoveredModel> details = const {};
   Completer<ModelChannel>? pendingSave;
   final dshLinks = <String>[];
   final removed = <String>[];
@@ -127,6 +128,7 @@ class _FakeActions extends ModelChannelActions {
     required String name,
     required Map<String, String> endpoints,
     required List<String> models,
+    Map<String, DiscoveredModel>? modelDetails,
     String? key,
     String? piProvider,
     String note = '',
@@ -141,6 +143,7 @@ class _FakeActions extends ModelChannelActions {
       'name': name,
       'endpoints': endpoints,
       'models': models,
+      'modelDetails': ?modelDetails,
       'key': key,
       'piProvider': piProvider,
       'note': note,
@@ -150,7 +153,14 @@ class _FakeActions extends ModelChannelActions {
       'extraEnv': extraEnv,
     });
     if (host.pendingSave case final pending?) return pending.future;
-    return ModelChannel(id: id ?? 'new', name: name, endpoints: endpoints, models: models, transport: transport);
+    return ModelChannel(
+      id: id ?? 'new',
+      name: name,
+      endpoints: endpoints,
+      models: models,
+      modelDetails: modelDetails ?? const {},
+      transport: transport,
+    );
   }
 
   @override
@@ -163,7 +173,7 @@ class _FakeActions extends ModelChannelActions {
   }
 
   @override
-  Future<List<String>> models(
+  Future<ChannelModelCatalog> models(
     Map<String, String> endpoints, {
     String? key,
     String? channelId,
@@ -171,8 +181,8 @@ class _FakeActions extends ModelChannelActions {
     Map<String, String>? headers,
   }) async {
     host.listed.add(channelId ?? key);
-    if (host.pendingModels case final pending?) return pending.future;
-    return ['deepseek-chat', 'deepseek-reasoner'];
+    final models = await host.pendingModels?.future ?? ['deepseek-chat', 'deepseek-reasoner'];
+    return (models: models, modelDetails: host.details);
   }
 
   @override
@@ -630,6 +640,157 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('channel-models-fetch')));
       await _settle(tester);
       expect(host.listed, ['ds']);
+    });
+
+    testWidgets('#4547 pending and saved model details keep explicit false and only selected IDs', (tester) async {
+      const row = DiscoveredModel(
+        id: 'deepseek-chat',
+        name: 'Example Chat',
+        contextWindow: 65536,
+        maxTokens: 32768,
+        tools: false,
+        inputModalities: ['text', 'image'],
+        outputModalities: ['text'],
+        efforts: ['none', 'high'],
+        defaultEffort: 'high',
+      );
+      final host = _Host()
+        ..details = {row.id: row, 'deepseek-reasoner': const DiscoveredModel(id: 'deepseek-reasoner', tools: true)};
+      await _pump(
+        tester,
+        ModelChannelPage(all: host.state, existing: _deepseek),
+        _overrides(host),
+        size: const Size(375, 2100),
+      );
+      await tester.tap(find.byKey(const ValueKey('channel-models-fetch')));
+      await _settle(tester);
+      expect(find.textContaining('Example Chat'), findsOneWidget);
+      expect(find.textContaining(appL10n.channelModelNoTools), findsOneWidget);
+      await tester.tap(find.text(appL10n.modelChannelModelsUse(1)));
+      await _settle(tester);
+      final details = find.byKey(const ValueKey('channel-model-details'));
+      final summary = tester.widget<Text>(details).data!;
+      expect(summary, contains(appL10n.channelModelDeclared));
+      expect(summary, contains(appL10n.engineModelMaxOutput));
+      expect(summary, contains('text/image'));
+      expect(summary, contains('none/high (${appL10n.commonDefault})'));
+      await tester.tap(find.byKey(const ValueKey('channel-save')));
+      await _settle(tester);
+      expect(host.saves.single['modelDetails'], {row.id: row});
+      await tester.pumpWidget(const SizedBox.shrink());
+      final saved = ModelChannel(
+        id: 'ds',
+        name: 'DeepSeek',
+        endpoints: _deepseek.endpoints,
+        models: [row.id],
+        modelDetails: host.saves.single['modelDetails']! as Map<String, DiscoveredModel>,
+      );
+      await _pump(
+        tester,
+        ModelChannelPage(all: host.state, existing: saved),
+        _overrides(host),
+        size: const Size(375, 2100),
+      );
+      expect(tester.widget<Text>(details).data, summary);
+    });
+
+    testWidgets('#4495 unlisted channel models can be filtered and removed without clearing returned ones', (
+      tester,
+    ) async {
+      const saved = ModelChannel(
+        id: 'ds',
+        name: 'DeepSeek',
+        endpoints: {'openai': 'https://api.deepseek.com'},
+        keyTail: '9f3c',
+        models: ['retired', 'deepseek-chat', 'manual'],
+        modelSlots: {'default': 'retired'},
+        modelDetails: {'retired': DiscoveredModel(id: 'retired', name: 'Old model')},
+      );
+      final host = _Host();
+      await _pump(
+        tester,
+        ModelChannelPage(all: host.state, existing: saved),
+        _overrides(host),
+        size: const Size(375, 2100),
+      );
+      await tester.tap(find.byKey(const ValueKey('channel-models-fetch')));
+      await _settle(tester);
+      final filter = find.text('${appL10n.engineModelsNotListed} (2)');
+      expect(filter, findsOneWidget);
+      expect(find.text('deepseek-reasoner'), findsOneWidget);
+      await tester.tap(filter);
+      await _settle(tester);
+      expect(find.text('deepseek-reasoner'), findsNothing);
+      await tester.tap(find.text(appL10n.engineProviderDeselectAll));
+      await _settle(tester);
+      await tester.tap(find.text(appL10n.modelChannelModelsUse(1)));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('channel-model-retired')), findsNothing);
+      expect(find.byKey(const ValueKey('channel-model-deepseek-chat')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('channel-save')));
+      await _settle(tester);
+      final result = host.saves.single;
+      expect(result['models'], ['deepseek-chat']);
+      expect(result['modelSlots'], isEmpty);
+      expect(result['modelDetails'] ?? const {}, isEmpty);
+    });
+
+    testWidgets('#4547 an ID-only refresh drops stale declarations and keeps manual settings', (tester) async {
+      const old = DiscoveredModel(id: 'deepseek-chat', name: 'Retired label', tools: true);
+      const custom = DiscoveredModel(id: 'manual', name: 'Custom model');
+      const saved = ModelChannel(
+        id: 'ds',
+        name: 'DeepSeek',
+        endpoints: {'openai': 'https://api.deepseek.com'},
+        keyTail: '9f3c',
+        models: ['deepseek-chat', 'manual'],
+        modelDetails: {'deepseek-chat': old, 'manual': custom},
+        extraEnv: {'DSH_GO_CODEX_MODEL_WINDOWS': '{"deepseek-chat":20000}'},
+      );
+      final host = _Host();
+      await _pump(
+        tester,
+        ModelChannelPage(all: host.state, existing: saved),
+        _overrides(host),
+        size: const Size(375, 2100),
+      );
+      final details = find.byKey(const ValueKey('channel-model-details'));
+      expect(tester.widget<Text>(details).data, contains('Retired label'));
+      await tester.tap(find.byKey(const ValueKey('channel-models-fetch')));
+      await _settle(tester);
+      // The form behind the picker keeps its saved value until confirmation.
+      expect(tester.widget<Text>(find.textContaining('Retired label')), same(tester.widget<Text>(details)));
+      expect(find.textContaining('Custom model'), findsOneWidget);
+      await tester.tap(find.text(appL10n.modelChannelModelsUse(2)));
+      await _settle(tester);
+      expect(details, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('channel-save')));
+      await _settle(tester);
+      final result = host.saves.single;
+      expect(result['models'], ['deepseek-chat', 'manual']);
+      expect(result['modelDetails'], {'manual': custom});
+      expect((result['extraEnv'] as Map)['DSH_GO_CODEX_MODEL_WINDOWS'], '{"deepseek-chat":20000}');
+    });
+
+    test('#4547 changed endpoints hide old declarations and keep manual model windows', () {
+      const row = DiscoveredModel(id: 'ds', contextWindow: 10000);
+      final draft = ChannelDraft(
+        const ModelChannel(
+          id: 'custom',
+          name: 'Custom',
+          endpoints: {'openai': 'https://old.example'},
+          models: ['ds'],
+          modelDetails: {'ds': row},
+          extraEnv: {'DSH_GO_CODEX_MODEL_WINDOWS': '{"ds":20000}'},
+        ),
+      );
+      addTearDown(draft.dispose);
+      expect(draft.modelDetails['ds'], row);
+      draft.endpoints.single.url.text = 'https://next.example';
+      expect(draft.modelDetails, isEmpty);
+      draft.endpoints.single.url.text = 'https://old.example';
+      expect(draft.modelDetails['ds'], row);
+      expect(draft.codexWindows, {'ds': 20000});
     });
 
     testWidgets('a pending channel deletion only applies to the original host', (tester) async {

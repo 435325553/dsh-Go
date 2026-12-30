@@ -12,6 +12,7 @@ import '../../../state/session_deletion_state.dart';
 import '../../../state/sessions_state.dart';
 import '../../common/app_dialog.dart';
 import '../../theme/app_icons.dart';
+import '../../theme/motion.dart';
 import '../sessions_drawer.dart' show sessionTitle;
 
 /// A disabled destructive control always explains why it cannot be used.
@@ -313,16 +314,33 @@ void _showDeletionReceipt(BuildContext context, int count) {
   messenger
     ..clearMaterialBanners()
     ..removeCurrentMaterialBanner();
+  final reduced = AppMotion.reduced(context);
   var current = true;
   late final ScaffoldFeatureController<MaterialBanner, MaterialBannerClosedReason> receipt;
   void close() {
-    if (current && messenger.mounted) receipt.close();
+    if (!current || !messenger.mounted) return;
+    if (reduced) {
+      messenger.removeCurrentMaterialBanner();
+    } else {
+      receipt.close();
+    }
   }
+
+  // ScaffoldMessenger already animates the banner height. Fade the text and
+  // action with that exact animation so interruption and timeout stay in sync.
+  Widget fade(Widget child) => reduced || MediaQuery.accessibleNavigationOf(context)
+      ? child
+      : Builder(
+          builder: (context) => FadeTransition(
+            opacity: context.findAncestorWidgetOfExactType<MaterialBanner>()!.animation!,
+            child: child,
+          ),
+        );
 
   receipt = messenger.showMaterialBanner(
     MaterialBanner(
-      content: _DeletionReceiptText(text: context.l10n.shellChatsDeleted(count), onTimeout: close),
-      actions: [TextButton(onPressed: close, child: Text(context.l10n.commonClose))],
+      content: fade(_DeletionReceiptText(text: context.l10n.shellChatsDeleted(count), onTimeout: close)),
+      actions: [fade(TextButton(onPressed: close, child: Text(context.l10n.commonClose)))],
     ),
   );
   unawaited(receipt.closed.then((_) => current = false));

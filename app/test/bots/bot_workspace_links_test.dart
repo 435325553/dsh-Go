@@ -8,6 +8,7 @@ import 'package:dsh_app/ui/bots/bot_file_text_body.dart';
 import 'package:dsh_app/ui/bots/room_chat_page.dart';
 import 'package:dsh_app/ui/chat/artifact_preview.dart';
 import 'package:dsh_app/ui/chat/render/markdown_image.dart';
+import 'package:dsh_app/ui/chat/widgets/artifact_card.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +76,34 @@ void main() {
       }
     });
   }
+
+  testWidgets('#4590 a document path in a finished Bot reply opens its own file card', (t) async {
+    final team = sampleTeam(working: false);
+    ((team['bots'] as List).first as Map)['workDir'] = '/work';
+    final fake = FakeDsBotTransport(team: team);
+    fake.handlers['chat'] = (_) => {
+      'sessionId': 'm1c',
+      'items': [
+        {'kind': 'bot', 'sessionId': 'm1', 'text': '/work/old.pdf'},
+        {'kind': 'bot', 'text': '已完成\n\n`/work/report.pdf`\n\n[链接](report.pdf)\n\n[外站](https://example.org/a.pdf)'},
+      ],
+    };
+    final previews = <ArtifactPreviewPage>[];
+    await t.pumpWidget(
+      testApp(
+        PreviewHost(
+          show: (page) => previews.add(page as ArtifactPreviewPage),
+          child: const BotChatPage(botId: 'm1'),
+        ),
+        overrides: dsBotOverrides(fake),
+      ),
+    );
+    await pumpFrames(t, 10);
+    await t.tap(find.byType(ArtifactTile));
+    await pumpFrames(t);
+    expect(previews.single.sessionId, 'm1c');
+    expect(previews.single.artifact.path, '/work/report.pdf');
+  });
 
   for (final fullText in [false, true]) {
     testWidgets('a group message without a workspace does not read from an ordinary chat (full: $fullText)', (t) async {

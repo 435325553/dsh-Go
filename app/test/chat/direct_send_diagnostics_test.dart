@@ -60,6 +60,8 @@ class _Carrier extends DshCarrier {
   bool autoSnapshot = true;
   int seq = -1;
   String? storedPrompt;
+  final injected = <Map<String, Object?>>[];
+  int get storedCursor => storedPrompt == null ? injected.length - 1 : 0;
 
   List<Map<String, Object?>> argsOf(String endpoint) => [
     for (final (name, args) in calls)
@@ -98,7 +100,7 @@ class _Carrier extends DshCarrier {
           'file': {'name': 'SYNTHETIC_FILE_PRIVATE', 'bytes': 4},
         });
       case 'session/projections':
-        return RpcOk(storedPrompt == null ? null : {'asOfSeq': 0, 'values': <String, Object?>{}});
+        return RpcOk(storedCursor < 0 ? null : {'asOfSeq': storedCursor, 'values': <String, Object?>{}});
       default:
         throw StateError('unexpected fixture endpoint $endpoint');
     }
@@ -172,8 +174,9 @@ class _Link implements DshMuxLink {
       () => item(streamId, {
         'type': 'snapshot',
         'header': {'version': 4, 'id': _session, 'createdAt': 1800000000000, 'cwd': '/SYNTHETIC_CWD_PRIVATE'},
-        'cursor': carrier.storedPrompt == null ? -1 : 0,
+        'cursor': carrier.storedCursor,
         'records': [
+          ...carrier.injected,
           if (carrier.storedPrompt case final id?)
             {
               'type': 'event',
@@ -181,7 +184,7 @@ class _Link implements DshMuxLink {
             },
         ],
         'hasMore': false,
-        'projections': {'asOfSeq': carrier.storedPrompt == null ? -1 : 0, 'values': <String, Object?>{}},
+        'projections': {'asOfSeq': carrier.storedCursor, 'values': <String, Object?>{}},
       }),
     );
   }
@@ -599,6 +602,57 @@ void main() {
       expect(carrier.follows, hasLength(2));
       expect(carrier.prompts, hasLength(1));
       expect(h.peer.client.mux.generation, same(generation));
+    });
+  }
+
+  for (final gap in [true, false]) {
+    testWidgets('a scheduled local turn appears without sending or reconnecting (silent follow: $gap)', (tester) async {
+      final h = await _Harness.start(tester, selected: HostRef.local);
+      final carrier = h.peer.carrier;
+      final link = carrier.links.single;
+      final before = carrier.argsOf('session/projections').length;
+      void status(bool running) => link.item(link._eventsId!, {
+        'type': 'emit',
+        'event': 'api-session/status',
+        'args': [_session, running],
+      });
+      void record(String type, Map<String, Object?> data) {
+        final seq = carrier.injected.length;
+        carrier.injected.add({
+          'type': 'event',
+          'event': {'seq': seq, 'time': 1800000000000 + seq, 'type': type, 'data': data},
+        });
+        if (!gap) link.item(carrier.follows.single.$2, carrier.injected.last);
+      }
+
+      status(true);
+      record('turn/start', {'turn': 1});
+      record('user/message', _message('scheduler'));
+      record('assistant/message', {
+        'turn': 1,
+        'step': 1,
+        'message': {
+          'role': 'assistant',
+          'source': {'kind': 'llm'},
+          'content': [
+            {'type': 'text', 'text': 'scheduled reply'},
+          ],
+        },
+      });
+      record('turn/end', {
+        'turn': 1,
+        'reason': {'kind': 'completed'},
+      });
+      status(false);
+      await h.flush(tester);
+      await tester.pump(const Duration(seconds: 4));
+      await h.flush(tester);
+      expect(h.state.items.whereType<UserChatItem>().single.text, _text);
+      expect(h.state.items.whereType<AssistantChatItem>().single.text, 'scheduled reply');
+      expect(carrier.argsOf('session/projections'), hasLength(before + (gap ? 1 : 0)));
+      expect(carrier.follows, hasLength(gap ? 2 : 1));
+      expect(carrier.links, hasLength(1));
+      expect(carrier.prompts, isEmpty);
     });
   }
 

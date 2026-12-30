@@ -32,7 +32,9 @@ import 'mcp_server_advanced_page.dart';
 final _secretName = RegExp('key|token|secret|passw|auth|credential|cookie', caseSensitive: false);
 
 class McpServerFormPage extends ConsumerStatefulWidget {
-  const McpServerFormPage({super.key, this.existing});
+  const McpServerFormPage({super.key, this.existing, this.initialDraft});
+
+  final McpServerDraft? initialDraft;
 
   /// Null to add one; an editable row (its [CustomMcpServer.draft] is set).
   final CustomMcpServer? existing;
@@ -70,7 +72,7 @@ class _Pair {
 enum _F { name, url, command, token }
 
 class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
-  late final McpServerDraft _initial = widget.existing?.draft ?? const McpServerDraft(name: '');
+  late final McpServerDraft _initial = widget.existing?.draft ?? widget.initialDraft ?? const McpServerDraft(name: '');
   late final _name = TextEditingController(text: _initial.name);
   late final _url = TextEditingController(text: _initial.url);
   late final _command = TextEditingController(text: _initial.command);
@@ -510,6 +512,32 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
     bool busy,
     InputDecoration Function(_F, {String? hint}) flagged,
   ) => [
+    if (!_editing && _args.isEmpty && _env.isEmpty && ref.watch(activeConnectionProvider).value?.isLocal == false)
+      ListenableBuilder(
+        listenable: _command,
+        builder: (_, _) => _command.text.isNotEmpty
+            ? const SizedBox.shrink()
+            : SettingsSection(
+                children: [
+                  SettingsTile(
+                    key: const ValueKey('mcp-playwright'),
+                    icon: AppIcons.browser,
+                    title: l10n.mcpPlaywrightTemplate,
+                    subtitle: l10n.mcpPlaywrightHint,
+                    onTap: busy
+                        ? null
+                        : () => _editRows(() {
+                            if (_name.text.trim().isEmpty) _name.text = 'playwright';
+                            _command.text = 'playwright-mcp';
+                            for (final arg in ['--headless', '--isolated']) {
+                              _args.add(TextEditingController(text: arg));
+                            }
+                            _errors = const {};
+                          }),
+                  ),
+                ],
+              ),
+      ),
     SettingsSection(
       children: [
         FormFieldGroup(
@@ -775,8 +803,10 @@ class _SecretFieldState extends State<_SecretField> {
 }
 
 /// Opens the form; true once it saved or deleted.
-Future<bool> openMcpServerForm(BuildContext context, {CustomMcpServer? existing}) async =>
-    await Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute<bool>(builder: (_) => McpServerFormPage(existing: existing))) ??
+Future<bool> openMcpServerForm(BuildContext context, {CustomMcpServer? existing, McpServerDraft? initialDraft}) async =>
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => McpServerFormPage(existing: existing, initialDraft: initialDraft),
+      ),
+    ) ??
     false;

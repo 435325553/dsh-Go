@@ -15,5 +15,9 @@
   "a11yRestoreComputer": "O conéctalo a un equipo y ejecuta una vez:",
   "a11yRestoreCopy": "Copiar comando",
   "a11yRestoreCopied": "Comando copiado",
-  "a11yRestoreIndependentSetup": "Configura Shizuku o vincula ADB local aquí. Puedes dejar Android Shell desactivado. Después vuelve a la restauración automática de accesibilidad y pulsa para autorizar."
+  "a11yRestoreIndependentSetup": "Configura Shizuku o vincula ADB local aquí. Puedes dejar Android Shell desactivado. Después vuelve a la restauración automática de accesibilidad y pulsa para autorizar.",
+  "a11yRestorePause": "Desactivar la accesibilidad de DSH y pausar la restauración",
+  "a11yRestorePaused": "Restauración automática en pausa",
+  "a11yRestoreResume": "Restaurar la accesibilidad de DSH",
+  "a11yRestorePauseHint": "Se detendrán las tareas que usan este servicio. Los demás servicios de accesibilidad seguirán activos. Vuelve aquí para restaurarlo."
 }

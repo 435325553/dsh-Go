@@ -892,5 +892,14 @@
   "companionScreenLastOcr": "No se pudo leer texto la última vez. Revisa el reconocimiento de texto del dispositivo",
   "companionScreenLastPhoneBusy": "Se omitió la última lectura porque el control del teléfono estaba activo",
   "companionVoiceLastHttpFailure": "Última solicitud de voz fallida",
-  "companionVoiceLimitHint": "Demasiadas solicitudes. Vuelve a intentarlo más tarde o revisa el límite de solicitudes simultáneas y la cuota restante del servicio."
+  "companionVoiceLimitHint": "Demasiadas solicitudes. Vuelve a intentarlo más tarde o revisa el límite de solicitudes simultáneas y la cuota restante del servicio.",
+  "companionTaskDeleteConfirm": "¿Eliminar solo el registro de esta tarea finalizada? Se conservarán las conversaciones y los recuerdos.",
+  "companionTouchReply": "Usar el modelo al tocar",
+  "companionTouchReplyHint": "Usa el modelo actual hasta 20 veces al día. Puede tener coste. Si se desactiva o no está disponible, se usan frases predeterminadas.",
+  "companionMemoryExchange": "Importar y exportar recuerdos",
+  "companionMemoryExchangeHint": "Solo se intercambia el texto de los recuerdos. Se excluyen notificaciones, chats y campos de identificación. Pega JSON y elige un elemento para revisarlo antes de guardar.",
+  "companionMemoryCopyJson": "Copiar recuerdos como JSON",
+  "companionMemoryInvalidJson": "No hay recuerdos para importar. Revisa los campos memories y text del JSON.",
+  "companionRecoverChats": "Recuperar chats de acompañantes eliminados",
+  "companionRecoverChatsHint": "No quedan paquetes de acompañantes en este teléfono. ¿Desvincular todos sus chats guardados en este teléfono? Volverán a la lista de cada host. Los chats archivados seguirán en el archivo."
 }

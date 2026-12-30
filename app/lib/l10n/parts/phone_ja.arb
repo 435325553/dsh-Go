@@ -632,5 +632,7 @@
   "phoneViewportDevice": "メイン画面に合わせる",
   "phoneViewportDeviceHint": "作成時のメイン画面のサイズと密度を使います。大画面は縮小します。サービスが古い場合は更新して再接続するか、縦画面を選んでください。",
   "phoneViewportDeviceLandscape": "メイン画面の比率で横向き",
-  "phoneRemoteAutoStartHint": "リモートホストへの再接続時は、通常はローカルエンジンを起動しません。オンにすると両方を起動します。"
+  "phoneRemoteAutoStartHint": "リモートホストへの再接続時は、通常はローカルエンジンを起動しません。オンにすると両方を起動します。",
+  "phoneActionCursor": "操作カーソル",
+  "phoneActionCursorHint": "メイン画面で AI がタップ、長押し、スワイプする位置を表示"
 }

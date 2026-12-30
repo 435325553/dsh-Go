@@ -79,5 +79,7 @@
   "backupOnPhone": "手机上的备份",
   "backupEmpty": "这里空空的，还没有备份。备份只存在这台手机上，卸载 App 会一起丢掉。",
   "backupRestore": "恢复到当前工作区",
-  "backupDeleteConfirm": "删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。"
+  "backupDeleteConfirm": "删掉手机上这条备份及恢复记录？主机上的原对话不会受影响。",
+  "backupOnlyNew": "跳过已备份且没有新消息的对话",
+  "backupNoNewMessages": "所选对话的备份已是最新。"
 }

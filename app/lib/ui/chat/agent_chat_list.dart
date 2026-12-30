@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../../plugins/native/native_state.dart';
 import '../../plugins/native/native_surface.dart' show nativeTurnNoteForBackendProvider;
 import '../../state/agent_backend_state.dart';
+import '../../state/agent_workspace.dart';
 import '../../state/attachments.dart' show splitUploadedFiles;
 import '../../state/chat_state.dart' show CommandNotice, PendingPrompt, SendMode;
 import '../../state/settings_state.dart';
@@ -18,7 +19,10 @@ import 'agent/agent_images.dart';
 import 'chat_list.dart' show ChatRowList, StatusBarTop, replyStampOf;
 import 'chat_rows.dart';
 import 'dsh_ui/dsh_ui.dart' show DshUiReplyChip, DshUiScope, DshUiState, dshUiReplyChip, dshUiStateFor;
+import 'render/markdown_image.dart' show MarkdownImageScope;
+import 'turn_summary.dart' show agentReplyArtifacts;
 import 'widgets/approval_card.dart';
+import 'widgets/artifact_card.dart';
 import 'widgets/assistant_message.dart';
 import 'widgets/attachments.dart' show HeldPicture, SentAttachments;
 import 'widgets/change_card.dart';
@@ -46,6 +50,8 @@ class AgentChatList extends ConsumerStatefulWidget {
     this.approvals = const [],
     this.questions = const [],
     this.pending,
+    this.onLoadEarlier,
+    this.loadingEarlier = false,
     this.onRespond,
     this.onAllowAlways,
     this.onAllowForSession,
@@ -62,9 +68,11 @@ class AgentChatList extends ConsumerStatefulWidget {
     this.bottomPadding = 0,
     this.scrolledUnder,
     this.sessionId,
+    this.workspace,
     this.backend = 'dsh',
   });
 
+  final AgentWorkspace? workspace;
   final List<ChatItem> items;
   final List<TurnTrace> turns;
   final bool running;
@@ -74,6 +82,8 @@ class AgentChatList extends ConsumerStatefulWidget {
   final List<ApprovalRequest> approvals;
   final List<UserQuestionRequest> questions;
   final PendingPrompt? pending;
+  final VoidCallback? onLoadEarlier;
+  final bool loadingEarlier;
   final ApprovalResponder? onRespond;
   final ApprovalAllowAll? onAllowAlways;
   final ApprovalAllowForSession? onAllowForSession;
@@ -132,6 +142,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
   /// so it is not taken for new content.
   List<ChatRow> _rows = const [];
   ({
+    String? workspaceId,
     List<ChatItem> items,
     List<ApprovalRequest> approvals,
     List<UserQuestionRequest> questions,
@@ -237,6 +248,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
 
   List<ChatRow> _rowsFor({required bool fold, required bool fluid}) {
     final made = (
+      workspaceId: widget.workspace?.id,
       items: _shown(widget.items, fluid: fluid),
       approvals: widget.approvals,
       questions: widget.readOnly ? const <UserQuestionRequest>[] : widget.questions,
@@ -251,6 +263,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
     );
     final last = _made;
     if (last != null &&
+        last.workspaceId == made.workspaceId &&
         _same(last.items, made.items) &&
         _same(last.approvals, made.approvals) &&
         _same(last.questions, made.questions) &&
@@ -273,6 +286,9 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       running: made.running,
       commands: made.commands,
       turns: made.turns,
+      artifacts: widget.workspace == null
+          ? const []
+          : agentReplyArtifacts(made.items, made.turns, widget.workspace!.root),
       foldTurns: fold,
       keepFoldedReplies: made.keepFoldedReplies,
       hideReasoning: made.hideReasoning,
@@ -282,7 +298,10 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      MarkdownImageScope(sessionId: widget.workspace?.id, baseDir: widget.workspace?.root, child: _list(context));
+
+  Widget _list(BuildContext context) {
     final rows = _rowsFor(
       fold: ref.watch(settingsProvider.select((s) => s.foldCompletedTurns)),
       fluid: AppMotion.fluid(context),
@@ -298,6 +317,8 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       buildRow: _row,
       turns: widget.turns,
       waiting: widget.readOnly ? 0 : widget.approvals.length + widget.questions.length,
+      onLoadEarlier: widget.onLoadEarlier,
+      loadingEarlier: widget.loadingEarlier,
       topInset: widget.topPadding,
       bottomInset: widget.bottomPadding,
       scrolledUnder: widget.scrolledUnder,
@@ -502,7 +523,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       TurnProcessRow() => const SizedBox.shrink(),
       NoticeRowData(:final item) => NoticeRow(item: item, fromAgent: true),
       ChangeCardRow(:final files) => ChangeCard(files: files, sessionId: widget.sessionId, backend: widget.backend),
-      ArtifactCardRow() => const SizedBox.shrink(),
+      ArtifactCardRow(:final group) => ArtifactCard(sessionId: widget.workspace!.id, group: group),
       CommandNoticeRow(:final notice) => CommandRow(notice: notice),
       ApprovalRow(:final request) => ApprovalCard(
         request: request,

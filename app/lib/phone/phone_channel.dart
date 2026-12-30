@@ -534,15 +534,17 @@ class PhoneDevice {
 }
 
 class A11yKeeperStatus {
-  const A11yKeeperStatus({this.granted = false, this.path = 'setup', this.command = ''});
+  const A11yKeeperStatus({this.granted = false, this.paused = false, this.path = 'setup', this.command = ''});
 
   factory A11yKeeperStatus.fromMap(Map<Object?, Object?> m) => A11yKeeperStatus(
     granted: _flag(m['granted']),
+    paused: _flag(m['paused']),
     path: _text(m['path']) ?? 'setup',
     command: _text(m['command']) ?? '',
   );
 
   final bool granted;
+  final bool paused;
   final String path;
   final String command;
 }
@@ -827,6 +829,7 @@ class PhoneOverlayPrefs {
     this.autoCollapse = defaultAutoCollapse,
     this.edgeGlow = defaultEdgeGlow,
     this.glowOnActionOnly = false,
+    this.actionCursor = false,
     this.systemIsland = defaultSystemIsland,
   });
 
@@ -835,6 +838,7 @@ class PhoneOverlayPrefs {
     autoCollapse: _maybeFlag(m['autoCollapse']) ?? defaultAutoCollapse,
     edgeGlow: _maybeFlag(m['edgeGlow']) ?? defaultEdgeGlow,
     glowOnActionOnly: _maybeFlag(m['glowOnActionOnly']) ?? false,
+    actionCursor: _maybeFlag(m['actionCursor']) ?? false,
     systemIsland: _maybeFlag(m['systemIsland']) ?? defaultSystemIsland,
   );
 
@@ -867,6 +871,7 @@ class PhoneOverlayPrefs {
 
   /// Limit the edge light to a phone tool that is actually executing.
   final bool glowOnActionOnly;
+  final bool actionCursor;
 
   /// 用系统灵动岛显示.
   final bool systemIsland;
@@ -878,12 +883,14 @@ class PhoneOverlayPrefs {
     bool? autoCollapse,
     bool? edgeGlow,
     bool? glowOnActionOnly,
+    bool? actionCursor,
     bool? systemIsland,
   }) => PhoneOverlayPrefs(
     idleOpacity: idleOpacity == null ? this.idleOpacity : clampOpacity(idleOpacity),
     autoCollapse: autoCollapse ?? this.autoCollapse,
     edgeGlow: edgeGlow ?? this.edgeGlow,
     glowOnActionOnly: glowOnActionOnly ?? this.glowOnActionOnly,
+    actionCursor: actionCursor ?? this.actionCursor,
     systemIsland: systemIsland ?? this.systemIsland,
   );
 
@@ -894,10 +901,11 @@ class PhoneOverlayPrefs {
       other.autoCollapse == autoCollapse &&
       other.edgeGlow == edgeGlow &&
       other.glowOnActionOnly == glowOnActionOnly &&
+      other.actionCursor == actionCursor &&
       other.systemIsland == systemIsland;
 
   @override
-  int get hashCode => Object.hash(idleOpacity, autoCollapse, edgeGlow, glowOnActionOnly, systemIsland);
+  int get hashCode => Object.hash(idleOpacity, autoCollapse, edgeGlow, glowOnActionOnly, actionCursor, systemIsland);
 }
 
 // ── Results ──────────────────────────────────────────────────────────────────
@@ -1689,6 +1697,8 @@ class PhoneChannel {
 
   Future<PhoneResult> grantSecureSettings() => _result('grantSecureSettings');
 
+  Future<bool> setAccessibilityPaused(bool paused) => _bool('setAccessibilityPaused', {'paused': paused});
+
   /// This app's system "App info" page (restricted settings, notifications).
   Future<bool> openAppDetails() => _bool('openAppDetails');
 
@@ -1862,12 +1872,14 @@ class PhoneChannel {
     bool? autoCollapse,
     bool? edgeGlow,
     bool? glowOnActionOnly,
+    bool? actionCursor,
     bool? systemIsland,
   }) => _overlay('setOverlayPrefs', {
     'idleOpacity': ?idleOpacity,
     'autoCollapse': ?autoCollapse,
     'edgeGlow': ?edgeGlow,
     'glowOnActionOnly': ?glowOnActionOnly,
+    'actionCursor': ?actionCursor,
     'systemIsland': ?systemIsland,
   });
 

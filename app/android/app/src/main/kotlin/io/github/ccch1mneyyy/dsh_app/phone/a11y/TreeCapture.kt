@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
+import android.view.Display
 import android.view.accessibility.AccessibilityWindowInfo
 
 /** Capture only the fact that the app marked a field invalid, not its error message. */
@@ -156,10 +157,26 @@ internal object TreeCapture {
         }
     }
 
+    /** Some services report no windows through the default getter. Keep the same display
+     * and complete window list for the tree, safety checks and screenshot verification. */
+    private fun mainWindows(service: AccessibilityService): List<AccessibilityWindowInfo>? {
+        val windows = try { service.windows } catch (_: Exception) { null }
+        if (!windows.isNullOrEmpty() || Build.VERSION.SDK_INT < 30) return windows
+        val displays = try { service.windowsOnAllDisplays } catch (_: Exception) { return windows }
+        if (Build.VERSION.SDK_INT < 33) {
+            for (i in 0 until displays.size()) {
+                if (displays.keyAt(i) == Display.DEFAULT_DISPLAY) continue
+                @Suppress("DEPRECATION")
+                displays.valueAt(i).forEach { runCatching { it.recycle() } }
+            }
+        }
+        return displays[Display.DEFAULT_DISPLAY] ?: windows
+    }
+
     fun capture(service: AccessibilityService, screen: Box, ownPackage: String, budgetMs: Long, typedTransitions: Long? = null,
                 typedEvents: Long? = null, imageTransitions: Long? = null, driverGeneration: Long? = null): Capture {
         val st = State(SystemClock.uptimeMillis() + budgetMs, typedTransitions, typedEvents, (service as? PhoneA11yService)?.eventTexts)
-        val all = try { service.windows } catch (_: Throwable) { null }
+        val all = mainWindows(service)
         val allWindowIds = all?.let { windows -> IntArray(windows.size) { windows[it].id } }
         val sorted = all.orEmpty().sortedByDescending { it.layer }
         // Scan every window before the content loop can stop at an opaque app window.
@@ -292,7 +309,7 @@ internal object TreeCapture {
     /** Only an event after capture needs this second window list; never walks child/text nodes. */
     fun imagePackages(service: AccessibilityService, screen: Box, budgetMs: Long,
                       shot: Shot, ownPackage: String): Pair<Set<String>?, Int>? {
-        val all = try { service.windows } catch (_: Exception) { return null } ?: return null
+        val all = mainWindows(service) ?: return null
         val st = State(SystemClock.uptimeMillis() + budgetMs, null, null, null)
         try {
             val packages = try {
@@ -335,7 +352,7 @@ internal object TreeCapture {
 
     /** Package of the top-most application / full-screen system window, without reading the tree. */
     fun foregroundPackage(service: AccessibilityService, screen: Box): String? {
-        val all = try { service.windows } catch (_: Throwable) { return null }
+        val all = mainWindows(service) ?: return null
         val rect = Rect()
         try {
             for (w in all.sortedByDescending { it.layer }) {

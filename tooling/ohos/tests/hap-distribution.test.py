@@ -250,6 +250,7 @@ class RunnerPackageTests(unittest.TestCase):
             env = dict(os.environ, PATH=d + os.pathsep + os.environ['PATH'],
                        RUNNER_TEMP=d, OHOS_SDK=d, DSH_NODE_HEADERS=d,
                        DSH_OHOS_NATIVE_LIBS=str(native))
+            env.pop('DSH_OHOS_LINUX_ASSETS', None)
             image = native / 'libdsh_image_codec.so'
             for state, payload in [('missing', None), ('empty', b''), ('supplied', b'fixture')]:
                 with self.subTest(state=state):
@@ -265,6 +266,26 @@ class RunnerPackageTests(unittest.TestCase):
                         self.assertIn(str(image), result.stderr)
                         self.assertIn('DSH_OHOS_NATIVE_LIBS', result.stderr)
                         self.assertIn('runtime/ohos/image/BUILD.zh.md', result.stderr)
+                        self.assertNotIn('fixture npm reached', result.stderr)
+                    self.assertFalse(hap.exists())
+
+            assets = root / 'Linux assets'
+            assets.mkdir()
+            (assets / 'install-manifest.json').write_text('{}')
+            linux = native / 'libdsh_linux.so'
+            for library, directory in [(False, True), (True, False), (True, True)]:
+                with self.subTest(library=library, directory=directory):
+                    if library:
+                        linux.write_bytes(b'fixture')
+                    selected = dict(env, DSH_OHOS_LINUX_ASSETS=str(assets)) if directory else env
+                    result = subprocess.run(['bash', str(script), str(aot), str(hap)],
+                                            env=selected, capture_output=True, text=True, timeout=30)
+                    if library and directory:
+                        self.assertEqual(result.returncode, 73, result.stderr)
+                    else:
+                        self.assertEqual(result.returncode, 1, result.stderr)
+                        self.assertIn('DSH_OHOS_LINUX_ASSETS', result.stderr)
+                        self.assertIn('libdsh_linux.so', result.stderr)
                         self.assertNotIn('fixture npm reached', result.stderr)
                     self.assertFalse(hap.exists())
 

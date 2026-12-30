@@ -13,6 +13,7 @@ import 'package:dsh_app/ui/theme/motion.dart';
 import 'package:dsh_app/voice/voice_bridge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -122,6 +123,7 @@ class _LabFakeChannel extends SkydiveChannel {
   Future<SkydiveStartResult> startSession({
     required String accessToken,
     String? accountId,
+    SkydiveGateway? gateway,
     required String prompt,
     SkydiveCaptureMode captureMode = SkydiveCaptureMode.backgroundVirtual,
     SkydiveSpeed speed = SkydiveSpeed.standard,
@@ -141,6 +143,7 @@ class _LabFakeChannel extends SkydiveChannel {
     bool pointerGlides = true,
   }) async {
     starts.add({
+      if (gateway != null) 'gateway': gateway.endpoint.host,
       'prompt': prompt,
       'initialPackage': initialPackage,
       'captureMode': captureMode.wire,
@@ -200,6 +203,7 @@ class _LabFakeChannel extends SkydiveChannel {
   Future<SkydiveProbeResult> probe({
     required String accessToken,
     String? accountId,
+    SkydiveGateway? gateway,
     SkydiveSpeed speed = SkydiveSpeed.standard,
     SkydiveReasoning reasoning = SkydiveReasoning.low,
     String? model,
@@ -310,7 +314,37 @@ Future<void> _openMore(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+
+  testWidgets('a custom service is reviewed before sharing and works without ChatGPT', (tester) async {
+    final channel = _LabFakeChannel(const Stream.empty());
+    await _pumpLab(tester, channel: channel, voice: _LabFakeVoiceBridge(VoicePermission.granted));
+    Finder key(String name) => find.byKey(ValueKey('skydive-$name'));
+    await tester.tap(key('service'));
+    await tester.pumpAndSettle();
+    const endpoint = 'https://rtc.example/session';
+    await tester.enterText(key('gateway-endpoint'), endpoint);
+    await tester.enterText(key('gateway-key'), 'private-test-key');
+    await tester.tap(key('gateway-check'));
+    await tester.pumpAndSettle();
+    expect(find.text(endpoint), findsOneWidget);
+    expect(find.textContaining('优先使用 Skydive'), findsOneWidget);
+    expect(channel.starts, isEmpty);
+    expect(await const SkydiveGatewayStore().read(), isNull);
+    await tester.tap(key('gateway-confirm'));
+    await tester.pumpAndSettle();
+    expect(channel.starts, isEmpty);
+    expect((await const SkydiveGatewayStore().read())?.enabled, isTrue);
+    expect(find.text('开始后，屏幕和麦克风声音将共享给 rtc.example'), findsOneWidget);
+    await tester.tap(find.text('打开设置查看电池'));
+    await settlePhone(tester);
+    await tester.tap(key('start-button'));
+    await settlePhone(tester);
+    expect(channel.starts.single['gateway'], 'rtc.example');
+  });
 
   testWidgets('what is picked on the page is what the session starts with', (tester) async {
     SharedPreferences.setMockInitialValues({

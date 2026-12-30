@@ -71,6 +71,7 @@ class _CreationHarness {
             override.origin != chatProvider &&
             override.origin != sessionsProvider)
           override,
+      networkKicksProvider.overrideWithValue(const Stream.empty()),
       sessionsProvider.overrideWith(() => sessions),
     ];
     late SyncHarness h;

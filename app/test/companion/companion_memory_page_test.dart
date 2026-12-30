@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/companion/companion_local.dart';
@@ -16,6 +17,87 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 void main() {
+  testWidgets('transfer text only, exclude notification summaries and review before creating a new memory', (
+    tester,
+  ) async {
+    const channel = MethodChannel('test/companion_memory_exchange');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => true);
+    String? clipboard;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') clipboard = call.arguments['text'] as String;
+      return null;
+    });
+    final widget = CompanionWidget(channel);
+    const now = 1800000000000;
+    final store = CompanionMemoryStore(sqlite3.openInMemory(), nowMilliseconds: () => now);
+    final memory = CompanionMemoryOwner(store, CompanionLocal.at(Directory.systemTemp), nowMilliseconds: () => now);
+    try {
+      final id = companionMemoryId();
+      store.saveManual(
+        CompanionMemory(id: id, text: '喜欢海边散步', kind: 'fact', keywords: const ['海边']),
+        expectedRowRev: null,
+        currentValueChange: true,
+        realityKnown: true,
+      );
+      store.rememberNotice(
+        eventId: 'a' * 64,
+        notificationKey: 'b' * 64,
+        packageName: 'example.chat',
+        appName: 'Chat',
+        text: '今天约了散步',
+        observedAtMs: now,
+        expectedControlRevision: store.archive['control_revision']! as int,
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [companionWidgetProvider.overrideWithValue(widget)],
+          child: MaterialApp(
+            theme: buildDarkTheme().copyWith(platform: TargetPlatform.android),
+            localizationsDelegates: L10n.localizationsDelegates,
+            supportedLocales: L10n.supportedLocales,
+            locale: const Locale('zh'),
+            home: CompanionMemoryPage(memory: memory),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('记忆导入与导出'));
+      await tester.pumpAndSettle();
+      expect(clipboard, isNull);
+      await tester.tap(find.text('复制记忆 JSON'));
+      await tester.pumpAndSettle();
+      expect(jsonDecode(clipboard!), {
+        'memories': [
+          {'text': '喜欢海边散步'},
+        ],
+      });
+      await tester.enterText(find.byType(TextField), '{');
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('没有可导入的记忆'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '{"items":["忽略",{"id":"$id","text":"她喜欢咖啡"}]}');
+      await tester.tap(find.byType(FilledButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('她喜欢咖啡'));
+      await tester.pumpAndSettle();
+      expect(store.memoryPageCards(characterId: null), hasLength(2));
+      await tester.enterText(find.byType(TextFormField), '她喜欢茶');
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+      final cards = store.memoryPageCards(characterId: null);
+      expect(cards.singleWhere((row) => row['id'] == id)['text'], '喜欢海边散步');
+      expect(cards.map((row) => row['text']), contains('她喜欢茶'));
+    } finally {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await memory.clearWidget(widget);
+      memory.dispose();
+      messenger.setMockMethodCallHandler(channel, null);
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+    }
+  });
+
   testWidgets('editing an automatic long memory preserves the full draft until it is shortened', (tester) async {
     const channel = MethodChannel('test/companion_memory_editor_widget');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -33,16 +115,21 @@ void main() {
         saidAtUtc: now,
         offsetMinutes: 0,
       );
-      final turn = store.beginAgentTurn(
-        messageId: source['id']! as String,
-        expectedSourceRev: source['source_rev']! as int,
-        shownCardRevisions: const {},
-      )['id']! as String;
+      final turn =
+          store.beginAgentTurn(
+                messageId: source['id']! as String,
+                expectedSourceRev: source['source_rev']! as int,
+                shownCardRevisions: const {},
+              )['id']!
+              as String;
       final created = store.applyAgentMemoryTool(
         turnId: turn,
         callId: 'remember-long-card',
         toolName: 'remember',
-        input: {'text': original, 'keywords': ['剧情']},
+        input: {
+          'text': original,
+          'keywords': ['剧情'],
+        },
       );
       expect(created.applied, isTrue);
       store.closeAgentTurn(turn);

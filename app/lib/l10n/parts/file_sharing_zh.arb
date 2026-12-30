@@ -43,5 +43,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fileSharingBackupDshOnly": "仅备份 /root/.dsh",
+  "fileSharingBackupDshOnlyHint": "包含此目录下可读的会话、历史缓存和配置，不含工作区等其他目录。"
 }

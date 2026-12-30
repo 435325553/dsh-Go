@@ -72,6 +72,7 @@ class ModelChannelActions {
     required String name,
     required Map<String, String> endpoints,
     required List<String> models,
+    Map<String, DiscoveredModel>? modelDetails,
     String? key,
     String? piProvider,
     String note = '',
@@ -87,6 +88,7 @@ class ModelChannelActions {
       name: name,
       endpoints: endpoints,
       models: models,
+      modelDetails: modelDetails,
       key: key,
       piProvider: piProvider,
       note: note,
@@ -100,15 +102,20 @@ class ModelChannelActions {
   );
 
   /// The models the service lists; the Host asks with [key], or with the saved [channelId]'s.
-  Future<List<String>> models(
+  Future<ChannelModelCatalog> models(
     Map<String, String> endpoints, {
     String? key,
     String? channelId,
     String? authHeader,
     Map<String, String>? headers,
   }) => _ask(
-    (channel) =>
-        channel.listChannelModels(endpoints, key: key, channelId: channelId, authHeader: authHeader, headers: headers),
+    (channel) => channel.channelModelCatalog(
+      endpoints,
+      key: key,
+      channelId: channelId,
+      authHeader: authHeader,
+      headers: headers,
+    ),
     changes: false,
   );
 

@@ -24,6 +24,7 @@ import '../../state/hive_state.dart' show hiveAcrossBridgeProvider;
 import '../../state/quick_panel_state.dart';
 import '../../state/workspaces_state.dart' show workspacesProvider;
 import '../../state/agent_backend_state.dart';
+import '../../state/agent_workspace.dart';
 import '../../state/sessions_state.dart' show currentSessionProvider;
 import '../bots/bot_alerts.dart';
 import '../common/brief_notice.dart' show showBriefNotice;
@@ -258,9 +259,13 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
   }
 
   void _openDestination(DrawerDestination destination) {
-    final session = ref.read(activeAgentBackendProvider) == null ? ref.read(currentSessionProvider) : null;
-    if (destination == DrawerDestination.files && session == null) {
-      showBriefNotice(context, context.l10n.catalogOpenChatFirst);
+    final external = ref.read(activeAgentBackendProvider) != null;
+    final session = external ? null : ref.read(currentSessionProvider);
+    final files = destination == DrawerDestination.files && external
+        ? ref.read(activeAgentWorkspaceProvider)?.id
+        : session;
+    if (destination == DrawerDestination.files && files == null) {
+      showBriefNotice(context, external ? context.l10n.botsBrowseUnsupported : context.l10n.catalogOpenChatFirst);
       return;
     }
     final page = switch (destination) {
@@ -273,7 +278,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),
       DrawerDestination.features => const AllFeaturesPage(),
-      DrawerDestination.files => WorkspaceFilesPage(sessionId: session!),
+      DrawerDestination.files => WorkspaceFilesPage(sessionId: files!),
       DrawerDestination.skills => SkillsPage(sessionId: session),
       DrawerDestination.connectors => const ConnectorsPage(),
       DrawerDestination.schedules => const SchedulesPage(),

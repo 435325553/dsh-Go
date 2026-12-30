@@ -101,6 +101,10 @@ class _SessionFeed {
   final void Function(_SessionFeed session) _released;
   final void Function(AgentChannelPush push) _push;
   final _copy = Feed(epoch: '', maxEntries: 20001); // Host MAX_LOG + 1 host.state slot
+  // Earlier pages sit before the live copy. Feed.accept only moves forward.
+  AgentHistoryCursor? history;
+  List<JsonMap> _prefix = const [];
+  int _windowFloor = 0;
   FeedSubscription? _sub;
   Completer<void>? _ready;
 
@@ -117,8 +121,81 @@ class _SessionFeed {
   bool ended = false;
   bool _delivering = false;
 
+  void prepend(AgentHistoryCursor cursor, AgentHistoryPage page) {
+    _prefix = page.prepend(cursor, _prefix);
+    history = page.history;
+  }
+
+  Completer<void>? _earlier;
+
+  void _cancelEarlier() {
+    if (_earlier case final page? when !page.isCompleted) {
+      page.completeError(const DshClosedException('agent history detached'));
+    }
+  }
+
+  /// One exceptionally long turn, over the same link as the live tail.
+  /// Read up to the known first turn of the next page, without publishing a
+  /// partial page or moving the live feed's high-water mark.
+  Future<List<JsonMap>> streamEarlier(AgentHistoryCursor cursor, int first) async {
+    if (_earlier != null) throw const DshClosedException('already reading agent history');
+    final done = _earlier = Completer<void>();
+    final events = <JsonMap>[];
+    const expired = DshRemoteException('agent-backends/history-expired', 'the session history has changed');
+    final sub = _node.subscribe(
+      feed,
+      (entries, change) {
+        if (done.isCompleted) return;
+        if (change.reset || change.epoch != cursor.epoch) return done.completeError(expired);
+        for (final entry in entries) {
+          final event = asMapOrEmpty(entry.body);
+          if (entry.pos > cursor.before || events.isEmpty && entry.pos != first) return done.completeError(expired);
+          if (entry.pos == cursor.before) {
+            if (event['type'] != 'turn.start' || event['parentCallId'] != null) return done.completeError(expired);
+            return done.complete();
+          }
+          if (!(asString(event['type']) ?? '').startsWith('host.')) events.add(event);
+        }
+      },
+      from: FeedPosition(epoch: cursor.epoch, after: first - 1),
+      onGone: () {
+        if (!done.isCompleted) done.completeError(_notLive);
+      },
+    );
+    try {
+      await done.future.timeout(
+        const Duration(seconds: 90),
+        onTimeout: () => throw const DshTransportException('agent history timed out'),
+      );
+      return events;
+    } finally {
+      sub.close();
+      _earlier = null;
+    }
+  }
+
+  void _seedWindow(JsonMap view) {
+    final window = asMap(view['history']);
+    final initial = AgentHistoryCursor.fromJson(window);
+    if (_copy.epoch.isEmpty) {
+      if (initial == null) return;
+      _copy.restart(initial.epoch, initial.before - 1);
+    } else {
+      _cancelEarlier();
+      history = null;
+      _prefix = const [];
+      if (initial == null || initial.epoch != _copy.epoch || !_copy.entries.containsKey(initial.before)) return;
+      _copy.trim(initial.before - 1);
+    }
+    _windowFloor = _copy.floor;
+    // After retention, the first whole turn can also be the oldest.
+    history = window?['hasEarlier'] == false ? null : initial;
+    _prefix = initial.seed;
+  }
+
   /// Completes once everything up to the Host's answer is here.
   Future<AgentAttachment> follow(JsonMap view, Duration timeout) async {
+    if (_copy.epoch.isEmpty && instanceId != null) _seedWindow(view);
     final ready = _ready ??= Completer<void>()..future.ignore();
     _sub ??= _node.subscribe(
       feed,
@@ -147,6 +224,7 @@ class _SessionFeed {
   /// The link went away: the subscription goes on where it was once there is
   /// another, but says nothing until somebody attaches again.
   void pause() {
+    _cancelEarlier();
     _told = _aim = null;
     _delivering = false;
     _resetPending = false;
@@ -165,7 +243,10 @@ class _SessionFeed {
 
   void _take(List<FeedEntry> entries, FeedChange change) {
     if (change.reset) {
+      _cancelEarlier();
       _copy.restart(change.epoch, change.floor ?? 0);
+      history = null;
+      _prefix = const [];
       _state = null;
       _statePos = 0;
       _awaitingState = false;
@@ -175,6 +256,10 @@ class _SessionFeed {
     _aim ??= change.head;
     for (final entry in entries) {
       final event = asMap(entry.body);
+      if (event?['type'] == 'session.reset' && event?['parentCallId'] == null) {
+        _cancelEarlier();
+        history = null;
+      }
       if (event?['type'] == 'host.closed') {
         ended = true;
         if (_told == null && !_delivering) return _gone();
@@ -212,6 +297,9 @@ class _SessionFeed {
   ];
 
   AgentAttachment _attachment(JsonMap view) {
+    // Retention may split a turn or cut the event settling a seeded task.
+    // Reseed on attachment, after catch-up, without disturbing live readers.
+    if (instanceId != null && _copy.floor > _windowFloor) _seedWindow(view);
     // Seed state from the attach view when a trimmed feed predates `host.state`
     // so subsequent delta pushes keep the active turn target for cancel.
     _state ??= {
@@ -232,7 +320,11 @@ class _SessionFeed {
       _told = at;
       _tell(reset: reset);
     });
-    final snapshot = {...view, ...?_state, 'events': _eventsAfter(0)};
+    final snapshot = {
+      ...view,
+      ...?_state,
+      'events': [..._prefix, ..._eventsAfter(0)],
+    };
     // The feed may advance between the RPC view and attachment. An idle
     // snapshot cannot conclude a start whose own state is still in flight.
     if (_awaitingState && snapshot['activeTurn'] == null) snapshot.remove('activeTurn');
@@ -244,7 +336,7 @@ class _SessionFeed {
         snapshot['activeTurn'] = view['activeTurn'];
       }
     }
-    return AgentAttachment.fromJson(snapshot);
+    return AgentAttachment.fromJson(snapshot, history: history);
   }
 
   void _tell({bool reset = false}) {

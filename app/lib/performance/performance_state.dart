@@ -125,6 +125,7 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
   static const dynamicToolbarKey = 'performance.dynamic_toolbar';
   static const refreshRateKey = 'performance.refresh_rate';
   static const frameCacheKey = 'performance.frame_cache';
+  static const engineHeapCapKey = 'performance.engine_heap_cap';
   static const keepScreenOnKey = 'performance.keep_screen_on';
   static const slowConnectKey = 'performance.slow_connect';
   late Future<void> ready;
@@ -151,6 +152,7 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
         refreshRate: RefreshRateMode.values.asNameMap()[prefs.getString(refreshRateKey)] ?? RefreshRateMode.auto,
         frameCache: prefs.getBool(frameCacheKey) ?? true,
         keepScreenOn: prefs.getBool(keepScreenOnKey) ?? false,
+        engineHeapCap: EngineHeapCap.values.asNameMap()[prefs.getString(engineHeapCapKey)] ?? EngineHeapCap.auto,
         slowConnect: prefs.getBool(slowConnectKey) ?? false,
         loaded: true,
       );
@@ -193,6 +195,8 @@ class PerformancePrefsController extends Notifier<PerformancePrefs> {
       _save((s) => s.copyWith(refreshRate: mode), (p) => p.setString(refreshRateKey, mode.name));
   Future<void> setSlowConnect(bool value) =>
       _save((s) => s.copyWith(slowConnect: value), (p) => p.setBool(slowConnectKey, value));
+  Future<void> setEngineHeapCap(EngineHeapCap cap) =>
+      _save((s) => s.copyWith(engineHeapCap: cap), (p) => p.setString(engineHeapCapKey, cap.name));
   Future<void> setKeepScreenOn(bool value) =>
       _save((s) => s.copyWith(keepScreenOn: value), (p) => p.setBool(keepScreenOnKey, value));
   Future<void> setFrameCache(bool value) async {

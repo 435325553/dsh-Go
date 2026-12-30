@@ -887,5 +887,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "activityCumulativeCost": "累计",
+  "activityLoadedCost": "已加载累计"
 }

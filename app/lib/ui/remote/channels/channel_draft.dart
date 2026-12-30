@@ -50,6 +50,7 @@ class ChannelDraft extends ChangeNotifier {
       note.text = channel.note;
       endpoints.addAll([for (final entry in channel.endpoints.entries) _endpoint(entry.key, entry.value)]);
       models = channel.models.toSet().toList();
+      modelDetails = channel.modelDetails;
       for (final slot in channelModelSlots) {
         slots[slot]!.text = channel.modelSlots[slot] ?? '';
       }
@@ -83,6 +84,17 @@ class ChannelDraft extends ChangeNotifier {
   final key = MaskedTextController();
   final endpoints = <EndpointDraft>[];
   var models = <String>[];
+  Map<String, String>? _detailsSource;
+  Map<String, DiscoveredModel> _details = const {};
+
+  // A declaration applies to the service that returned it. Typing an address
+  // and changing it back should restore the original details.
+  Map<String, DiscoveredModel> get modelDetails => mapEquals(endpointMap, _detailsSource) ? _details : const {};
+  set modelDetails(Map<String, DiscoveredModel> value) {
+    _detailsSource = endpointMap;
+    _details = value;
+  }
+
   final slots = {for (final slot in channelModelSlots) slot: TextEditingController()};
   var authHeader = 'auto';
   var transport = 'gateway';
@@ -107,6 +119,7 @@ class ChannelDraft extends ChangeNotifier {
         for (final entry in preset.endpoints.entries) _endpoint(entry.key, entry.value),
     ]);
     models = [...?preset?.models];
+    modelDetails = const {};
     notifyListeners();
   }
 
@@ -244,6 +257,7 @@ class ChannelDraft extends ChangeNotifier {
     key.text,
     [for (final e in endpoints) '${e.protocol}=${e.url.text}'],
     models,
+    modelDetails.map((id, model) => MapEntry(id, model.channelDetails)),
     slotMap,
     authHeader,
     transport,

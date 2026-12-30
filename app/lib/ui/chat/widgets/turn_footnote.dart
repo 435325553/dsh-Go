@@ -17,10 +17,19 @@ import '../usage_sheet.dart' show formatTokens;
 ///
 /// 放不下时依次省掉 tokens、速度、步数、花费,时长总在。点开本轮轨迹。
 class TurnFootnote extends StatelessWidget {
-  const TurnFootnote({super.key, required this.trace, this.onTap, this.notes, this.showTokens = true, this.pricing});
+  const TurnFootnote({
+    super.key,
+    required this.trace,
+    this.onTap,
+    this.notes,
+    this.showTokens = true,
+    this.pricing,
+    this.cumulative,
+  });
 
   final TurnTrace trace;
   final TokenPricing? pricing;
+  final CumulativeCost? cumulative;
   final VoidCallback? onTap;
 
   /// Plugin notes share the line when they fit, otherwise they sit below the metrics.
@@ -30,20 +39,32 @@ class TurnFootnote extends StatelessWidget {
   final bool showTokens;
 
   /// 从全到简的几种写法(第一种放得下就用它)。
-  static List<String> variants(TurnTrace trace, {String? note, bool showTokens = true, TokenPricing? pricing}) {
+  static List<String> variants(
+    TurnTrace trace, {
+    String? note,
+    bool showTokens = true,
+    TokenPricing? pricing,
+    CumulativeCost? cumulative,
+  }) {
     final duration = trace.duration;
     final time = duration == null ? appL10n.commonInProgress : formatSpan(duration);
     final steps = trace.steps > 0 ? appL10n.chatTurnSteps(trace.steps) : null;
     final cost = showTokens ? turnCostLabel(trace, price: pricing) : null;
+    final total = !showTokens || cumulative == null
+        ? null
+        : '${cumulative.partial ? appL10n.activityLoadedCost : appL10n.activityCumulativeCost} '
+              '${formatCost(cumulative.amount, cumulative.currency)}';
     final tokens = !showTokens || trace.usage.isEmpty ? null : '${formatTokens(trace.usage.total)} tokens';
     final speed = showTokens ? turnSpeedLabel(trace) : null;
     String join(List<String?> parts) => parts.whereType<String>().join(' · ');
     return [
-      if (note != null) join([time, steps, cost, tokens, speed, note]),
-      join([time, steps, cost, tokens, speed]),
-      if (speed != null) join([time, steps, cost, speed]),
-      join([time, steps, cost]),
-      join([time, cost]),
+      if (note != null) join([time, steps, cost, total, tokens, speed, note]),
+      join([time, steps, cost, total, tokens, speed]),
+      if (speed != null) join([time, steps, cost, total, speed]),
+      join([time, steps, cost, total]),
+      if (total != null) join([time, cost, total]),
+      join([time, total ?? cost]),
+      if (total != null) join([time, cost]),
       time,
     ];
   }
@@ -57,7 +78,13 @@ class TurnFootnote extends StatelessWidget {
       theme.textTheme.labelSmall!.copyWith(fontSize: 12, color: dsh.textTertiary, height: 1.3),
     );
     final notes = this.notes;
-    final options = variants(trace, note: notes?.text, showTokens: showTokens, pricing: pricing);
+    final options = variants(
+      trace,
+      note: notes?.text,
+      showTokens: showTokens,
+      pricing: pricing,
+      cumulative: cumulative,
+    );
     return Semantics(
       button: onTap != null,
       label: l10n.chatTurnFootnoteSemantics(options.first),

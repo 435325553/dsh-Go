@@ -430,5 +430,7 @@
   "viewShareScanToOpen": "스캔하여 열기",
   "viewUiSelectFirst": "항목 선택",
   "viewUiSelectOrType": "선택하거나 입력하세요",
-  "viewStartChatFromPreset": "프리셋을 선택해 새 대화 시작"
+  "viewStartChatFromPreset": "프리셋을 선택해 새 대화 시작",
+  "viewModelThinkingUltra": "울트라",
+  "viewModelThinkingPersistent": "지속"
 }

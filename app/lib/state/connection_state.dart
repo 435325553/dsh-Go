@@ -380,13 +380,7 @@ final hostLinkProvider = Provider.autoDispose.family<HostLink?, HostRef>((ref, h
         hostId: host.id,
         // Fresh presence straight from the server (the account list on the
         // remote page refreshes on its own).
-        resolveHost: () async {
-          final hosts = await backend.listHosts(refresh: true);
-          for (final h in hosts) {
-            if (h.id == host.id) return h;
-          }
-          return null;
-        },
+        resolveHost: () => backend.resolveHost(host.id),
         kicks: ref.read(networkKicksProvider),
       );
       _observeRemoteLink(ref, link, host.kind);
@@ -513,11 +507,11 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
   }
 
   Future<HostConnection?> _open(Ref r, HostLink link) async {
-    var name = r.read(_connectionNameProvider(host));
+    var name = link is RelayHostLink ? null : r.read(_connectionNameProvider(host));
 
     HostConnection wrap(DshClient client) => HostConnection(
       client: link is SshHostLink ? (client..agentHost = r.read(agentHostProvider(host).notifier).connect) : client,
-      name: name,
+      name: name ?? (link is RelayHostLink ? link.resolvedName ?? host.name : null),
       isLocal: false,
       kind: host.kind,
       hostId: host.id,
@@ -554,13 +548,33 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
       });
     }
 
-    r.listen(_connectionNameProvider(host), (_, next) {
+    void rename(String? next) {
       name = next;
       // A label change keeps the current client; it must not revive a previous one.
       if (!state.isLoading && !state.hasError) {
         if (state.value case final connection?) state = AsyncData(wrap(connection.client));
       }
-    });
+    }
+
+    if (link is RelayHostLink) {
+      // The selected descriptor already has the name. Follow later renames
+      // without starting a full account listing just to label this connection.
+      String? labelOwner;
+      r.listen(relayAccountProvider, (before, account) {
+        final directory = account.asData?.value;
+        if (directory == null || directory.refreshing || directory.hostsFailed) return;
+        if (directory.server != link.backend.serverLabel) return;
+        labelOwner ??= before?.value?.user?.id ?? directory.user?.id;
+        if (labelOwner == null || directory.user?.id != labelOwner) return;
+        // The target must have resolved first. A later directory read can
+        // finish before the handshake, when rename only records the new label.
+        final resolved = link.resolvedName;
+        final label = directory.hostById(host.id)?.name;
+        if (resolved != null && label != null && label != (name ?? resolved)) rename(label);
+      }, weak: true);
+    } else {
+      r.listen(_connectionNameProvider(host), (_, next) => rename(next));
+    }
 
     if (link is SshHostLink) {
       if (r.isReload) {
@@ -592,7 +606,11 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
       }
     });
     // Agents on a computer have a host of their own, as long as this connection is kept.
-    if (link is SshHostLink) r.listen(agentHostProvider(host), (_, _) {});
+    if (link is SshHostLink) {
+      r.listen(agentHostProvider(host), (_, _) {});
+      link.hasRunningAgentHost = r.read(agentHostProvider(host).notifier).attachRunning;
+      r.onDispose(() => link.hasRunningAgentHost = null);
+    }
     // After a failed first open, the link may still come back on its own
     // (network kick, "重试"): pick the client up then.
     final statuses = link.statuses.listen((s) {
@@ -634,6 +652,23 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
       return;
     }
     final phase = link.status.phase;
+    // A manual retry during a stalled Remote handshake has no backoff to
+    // skip. Rebuild just this Host, including Gateway selection on a paired
+    // computer. The mux can already be ready ahead of the UI's status event.
+    if (phase == HostLinkPhase.reconnecting &&
+        (link is RelayHostLink || link is UnifiedComputerLink && link.usingFallback)) {
+      if (ref.read(activeHostProvider) != host) return;
+      final mux = state.asData?.value?.client.mux;
+      if (mux != null && mux.state == DshConnectionState.reconnecting && !mux.waitingToRetry) {
+        // A paired link closes its GatewayRoad on disposal. Create both anew.
+        if (link is UnifiedComputerLink) {
+          ref.invalidate(computerRoadProvider(host));
+        } else {
+          ref.invalidate(hostLinkProvider(host));
+        }
+        return;
+      }
+    }
     // A link still retrying on its own just skips its wait.
     if (phase != HostLinkPhase.reconnecting && (phase == HostLinkPhase.failed || state.hasError)) {
       ref.invalidateSelf();

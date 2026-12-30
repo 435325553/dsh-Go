@@ -99,14 +99,22 @@ class _OpenerState extends State<_Opener> {
   );
 }
 
-Future<void> _pump(WidgetTester tester, Widget home, List<Override> overrides, {double height = 900}) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget home,
+  List<Override> overrides, {
+  double height = 900,
+  bool animations = false,
+}) async {
   await tester.runAsync(loadGoldenFonts);
   tester.view.devicePixelRatio = 2;
   tester.view.physicalSize = Size(390 * 2, height * 2);
   tester.view.padding = const FakeViewPadding(top: 64, bottom: 48);
   tester.view.viewPadding = const FakeViewPadding(top: 64, bottom: 48);
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(goldenApp(home: home, brightness: Brightness.light, overrides: overrides));
+  await tester.pumpWidget(
+    goldenApp(home: home, brightness: Brightness.light, overrides: overrides, animations: animations),
+  );
   await settle(tester);
 }
 
@@ -248,7 +256,7 @@ void main() {
 
   group('official OpenAI', () {
     testWidgets('local Android shows OpenAI under DeepSeek and starts SIWC in the shared sheet', (tester) async {
-      final bridge = FakeSubscriptionBackend(
+      final bridge = _CancellationBridge(
         statuses: [..._signedInChatGpt, _signedOutOfficial],
         steps: const [LoginStep(phase: LoginPhase.open, url: _url)],
       );
@@ -258,7 +266,7 @@ void main() {
         operatingSystemProvider.overrideWithValue('android'),
         modelCatalogProvider.overrideWith((ref) async => _codexCatalog),
         accountBrowserProvider.overrideWithValue(browser),
-      ]);
+      ], animations: true);
       final officialCard = find.widgetWithText(ListPageCard, appL10n.engineProvidersOfficial);
       final rows = find.descendant(of: officialCard, matching: find.byType(ListPageRow));
       expect(tester.widgetList<ListPageRow>(rows).map((row) => row.title), ['DeepSeek', 'OpenAI']);
@@ -275,9 +283,23 @@ void main() {
       expect(find.byType(AlertDialog), findsNothing);
       expect(bridge.calls.where((call) => call.startsWith('begin:')), ['begin:openai-siwc']);
       expect(browser.opened, [Uri.parse(_url)]);
+      const fresh = 'https://auth.example.com/new-attempt';
+      bridge.steps = const [LoginStep(phase: LoginPhase.open, url: fresh)];
+      final stopping = Completer<void>();
+      bridge.delayedCancel = stopping.future;
+      final restart = tester.getCenter(find.text('重新发起授权'));
+      await tester.tapAt(restart);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.tapAt(restart);
+      await tester.pump();
+      expect(bridge.calls.where((c) => c.startsWith('begin:')), ['begin:openai-siwc']);
+      stopping.complete();
+      await settle(tester);
+      expect(browser.opened, [Uri.parse(_url), Uri.parse(fresh)]);
+      expect(bridge.calls, containsAllInOrder(['cancel:att-1', 'begin:openai-siwc', 'poll:att-2']));
       await tester.tap(find.byTooltip('关闭'));
       await settle(tester);
-      expect(bridge.calls, contains('cancel:att-1'));
+      expect(bridge.calls, contains('cancel:att-2'));
     });
 
     for (final (button, expected) in [
@@ -864,6 +886,24 @@ void main() {
       }
     });
 
+    testWidgets('[login-cancel] a fresh URL waits for loopback shutdown and closing stops the retry', (tester) async {
+      final bridge = _CancellationBridge(
+        steps: const [LoginStep(phase: LoginPhase.open, url: _url)],
+      );
+      final session = LoginSession(bridge, Subscription.chatgptOfficial);
+      addTearDown(session.dispose);
+      await session.start();
+      final stopping = Completer<void>();
+      bridge.delayedCancel = stopping.future;
+      final retry = session.start();
+      await tester.pump();
+      expect(bridge.calls, ['begin:openai-siwc', 'poll:att-1', 'cancel:att-1']);
+      session.close();
+      stopping.complete();
+      await retry;
+      expect(bridge.calls, ['begin:openai-siwc', 'poll:att-1', 'cancel:att-1']);
+    });
+
     testWidgets('[login-cancel] retry after local failure still cancels when begin fails', (tester) async {
       final bridge = _CancellationBridge(failPoll: true);
       final session = LoginSession(bridge, Subscription.claude);
@@ -1006,11 +1046,12 @@ class _FlakyBridge extends FakeSubscriptionBackend {
 
 /// The existing backend seam, with only ordinary transport errors added.
 class _CancellationBridge extends FakeSubscriptionBackend {
-  _CancellationBridge({super.steps, this.failPoll = false, this.failAnswer = false});
+  _CancellationBridge({super.steps, super.statuses, this.failPoll = false, this.failAnswer = false});
 
   final bool failPoll;
   final bool failAnswer;
   Future<LoginStep>? delayedPoll;
+  Future<void>? delayedCancel;
   final cancellations = <Future<void>>[];
 
   @override
@@ -1033,7 +1074,7 @@ class _CancellationBridge extends FakeSubscriptionBackend {
 
   @override
   Future<void> cancel(String attemptId) {
-    final cancellation = super.cancel(attemptId);
+    final cancellation = super.cancel(attemptId).then((_) => delayedCancel);
     cancellations.add(cancellation);
     return cancellation;
   }

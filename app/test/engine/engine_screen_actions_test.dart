@@ -9,10 +9,12 @@ import 'package:dsh_app/ui/common/page_hero.dart';
 import 'package:dsh_app/ui/engine/engine_proxy.dart';
 import 'package:dsh_app/ui/engine/engine_screen.dart';
 import 'package:dsh_app/ui/engine/log_view.dart';
+import 'package:dsh_app/ui/onboarding/runtime_setup_page.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_app/ui/terminal/terminal_page.dart';
 import 'package:dsh_app/update/version.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -250,6 +252,45 @@ void main() {
       expect(find.byType(EngineProxyTile), os == 'android' ? findsOneWidget : findsNothing);
     });
   }
+
+  testWidgets('copy notice in the runtime log sheet disappears together with the sheet', (tester) async {
+    usePhoneSurface(tester);
+    final logs = _Logs();
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = call.arguments['text'] as String;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await tester.pumpWidget(
+      goldenApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showRuntimeLogSheet(context, title: 'Install log'),
+              child: const Text('Open logs'),
+            ),
+          ),
+        ),
+        brightness: Brightness.light,
+        overrides: [localRuntimeLogsProvider.overrideWith(() => logs)],
+      ),
+    );
+    await tester.tap(find.text('Open logs'));
+    await tester.pumpAndSettle();
+    logs.show('runtime ready');
+    await tester.pump();
+    await tester.tap(find.byTooltip('复制'));
+    await tester.pumpAndSettle();
+    expect(copied, 'runtime ready');
+    final notice = find.text('已复制 1 行');
+    expect(find.descendant(of: find.byType(BottomSheet), matching: notice), findsOneWidget);
+    expect(notice.hitTestable(), findsOneWidget);
+    Navigator.of(tester.element(find.byType(LogView))).pop();
+    await tester.pumpAndSettle();
+    expect(notice, findsNothing);
+  });
 
   testWidgets('only a missing PRoot scratch directory gets a quieter label and copy retains stderr', (tester) async {
     const dir = 'proot-23884-RkCbPK';

@@ -104,5 +104,9 @@
   "channelPairAdd": "追加",
   "channelPairValue": "値",
   "channelUsers": "利用するエージェント",
-  "channelUsersNote": "オンにしたエージェントの新しいチャットはこのチャンネルを使用します。ゲートウェイ経由なら別プロトコルのエージェントも利用できます。"
+  "channelUsersNote": "オンにしたエージェントの新しいチャットはこのチャンネルを使用します。ゲートウェイ経由なら別プロトコルのエージェントも利用できます。",
+  "channelModelDeclared": "サービスの申告",
+  "channelModelTools": "ツール呼び出し対応",
+  "channelModelNoTools": "ツール呼び出し非対応",
+  "channelModelOutputType": "出力形式"
 }

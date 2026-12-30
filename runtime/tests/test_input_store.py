@@ -249,6 +249,15 @@ class InputStoreTest(unittest.TestCase):
         self.assertIn("checksum mismatch", result["errors"][0]["error"])
         self.assertFalse(list(self.cas.iterdir()))
 
+    def test_http_error_closes_its_response_when_falling_back(self):
+        payload = b"complete bytes"
+        obj = original(payload, ["https://example.invalid/archive"])
+        failed = urllib.error.HTTPError(obj["urls"][0], 404, "missing", {}, io.BytesIO(b"not found"))
+        with patch.object(store.urllib.request, "urlopen", side_effect=[failed, io.BytesIO(payload)]):
+            path, state = store.collect_one(obj, self.cas, "https://mirror.invalid/")
+        self.assertTrue(failed.closed)
+        self.assertEqual((state, path.read_bytes()), ("collected", payload))
+
     def test_partial_read_can_fall_back_and_leaves_no_partial_file(self):
         payload = b"complete bytes"
         obj = original(payload, ["https://example.invalid/archive"])

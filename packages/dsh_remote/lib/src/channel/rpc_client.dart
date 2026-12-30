@@ -88,6 +88,9 @@ class RemoteRpcClient {
   /// Time since the Host last sent anything (a reply, event or stream frame).
   Duration get sinceInbound => _sinceInbound.elapsed;
 
+  /// A timed-out request has already left this set when its caller resumes.
+  bool get hasPendingCalls => _pending.isNotEmpty;
+
   /// Run once after describe and before exposing this authenticated session.
   Future<void> negotiateSecureMessages(List<String> capabilities) async {
     if (!capabilities.contains('remote.secure.16m.v1') || _channel.maxMessageBytes == largeSecureMessageBytes) return;

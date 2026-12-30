@@ -73,6 +73,22 @@ You can also select **Use the current DSH chat** in an individual member's setti
 
 Open a task marked **Needs review** on the board to see checks and files. The board flags files last modified before the member took the task. It also flags later changes reported by other tasks to the same files in the same workspace, including files listed by direct prerequisites. Open a file to check its current contents or enter instructions for a follow-up review task. These hints rely on reported changes and timestamps and cannot verify every source dependency.
 
+Even if a check fails, the member can list diagnostic plots or reports when finishing a task. Tap a file on its task card to preview images, SVG charts, PDF or text reports from the host that holds the file. Recent hosts return only file details for files larger than 2 MiB.
+
+## Notifications for local external agents
+
+The connected local external agent uses the notification settings for completion, errors, approvals and questions. Other screens show a banner. In the background, the app sends a system notification. Live activities can show when a task is running or waiting for you. Tap an alert to return to the chat and answer there. Sign-in questions have no separate alert.
+
+Updates require an active attachment to the conversation. Switching chats or closing the app stops tracking the previous task. Your operating system decides whether to display a status chip or island.
+
+## Changing a custom agent’s avatar
+
+In the custom agents list, open the menu beside the agent and select “Choose avatar (this device only)”. The app keeps a square thumbnail on this device. Select “Restore default avatar” in the same menu to undo the change.
+
+## Uninstalling Antigravity CLI
+
+Open Antigravity in the host’s agent list, close its active chats and wait for any installation or sign-in to finish. Select “Uninstall Antigravity CLI” and confirm. This removes only the agy executable matching DSH Go’s download record. Other devices also lose access until it is reinstalled. Sign-in data and chat history stay on the host. Older installations without a record and replaced executables have no uninstall option.
+
 ## Uninstalling or reinstalling the Claude SDK
 
 Open Claude Code in the selected host’s agent list. For an SDK installed by DSH Go, choose Uninstall Claude SDK at the bottom of the page. Close its active sessions and let any install or sign-in finish first. The host keeps an independently installed CLI, sign-ins, channels and saved conversations.
@@ -87,6 +103,8 @@ Existing custom entries and their history are preserved. Older hosts without a b
 
 ## Refreshing external agent history and models
 
+On hosts that support paging, a long live chat opens with the most recent 30 turns and ongoing tasks. Scroll up to fetch earlier turns or tap **Load earlier turns** at the top. New replies keep arriving while you read. Older hosts load history as before.
+
 To rename an external session, hold or right-click it in the sidebar and choose Rename, or tap the title in the current session’s details. The active session uses the host’s rename command when available. You can also give inactive ACP sessions and ACP sessions without that command a name on this device. Clear the local name to restore the original. Sharing and exports keep the original title.
 
 Select the host and agent, then pull down on the chat list to refresh its history. You can filter by an existing project folder. ACP history depends on the agent's support for listing sessions. Reading it may start the agent on the host.
@@ -100,6 +118,8 @@ On a new device, open the model or mode picker in a new chat. If this device has
 A new chat may show a cached model list. If the host changed its providers, open the model picker and start an empty session to check the current choices before sending anything. Drafts and attachments stay unsent. DSH can use different profiles for ACP and the web. Refreshing reads only the active profile.
 
 In a connected external agent chat, open the model picker and tap Refresh available models. Codex bypasses the model list cache, Claude Code asks its SDK again, and ACP uses the options most recently reported by the session. If the refresh fails or returns no models, the previous list stays available. Refreshing leaves the selected model and any unsent draft unchanged.
+
+In an external agent’s channel, tap Fetch models to see the context size, output limit, input and output types, tool support and reasoning levels the service reports. Tap Not returned this time to see saved IDs missing from this response. The list can be incomplete and may omit manually added models. Uncheck the ones to remove, or keep the filter active and tap Deselect all to clear that group. Confirm the selection and save the channel.
 
 Multiple Claude slots can use the same model. The picker prefixes duplicate names with the slot ID and switches by slot. Antigravity lists its ACP server’s options. When the host reports a gateway model for unmatched requests, the picker also shows that fallback.
 

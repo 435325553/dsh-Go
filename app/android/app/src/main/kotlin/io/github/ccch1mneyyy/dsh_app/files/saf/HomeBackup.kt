@@ -13,10 +13,10 @@ import kotlin.concurrent.thread
 
 /** The maintenance session that opened the picker owns the export, including across rotation. */
 internal class HomeBackup(private val app: Context) : PluginRegistry.ActivityResultListener {
-    private class Request(val archive: SafHomeArchive, val reply: MethodChannel.Result)
+    private class Request(val archive: SafHomeArchive, val dshOnly: Boolean, val reply: MethodChannel.Result)
     private var pending: Request? = null
 
-    fun choose(activity: Activity?, reply: MethodChannel.Result) {
+    fun choose(activity: Activity?, dshOnly: Boolean, reply: MethodChannel.Result) {
         val controller = RuntimeController.get(app)
         if (activity == null || pending != null || !controller.isRootfsSafeForMaintenance()) {
             return reply.error("home_backup_unavailable", null, null)
@@ -28,9 +28,9 @@ internal class HomeBackup(private val app: Context) : PluginRegistry.ActivityRes
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/zip"
-            putExtra(Intent.EXTRA_TITLE, "DSH-Go-home.zip")
+            putExtra(Intent.EXTRA_TITLE, if (dshOnly) "DSH-Go-dsh.zip" else "DSH-Go-home.zip")
         }
-        pending = Request(archive, reply)
+        pending = Request(archive, dshOnly, reply)
         try {
             activity.startActivityForResult(intent, REQUEST)
         } catch (_: Exception) {
@@ -56,7 +56,7 @@ internal class HomeBackup(private val app: Context) : PluginRegistry.ActivityRes
             uri.authority == SafSharePrefs.authority(app) -> request.reply.error("home_backup_destination", null, null)
             else -> thread(name = "dsh-home-backup") {
                 val result = runCatching {
-                    request.archive.write { requireNotNull(app.contentResolver.openOutputStream(uri)) }
+                    request.archive.write(request.dshOnly) { requireNotNull(app.contentResolver.openOutputStream(uri)) }
                 }
                 Handler(Looper.getMainLooper()).post {
                     result.fold(

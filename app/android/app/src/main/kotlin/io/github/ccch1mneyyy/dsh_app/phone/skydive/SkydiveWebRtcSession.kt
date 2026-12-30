@@ -294,6 +294,12 @@ class SkydiveWebRtcSession(
         }
     }
 
+    internal fun cacheH264Config(parameters: ByteArray, width: Int, height: Int) {
+        synchronized(emitLock) {
+            if (!closed.get()) packer.processFrame(parameters, false, width, height)
+        }
+    }
+
     fun setVideoPaused(paused: Boolean) = synchronized(emitLock) {
         videoPaused = paused
         if (paused) {

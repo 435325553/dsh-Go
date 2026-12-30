@@ -163,5 +163,6 @@
   "agentStartupNote": "Сохраняется для каждого хоста. Смена чата или открытие истории не перезапишут настройку.",
   "agentStartupLastUsed": "Как в прошлый раз",
   "agentStartupLastUsedSubtitle": "Открывать последний использованный движок",
-  "agentStartupUnavailable": "Сейчас не обнаружен"
+  "agentStartupUnavailable": "Сейчас не обнаружен",
+  "agentOpenCwdMissing": "Рабочий каталог на хосте отсутствует или недоступен. Восстановите доступ и повторите попытку."
 }

@@ -713,7 +713,9 @@ class ToolView {
 
   /// Legacy path-only image reads use the Host file API, not the phone filesystem.
   String? get imagePath {
-    if (item.status != ToolStatus.succeeded || images.isNotEmpty || name != 'read_image') return null;
+    if (item.status != ToolStatus.succeeded || item.hasAgentImages || images.isNotEmpty || name != 'read_image') {
+      return null;
+    }
     final meta = item.meta;
     return meta is Map && meta['path'] is String ? meta['path'] as String : path;
   }

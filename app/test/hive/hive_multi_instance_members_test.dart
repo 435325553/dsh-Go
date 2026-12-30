@@ -23,7 +23,7 @@ import 'package:dsh_app/ui/hive/room_page.dart';
 import 'package:dsh_app/ui/hive/room_side.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData, ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -85,6 +85,9 @@ class _RecordingMultiWatch extends HiveWatch {
   _RecordingMultiWatch(HiveHostView initial) : super(AgentChannel(() => throw const DshClosedException('test'))) {
     view = initial;
   }
+
+  @override
+  Object? roomOwner;
 
   final inspected = <String>[];
   final refreshed = <String>[];
@@ -469,7 +472,10 @@ void main() {
       await pumpFrames(tester);
     }
 
-    Future<({_RecordingMultiWatch watch, _History history, _FixedHost host})> pickHistory(WidgetTester tester) async {
+    Future<({_RecordingMultiWatch watch, _History history, _FixedHost host})> pickHistory(
+      WidgetTester tester, {
+      HiveSource? Function()? replacement,
+    }) async {
       usePhoneView(tester);
       final s = _buildMultiRoom(
         web: true,
@@ -484,7 +490,7 @@ void main() {
             activeAgentBackendProvider.overrideWithValue(null),
             currentSessionProvider.overrideWith(_CurrentDsh.new),
             sessionsProvider.overrideWith(() => history),
-            hiveSourcesProvider.overrideWithValue([s.source]),
+            hiveSourcesProvider.overrideWith((ref) => [replacement?.call() ?? s.source]),
             settingsProvider.overrideWith(_FixedSettings.new),
             hiveClockProvider.overrideWithValue(() => hiveNow),
             agentNewChatCwdProvider.overrideWithValue('/work/app'),
@@ -499,6 +505,63 @@ void main() {
       await pumpFrames(tester);
       await tapVisible(tester, find.byKey(const ValueKey('new-room-existing-dsh')));
       return (watch: s.watch, host: host, history: history);
+    }
+
+    for (final change in ['unchanged', 'host', 'account', 'reconnect']) {
+      testWidgets('#4592 invite DSH history to a running room, change=$change', (tester) async {
+        usePhoneView(tester);
+        final s = _buildMultiRoom(
+          web: true,
+          sessions: [hiveSession('dsh/old-busy', room: 'r1', seat: 'member')],
+        );
+        s.watch.roomOwner = 'first';
+        var current = s;
+        final host = _FixedHost(const HostRef.ssh('pc'));
+        await tester.pumpWidget(
+          testApp(
+            overrides: [
+              activeHostProvider.overrideWith(() => host),
+              sessionsProvider.overrideWith(_History.new),
+              hiveSourcesProvider.overrideWith((ref) => [current.source]),
+              settingsProvider.overrideWith(_FixedSettings.new),
+              hiveClockProvider.overrideWithValue(() => hiveNow),
+            ],
+            const RoomPage(room: 'r1'),
+          ),
+        );
+        await pumpFrames(tester);
+        final container = ProviderScope.containerOf(tester.element(find.byType(RoomPage)));
+        await tapVisible(tester, find.byType(HiveDial));
+        await tapVisible(tester, find.byKey(const ValueKey('room-invite-existing')));
+        expect(tester.widget<CheckboxListTile>(find.byKey(const ValueKey('hive-existing-old-busy'))).onChanged, isNull);
+        await tapVisible(tester, find.text('计划 b'));
+        await tapVisible(tester, find.text('计划 a'));
+        expect(find.text('添加到群 (2)'), findsOneWidget);
+        final submit = find.byKey(const ValueKey('hive-existing-submit'));
+        if (change == 'host') host.switchTo(const HostRef.ssh('another'));
+        if (change == 'account' || change == 'reconnect') {
+          current = _buildMultiRoom(web: true);
+          current.watch.roomOwner = change == 'account' ? 'second' : 'first';
+          container.invalidate(hiveSourcesProvider);
+        }
+        await pumpFrames(tester);
+        if (change == 'host' || change == 'account') {
+          expect(submit, findsNothing);
+          expect(s.watch.added, isEmpty);
+          expect(current.watch.added, isEmpty);
+        } else {
+          await tapVisible(tester, submit);
+          final add = current.watch.added.single;
+          expect(add.room, 'r1');
+          expect(add.members.map((m) => m.session), ['dsh/old-b', 'dsh/old-a']);
+          for (final m in add.members) {
+            expect(m.agent, 'dsh');
+            expect([m.cwd, m.model, m.mode, m.effort], everyElement(isNull));
+          }
+        }
+        expect(s.watch.opened, isEmpty);
+        expect(tester.takeException(), isNull);
+      });
     }
 
     testWidgets('#3858 preserves order and settings when picking several DSH chats across searches', (tester) async {
@@ -571,6 +634,31 @@ void main() {
       expect(s.watch.opened, isEmpty);
       expect(find.textContaining('所选对话已归档'), findsOneWidget);
     });
+
+    for (final owner in ['first', 'second']) {
+      testWidgets('#3858 keeps submitted history on its owner after reconnect as $owner', (tester) async {
+        HiveSource? replacement;
+        final s = await pickHistory(tester, replacement: () => replacement);
+        s.watch.roomOwner = 'first';
+        await tapVisible(tester, find.text('计划 a'));
+        await tapVisible(tester, find.byKey(const ValueKey('hive-existing-submit')));
+        final other = _buildMultiRoom(web: true);
+        other.watch.roomOwner = owner;
+        replacement = other.source;
+        ProviderScope.containerOf(tester.element(find.text('开始'))).invalidate(hiveSourcesProvider);
+        await pumpFrames(tester);
+        await tapVisible(tester, find.text('开始'));
+        expect(s.watch.opened, isEmpty);
+        if (owner == 'second') {
+          expect(other.watch.opened, isEmpty);
+          await tapVisible(tester, find.byKey(const ValueKey('new-room-existing-dsh')));
+          await tapVisible(tester, find.text('计划 b'));
+          await tapVisible(tester, find.byKey(const ValueKey('hive-existing-submit')));
+          await tapVisible(tester, find.text('开始'));
+        }
+        expect(other.watch.opened.single.members!.single.session, owner == 'first' ? 'dsh/old-a' : 'dsh/old-b');
+      });
+    }
 
     testWidgets('#3858 stops offering old host history when the active host changes', (tester) async {
       final s = await pickHistory(tester);

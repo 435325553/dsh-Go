@@ -109,8 +109,12 @@ function storesOf(module, backend, dir, debug, scope) {
   };
 }
 
-const modelOf = (backend, channel) => (backend === 'claude' ? channel.env?.ANTHROPIC_MODEL
-  : backend === 'codex' ? Object.keys(channel.models ?? {})[0] : undefined);
+function modelOf(backend, channel) {
+  if (backend === 'claude') return channel.env?.ANTHROPIC_MODEL;
+  if (backend !== 'codex') return undefined;
+  const models = Object.keys(channel.models ?? {});
+  return models.includes(channel.defaultModel) ? channel.defaultModel : models[0];
+}
 
 /** Rows with their keys: for channels.js, never for a reply. */
 function rowsOf(stores) {
@@ -147,11 +151,20 @@ function resetModel(stores, model) {
   stores.prefs.write({ model: stores.backend === 'codex' ? model ?? null : null });
 }
 
-function activate(stores, id, primary) {
+function activate(stores, id, previous, prunedDefault = false) {
   stores.channels.setActive(id);
   const data = stores.channels.read();
   if (data.active !== id) throw storeFailed();
-  resetModel(stores, primary ?? modelOf(stores.backend, data.channels.find(channel => channel.id === id)));
+  const channel = data.channels.find(row => row.id === id);
+  const primary = modelOf(stores.backend, channel);
+  if (stores.backend === 'codex' && previous.active === id) {
+    // Preserve a valid pick on catalog maintenance. A new default chosen
+    // explicitly (by slot or reordering) still takes effect.
+    const before = previous.channels.find(row => row.id === id);
+    const current = stores.prefs.read().model;
+    if (current && Object.hasOwn(channel.models ?? {}, current) && (prunedDefault || modelOf('codex', before) === primary)) return;
+  }
+  resetModel(stores, primary);
 }
 
 /**
@@ -505,7 +518,7 @@ function codexModelsOf({ model, models, modelSlots }) {
 }
 
 /** Stores a checked key under `id` and makes it the backend's active one. */
-export function putApiKey(module, backend, dir, { id, name, key, url, model, models, modelSlots, headers, extraEnv, gateway = false }, debug, { scope, refreshOnly = false } = {}) {
+export function putApiKey(module, backend, dir, { id, name, key, url, model, models, modelSlots, headers, extraEnv, gateway = false }, debug, { scope, refreshOnly = false, prunedDefault } = {}) {
   if (typeof key !== 'string' || !key) throw new AgentError('missing-key', 'the channel API key is missing on this host');
   const stores = storesOf(module, backend, dir, debug, scope);
   const tokenRef = stores.ref(id);
@@ -522,14 +535,16 @@ export function putApiKey(module, backend, dir, { id, name, key, url, model, mod
     const codexModels = codexModelsOf({ model, models, modelSlots });
     const env = codexEnvOf(extraEnv);
     // A mapped model joins the session's model list.
-    row = { id, name, baseUrl: url, tokenRef, ...(codexModels ? { models: codexModels } : {}), ...(env ? { env } : {}) };
+    // Numeric object keys enumerate first. The model chosen for this
+    // channel must also survive deactivation and selection via the API-key UI.
+    const defaultModel = modelSlots?.default || model || models?.[0];
+    row = { id, name, baseUrl: url, tokenRef, ...(codexModels ? { models: codexModels, defaultModel } : {}), ...(env ? { env } : {}) };
   }
+  const previous = backend === 'codex' && !refreshOnly ? stores.channels.read() : undefined;
   stores.channels.save(row);
   // Refreshing the gateway or editing unrelated fields keeps the active
   // profile and the model the user selected after switching routes.
-  // Integer-like model IDs enumerate first in the vendor map, regardless
-  // of insertion order. Prefer the channel's actual selection on activation.
-  if (!refreshOnly) activate(stores, id, backend === 'codex' ? modelSlots?.default || model || models?.[0] : undefined);
+  if (!refreshOnly) activate(stores, id, previous, prunedDefault);
   return view(stores);
 }
 
@@ -537,8 +552,11 @@ export function putApiKey(module, backend, dir, { id, name, key, url, model, mod
 export function useApiKey(module, backend, dir, id, debug) {
   const stores = storesOf(module, backend, dir, debug);
   if (id === null) deactivate(stores);
-  else if (stores.channels.read().channels.some(channel => channel.id === id)) activate(stores, id);
-  else throw new AgentError('unknown-api-key', 'no such API key on this host');
+  else {
+    const previous = stores.channels.read();
+    if (!previous.channels.some(channel => channel.id === id)) throw new AgentError('unknown-api-key', 'no such API key on this host');
+    activate(stores, id, previous);
+  }
   return view(stores);
 }
 

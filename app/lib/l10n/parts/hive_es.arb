@@ -253,5 +253,7 @@
   "hiveExistingOccupied": "Ya está en un grupo",
   "hiveExistingUnavailable": "Un chat elegido se ha archivado, eliminado o añadido a otro grupo. Vuelve a elegir.",
   "hiveReportOlderOutput": "Estos archivos se modificaron antes de iniciar la tarea. Comprueba las versiones.",
-  "hiveReportLaterChange": "Otras tareas informaron de cambios en estos archivos tras finalizar esta tarea. Vuelve a comprobarlos."
+  "hiveReportLaterChange": "Otras tareas informaron de cambios en estos archivos tras finalizar esta tarea. Vuelve a comprobarlos.",
+  "roomArchiveDone": "Archivar tareas completadas",
+  "roomArchiveBody": "Las tareas completadas se quitarán del tablero. La sala conservará el historial, los resultados y los archivos."
 }

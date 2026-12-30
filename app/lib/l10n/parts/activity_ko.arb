@@ -460,5 +460,7 @@
   "activityCacheUnreported": "보고되지 않음",
   "activityStepFirstText": "첫 본문",
   "activityStepChunks": "스트리밍 출력",
-  "activityStepChunkSpan": "{count}개 · {elapsed}"
+  "activityStepChunkSpan": "{count}개 · {elapsed}",
+  "activityCumulativeCost": "누적",
+  "activityLoadedCost": "불러온 합계"
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
+import '../../runtime/runtime_state.dart';
 import '../../state/android_features.dart';
 import '../common/expand_reveal.dart';
 import '../common/row_marks.dart';
@@ -126,6 +127,20 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
                 value: prefs.keepScreenOn,
                 onChanged: (value) => unawaited(notifier.setKeepScreenOn(value)),
               ),
+              if (!ref.watch(localRuntimeProvider.select((s) => s.status.remoteOnly)))
+                SettingsSegmentTile<EngineHeapCap>(
+                  key: const ValueKey('performance-engine-heap-cap'),
+                  title: l10n.performanceEngineHeapCap,
+                  subtitle: l10n.performanceEngineHeapHint,
+                  segments: [
+                    PillSegment(EngineHeapCap.auto, l10n.performanceAuto),
+                    const PillSegment(EngineHeapCap.mib512, '512'),
+                    const PillSegment(EngineHeapCap.mib1024, '1024'),
+                    const PillSegment(EngineHeapCap.mib2048, '2048'),
+                  ],
+                  selected: prefs.engineHeapCap,
+                  onChanged: (cap) => unawaited(notifier.setEngineHeapCap(cap)),
+                ),
             ],
           ),
         if (ohos)

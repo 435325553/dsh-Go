@@ -14,6 +14,8 @@ import '../phone/phone_channel.dart';
 import '../phone/phone_approval.dart';
 import '../companion/companion_state.dart';
 import '../pets/pet_signals.dart' show petHearAlert, petOnScreenProvider, petEventBusProvider;
+import 'agent_activity_state.dart';
+import 'agent_backend_state.dart';
 import 'app_info.dart';
 import 'android_features.dart';
 import 'bots_state.dart';
@@ -256,12 +258,24 @@ class CallChat extends Notifier<ChatTarget?> {
   void set(ChatTarget? target) => state = target;
 }
 
+// The selected local agent remains attached while a turn is running, even
+// when the app is in the background. Reuse that attachment. Opening another
+// feed would also wake idle sessions just to observe them.
+final agentActivityProvider = Provider<AgentActivity?>((ref) {
+  if (!ref.watch(activeHostProvider).isLocal || ref.watch(agentBackendChoiceProvider) == null) return null;
+  // Simultaneous requests share a card. A muted approval must not mask an enabled question.
+  final preferQuestion = ref.watch(notifyPrefsProvider.select((p) => !p.approval && p.question));
+  return ref.watch(agentChatProvider.select((view) => agentActivityOf(view, preferQuestion: preferQuestion)));
+});
+
 /// The conversation the person is looking at right now, or null. On a call,
 /// the call's: they hear it and speak to it, though the chat is under the call.
 final viewedChatProvider = Provider<ChatTarget?>((ref) {
   if (!ref.watch(appForegroundProvider)) return null;
   if (ref.watch(callChatProvider) case final call?) return call;
   if (!ref.watch(chatOnScreenProvider)) return null;
+  final agent = ref.watch(agentActivityProvider.select((a) => a?.id));
+  if (agent != null) return (host: HostRef.local, sessionId: agent);
   final session = ref.watch(currentSessionProvider);
   if (session == null) return null;
   return (host: ref.watch(activeHostProvider), sessionId: session);
@@ -462,6 +476,18 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       }
       if (host != null) _attach(host, conn);
     }, fireImmediately: true);
+    ref.listen(agentActivityProvider, (previous, next) {
+      if (previous?.waiting != null && (previous!.id != next?.id || previous.waiting != next?.waiting)) {
+        _onWithdraw(HostRef.local, previous.id, 'agent:${previous.waiting!.id}');
+      }
+      if (next == null) return;
+      final waiting = next.waiting;
+      if (waiting != null && (previous?.id != next.id || previous?.waiting != waiting)) {
+        _deliver(agentAlert(next, waiting.kind), agent: true);
+      } else if (agentTurnEnd(previous, next) case final kind?) {
+        _deliver(agentAlert(next, kind), agent: true);
+      }
+    });
     ref.listen(viewedChatProvider, (_, viewed) {
       if (viewed != null) _seen(viewed);
     }, fireImmediately: true);
@@ -520,6 +546,8 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       if (!foreground) {
         // A request may have been quiet because its conversation was visible.
         // Revisit every host; only local requests can use the phone prompt.
+        final agent = ref.read(agentActivityProvider);
+        if (agent?.waiting case final waiting?) _deliver(agentAlert(agent!, waiting.kind), agent: true);
         final pending = [for (final (_, tracker) in _trackers.values) ...tracker.pendingAlerts];
         for (final alert in pending) {
           if (!_offerPhonePrompt(alert)) _deliver(alert);
@@ -1020,13 +1048,15 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
   bool _muted(ChatAlert alert) =>
       !alert.kind.attention && alert.endSeq != null && resultMuted(ref, alert.host, alert.sessionId);
 
-  void _deliver(ChatAlert alert) {
+  void _deliver(ChatAlert alert, {bool agent = false}) {
     // DS Bot's own conversations: it sends its own notifications.
-    if (ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId)) return;
+    if (!agent && ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId)) return;
     // The companion's reply is on her page; it isn't a finished task. A request
     // that really waits on the person (an older host's preset has tools) still
     // goes through.
-    if (!alert.kind.attention && ref.read(companionSessionFilterProvider)(alert.host, alert.sessionId)) return;
+    if (!agent && !alert.kind.attention && ref.read(companionSessionFilterProvider)(alert.host, alert.sessionId)) {
+      return;
+    }
     if (_muted(alert)) {
       petHearAlert(ref, alert);
       return;
@@ -1038,11 +1068,11 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       prefs: prefs,
       foreground: foreground,
       viewed: ref.read(viewedChatProvider),
-      petOnScreen: ref.read(petOnScreenProvider),
+      petOnScreen: !agent && ref.read(petOnScreenProvider),
     );
     // The pet hears every alert (it moves for the one on screen too); it
     // speaks up for those that would have reached the person.
-    petHearAlert(ref, alert, bubble: delivery == AlertDelivery.pet || delivery == AlertDelivery.system);
+    if (!agent) petHearAlert(ref, alert, bubble: delivery == AlertDelivery.pet || delivery == AlertDelivery.system);
     switch (delivery) {
       case AlertDelivery.none:
         if (foreground &&
@@ -1150,7 +1180,17 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     // Always select: it also stops a still-pending restore of the last host
     // from switching away again on a cold start.
     ref.read(activeHostProvider.notifier).select(host);
-    ref.read(currentSessionProvider.notifier).select(sessionId);
+    final current = ref.read(currentSessionProvider.notifier);
+    final choice = ref.read(agentBackendChoiceProvider.notifier);
+    if (localAgentTarget(host, sessionId) case final agent?) {
+      current.cancelPendingRestore();
+      unawaited(choice.select(agent.backend));
+      ref.read(agentChatProvider.notifier).openNotification(agent.id);
+      return;
+    }
+    // The native session behind an agent can already have this ID.
+    unawaited(choice.select(null));
+    current.select(sessionId);
   }
 }
 

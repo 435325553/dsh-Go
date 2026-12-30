@@ -29,6 +29,7 @@ function controls(calls) {
     commands: { list: async () => [{ name: 'review', description: 'Review a diff', argumentHint: '<pr>' }, { name: 'init' }] },
     compact: { run: async () => { calls.push(['compact']); } },
     init: { run: async () => { calls.push(['init']); } },
+    rateLimits: { refresh: async () => { calls.push(['refresh-limits']); } },
     context: { usage: async detail => { calls.push(['context', detail]); return { used: 10, max: 100, categories: [] }; } },
     tasks: {
       stop: async taskId => { calls.push(['task-stop', taskId]); return true; },
@@ -376,18 +377,19 @@ test('the channel relays each session control, and a session without it answers 
     assert.equal((await call({ op: 'effort', key })).error.code, 'bad-request');
     assert.deepEqual((await call({ op: 'compact', key })).result, {});
     assert.deepEqual((await call({ op: 'init', key })).result, {});
+    assert.deepEqual((await call({ op: 'refresh-limits', key })).result, {});
     assert.deepEqual((await call({ op: 'context', key })).result, { used: 10, max: 100, categories: [] });
     assert.deepEqual((await call({ op: 'task-stop', key, taskId: 't1' })).result, { stopped: true });
     assert.deepEqual((await call({ op: 'task-output', key, taskId: 't1' })).result, { text: 'tail of t1' });
     assert.equal((await call({ op: 'task-stop', key })).error.code, 'bad-request');
     assert.deepEqual((await call({ op: 'account', key })).result, { subscription: 'pro', provider: 'anthropic' });
     assert.deepEqual((await call({ op: 'commands', key })).result.commands.map(c => c.name), ['review', 'init']);
-    assert.deepEqual(session.calls, [['effort', 'high'], ['effort', null], ['compact'], ['init'], ['context', 'summary'], ['task-stop', 't1']]);
+    assert.deepEqual(session.calls, [['effort', 'high'], ['effort', null], ['compact'], ['init'], ['refresh-limits'], ['context', 'summary'], ['task-stop', 't1']]);
     session.capabilities.tasks = { stop: async () => false };
     assert.deepEqual((await call({ op: 'task-output', key, taskId: 't1' })).result, { text: null });
 
     const bare = (await call({ op: 'open', backend: 'acp:agy', target: { kind: 'create', cwd: '/w' } })).result.key;
-    for (const message of [{ op: 'effort', effort: 'high' }, { op: 'compact' }, { op: 'init' }, { op: 'context' }, { op: 'task-stop', taskId: 't1' }, { op: 'task-output', taskId: 't1' }, { op: 'account' }]) {
+    for (const message of [{ op: 'effort', effort: 'high' }, { op: 'compact' }, { op: 'init' }, { op: 'refresh-limits' }, { op: 'context' }, { op: 'task-stop', taskId: 't1' }, { op: 'task-output', taskId: 't1' }, { op: 'account' }]) {
       assert.equal((await call({ ...message, key: bare })).error?.code, 'unsupported', message.op);
     }
     assert.deepEqual((await call({ op: 'commands', key: bare })).result, { commands: [] });

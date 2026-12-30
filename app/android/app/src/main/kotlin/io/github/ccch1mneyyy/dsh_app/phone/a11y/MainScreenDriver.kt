@@ -319,6 +319,7 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val start = SystemClock.uptimeMillis()
         val generation = abortGen
         availability().let { if (!it.ok) return blank(it.reason!!) }
+        if (image || automaticImage) overlay.deferAutoFold(start + OBSERVE_MS)
         val cap = capture()
         try { observeCaptured(cap, detail, image, automaticImage, start, generation) }
         finally { cap.recycle() }

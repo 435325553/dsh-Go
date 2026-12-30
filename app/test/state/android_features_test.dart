@@ -74,6 +74,7 @@ const _rows = {
   'phone-auto-collapse',
   'phone-edge-glow',
   'phone-glow-on-action-only',
+  'phone-action-cursor',
   'phone-system-island',
   'phone-return',
   'phone-background-guide',

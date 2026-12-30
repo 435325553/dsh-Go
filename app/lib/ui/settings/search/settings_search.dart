@@ -181,6 +181,7 @@ bool _hiddenOnDesktop(SettingSpot spot) {
       spot.id == Spots.recentsPreview.id ||
       spot.id == Spots.keepScreenOn.id ||
       spot.id == Spots.permissionPhoneConfirm.id ||
+      spot.id == Spots.mobileWebEnterSends.id ||
       spot.id == Spots.webPhoneLayout.id ||
       spot.id == Spots.webCompatibility.id ||
       spot.id == Spots.feelHaptics.id ||

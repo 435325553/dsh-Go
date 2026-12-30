@@ -1006,5 +1006,7 @@
   "phoneViewportDevice": "跟随主屏",
   "phoneViewportDeviceHint": "建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。",
   "phoneViewportDeviceLandscape": "主屏比例横屏",
-  "phoneRemoteAutoStartHint": "恢复远程主机时默认跳过本机引擎。打开后也会启动本机引擎。"
+  "phoneRemoteAutoStartHint": "恢复远程主机时默认跳过本机引擎。打开后也会启动本机引擎。",
+  "phoneActionCursor": "操作光标",
+  "phoneActionCursorHint": "显示 AI 在主屏上的点按、长按和滑动"
 }

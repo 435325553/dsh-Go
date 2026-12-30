@@ -460,5 +460,7 @@
   "activityCacheUnreported": "Not reported",
   "activityStepFirstText": "First answer text",
   "activityStepChunks": "Streamed output",
-  "activityStepChunkSpan": "{count} chunks · {elapsed}"
+  "activityStepChunkSpan": "{count} chunks · {elapsed}",
+  "activityCumulativeCost": "Total",
+  "activityLoadedCost": "Loaded total"
 }

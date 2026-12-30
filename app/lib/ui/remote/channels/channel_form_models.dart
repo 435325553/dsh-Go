@@ -23,7 +23,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/model_channels_state.dart';
 import '../../common/capsule_chip.dart';
-import '../../providers/provider_form_page.dart' show showModelPicker;
+import '../../providers/provider_form_page.dart' show discoveredModelSummary, showModelPicker;
 import '../../providers/provider_widgets.dart';
 import '../../settings/settings_widgets.dart';
 import '../../theme/app_icons.dart';
@@ -58,7 +58,7 @@ class _ChannelModelsSectionState extends ConsumerState<ChannelModelsSection> {
   final _typed = TextEditingController();
 
   /// What the service listed last; null before it was asked.
-  List<String>? _listed;
+  ChannelModelCatalog? _listed;
   String? _listFailure;
   var _listing = false;
 
@@ -126,6 +126,7 @@ class _ChannelModelsSectionState extends ConsumerState<ChannelModelsSection> {
     }
     setState(() {
       _listing = true;
+      _listed = null;
       _listFailure = null;
     });
     final (:key, :channelId) = _credentials;
@@ -152,20 +153,35 @@ class _ChannelModelsSectionState extends ConsumerState<ChannelModelsSection> {
   Future<void> _choose() async {
     final source = _listedFor;
     final before = _draft.models;
+    final details = {..._draft.modelDetails};
+    if (_listed case final catalog?) {
+      // The latest declaration replaces the old one, even if the service
+      // now lists only an ID. Keep saved entries outside this response.
+      for (final id in catalog.models) {
+        details.remove(id);
+      }
+      details.addAll(catalog.modelDetails);
+    }
     final chosen = await showModelPicker(
       context,
       // What was typed by hand stays choosable.
       candidates: [
-        for (final id in {...before, ...?_listed}) DiscoveredModel(id: id),
+        for (final id in {...before, ...?_listed?.models}) details[id] ?? DiscoveredModel(id: id),
       ],
       added: const {},
       picked: {...before},
+      unlisted: _listed == null ? const {} : before.toSet().difference(_listed!.models.toSet()),
       confirmLabel: context.l10n.modelChannelModelsUse,
     );
     if (chosen == null || !mounted || !widget.enabled || source != _listedFor) return;
     final ids = [for (final model in chosen.models) model.id];
     // What was chosen before keeps its place, so the default stays first.
-    _draft.edit(() => _draft.models = [...before.where(ids.contains), ...ids.where((id) => !before.contains(id))]);
+    _draft.edit(() {
+      _draft.models = [...before.where(ids.contains), ...ids.where((id) => !before.contains(id))];
+      _draft.modelDetails = {for (final id in ids) id: ?details[id]};
+      final primary = _draft.slotMap['default'];
+      if (before.contains(primary) && !ids.contains(primary)) _draft.slots['default']!.clear();
+    });
     widget.onModelsEdited();
   }
 
@@ -313,6 +329,12 @@ class _ChannelModelsSectionState extends ConsumerState<ChannelModelsSection> {
                       ],
                     ),
             ),
+            if (_draft.modelDetails[_probeModel] case final detail?)
+              Text(
+                '${l10n.channelModelDeclared} · ${discoveredModelSummary(l10n, detail)}',
+                key: const ValueKey('channel-model-details'),
+                style: quiet,
+              ),
             FormFieldBlock(
               label: l10n.channelProbeTitle,
               trailing: FormSmallButton(

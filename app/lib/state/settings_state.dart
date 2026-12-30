@@ -31,6 +31,9 @@ class AppSettings {
     this.chatSuggestions = true,
     this.showMessageTimes = false,
     this.hardwareEnterSends = false,
+    this.hideReplyFork = false,
+    this.hideReplyRegenerate = false,
+    this.mobileWebEnterSends = false,
     this.queueDuringTurn = false,
     this.startNewChat = false,
     this.holdEmptyFieldToTalk = true,
@@ -96,6 +99,9 @@ class AppSettings {
 
   /// Hardware Enter sends; Shift+Enter and the software keyboard still insert newlines.
   final bool hardwareEnterSends;
+  final bool hideReplyFork;
+  final bool hideReplyRegenerate;
+  final bool mobileWebEnterSends;
   final bool holdEmptyFieldToTalk;
   final bool sendVoiceOnRelease;
 
@@ -185,6 +191,9 @@ class AppSettings {
     bool? chatSuggestions,
     bool? showMessageTimes,
     bool? hardwareEnterSends,
+    bool? hideReplyFork,
+    bool? hideReplyRegenerate,
+    bool? mobileWebEnterSends,
     bool? queueDuringTurn,
     bool? startNewChat,
     bool? holdEmptyFieldToTalk,
@@ -224,6 +233,9 @@ class AppSettings {
     chatSuggestions: chatSuggestions ?? this.chatSuggestions,
     showMessageTimes: showMessageTimes ?? this.showMessageTimes,
     hardwareEnterSends: hardwareEnterSends ?? this.hardwareEnterSends,
+    hideReplyFork: hideReplyFork ?? this.hideReplyFork,
+    hideReplyRegenerate: hideReplyRegenerate ?? this.hideReplyRegenerate,
+    mobileWebEnterSends: mobileWebEnterSends ?? this.mobileWebEnterSends,
     queueDuringTurn: queueDuringTurn ?? this.queueDuringTurn,
     startNewChat: startNewChat ?? this.startNewChat,
     holdEmptyFieldToTalk: holdEmptyFieldToTalk ?? this.holdEmptyFieldToTalk,
@@ -286,6 +298,9 @@ class SettingsController extends Notifier<AppSettings> {
   static const _queueDuringTurnKey = 'queue_during_turn';
   static const startNewChatKey = 'start_new_chat_on_launch';
   static const _hardwareEnterKey = 'hardware_enter_sends';
+  static const _hideReplyForkKey = 'hide_reply_fork';
+  static const _hideReplyRegenerateKey = 'hide_reply_regenerate';
+  static const _mobileWebEnterKey = 'mobile_web_enter_sends';
   static const _chatTextScaleKey = 'chat_text_scale';
   static const _foldTurnsKey = 'fold_completed_turns';
   static const _keepFoldedRepliesKey = 'keep_folded_replies';
@@ -401,6 +416,9 @@ class SettingsController extends Notifier<AppSettings> {
       queueDuringTurn: prefs?.getBool(_queueDuringTurnKey) ?? false,
       // A computer's keyboard: Enter sends, Shift+Enter breaks the line.
       hardwareEnterSends: prefs?.getBool(_hardwareEnterKey) ?? isDesktop,
+      hideReplyFork: prefs?.getBool(_hideReplyForkKey) ?? false,
+      hideReplyRegenerate: prefs?.getBool(_hideReplyRegenerateKey) ?? false,
+      mobileWebEnterSends: prefs?.getBool(_mobileWebEnterKey) ?? false,
       holdEmptyFieldToTalk: prefs?.getBool(_holdEmptyFieldKey) ?? true,
       sendVoiceOnRelease: prefs?.getBool(_sendVoiceOnReleaseKey) ?? false,
       chatTextScale: scale is double && ChatTextSize.isValidScale(scale) ? scale : 1.0,
@@ -708,6 +726,30 @@ class SettingsController extends Notifier<AppSettings> {
     state = state.copyWith(hardwareEnterSends: value);
     final prefs = await SharedPreferences.getInstance();
     return prefs.setBool(_hardwareEnterKey, value);
+  }
+
+  Future<bool> setMobileWebEnterSends(bool value) async {
+    await _loaded;
+    if (!ref.mounted) return false;
+    state = state.copyWith(mobileWebEnterSends: value);
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.setBool(_mobileWebEnterKey, value);
+  }
+
+  Future<bool> setHideReplyFork(bool value) async {
+    await _loaded;
+    if (!ref.mounted) return false;
+    state = state.copyWith(hideReplyFork: value);
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.setBool(_hideReplyForkKey, value);
+  }
+
+  Future<bool> setHideReplyRegenerate(bool value) async {
+    await _loaded;
+    if (!ref.mounted) return false;
+    state = state.copyWith(hideReplyRegenerate: value);
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.setBool(_hideReplyRegenerateKey, value);
   }
 
   Future<bool> setHoldEmptyFieldToTalk(bool value) async {

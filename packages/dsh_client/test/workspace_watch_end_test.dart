@@ -178,6 +178,38 @@ void main() {
     expect((await client.readWorkspaceWindow('s', '/project/a', length: 1)).data, [0]);
   });
 
+  test('0.4 reads all bytes of an absolute Windows APK delivery with the same authorized location', () async {
+    const path = r'C:\work dir\build\应用-arm64.apk';
+    final carrier = _Carrier()..hostVersion = '0.4.0-rc.1';
+    final client = DshClient.withCarrier(carrier);
+    addTearDown(client.close);
+    final offsets = <int>[];
+    carrier.respond = (endpoint, args) {
+      if (endpoint == 'session/projections') {
+        return const RpcOk({
+          'values': {'workingDirectory': r'C:\work dir'},
+        });
+      }
+      expect(args['location'], {'path': path});
+      expect(args.containsKey('path'), isFalse);
+      expect(args['workspaceFileScopeId'], 's');
+      if (endpoint == 'workspaceFiles/stat') {
+        return const RpcOk({'absolutePath': path, 'version': 'v1', 'bytes': 4});
+      }
+      expect(endpoint, 'workspaceFiles/readBytes');
+      final range = (args['options'] as Map)['range'] as Map;
+      final offset = range['offset'] as int;
+      offsets.add(offset);
+      return RpcOk({
+        'data': [offset, offset + 1],
+        'version': 'v1',
+        'eof': offset == 2,
+      });
+    };
+    expect(await client.readFileBytes('s', path), [0, 1, 2, 3]);
+    expect(offsets, [0, 2]);
+  });
+
   test('permission errors and unresolvable remote scopes never fall back to another path', () async {
     final carrier = _Carrier();
     final client = DshClient.withCarrier(carrier);

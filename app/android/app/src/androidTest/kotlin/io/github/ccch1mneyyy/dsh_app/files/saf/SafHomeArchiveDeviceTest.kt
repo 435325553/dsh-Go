@@ -28,6 +28,14 @@ class SafHomeArchiveDeviceTest : AndroidTestCase() {
                 assertNull(zip.getEntry("root/.l2s/.l2s.a"))
                 assertNull(zip.getEntry("root/skip"))
             }
+            assertTrue(home.resolve(".l2s").deleteRecursively())
+            Os.symlink("/root/.l2s/.l2s.a", File(home, ".dsh/lost").path)
+            assertEquals(SafHomeArchive.Summary(1, 1), backup.write(dshOnly = true) { file.outputStream() })
+            ZipFile(file).use { zip ->
+                assertTrue(zip.getInputStream(zip.getEntry("root/.dsh/记录")).use { it.readBytes() }.contentEquals(data))
+                assertNull(zip.getEntry("root/.dsh/lost"))
+                assertNull(zip.getEntry("root/link"))
+            }
         } finally {
             temp.deleteRecursively()
         }

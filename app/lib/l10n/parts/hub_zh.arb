@@ -605,5 +605,10 @@
   "hubSessionSearchLoaded": "查找已加载的消息",
   "hubSessionSearchLoadedEmpty": "已加载的提问和回复中没有匹配项。",
   "hubCompactColumns": "小屏并排布局",
-  "hubCompactColumnsHint": "折叠屏展开或使用小平板时，空间够就常驻对话列表。打开右侧详情时，列表可能收成一列图标。"
+  "hubCompactColumnsHint": "折叠屏展开或使用小平板时，空间够就常驻对话列表。打开右侧详情时，列表可能收成一列图标。",
+  "hubMobileWebEnterSends": "手机网页界面按回车发送",
+  "hubMobileWebEnterSendsHint": "适用于新版内置 DSH 网页界面。关闭时回车换行，开启后仍可用 Shift+Enter 换行。",
+  "hubHideReplyFork": "将“分叉”收进更多菜单",
+  "hubHideReplyRegenerate": "将“重新回答”收进更多菜单",
+  "hubSessionQuestionIndex": "提问目录"
 }

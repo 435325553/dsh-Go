@@ -85,6 +85,75 @@ class SafHomeArchiveTest {
         ), entries())
     }
 
+    @Test fun aMissingLinkPoolStillAllowsTheSurvivingLogsAndProjectionCacheToBeExported() {
+        File(home, ".dsh/sessions").apply { mkdirs(); resolve("a.log").writeText("log") }
+        File(home, ".dsh/storages/session_projcache").apply { mkdirs(); resolve("a").writeText("cache") }
+        link(".dsh/sessions/lost.log", "/root/.l2s/.l2s.log")
+        link("missing.txt", ".l2s/.l2s.data")
+
+        assertEquals(SafHomeArchive.Summary(2, 2), archive().write { bytes })
+        val exported = entries()
+        assertEquals("log", exported["root/.dsh/sessions/a.log"])
+        assertEquals("cache", exported["root/.dsh/storages/session_projcache/a"])
+        assertFalse(exported.containsKey("root/.dsh/sessions/lost.log"))
+        assertFalse(home.resolve(".l2s").exists())
+    }
+
+    @Test fun aLinkPoolThatIsNotADirectoryStillAbortsTheExport() {
+        link(".l2s", "workspace")
+        link("message", ".l2s/.l2s.log")
+        assertThrows(SecurityException::class.java) { archive().write { bytes } }
+    }
+
+    @Test fun dshOnlyKeepsTheGuestPathsWithoutReadingOtherFolders() {
+        File(home, ".dsh/sessions").apply { mkdirs(); resolve("old").writeText("conversation") }
+        File(home, ".dsh/storages/session_projcache").apply { mkdirs(); resolve("last").writeText("projection") }
+        File(home, ".dsh/memory").writeText("notes")
+        File(home, ".ssh").apply { mkdirs(); resolve("config").writeText("private") }
+        File(home, "workspace").mkdir()
+        link(".dsh/sessions/missing", "/root/.l2s/.l2s.removed")
+        link(".dsh/workspace", "../workspace")
+        val fs = NioSafPosix()
+        val guarded = object : SafPosix by fs {
+            override fun list(directory: File): List<String> {
+                check(directory.toPath().startsWith(home.resolve(".dsh").toPath()))
+                return fs.list(directory)
+            }
+        }
+        val backup = SafHomeArchive(SafPathResolver(root, guarded), state) { true }
+        assertEquals(SafHomeArchive.Summary(3, 2), backup.write(dshOnly = true) { bytes })
+        val result = entries()
+        assertTrue(result.keys.all { it.startsWith("root/.dsh/") })
+        assertEquals("conversation", result["root/.dsh/sessions/old"])
+        assertEquals("projection", result["root/.dsh/storages/session_projcache/last"])
+        assertEquals("notes", result["root/.dsh/memory"])
+    }
+
+    @Test fun dshOnlyNeverOpensTheDestinationForAnAbsentOrRedirectedDirectory() {
+        home
+        fun attempt() {
+            assertThrows(java.io.FileNotFoundException::class.java) {
+                archive().write(dshOnly = true) { error("no .dsh directory") }
+            }
+        }
+        attempt()
+        link(".dsh", "workspace")
+        attempt()
+    }
+
+    @Test fun aPoolLookupIoErrorDoesNotCountAsADanglingLink() {
+        link("message", ".l2s/.l2s.log")
+        val fs = NioSafPosix()
+        val unreadable = object : SafPosix by fs {
+            override fun lstat(file: File): SafStat? {
+                if (file.name == ".l2s") throw IOException("failed to read metadata")
+                return fs.lstat(file)
+            }
+        }
+        val backup = SafHomeArchive(SafPathResolver(root, unreadable), state) { true }
+        assertThrows(IOException::class.java) { backup.write { bytes } }
+    }
+
     @Test fun aReopenedShareCannotCompleteAnOldPickerRequest() {
         home
         val stale = archive()

@@ -655,5 +655,8 @@
   "remoteWorkspaceNewSubgroup": "サブグループを作成",
   "remoteSshSingleHostBlock": "HostName、User、Port、IdentityFile を含む単一の Host ブロックを貼り付けてください。ワイルドカード、ProxyJump、ProxyCommand には対応していません。",
   "remoteSshChooseKeyHere": "SSH アドレスを入力しました。IdentityFile は元の端末のパスです。この端末で秘密鍵を選んでください。",
-  "remoteNetworkWifiRetry": "ホストと同じ Wi-Fi に戻ったら、「再接続」で直接接続を再試行できます。現在の接続は一時的に中断します。"
+  "remoteNetworkWifiRetry": "ホストと同じ Wi-Fi に戻ったら、「再接続」で直接接続を再試行できます。現在の接続は一時的に中断します。",
+  "remoteSshCredentialsReadFailed": "このホストのログイン情報を読み取れませんでした。",
+  "remoteSshReenter": "認証情報を再入力",
+  "remoteSshReenterHint": "再読み込みして、読み取れた情報を保持します。鍵のパスフレーズなど残りの情報を再入力してください。保存すると、読み取れず空欄のままの項目は削除されます。編集をキャンセルすれば、保存済みの情報は変わりません。"
 }

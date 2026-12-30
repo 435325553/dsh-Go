@@ -109,5 +109,6 @@
   "diagnosticsForAiFailed": "Not written: the local runtime is not installed",
   "catalogSearchFeatures": "Search features",
   "catalogNoFeaturesFound": "No matching features",
-  "catalogArtifactsAlias": "Artifacts"
+  "catalogArtifactsAlias": "Artifacts",
+  "catalogDshChatOnly": "Open a DSH chat to use this feature"
 }

@@ -1,6 +1,7 @@
 // The hive page and a room in a person's hands.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/desktop/ui/desktop_layout_state.dart';
@@ -17,6 +18,7 @@ import 'package:dsh_app/state/hive_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/sessions_state.dart' show currentSessionProvider;
+import 'package:dsh_app/ui/chat/artifact_preview.dart' show CachedPdfPreview;
 import 'package:dsh_app/ui/hive/hive_files.dart';
 import 'package:dsh_app/ui/hive/hive_key.dart';
 import 'package:dsh_app/ui/hive/hive_panel.dart';
@@ -36,7 +38,7 @@ import 'package:dsh_app/ui/hive/room_side.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart' show PlatformException;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -293,6 +295,90 @@ void main() {
     expect(watch.reads, 5);
     expect(find.text('old host'), findsOneWidget);
     expect(find.textContaining('重新核对'), findsOneWidget);
+  });
+
+  for (final extension in ['svg', 'pdf']) {
+    testWidgets('failed checks keep their diagnostic .$extension available on the SSH task card (#4496)', (
+      tester,
+    ) async {
+      const filesChannel = MethodChannel('dsh/files');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(filesChannel, (call) async {
+        if (call.method == 'pdfInfo') return [];
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(filesChannel, null));
+      final watch = _PreviewWatch(), pc = hiveSample()[1];
+      final source = HiveSource(host: pc.host, name: pc.name, phone: false, view: pc.view, watch: watch);
+      final record = pc.view.rooms['r1']!.all.firstWhere((r) => r.task == 't1' && r.change?['made'] != null);
+      final files = record.change!['made']! as List;
+      (files[1] as Map)['path'] = 'results/stress.$extension';
+      final model = HiveModel.of([source]);
+      final room = model.rooms.firstWhere((room) => room.id == 'r1');
+      final task = room.view.tasks['t1']!;
+      task.report = {
+        'checks': [
+          {'name': '验收', 'state': 'failed'},
+        ],
+      };
+      final data = utf8.encode(
+        extension == 'pdf'
+            ? '%PDF-1.4'
+            : '<svg viewBox="0 0 8 8" xmlns="http://www.w3.org/2000/svg"><circle cx="4" cy="4" r="4"/></svg>',
+      );
+      watch.file = (bytes: data, size: data.length, mtimeMs: null, changed: false);
+      await open(
+        tester,
+        Scaffold(
+          body: RoomTaskList(room: room, model: model, now: hiveNow, most: double.infinity),
+        ),
+        sources: [source],
+        more: [
+          roomPdfFileProvider.overrideWith((ref, bytes) async {
+            expect(bytes, same(data));
+            return File('/cache/authorized.pdf');
+          }),
+        ],
+      );
+      await tester.tap(find.text(task.title));
+      await tester.pumpAndSettle();
+      expect(find.text('未通过 · 验收'), findsOneWidget);
+      final chip = find.text('stress.$extension');
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(watch.reads, 1);
+      if (extension == 'pdf') {
+        expect(tester.widget<CachedPdfPreview>(find.byType(CachedPdfPreview)).file.path, '/cache/authorized.pdf');
+      } else {
+        expect(find.byType(InteractiveViewer), findsOneWidget);
+        expect(find.textContaining('<svg'), findsNothing);
+      }
+    });
+  }
+
+  test('room PDF cache uses isolated copies and releases them when the preview closes', () async {
+    final root = await Directory.systemTemp.createTemp('hive-preview-');
+    addTearDown(() => root.delete(recursive: true));
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(paths, (call) async => root.path);
+    addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
+    final container = ProviderContainer.test();
+    final first = roomPdfFileProvider(utf8.encode('one'));
+    final second = roomPdfFileProvider(utf8.encode('two'));
+    final hold = container.listen(first, (_, _) {});
+    container.listen(second, (_, _) {});
+    final a = await container.read(first.future);
+    final b = await container.read(second.future);
+    expect(a.path, isNot(b.path));
+    expect(await a.readAsString(), 'one');
+    hold.close();
+    await container.pump();
+    for (var i = 0; i < 20 && await a.exists(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(await a.exists(), isFalse);
   });
 
   testWidgets('#4209 flags files already old when the task was claimed, even with passing checks', (tester) async {

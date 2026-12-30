@@ -5,6 +5,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
 import '../../../state/attachments.dart' show chatImageThumbnail;
 import '../../theme/app_icons.dart';
@@ -80,12 +81,15 @@ class _Thumb extends ConsumerWidget {
     final data = bytes.value;
     final ratio = (image.width ?? 4) / (image.height ?? 3);
     final width = (AgentImageStrip._height * ratio).clamp(72.0, 240.0);
+    Widget retry() => Center(
+      child: IconButton(
+        tooltip: context.l10n.commonRetry,
+        icon: Icon(AppIcons.imageBroken, color: DshColors.of(context).textTertiary),
+        onPressed: () => ref.invalidate(provider),
+      ),
+    );
     return GestureDetector(
-      onTap: bytes.isLoading
-          ? null
-          : data == null
-          ? () => ref.invalidate(provider)
-          : onTap,
+      onTap: bytes.isLoading || data == null ? null : onTap,
       child: ClipRSuperellipse(
         borderRadius: AppShape.radiusMd,
         child: Container(
@@ -94,7 +98,7 @@ class _Thumb extends ConsumerWidget {
           child: bytes.isLoading
               ? const SizedBox.shrink()
               : data == null
-              ? Center(child: Icon(AppIcons.imageBroken, color: DshColors.of(context).textTertiary))
+              ? retry()
               : Image(
                   image: chatImageThumbnail(
                     MemoryImage(data),
@@ -102,6 +106,7 @@ class _Thumb extends ConsumerWidget {
                     dpr: MediaQuery.devicePixelRatioOf(context),
                   ),
                   fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => retry(),
                 ),
         ),
       ),

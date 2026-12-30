@@ -75,6 +75,27 @@ void main() {
   });
   tearDown(() => IslandPlatform.instance = realIslands);
 
+  testWidgets('only the built-in web editor gets the Enter preference without reloading its draft', (tester) async {
+    usePhoneView(tester);
+    Widget editor(bool send, {bool local = true}) =>
+        testApp(WebViewPage(url: _url, title: '网页版', localEngine: local, dshWeb: true, mobileEnterSends: send));
+    await tester.pumpWidget(editor(true));
+    await _settle(tester);
+    final page = _web.controllers.single;
+    page.finish();
+    await _settle(tester);
+    final scripts = page.scripts.where((s) => s.contains('__dshMobileEnterSends'));
+    expect(scripts.single, contains('location.origin === "${_url.origin}"'));
+    expect(scripts.single, endsWith('= true;'));
+    await tester.pumpWidget(editor(false));
+    await _settle(tester);
+    expect(_web.controllers.single, same(page));
+    expect(scripts.last, endsWith('= false;'));
+    await tester.pumpWidget(editor(true, local: false));
+    await _settle(tester);
+    expect(scripts, hasLength(2));
+  });
+
   testWidgets('a same-origin session ZIP opens a confirmation page and never navigates away', (tester) async {
     usePhoneView(tester);
     final host = HostConnection(client: DshClient(DshConnection(Uri.parse(_url.origin))), isLocal: true);

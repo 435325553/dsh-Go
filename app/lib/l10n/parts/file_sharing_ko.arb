@@ -43,5 +43,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fileSharingBackupDshOnly": "/root/.dsh만 백업",
+  "fileSharingBackupDshOnlyHint": "이 폴더에서 읽을 수 있는 대화, 기록 캐시와 설정을 저장합니다. 작업 공간 등 다른 폴더는 제외합니다."
 }

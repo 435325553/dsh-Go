@@ -1458,6 +1458,33 @@ test('multi-host concurrent Hive across Remote tunnels (A -> B & C simultaneousl
   assert.deepEqual(privateBEntries, []);
   assert.deepEqual(privateAEntries, []);
 
+  // Only the sibling that owns the selected node gets one text write. The
+  // tunnel, membership checks, authenticated route and RPC are real.
+  const writer = connC.body.hosts.find(h => h.id === b.hostDeviceId);
+  assert.equal(writer.roomTextNode, b.host.hub.node.id);
+  assert.ok(writer.roomTextLink);
+  const writes = [];
+  b.host.hub.rooms.say = async message => writes.push(message);
+  const send = overrides => apiPost(a.url, a.token, '/dsh-go/v1/remote-account', {
+    action: 'room-text', hostId: writer.id, node: writer.roomTextNode, link: writer.roomTextLink,
+    room: 'room-b', text: 'hello B', to: 'seat-b', ...overrides,
+  });
+  assert.equal((await send({})).status, 200);
+  assert.deepEqual(writes, [{ room: 'room-b', text: 'hello B', to: 'seat-b' }]);
+  assert.equal((await send({ node: c.host.hub.node.id })).status, 403);
+  assert.equal((await send({ link: 'retired' })).status, 403);
+  assert.equal((await send({ files: [] })).status, 400);
+  assert.notEqual((await send({ to: [] })).status, 200);
+  const device = mock.state.devices.get(writer.id), identity = device.descriptor.identityKey;
+  device.descriptor.identityKey = hostC.identityKey;
+  assert.equal((await send({})).status, 403);
+  device.descriptor.identityKey = identity;
+  const peer = [...mock.state.links.values()].find(l => l.host === writer.id);
+  mock.state.revokedMemberships = new Set([`${peer.client}:${writer.id}`]);
+  assert.equal((await send({})).status, 403);
+  mock.state.revokedMemberships.clear();
+  assert.equal(writes.length, 1);
+
   // CLI remote subcommands against live A!
   const cliJson = async (...args) => {
     const { stdout } = await execFileAsync(process.execPath, [CLI, 'remote', ...args, '--data', a.dataRoot, '--json'], { timeout: 10_000 });
@@ -1474,6 +1501,8 @@ test('multi-host concurrent Hive across Remote tunnels (A -> B & C simultaneousl
   const afterDiscB = await cliJson('disconnect', b.hostDeviceId);
   assert.deepEqual(afterDiscB.connectedHostIds, [c.hostDeviceId]);
   assert.equal(afterDiscB.connectedHostId, c.hostDeviceId);
+  assert.equal((await send({})).status, 403);
+  assert.equal(writes.length, 1);
 
   // Disconnect all via CLI
   const afterDiscAll = await cliJson('disconnect');
@@ -1664,6 +1693,7 @@ test('ClientHivePool falls back from { node, hiveOnly: true } to { node } on str
   assert.equal(watchRequests.length, 2, 'must try hiveOnly:true first, then fall back to { node }');
   assert.equal(watchRequests[0].hiveOnly, true);
   assert.equal('hiveOnly' in watchRequests[1], false);
+  assert.equal(connected.body.hosts.some(h => h.roomTextLink), false);
 
   // Even without server-side hiveOnly, local allowedFeed fence must reject private s/* opens!
   await until(() => receivedFrames.some(f => Array.isArray(f) && f[0] === 'data' && f[1] === 7 && f[2] === null));

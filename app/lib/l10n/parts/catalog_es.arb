@@ -109,5 +109,6 @@
   "diagnosticsForAiFailed": "No se pudo escribir: el entorno local aún no está instalado",
   "catalogSearchFeatures": "Buscar funciones",
   "catalogNoFeaturesFound": "No hay funciones que coincidan",
-  "catalogArtifactsAlias": "Artefactos"
+  "catalogArtifactsAlias": "Artefactos",
+  "catalogDshChatOnly": "Abre un chat de DSH para usar esta función"
 }

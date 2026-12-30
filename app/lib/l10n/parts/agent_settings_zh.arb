@@ -204,5 +204,7 @@
   "agentRemoveComponent": "卸载组件",
   "agentRemoveSdk": "卸载 Claude SDK",
   "agentRemoveSdkConfirm": "只移除这台主机上由 DSH Go 安装的 Claude SDK 和随附程序。独立安装的 CLI、登录信息、渠道和历史会话都会保留。之后可以重新安装。",
-  "agentComponentBusy": "组件正在使用中。请先关闭相关会话，等登录或安装结束后再试。"
+  "agentComponentBusy": "组件正在使用中。请先关闭相关会话，等登录或安装结束后再试。",
+  "agentRemoveAgy": "卸载 Antigravity CLI",
+  "agentRemoveAgyConfirm": "只移除 DSH Go 下载到这台主机的 agy 程序。保留登录信息和历史对话。其他设备也要等重新安装后才能再用它。"
 }

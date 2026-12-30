@@ -460,5 +460,7 @@
   "activityCacheUnreported": "Sin datos",
   "activityStepFirstText": "Inicio del texto",
   "activityStepChunks": "Salida en directo",
-  "activityStepChunkSpan": "{count} fragmentos · {elapsed}"
+  "activityStepChunkSpan": "{count} fragmentos · {elapsed}",
+  "activityCumulativeCost": "Total",
+  "activityLoadedCost": "Total cargado"
 }

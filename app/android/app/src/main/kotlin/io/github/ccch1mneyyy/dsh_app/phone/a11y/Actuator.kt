@@ -36,6 +36,8 @@ internal class Actuator(private val service: AccessibilityService, private val o
 
     fun close() { gestureThread.quitSafely() }
 
+    private fun pressDuration(long: Boolean) = if (long) ViewConfiguration.getLongPressTimeout().toLong() + 300 else 60L
+
     /** Try one node action; use a tap gesture only when neither node nor ancestor offers one. */
     fun click(node: AccessibilityNodeInfo, bounds: Box, screen: Box, long: Boolean,
               deadline: ActionDeadline? = null, allowed: (AccessibilityNodeInfo?) -> Boolean): Outcome {
@@ -43,9 +45,13 @@ internal class Actuator(private val service: AccessibilityService, private val o
         fun able(n: AccessibilityNodeInfo) = n.isEnabled && if (long) n.isLongClickable else n.isClickable
         // A node click is our input too: confirm cards refuse accessibility clicks while it lasts.
         injectGuard.mark(0)
+        fun markPoint() {
+            visiblePoint(bounds, screen)?.let { (x, y) -> overlay.showCursor(ActionCursor(x, y, pressDuration(long))) }
+        }
         if (able(node)) {
             if (!allowed(node) || deadline?.permits() == false) return Outcome(false, null)
             injectGuard.mark(0, dispatch = true)
+            markPoint()
             val ok = node.performAction(action)
             return Outcome(ok, if (ok) Via.NODE else null, attempted = true)
         }
@@ -60,6 +66,7 @@ internal class Actuator(private val service: AccessibilityService, private val o
             if (able(parent) && rect.contains(bounds.centerX, bounds.centerY)) {
                 if (!allowed(parent) || deadline?.permits() == false) return Outcome(false, null)
                 injectGuard.mark(0, dispatch = true)
+                markPoint()
                 val ok = parent.performAction(action)
                 return Outcome(ok, if (ok) Via.ANCESTOR else null, attempted = true)
             }
@@ -85,13 +92,13 @@ internal class Actuator(private val service: AccessibilityService, private val o
 
     fun tap(x: Int, y: Int, long: Boolean = false, start: ((() -> Boolean) -> Boolean)? = null): Boolean {
         val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
-        val duration = if (long) ViewConfiguration.getLongPressTimeout().toLong() + 300 else 60L
-        return gesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, duration)).build(), duration, start)
+        val duration = pressDuration(long)
+        return gesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, duration)).build(), ActionCursor(x, y, duration), start)
     }
 
     fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Long = 350, start: ((() -> Boolean) -> Boolean)? = null): Boolean {
         val path = Path().apply { moveTo(x1.toFloat(), y1.toFloat()); lineTo(x2.toFloat(), y2.toFloat()) }
-        return gesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, durationMs)).build(), durationMs, start)
+        return gesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, durationMs)).build(), ActionCursor(x1, y1, durationMs, x2, y2), start)
     }
 
     /**
@@ -99,7 +106,8 @@ internal class Actuator(private val service: AccessibilityService, private val o
      * stroke reaches the app underneath, never the overlay; injectGuard covers the
      * time it is in flight.
      */
-    fun gesture(description: GestureDescription, durationMs: Long, start: ((() -> Boolean) -> Boolean)? = null): Boolean {
+    private fun gesture(description: GestureDescription, stroke: ActionCursor, start: ((() -> Boolean) -> Boolean)?): Boolean {
+        val durationMs = stroke.durationMs
         overlay.setPassThrough(true)
         try {
             injectGuard.mark(durationMs)
@@ -107,6 +115,7 @@ internal class Actuator(private val service: AccessibilityService, private val o
             var completed = false
             val send = {
                 injectGuard.mark(durationMs, dispatch = true)
+                overlay.showCursor(stroke)
                 service.dispatchGesture(description, object : AccessibilityService.GestureResultCallback() {
                     override fun onCompleted(gestureDescription: GestureDescription?) { completed = true; latch.countDown() }
                     override fun onCancelled(gestureDescription: GestureDescription?) { latch.countDown() }

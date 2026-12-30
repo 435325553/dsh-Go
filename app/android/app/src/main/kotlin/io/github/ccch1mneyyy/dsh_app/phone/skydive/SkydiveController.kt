@@ -86,6 +86,7 @@ class SkydiveController(
         /** Touches wait for the pointer to glide to them; otherwise it jumps and nothing waits. */
         val pointerGlides: Boolean = true,
         val taskCancellation: AtomicBoolean? = null,
+        val gateway: SkydiveGateway? = null,
     ) {
         override fun toString(): String =
             "StartParams(captureMode=$captureMode, speed=$speed, model=$model, reasoning=$reasoning, once=$once, maxDurationSec=$maxDurationSec, initialPackage=$initialPackage, allowSettings=$allowSettings, uiContext=$uiContext, voiceEnabled=$voiceEnabled, voicePlayback=$voicePlayback, drawingEnabled=$drawingEnabled, overlayEnabled=$overlayEnabled)"
@@ -114,16 +115,18 @@ class SkydiveController(
 
     private class ActiveSession(
         val params: StartParams,
-        val physW: Int,
-        val physH: Int,
-        val streamW: Int,
-        val streamH: Int,
+        val initialWidth: Int,
+        val initialHeight: Int,
         val geometry: GeometryTracker,
         val planner: SkydiveActionPlanner,
         val safetyGuard: SkydiveSafetyGuard,
         val preview: SkydivePreview?,
         val startedAtMs: Long,
     ) {
+        val physW: Int get() = if (params.captureMode == MODE_BACKGROUND_VIRTUAL) initialWidth else geometry.load().videoW
+        val physH: Int get() = if (params.captureMode == MODE_BACKGROUND_VIRTUAL) initialHeight else geometry.load().videoH
+        val streamW: Int get() = geometry.load().wireW
+        val streamH: Int get() = geometry.load().wireH
         val transport = SkydiveTransportCoordinator<SkydiveWebRtcSession>()
         val borrowRef = AtomicReference<BackgroundControl.SkydiveBorrow?>(null)
         val socketRef = AtomicReference<Closeable?>(null)
@@ -271,8 +274,10 @@ class SkydiveController(
         speed: String = "default",
         model: String? = null,
         reasoning: String = "low",
+        gateway: SkydiveGateway? = null,
     ): Map<String, Any?> {
-        if (accessToken.isBlank() || accountId.isBlank()) {
+        val creds = SkydiveCredentials(accessToken, accountId, gateway)
+        if (!creds.valid) {
             return probeFailure("missing_credentials", "请先登录有效的 ChatGPT 账号")
         }
         val resolvedModel = SkydiveHandshakeClient.resolveModel(speed, model)
@@ -284,7 +289,6 @@ class SkydiveController(
             enablePreviews = false,
             enableExtensions = false,
         )
-        val creds = SkydiveCredentials(accessToken, accountId)
 
         val iceLatch = CountDownLatch(1)
         val createdLatch = CountDownLatch(1)
@@ -474,10 +478,8 @@ class SkydiveController(
 
         val session = ActiveSession(
             params = params,
-            physW = physW,
-            physH = physH,
-            streamW = streamSize.width,
-            streamH = streamSize.height,
+            initialWidth = physW,
+            initialHeight = physH,
             geometry = geometry,
             planner = planner,
             safetyGuard = safetyGuard,
@@ -952,8 +954,13 @@ class SkydiveController(
             height = session.streamH,
             fps = DEFAULT_FPS,
             bitrate = DEFAULT_BITRATE,
-            sink = { bytes, isKey, isConfig, _, w, h ->
-                onIncomingVideoFrame(session, bytes, isKey, isConfig, w, h)
+            sink = { bytes, isKey, isConfig, _, frame ->
+                if (session.geometry.updateProjection(frame)) {
+                    commandExecutor.execute {
+                        if (active === session && !session.stopping.get()) cancelStaleDrag(session)
+                    }
+                }
+                onIncomingVideoFrame(session, bytes, isKey, isConfig, frame.wireW, frame.wireH)
             },
             onStopped = { reason ->
                 if (!session.stopping.get()) {
@@ -1088,15 +1095,24 @@ class SkydiveController(
         width: Int,
         height: Int,
     ) {
-        if (session.stopping.get() || session.safetyPaused) return
+        if (session.stopping.get()) return
         if (width > 0 && height > 0 && (width != session.currentStreamW || height != session.currentStreamH)) {
             session.currentStreamW = width
             session.currentStreamH = height
-            if (session.params.drawingEnabled) {
+            session.cachedConfigFrame = null
+            if (session.params.drawingEnabled || session.foregroundFeedback) {
                 annotationOverlay.updateStreamSize(width, height)
             }
         }
-        if (isConfig) session.cachedConfigFrame = bytes
+        val paused = session.safetyPaused
+        if (isConfig) {
+            // After rotation some encoders send SPS/PPS only once, separately from the next IDR.
+            H264AnnexBPacker.codecConfig(bytes)?.let { config ->
+                session.cachedConfigFrame = config
+                if (paused) session.transport.currentActive()?.first?.cacheH264Config(config, width, height)
+            }
+        }
+        if (paused) return
         if (isKeyFrame && !isConfig) {
             // Check black-frame / FLAG_SECURE suspect only after streaming is active.
             if (session.phase == PHASE_STREAMING && !session.safetyPaused) {
@@ -1123,7 +1139,7 @@ class SkydiveController(
             enablePreviews = true,
             enableExtensions = !params.once,
         )
-        val creds = SkydiveCredentials(params.accessToken, params.accountId)
+        val creds = SkydiveCredentials(params.accessToken, params.accountId, params.gateway)
         val transportGenRef = AtomicLong(0L)
         val webrtc = createWebRtcSession(session, transportGenRef)
         val transportGen = session.transport.registerInFlight(webrtc)
@@ -1152,7 +1168,7 @@ class SkydiveController(
 
             // Keep codec parameters across reconnects, but only show newly captured content.
             session.cachedConfigFrame?.let { cfg ->
-                webrtc.submitH264Frame(cfg, false, session.currentStreamW, session.currentStreamH)
+                webrtc.cacheH264Config(cfg, session.currentStreamW, session.currentStreamH)
             }
             when (val published = session.transport.publishInFlight(webrtc, transportGen)) {
                 SkydiveTransportCoordinator.PublishResult.Stopped -> {
@@ -1683,6 +1699,9 @@ class SkydiveController(
                 var needsEnvResample = false
                 var sawStop = false
                 var cmdError: String? = null
+                val plannedSize = session.geometry.load()
+                // A batch already running can get here before the resize callback.
+                if (session.usesProjection) cancelStaleDrag(session, plannedSize.rotationEpoch)
                 val planned = session.planner.plan(update.command)
 
                 fun refuse(verdict: SkydiveSafetyGuard.Verdict.Block) {
@@ -1729,7 +1748,7 @@ class SkydiveController(
                         needsEnvResample = true
                         continue
                     }
-                    val execResult = dispatchResolvedAction(session, act, ::isStillCurrent)
+                    val execResult = dispatchResolvedAction(session, act, plannedSize, ::isStillCurrent)
                     if (!isStillCurrent()) {
                         return@runSkydiveCommandBatch BatchActionOutcome(
                             errorCode = null,
@@ -1994,8 +2013,24 @@ class SkydiveController(
         val blocked: SkydiveSafetyGuard.Verdict.Block? = null,
     )
 
+    private fun cancelStaleDrag(session: ActiveSession, epoch: Long? = session.geometry.load().rotationEpoch) {
+        if (!session.planner.cancelStaleDrag(epoch)) return
+        annotationOverlay.clearPointer()
+        if (session.params.captureMode == MODE_MAIN_A11Y) {
+            a11yExecutor.cancelDrag()
+        } else {
+            val borrow = session.borrowRef.get() ?: return
+            runCatching {
+                borrow.channel.execute(Bundle().apply {
+                    putString(Proto.OP, Proto.OP_SKYDIVE_INJECT)
+                    putString(Proto.SKYDIVE_ACTION, "touch_cancel")
+                })
+            }
+        }
+    }
+
     private fun dispatchResolvedAction(
-        session: ActiveSession, action: ResolvedAction, isCurrent: () -> Boolean,
+        session: ActiveSession, action: ResolvedAction, plannedSize: GeometrySnapshot, isCurrent: () -> Boolean,
     ): ActionExecOutcome {
         val assist = session.uiAssist
         val before = assist?.beforeAction(action)
@@ -2035,7 +2070,14 @@ class SkydiveController(
                 annotationOverlay.showPointer(shown, session.physW, session.physH)
             }
         }
+        if (session.usesProjection && (plannedSize != session.geometry.load() ||
+                physicalDisplaySize() != (plannedSize.videoW to plannedSize.videoH))) {
+            cancelStaleDrag(session, epoch = null)
+            if (showPointer) annotationOverlay.clearPointer()
+            return ActionExecOutcome(false, "display_changed")
+        }
         val result = injectAction(session, resolved)
+        if (session.usesProjection && result.ok) session.planner.dispatched(resolved, plannedSize.rotationEpoch)
         if (session.params.uiContext && shouldResampleEnvironmentAfter(resolved)) {
             assist?.afterAction(before.takeIf { result.ok })
         }
@@ -2449,6 +2491,7 @@ class SkydiveController(
         }
 
         if (session.usesProjection) {
+            if (session.params.captureMode == MODE_MAIN_A11Y) a11yExecutor.cancelDrag()
             session.usesProjection = false
             runCatching { SkydiveProjectionService.stop(appContext) }
         }
@@ -2771,7 +2814,7 @@ class SkydiveController(
             params: StartParams,
             micPermissionGranted: Boolean,
         ): Pair<String, String>? {
-            if (params.accessToken.isBlank() || params.accountId.isBlank()) {
+            if (!SkydiveCredentials(params.accessToken, params.accountId, params.gateway).valid) {
                 return "missing_credentials" to "请先登录有效的 ChatGPT 账号"
             }
             if (params.captureMode !in VALID_CAPTURE_MODES) {

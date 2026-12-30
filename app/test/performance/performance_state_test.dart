@@ -114,6 +114,33 @@ void main() {
       expect(container.read(settingsProvider).queueDuringTurn, isTrue);
     });
 
+    test('mobile web Enter is an independent, persistent opt-in', () async {
+      start();
+      await loaded(container);
+      expect(container.read(settingsProvider).mobileWebEnterSends, isFalse);
+      await container.read(settingsProvider.notifier).setMobileWebEnterSends(true);
+      container.invalidate(settingsProvider);
+      await loaded(container);
+      expect(container.read(settingsProvider).mobileWebEnterSends, isTrue);
+      expect(container.read(settingsProvider).hardwareEnterSends, isFalse);
+    });
+
+    test('reply shortcuts stay independent across reloads', () async {
+      start();
+      await loaded(container);
+      expect(container.read(settingsProvider).hideReplyFork, isFalse);
+      expect(container.read(settingsProvider).hideReplyRegenerate, isFalse);
+      await container.read(settingsProvider.notifier).setHideReplyFork(true);
+      container.invalidate(settingsProvider);
+      await loaded(container);
+      expect(container.read(settingsProvider).hideReplyFork, isTrue);
+      expect(container.read(settingsProvider).hideReplyRegenerate, isFalse);
+      await container.read(settingsProvider.notifier).setHideReplyRegenerate(true);
+      container.invalidate(settingsProvider);
+      await loaded(container);
+      expect(container.read(settingsProvider).hideReplyRegenerate, isTrue);
+    });
+
     test('hardware Enter preference defaults off, persists, and reloads', () async {
       start();
       await loaded(container);

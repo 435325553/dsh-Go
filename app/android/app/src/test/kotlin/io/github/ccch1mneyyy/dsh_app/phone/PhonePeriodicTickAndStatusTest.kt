@@ -17,6 +17,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yPaused = false,
                 a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = true,
                 appVisible = true,
@@ -34,6 +35,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yPaused = false,
                 a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = true,
@@ -48,6 +50,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yPaused = false,
                 a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
@@ -62,6 +65,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = false,
                 a11yConnected = true,
+                a11yPaused = false,
                 a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = true,
@@ -79,6 +83,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yPaused = false,
                 a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
@@ -93,6 +98,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yPaused = false,
                 a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
@@ -107,6 +113,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = true,
                 enabled = true,
                 a11yConnected = true,
+                a11yPaused = false,
                 a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
@@ -116,21 +123,24 @@ class PhonePeriodicTickAndStatusTest {
         )
     }
 
-    @Test fun aListedButUnboundServiceDoesNotPollSettingsInTheBackground() {
-        fun needsTick(listed: Boolean) = phoneNeedsPeriodicTick(
+    @Test fun onlyMissingUnpausedServicesNeedBackgroundRecovery() {
+        fun needsTick(listed: Boolean, paused: Boolean = false, observing: Boolean = false) = phoneNeedsPeriodicTick(
             hasActiveOwner = false,
             backgroundHeldSlots = 0,
             hasParkedDisplays = false,
             enabled = true,
             a11yConnected = false,
-            a11yListed = { listed },
+            a11yPaused = paused,
+            a11yListed = { check(!paused); listed },
             a11yKeeperGranted = true,
-            appVisible = false,
-            hasSinks = false,
-            settingsObserving = false,
+            appVisible = observing,
+            hasSinks = observing,
+            settingsObserving = observing,
         )
         assertFalse(needsTick(listed = true))
         assertTrue(needsTick(listed = false))
+        assertFalse(needsTick(listed = false, paused = true))
+        assertTrue(needsTick(listed = false, paused = true, observing = true))
     }
 
     @Test fun backgroundStatusReadsEachStarterExactlyOnceAcrossAllModes() {

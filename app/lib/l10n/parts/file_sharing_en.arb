@@ -43,5 +43,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fileSharingBackupDshOnly": "Back up only /root/.dsh",
+  "fileSharingBackupDshOnlyHint": "Includes readable chats, history caches and settings in this folder. Excludes the workspace and other folders."
 }

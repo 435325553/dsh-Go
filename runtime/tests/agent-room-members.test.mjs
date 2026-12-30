@@ -562,6 +562,47 @@ test('room-seat-add in unfinished each:true room creates its task and waits for 
   assert.equal(s.room(id).board().size, 2, 'finished each room does not create a task for latecomers');
 });
 
+test('#4548 #4592 inviting existing sessions after an each round never reassigns the opening question', async t => {
+  const review = Promise.withResolvers();
+  t.after(() => review.resolve());
+  const s = await stage(t, ['dsh'], async ({ text, call }) => {
+    if (/Everybody in room\//.test(text)) await review.promise;
+    if (/each on their own/.test(text)) await call('work', { done: 'first opinion' });
+    if (/The person gives you/.test(text)) await call('work', { ask: 'Which estimate?' });
+    return 'PASS';
+  });
+  const room = await s.rooms.open({ agents: ['dsh'], cwd: '/work', each: true, text: 'Evaluate the original plan' });
+  // Archiving is possible while the final review is still running.
+  await until(() => s.sessions.get('dsh/1')?.heard.some(text => /Everybody in room\//.test(text)));
+  await s.rooms.archiveBoard({ room });
+  review.resolve();
+  await s.settle();
+  assert.ok(!s.room(room).all().some(row => row.finished));
+
+  const session = await s.open('dsh');
+  const { seats: [seat] } = await s.rooms.addSeat({ room, members: [{ agent: 'dsh', session }] });
+  await s.settle();
+  assert.equal(s.room(room).board().size, 0);
+  assert.deepEqual(s.sessions.get(session).heard, []);
+
+  await s.rooms.add({ room, title: 'Compare estimates', to: seat.id });
+  const [task] = s.room(room).board().values();
+  await s.rooms.assign({ room, task: task.id, to: seat.id });
+  await s.settle();
+  const prompt = s.sessions.get(session).heard.at(-1);
+  assert.ok(prompt.includes(`The person gives you ${task.id} "Compare estimates"`));
+  assert.match(prompt, /do not ask the others, and change no files unless you are asked to/);
+  assert.doesNotMatch(prompt, /asks everybody/);
+  assert.equal(s.room(room).board().get(task.id).state, 'need');
+
+  // An unrelated, unfinished follow-up does not reopen the first round.
+  const second = await s.open('dsh');
+  await s.rooms.addSeat({ room, members: [{ agent: 'dsh', session: second }] });
+  await s.settle();
+  assert.deepEqual([...s.room(room).board().keys()], [task.id]);
+  assert.deepEqual(s.sessions.get(second).heard, []);
+});
+
 test('room-seat-config applies name/model/effort/mode in-place (local + cross-host + warning on unsupported) and resets on cwd/agent/reset', async t => {
   const rootA = mkdtempSync(join(tmpdir(), 'room-members-cfg-a-'));
   const rootB = mkdtempSync(join(tmpdir(), 'room-members-cfg-b-'));

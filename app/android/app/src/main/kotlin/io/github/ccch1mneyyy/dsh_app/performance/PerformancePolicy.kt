@@ -10,6 +10,7 @@ import org.json.JSONObject
 object PerformancePolicy {
     private const val PREFS = "FlutterSharedPreferences"
     private const val MODE = "flutter.performance.mode"
+    private const val HEAP_CAP = "flutter.performance.engine_heap_cap"
     private const val SLOW_CONNECT = "flutter.performance.slow_connect"
     private const val ENGINE_PROXY = "flutter.engine.network_proxy"
     private const val AUTO_START = "flutter.auto_start_local"
@@ -48,6 +49,7 @@ object PerformancePolicy {
             slowConnect = prefs.getBoolean(SLOW_CONNECT, false),
             proxy = prefs.getString(ENGINE_PROXY, null),
             safe = safe,
+            heapCap = prefs.getString(HEAP_CAP, null),
         ))
     }
 

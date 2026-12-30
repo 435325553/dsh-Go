@@ -68,11 +68,35 @@ test('binary upload keeps attachment reasons but not filesystem causes across th
     assert.equal(error.code, 'session/attachment-invalid');
     assert.deepEqual(error.details, { reason });
     assert(!error.message.includes(home));
+    return error.message;
   }
   await checkReason('', 'file bytes', 'ATTACHMENT_WRITE_FAILED');
   if (process.platform === 'openharmony') {
     await checkReason('&mediaType=image/png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aC1sAAAAASUVORK5CYII=', 'base64'),
       'OHOS_IMAGE_CODEC_UNAVAILABLE');
+    // #4469. Keep the native diagnostic at the upload boundary. Never forward a
+    // free-form codec error, an input name or a native path to the client.
+    const key = Symbol.for('dsh.go.ohos.image-codec');
+    assert.equal(globalThis[key], undefined);
+    const failure = Object.assign(new Error(home), {
+      code: 'OHOS_IMAGE_BRIDGE_ERROR', stage: 'container-scan-unrecognized', nativeStatus: 0,
+    });
+    const reject = async () => { throw failure; };
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      value: { protocolVersion: 1, identity() {}, probe: reject, detect: reject, encode: reject },
+    });
+    try {
+      const read = () => checkReason('&mediaType=image/png', 'synthetic', 'INVALID_IMAGE');
+      const message = await read();
+      assert.match(message, /OHOS_IMAGE_BRIDGE_ERROR/);
+      assert.match(message, /stage=container-scan-unrecognized/);
+      assert.match(message, /nativeStatus=0/);
+      Object.assign(failure, { code: 'private-file-name', stage: home, nativeStatus: Infinity });
+      assert.equal(await read(), 'Unsupported or malformed image data.');
+    } finally {
+      delete globalThis[key];
+    }
   }
 });
 

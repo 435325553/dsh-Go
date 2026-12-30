@@ -163,5 +163,6 @@
   "agentStartupNote": "ホストごとに保存されます。チャット切替や履歴の閲覧では上書きされません。",
   "agentStartupLastUsed": "前回を継続",
   "agentStartupLastUsedSubtitle": "前回使っていたエンジンを開き直す",
-  "agentStartupUnavailable": "現在は未検出です"
+  "agentStartupUnavailable": "現在は未検出です",
+  "agentOpenCwdMissing": "ホストの作業ディレクトリが見つからないか、アクセスできません。ディレクトリを復元して再試行してください。"
 }

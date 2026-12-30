@@ -42,6 +42,16 @@ class EvidenceStoreTest {
     }
 
     @Test
+    fun aotFramesKeepOnlyImageOffsets() {
+        val store = EvidenceStore(dir.root)
+        store.append("appErrors", mapOf(
+            "source" to "flutter", "errorType" to "TypeError",
+            "stack" to "aot:0x000000000006992d\nabs 00007f70139ec92d\naot:0x72b19\naot:0x123 private\naot:0x12345678901234567",
+        ), 1)
+        assertEquals("aot:0x000000000006992d\naot:0x72b19", store.read("appErrors").single()["stack"])
+    }
+
+    @Test
     fun callAudioPolicyKeepsOnlyTheChangeCode() {
         for ((stage, code) in listOf("call_mic_silenced" to 1, "call_mic_silenced" to 0, "call_audio_focus" to -2)) {
             val fields = mapOf("stage" to stage, "code" to code, "device" to "PRIVATE_ROUTE", "session" to 42)

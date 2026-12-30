@@ -120,5 +120,9 @@
   "channelPairAdd": "添加",
   "channelPairValue": "值",
   "channelUsers": "启用到哪些 Agent",
-  "channelUsersNote": "开着的 Agent 新对话走这条渠道；走网关时协议不同的 Agent 也能用。"
+  "channelUsersNote": "开着的 Agent 新对话走这条渠道；走网关时协议不同的 Agent 也能用。",
+  "channelModelDeclared": "服务端声明",
+  "channelModelTools": "支持工具调用",
+  "channelModelNoTools": "不支持工具调用",
+  "channelModelOutputType": "输出类型"
 }

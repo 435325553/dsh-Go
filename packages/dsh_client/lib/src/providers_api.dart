@@ -452,7 +452,17 @@ class ProviderSettings {
 /// One `llm/discoverModels` candidate: metadata the endpoint advertised, for
 /// the user to adopt. Nothing is stored.
 class DiscoveredModel {
-  const DiscoveredModel({required this.id, this.name, this.contextWindow, this.maxTokens, this.inputModalities});
+  const DiscoveredModel({
+    required this.id,
+    this.name,
+    this.contextWindow,
+    this.maxTokens,
+    this.inputModalities,
+    this.outputModalities,
+    this.tools,
+    this.efforts,
+    this.defaultEffort,
+  });
 
   static DiscoveredModel? fromJson(Object? json) {
     final map = asMap(json);
@@ -465,6 +475,10 @@ class DiscoveredModel {
       contextWindow: asInt(map['contextWindow']),
       maxTokens: asInt(map['maxTokens']),
       inputModalities: input?.whereType<String>().toList(growable: false),
+      outputModalities: asList(map['outputModalities'])?.whereType<String>().toList(growable: false),
+      tools: asBool(map['tools']),
+      efforts: asList(map['efforts'])?.whereType<String>().toList(growable: false),
+      defaultEffort: asString(map['defaultEffort']),
     );
   }
 
@@ -473,6 +487,23 @@ class DiscoveredModel {
   final int? contextWindow;
   final int? maxTokens;
   final List<String>? inputModalities;
+
+  final List<String>? outputModalities;
+  final bool? tools;
+  final List<String>? efforts;
+  final String? defaultEffort;
+
+  /// The channel stores declarations separately from runtime capabilities.
+  Map<String, Object?> get channelDetails => {
+    'name': ?name,
+    'contextWindow': ?contextWindow,
+    'maxTokens': ?maxTokens,
+    'inputModalities': ?inputModalities,
+    'outputModalities': ?outputModalities,
+    'tools': ?tools,
+    'efforts': ?efforts,
+    'defaultEffort': ?defaultEffort,
+  };
 
   /// As a `models` entry (the official page's `adopt`). A name equal to the
   /// id adds nothing and is dropped.

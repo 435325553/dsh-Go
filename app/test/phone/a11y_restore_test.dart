@@ -131,6 +131,31 @@ void main() {
 
   const sheet = Scaffold(body: A11yRestoreSheet());
 
+  testWidgets('manual pause requires consent and stays paused until explicit restore', (tester) async {
+    final n = native(granted: true);
+    n.status['a11y'] = {'enabled': true, 'serviceConnected': true};
+    await pumpPhone(tester, sheet, native: n);
+    final pause = find.byKey(const Key('a11y-pause'));
+    await tester.tap(pause);
+    await tester.pumpAndSettle();
+    expect(n.callsOf('setAccessibilityPaused'), isEmpty);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(n.callsOf('setAccessibilityPaused'), isEmpty);
+    await tester.tap(pause);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确认'));
+    await settlePhone(tester);
+    expect(n.callsOf('setAccessibilityPaused'), hasLength(1));
+    expect(find.text('已暂停自动恢复'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('a11y-resume')));
+    await settlePhone(tester);
+    expect(n.callsOf('setAccessibilityPaused'), hasLength(2));
+    expect(pause, findsOneWidget);
+    expect(n.callsOf('setEnabled'), isEmpty);
+    expect(n.callsOf('grantSecureSettings'), isEmpty);
+  });
+
   testWidgets('#1329 a granted but unbound service can be reopened without repeating the grant', (tester) async {
     final n = native(granted: true);
     n.status['a11y'] = {'enabled': true, 'serviceConnected': false};

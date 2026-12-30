@@ -50,7 +50,7 @@ Future<void> _move(WidgetTester t, String from, String to) async {
 
 Future<void> _toggle(WidgetTester tester, String label) async {
   final tile = find.text(label);
-  await tester.ensureVisible(tile);
+  await tester.scrollUntilVisible(tile, 360, scrollable: find.byType(Scrollable).first);
   await tester.pump();
   await tester.tap(tile);
   await pumpFrames(tester);
@@ -132,7 +132,6 @@ void main() {
       t,
       const InterfacePage(),
       overrides: engine.engineOverrides(DshClient.withCarrier(engine.FakeSettingsHost())),
-      height: 3200,
     );
     await _toggle(t, '等宽排列快捷胶囊');
     await _toggle(t, '最近用过的插件胶囊靠前');
@@ -158,7 +157,6 @@ void main() {
       t,
       const InterfacePage(),
       overrides: engine.engineOverrides(DshClient.withCarrier(engine.FakeSettingsHost())),
-      height: 3200,
     );
     await _toggle(t, '最近用过的插件胶囊靠前');
     await t.pumpWidget(const SizedBox.shrink());

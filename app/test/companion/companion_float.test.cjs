@@ -139,6 +139,11 @@ function stage(float = true, fetcher, devices = {}) {
     character(c) { character = c; adapter = null; applyCharacter(); },
     actionStart(name) { return life.actions.get(name)?.start; },
     setMood(m) { life.mood = m; },
+    breath(dt) {
+      let value;
+      animate.before({ set(id, v) { if (id === 'ParamBreath') value = v; }, add() {} }, dt);
+      return value;
+    },
     relax(now) { relaxEmotion(now); },
     state() { return { mood: life.mood, emotion: life.emotion, actions: [...life.actions.keys()], disposed: stageDisposed }; }
   };
@@ -213,6 +218,24 @@ test('a native tap plays the room reaction, then gives her face back to the pet 
   assert.equal(s.api.state().emotion, 'happy', 'the state face has no deadline');
 });
 
+test('long-running sleep and wake transitions never jump the breath phase', () => {
+  const s = stage(true); s.install();
+  const dt = 1 / 30;
+  for (let i = 0; i < 180 / dt; i++) s.api.breath(dt);
+  let last = s.api.breath(dt);
+  for (const mood of ['sleeping', 'idle']) {
+    s.api.setMood(mood);
+    const values = [];
+    for (let i = 0; i < 8 / dt; i++) {
+      const value = s.api.breath(dt);
+      assert.ok(Math.abs(value - last) <= dt * 1.75 / 2, mood + ' jumped from ' + last + ' to ' + value);
+      values.push(value);
+      last = value;
+    }
+    assert.ok(Math.max(...values) - Math.min(...values) > 0.9, 'she still breathes');
+  }
+});
+
 test('room taps select the action of the hit zone, keeping the public zone id for taps and hugs', () => {
   const timers = [];
   const s = stage(false, undefined, { setTimeout: fn => timers.push(fn) }); s.install();
@@ -226,7 +249,10 @@ test('room taps select the action of the hit zone, keeping the public zone id fo
     ],
   });
   const finger = { pointerId: 1, clientX: 2.5, clientY: 2, timeStamp: 0 };
+  s.api.setMood('sleeping');
   s.canvasEvents.get('pointerdown')(finger);
+  assert.equal(s.api.state().mood, 'idle');
+  assert.equal(s.api.actionStart('stretch'), undefined);
   s.canvasEvents.get('pointerup')({ ...finger, type: 'pointerup', timeStamp: 80 });
   assert.deepEqual(copy(s.api.state().actions), ['Spin']);
   assert.deepEqual(s.posts.at(-1), { type: 'touch', zone: 'body', kind: 'tap' });

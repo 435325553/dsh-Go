@@ -99,5 +99,7 @@
   "agentRemoveComponent": "Desinstalar componente",
   "agentRemoveSdk": "Desinstalar el SDK de Claude",
   "agentRemoveSdkConfirm": "Se eliminarán solo el SDK de Claude y el entorno que DSH Go instaló en este equipo. Se conservan la CLI independiente, los datos de acceso, los canales y el historial. Puedes reinstalar el SDK más tarde.",
-  "agentComponentBusy": "El componente está en uso. Cierra las sesiones activas y espera a que termine el inicio de sesión o la instalación."
+  "agentComponentBusy": "El componente está en uso. Cierra las sesiones activas y espera a que termine el inicio de sesión o la instalación.",
+  "agentRemoveAgy": "Desinstalar Antigravity CLI",
+  "agentRemoveAgyConfirm": "Se elimina solo el programa agy que DSH Go descargó en este equipo. Se conservan los datos de acceso y el historial de chats. Los demás dispositivos tampoco podrán usarlo hasta que se reinstale."
 }

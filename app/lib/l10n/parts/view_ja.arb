@@ -430,5 +430,7 @@
   "viewShareScanToOpen": "スキャンして開く",
   "viewUiSelectFirst": "選択してください",
   "viewUiSelectOrType": "選択または入力してください",
-  "viewStartChatFromPreset": "プリセットを選んで新しいチャットを開始"
+  "viewStartChatFromPreset": "プリセットを選んで新しいチャットを開始",
+  "viewModelThinkingUltra": "ウルトラ",
+  "viewModelThinkingPersistent": "持続"
 }

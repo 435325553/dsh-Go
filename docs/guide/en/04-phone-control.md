@@ -60,6 +60,10 @@ Turning **Phone control** off removes phone actions from the tools available to 
 
 Expand **More settings** and open this row, read the explanation and tap **Authorize and enable**. A connected Shizuku, Sui, root or self-ADB channel can grant permission (the page says which one it will use). If neither is available, follow the setup page or copy the displayed command and run it once on your computer. Restoration requires both the in-app phone-control switch and the system permission.
 
+The copied command targets the Android user running this app, including a separate profile. Android may still restrict grants in that profile.
+
+With permission granted and the service connected, tap **Disable DSH accessibility and pause restoration** and confirm. This stops tasks that rely on the service. Other accessibility services stay on. When ready, return here and tap **Restore DSH accessibility**.
+
 On Android 12 and 13, setup opens the **Android Shell** page. Set up Shizuku or pair self-ADB there, then return to **Restore accessibility automatically** and tap to grant permission. You can leave Android Shell off. No background display is required.
 
 When authorizing through Shizuku (including Sui) or self-ADB, the app checks whether the permission was actually granted. It distinguishes an authorization request that could not be completed through the channel, an explicit system denial, and an acknowledged request that still left the permission ungranted. An explicit denial is not reported as an ADB disconnection. A temporary Shizuku or self-ADB authorization connection may close normally afterward; that alone does not mean the attempt failed. If the system denies permission, using the computer command is not guaranteed to succeed.
@@ -112,6 +116,12 @@ Typing replaces the entire field. Splitting a long passage into several requests
 
 Alarms, events, maps and sharing don't need the accessibility service.
 
+## Skydive live phone control
+
+Open **Phone control** → **Skydive** → **Realtime service**. Keep ChatGPT as the default or enter the full HTTPS session URL of a trusted Skydive service and a separate API key. Leave the model ID empty to use the selected speed preset. Review the destination and tap **Trust and enable**. This choice applies to live sessions and phone tasks that prefer Skydive. Review control permissions after switching. Switching back to ChatGPT keeps the gateway settings until you confirm deletion.
+
+The service receives the selected screen, task instructions and any enabled microphone audio. It can request phone actions. Changing the URL requires entering the key again. Saving only checks the format on this device. The connection test in advanced options starts a WebRTC session and may incur charges. The service must support the Skydive handshake, H.264 video and control commands. A chat or speech endpoint alone cannot do this.
+
 ## Floating bar
 
 When a task starts, a floating bar appears at the top center and a light band runs around the screen edge. The bar has three shapes, switches only when tapped by default, and closes when the turn ends:
@@ -134,6 +144,7 @@ Expand **More settings** on the phone control page, then adjust it under **Float
 
 - **Idle opacity**: how far the ball fades after 3 seconds untouched, 30% to 100%, 70% by default. A touch brings it back; the capsule, the card and anything waiting for you stay solid.
 - **Screen edge glow**: on by default. Turn it off to remove the light. With **Only during actions** on, the light goes out while DSH thinks, pauses or waits for you.
+- **Action cursor** is off by default. Turn it on to see where AI taps, holds and swipes on the main screen. The cursor lets touches through and hides during screen captures.
 - **Collapse when idle**: off by default, so the bar folds only when you tap it. Turned on, the card closes after a few untouched seconds and the capsule then shrinks to a ball, opening by itself when you need to approve something.
 - **Show in the system island** is on by default. If the floating bar still appears on vivo OriginOS or another system, tap **Check live activity settings** to review notification channels and permissions. The app checks again when you return. If there is no shortcut, open **Notifications** in the app and check **Live activity**. If the system offers a Live Updates permission page, you can set your preference before granting access. The floating bar stays in use until notifications are allowed and live activities are enabled and permitted. The system chooses how to display them.
 - **Back to DSH Go when done**: on by default. When the reply ends and the app is in the background, it tries to bring you back to that chat. On Android, automatic return keeps the call on screen even if it starts while the app is coming back. Tapping a notification still opens the chat. If the system blocks background windows, use the notification. See Confirmations and return below.

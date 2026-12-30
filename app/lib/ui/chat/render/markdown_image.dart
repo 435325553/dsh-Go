@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/custom_widgets/svg_image.dart' show NetworkSvg, isSvgUrl, memorySvg;
 
 import '../../../l10n/l10n.dart';
+import '../../../state/agent_workspace.dart';
 import '../../../state/artifact_files.dart';
 import '../../../state/artifacts.dart';
 import '../../../state/chat_state.dart';
@@ -364,6 +365,10 @@ final engineImageReaderProvider = Provider<CachedImageReader>(
 );
 
 /// The reader reply images use; one cache per connection.
+final _agentImageReader = Provider.autoDispose.family<CachedImageReader, String>(
+  (ref, id) => CachedImageReader(ArtifactImageReader(ref.watch(artifactFilesFor(id)))),
+);
+
 final workspaceImageReaderProvider = Provider<CachedImageReader>(
   (ref) => CachedImageReader(ArtifactImageReader(ref.watch(artifactFilesProvider))),
 );
@@ -487,8 +492,10 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
   String? _path;
   int? _turn;
 
-  CachedImageReader get _workspaceReader =>
-      ref.read(_turn == null ? workspaceImageReaderProvider : turnWorkspaceImageReaderProvider(_turn!));
+  CachedImageReader get _workspaceReader {
+    if (_sessionId case final id? when isAgentWorkspace(id)) return ref.read(_agentImageReader(id));
+    return ref.read(_turn == null ? workspaceImageReaderProvider : turnWorkspaceImageReaderProvider(_turn!));
+  }
 
   /// An image the connected engine serves itself: read with its cookie.
   String? _engineUrl;
@@ -520,7 +527,9 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
   void _resolve() {
     final source = _source;
     final url = source is WebImageSource ? source.url : widget.url.trim();
+    final scope = MarkdownImageScope.maybeOf(context);
     final engine =
+        (scope == null || (scope.sessionId != null && !isAgentWorkspace(scope.sessionId!))) &&
         (source is WebImageSource || source is WorkspaceImageSource) &&
         (ref.read(artifactFilesProvider).connection?.client.isEngineUrl(url) ?? false);
     if (source is WebImageSource || engine) {
@@ -537,7 +546,6 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
     }
     _engineUrl = null;
     if (source is! WorkspaceImageSource) return;
-    final scope = MarkdownImageScope.maybeOf(context);
     final sessionId = scope == null ? ref.read(currentSessionProvider) : scope.sessionId;
     if (sessionId == null) {
       _sessionId = null;
@@ -547,7 +555,7 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
       _error = const ArtifactError('offline');
       return;
     }
-    final local = ref.read(artifactFilesProvider).isLocal;
+    final local = ref.read(artifactFilesFor(sessionId)).isLocal;
     final baseDir = scope?.baseDir;
     final path = workspaceImagePath(
       source.path,
@@ -690,6 +698,7 @@ class _MarkdownImageState extends ConsumerState<MarkdownImage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_sessionId case final id? when isAgentWorkspace(id)) ref.watch(_agentImageReader(id));
     if (_turn case final turn?) ref.watch(turnWorkspaceImageReaderProvider(turn));
     // A replaced connection has its own cookie and cache: read through it again.
     ref.listen(artifactFilesProvider.select((files) => files.connection?.client), (_, _) {

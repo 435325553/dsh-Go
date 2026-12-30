@@ -37,5 +37,7 @@
   "performanceKeepScreenOn": "작업 중 화면 켜 두기",
   "performanceKeepScreenOnHint": "실행 중인 채팅이나 백그라운드 화면의 실시간 미리보기를 보는 동안 화면이 꺼지지 않습니다. 화면을 나가거나 앱을 전환하거나 작업이 끝나면 시스템 설정으로 돌아갑니다.",
   "performanceSlowConnect": "로컬 엔진 연결 대기 시간 늘리기",
-  "performanceSlowConnectHint": "느린 네트워크에서 재시도가 잦을 때 사용하세요. 로컬 엔진을 다시 시작하면 다음 주소를 시도하기 전 최대 2초 동안 기다립니다. IPv6가 응답하지 않으면 더 느려질 수 있습니다."
+  "performanceSlowConnectHint": "느린 네트워크에서 재시도가 잦을 때 사용하세요. 로컬 엔진을 다시 시작하면 다음 주소를 시도하기 전 최대 2초 동안 기다립니다. IPv6가 응답하지 않으면 더 느려질 수 있습니다.",
+  "performanceEngineHeapCap": "로컬 엔진 힙 상한 (MiB)",
+  "performanceEngineHeapHint": "다음 실행부터 선택한 값과 기기 자동 설정값 중 작은 값을 Node 구세대 힙에 적용합니다. 너무 낮으면 긴 대화가 중단될 수 있어요."
 }

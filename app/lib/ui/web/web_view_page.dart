@@ -58,6 +58,7 @@ class WebViewPage extends StatefulWidget {
     this.lightBackground = const Color(0xFFFFFFFF),
     this.darkBackground = const Color(0xFF151517),
     this.dshWeb = false,
+    this.mobileEnterSends = false,
     this.phoneLayout = true,
     this.hybridComposition = false,
     this.openTarget,
@@ -96,6 +97,9 @@ class WebViewPage extends StatefulWidget {
   /// in the page's header row; from there up the official layout stays, with
   /// the way back above its sidebar.
   final bool dshWeb;
+
+  /// Only the bundled DSH editor reads this opt-in.
+  final bool mobileEnterSends;
 
   /// With [dshWeb]: adapt the layout. Off leaves DSH Web's own layout alone:
   /// at phone widths its drawer keeps a leading seat in the header row for
@@ -700,6 +704,21 @@ class _WebViewPageState extends State<WebViewPage> {
     _syncPause();
   }
 
+  @override
+  void didUpdateWidget(WebViewPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.mobileEnterSends != oldWidget.mobileEnterSends) _updateEnterKey();
+  }
+
+  // Apply this in place: restarting the WebView would discard its draft.
+  void _updateEnterKey() {
+    if (!widget.localEngine || !widget.dshWeb || _loading || _error != null || _gone) return;
+    final script =
+        'if (location.origin === ${jsonEncode(widget.url.origin)}) '
+        'window.__dshMobileEnterSends = ${widget.mobileEnterSends};';
+    unawaited(_controller.runJavaScript(script).catchError((_) {}));
+  }
+
   void _beginNavigation() {
     _resumeCheck++;
     _pageFailures.clear();
@@ -801,6 +820,7 @@ class _WebViewPageState extends State<WebViewPage> {
             if (_error != null) return;
             _appliedInsets = null;
             _applyInsets();
+            if (widget.mobileEnterSends) _updateEnterKey();
             if (widget._adapt) unawaited(_injectPhoneLayout());
             if (widget.dshWeb) unawaited(_injectBackBridge());
             if (widget.dshWeb) unawaited(_injectOpenBridge());

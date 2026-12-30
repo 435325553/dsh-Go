@@ -460,5 +460,7 @@
   "activityCacheUnreported": "Нет данных",
   "activityStepFirstText": "Начало текста",
   "activityStepChunks": "Поток ответа",
-  "activityStepChunkSpan": "Блоков: {count} · {elapsed}"
+  "activityStepChunkSpan": "Блоков: {count} · {elapsed}",
+  "activityCumulativeCost": "Итого",
+  "activityLoadedCost": "Всего загружено"
 }

@@ -19,10 +19,11 @@ data class OverlayPrefs(
     val edgeGlow: Boolean = DEFAULT_EDGE_GLOW,
     val systemIsland: Boolean = DEFAULT_SYSTEM_ISLAND,
     val glowOnActionOnly: Boolean = false,
+    val actionCursor: Boolean = false,
 ) {
     fun toMap(): Map<String, Any?> = linkedMapOf(
         "idleOpacity" to idleOpacity.toDouble(), "autoCollapse" to autoFold, "edgeGlow" to edgeGlow, "systemIsland" to systemIsland,
-        "glowOnActionOnly" to glowOnActionOnly,
+        "glowOnActionOnly" to glowOnActionOnly, "actionCursor" to actionCursor,
     )
 
     fun showEdgeGlow(executing: Boolean, paused: Boolean, waiting: Boolean): Boolean =
@@ -34,6 +35,7 @@ data class OverlayPrefs(
         const val K_AUTO_FOLD = "autoFold"
         const val K_EDGE_GLOW = "edgeGlow"
         const val K_GLOW_ON_ACTION_ONLY = "glowOnActionOnly"
+        const val K_ACTION_CURSOR = "actionCursor"
         const val K_SYSTEM_ISLAND = "systemIsland"
         private const val K_CAPSULE_ANCHOR = "capsuleAnchor"
         private const val K_CAPSULE_Y = "capsuleY"
@@ -73,6 +75,7 @@ data class OverlayPrefs(
             p.getBoolean(K_EDGE_GLOW, DEFAULT_EDGE_GLOW),
             p.getBoolean(K_SYSTEM_ISLAND, DEFAULT_SYSTEM_ISLAND),
             p.getBoolean(K_GLOW_ON_ACTION_ONLY, false),
+            p.getBoolean(K_ACTION_CURSOR, false),
         )
 
         /** Only change the settings carried by [map]. */
@@ -84,6 +87,7 @@ data class OverlayPrefs(
             (map?.get("edgeGlow") as? Boolean)?.let { edit.putBoolean(K_EDGE_GLOW, it) }
             (map?.get("glowOnActionOnly") as? Boolean)?.let { edit.putBoolean(K_GLOW_ON_ACTION_ONLY, it) }
             (map?.get("systemIsland") as? Boolean)?.let { edit.putBoolean(K_SYSTEM_ISLAND, it) }
+            (map?.get("actionCursor") as? Boolean)?.let { edit.putBoolean(K_ACTION_CURSOR, it) }
             edit.apply()
             return from(p)
         }

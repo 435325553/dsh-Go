@@ -430,5 +430,7 @@
   "viewShareScanToOpen": "Сканируйте, чтобы открыть",
   "viewUiSelectFirst": "Выберите вариант",
   "viewUiSelectOrType": "Выберите или введите ответ",
-  "viewStartChatFromPreset": "Выберите пресет для нового чата"
+  "viewStartChatFromPreset": "Выберите пресет для нового чата",
+  "viewModelThinkingUltra": "Ультра",
+  "viewModelThinkingPersistent": "Постоянно"
 }

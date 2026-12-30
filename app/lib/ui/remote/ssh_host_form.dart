@@ -79,6 +79,7 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
   bool _obscure = true;
   bool _saving = false;
   bool _secretsLoaded = false;
+  bool _readFailed = false;
 
   /// Saved secrets loaded from secure storage; kept out of TextEditingControllers
   /// so editing an existing host never exposes stored credentials in plaintext.
@@ -204,12 +205,42 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
     }
   }
 
-  Future<void> _loadSecrets() async {
+  Future<void> _reenterSecrets() async {
+    final replace = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(context.l10n.remoteSshReenter),
+        content: Text(context.l10n.remoteSshReenterHint),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(context.l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(context.l10n.remoteSshReenter)),
+        ],
+      ),
+    );
+    if (replace == true && mounted) await _loadSecrets(reenter: true);
+  }
+
+  Future<void> _loadSecrets({bool reenter = false}) async {
+    if (_readFailed) {
+      setState(() {
+        _readFailed = false;
+        _formError = null;
+      });
+    }
     final SshSecrets secrets;
     try {
-      secrets = await ref.read(hostsProvider.notifier).loadSecrets(_id, throwOnReadError: true);
+      // Keep every readable credential. Only an explicit decision to
+      // re-enter the rest permits a partial read to reach Save.
+      secrets = await ref.read(hostsProvider.notifier).loadSecrets(_id, throwOnReadError: !reenter);
     } catch (e) {
-      if (mounted) setState(() => _formError = context.l10n.remoteErrReadKey('$e'));
+      if (!mounted) return;
+      setState(() {
+        _readFailed = true;
+        // The Android plugin includes native exception details in its reply.
+        _formError = e is PlatformException && e.code == 'secrets_io' && e.message != null
+            ? context.l10n.remoteErrReadKey(e.message!)
+            : context.l10n.remoteSshCredentialsReadFailed;
+      });
       return;
     }
     if (!mounted) return;
@@ -1075,6 +1106,14 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
                 child: Text(error, style: theme.textTheme.bodySmall?.copyWith(color: colors.danger)),
+              ),
+            if (_readFailed)
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  TextButton(onPressed: _loadSecrets, child: Text(l10n.commonRetry)),
+                  TextButton(onPressed: _reenterSecrets, child: Text(l10n.remoteSshReenter)),
+                ],
               ),
             if (_editing)
               Center(

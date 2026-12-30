@@ -402,6 +402,49 @@ List<String> linkedPaths(String text, {String? cwd}) {
   return out.toList();
 }
 
+/// Bot and external replies may have no DSH deliverable events. Offer only
+/// named outputs in the current working folder, never web links or commands.
+List<String> workspaceReplyFiles(String text, String cwd, {Iterable<String> changed = const []}) {
+  final windows = _drive.hasMatch(cwd);
+  if (!windows && !cwd.startsWith('/')) return const [];
+  String normalized(String path) => windows ? path.replaceAll(r'\', '/').toLowerCase() : path;
+  final root = normalized(cwd).replaceFirst(RegExp(r'/+$'), '');
+  final files = <String, String>{};
+  void add(String path) {
+    final key = normalized(path);
+    if (!key.startsWith('$root/') || key.split('/').contains('..') || !isArtifactPath(path)) return;
+    files[key] = path;
+  }
+
+  // Tool paths and standalone filenames can contain literal # and % escapes.
+  void addFile(String path) {
+    final uri = path.startsWith('//') || _uriDrive.hasMatch(path) || (!_drive.hasMatch(path) && _scheme.hasMatch(path));
+    final local = uri ? resolveWorkspaceLink(path, baseDir: cwd) : resolveWorkspacePath(path, baseDir: cwd);
+    if (local != null) add(local);
+  }
+
+  for (final path in linkedPaths(text, cwd: cwd)) {
+    add(path);
+  }
+  for (final path in changed) {
+    addFile(path);
+  }
+  // A path alone on a line, optionally in inline code. Ignore fenced scripts.
+  var fenced = false;
+  for (final raw in text.split('\n')) {
+    var line = raw.trim();
+    if (line.startsWith('```') || line.startsWith('~~~')) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    if (line.length > 2 && line.startsWith('`') && line.endsWith('`')) line = line.substring(1, line.length - 1);
+    if (!line.startsWith('/') && !_drive.hasMatch(line)) continue;
+    addFile(line);
+  }
+  return files.values.toList();
+}
+
 class _TurnScan {
   final calls = <String, ToolCallEvent>{};
   final results = <ToolResultEvent>[];

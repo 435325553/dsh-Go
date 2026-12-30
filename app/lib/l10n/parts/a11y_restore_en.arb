@@ -15,5 +15,9 @@
   "a11yRestoreComputer": "Or connect to a computer and run once:",
   "a11yRestoreCopy": "Copy command",
   "a11yRestoreCopied": "Command copied",
-  "a11yRestoreIndependentSetup": "Set up Shizuku or pair self-ADB here. You can leave Android Shell off. Then go back to Restore accessibility automatically and tap to authorize."
+  "a11yRestoreIndependentSetup": "Set up Shizuku or pair self-ADB here. You can leave Android Shell off. Then go back to Restore accessibility automatically and tap to authorize.",
+  "a11yRestorePause": "Disable DSH accessibility and pause restoration",
+  "a11yRestorePaused": "Automatic restoration paused",
+  "a11yRestoreResume": "Restore DSH accessibility",
+  "a11yRestorePauseHint": "Tasks that use this service will stop. Other accessibility services stay on. Come back here to restore it manually."
 }

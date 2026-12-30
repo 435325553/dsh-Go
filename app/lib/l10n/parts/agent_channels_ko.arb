@@ -104,5 +104,9 @@
   "channelPairAdd": "추가",
   "channelPairValue": "값",
   "channelUsers": "적용할 에이전트",
-  "channelUsersNote": "켜 둔 에이전트의 새 채팅이 이 채널을 사용해요. 게이트웨이를 거치면 프로토콜이 다른 에이전트도 사용할 수 있어요."
+  "channelUsersNote": "켜 둔 에이전트의 새 채팅이 이 채널을 사용해요. 게이트웨이를 거치면 프로토콜이 다른 에이전트도 사용할 수 있어요.",
+  "channelModelDeclared": "서비스가 명시한 정보",
+  "channelModelTools": "도구 호출 지원",
+  "channelModelNoTools": "도구 호출 미지원",
+  "channelModelOutputType": "출력 유형"
 }

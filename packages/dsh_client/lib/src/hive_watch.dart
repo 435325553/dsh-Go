@@ -160,6 +160,7 @@ class HiveHostView {
     required this.rooms,
     required this.talk,
     this.attachments,
+    this.boardArchive = false,
     this.isPhone = false,
     this.neighbours = const [],
     this.deletedRooms = const {},
@@ -182,6 +183,7 @@ class HiveHostView {
   /// What this Host takes along with words said in a room; null when it takes none (an older Host).
   /// Offer attachments only when this is set.
   final HiveAttachmentLimits? attachments;
+  final bool boardArchive;
 
   /// True when this Host runs inside the mobile app's own runtime (`here.phone`).
   final bool isPhone;
@@ -212,10 +214,33 @@ class _NeighbourWatch {
   }
 }
 
+/// The app owns the single last-room file and its account proof. An unknown
+/// identity disables both reading and writing. This never holds a session or
+/// authorizes a decision: those come from the live directory alone.
+abstract interface class HiveRoomCache {
+  String? get identity;
+  Future<JsonMap?> read(String key);
+  Future<void> write(String key, JsonMap? snapshot);
+}
+
+class _RoomWindow {
+  String? epoch;
+  int first = 0, last = 0;
+  bool loading = false;
+}
+
+typedef _SavedRoom = ({String id, FeedPosition from, RoomLog log, _RoomWindow? window});
+
 /// Follows one Host's agents, what they say to each other and their rooms
 /// (`lib/agents/rooms.js`), over a channel of its own, and speaks in the rooms.
 class HiveWatch {
-  HiveWatch(this._channel);
+  HiveWatch(this._channel, {HiveRoomCache? cache, String? draftOwner}) : _cache = cache, _draftOwner = draftOwner;
+
+  final HiveRoomCache? _cache;
+  final String? _draftOwner;
+  final _windows = <String, _RoomWindow>{};
+  String? _preferred, _cacheKey;
+  Timer? _saving;
 
   final AgentChannel _channel;
   final _changes = StreamController<HiveHostView>.broadcast();
@@ -233,6 +258,10 @@ class HiveWatch {
   bool _closed = false;
 
   HiveHostView view = HiveHostView.empty;
+
+  /// An opaque scope for room drafts, stable when the same owner reconnects.
+  /// A temporary loss of account proof must not reassign the current draft.
+  Object? get roomOwner => _draftOwner == null || _host == null ? _cacheKey : (_draftOwner, _host);
 
   /// A previously linked Host is unavailable. [view] still holds its last snapshot.
   bool get connectionLost => !_closed && _host != null && _channel._linkedValue != true;
@@ -301,6 +330,10 @@ class HiveWatch {
     _neighbours.clear();
     // A replacement node replays its own snapshot. Reusing a RoomLog here
     // would merge equal room/record ids across otherwise independent hosts.
+    _saving?.cancel();
+    _preferred = null;
+    _cacheKey = null;
+    _windows.clear();
     _rooms.clear();
     _here = const {};
     _deletedRooms.clear();
@@ -313,21 +346,63 @@ class HiveWatch {
     final previous = _supported;
     final supported = _supported = Completer<bool>();
     if (previous != null && !previous.isCompleted) previous.complete(supported.future);
+    _SavedRoom? saved;
+    if (_key case final key?) {
+      _cacheKey = key;
+      final data = await _cache!.read(key);
+      if (_closed || _host != host) return false;
+      if (_key == key && data != null) saved = _restore(data);
+    }
+    // Even a warm log must wait for the live directory. Give it the first
+    // subscription, never select a page or change a read receipt here.
+    final pending = <String, bool>{};
+    int? directoryEnd;
     _follow(
       'hive',
       (entries, change) {
+        if (change.reset && supported.isCompleted) {
+          // A host may keep the same node id across a fresh directory.
+          // Readers opened on the previous directory cannot vouch for it.
+          _saving?.cancel();
+          if (_preferred != null) unawaited(_cache!.write(_cacheKey!, null));
+          for (final id in _rooms.keys) {
+            _feeds.remove('t/$id')?.close();
+          }
+          pending.clear();
+          _rooms.clear();
+          _windows.clear();
+          _deletedRooms.clear();
+          _here = const {};
+        }
         if (!supported.isCompleted) supported.complete(true);
+        directoryEnd = change.head ?? directoryEnd;
         for (final entry in entries) {
           final body = asMapOrEmpty(entry.body);
           if (asMap(body['here']) case final here?) _here = here;
           if (asString(body['room']) case final room?) {
             if (body['deleted'] == true) {
+              pending.remove(room);
               _dropRoom(room);
             } else if (!_deletedRooms.contains(room)) {
-              _followRoom(room);
+              pending[room] = body['recent'] == 1;
             }
           }
         }
+        if (saved case final prior?) {
+          if (_key == _cacheKey && pending.containsKey(prior.id)) {
+            _preferred = prior.id;
+            _followRoom(prior.id, recent: pending.remove(prior.id), saved: prior);
+          } else if ((entries.lastOrNull?.pos ?? change.floor ?? 0) < (directoryEnd ?? 0)) {
+            return;
+          } else if (_key == _cacheKey) {
+            unawaited(_cache!.write(_cacheKey!, null));
+          }
+          saved = null;
+        }
+        for (final room in pending.entries) {
+          _followRoom(room.key, recent: room.value);
+        }
+        pending.clear();
       },
       onGone: () {
         if (!supported.isCompleted) supported.complete(false);
@@ -367,7 +442,16 @@ class HiveWatch {
     final node = _channel._feeds.node;
     neighbour.feeds['hive'] = node.subscribe(
       '${neighbour.nodeId}/hive',
-      (entries, _) {
+      (entries, change) {
+        if (change.reset) {
+          // The mesh link can outlive the directory that opened these room feeds.
+          for (final name in neighbour.feeds.keys.toList(growable: false)) {
+            if (name.startsWith('t/')) neighbour.feeds.remove(name)?.close();
+          }
+          neighbour.rooms.clear();
+          neighbour.deletedRooms.clear();
+          neighbour.here = const {};
+        }
         for (final entry in entries) {
           final body = asMapOrEmpty(entry.body);
           if (asMap(body['here']) case final here?) {
@@ -382,14 +466,10 @@ class HiveWatch {
                 }
               }
               if (!neighbour.feeds.containsKey('talk')) {
-                neighbour.feeds['talk'] = node.subscribe(
-                  '${neighbour.nodeId}/talk',
-                  (talkEntries, change) {
-                    neighbour.talk = _mergeTalk(change.reset ? const [] : neighbour.talk, talkEntries);
-                    _tell();
-                  },
-                  onGone: () => neighbour.feeds.remove('talk'),
-                );
+                neighbour.feeds['talk'] = node.subscribe('${neighbour.nodeId}/talk', (talkEntries, change) {
+                  neighbour.talk = _mergeTalk(change.reset ? const [] : neighbour.talk, talkEntries);
+                  _tell();
+                }, onGone: () => neighbour.feeds.remove('talk'));
               }
             }
           }
@@ -417,37 +497,106 @@ class HiveWatch {
 
   void _followNeighbourRoom(_NeighbourWatch neighbour, String id) {
     if (neighbour.feeds.containsKey('t/$id') || neighbour.deletedRooms.contains(id)) return;
-    final log = neighbour.rooms.putIfAbsent(id, RoomLog.new);
-    neighbour.feeds['t/$id'] = _channel._feeds.node.subscribe(
-      '${neighbour.nodeId}/t/$id',
-      (entries, _) {
-        for (final entry in entries) {
-          // File/made `here` is relative to the directly linked Host that answers `room-file`/`room-made`.
-          if (RoomRecord.fromJson(entry.body, host: () => asString(_here['id'])) case final record?) {
-            log.know(record);
-            if (record.deleted) {
-              neighbour.deletedRooms.add(id);
-              neighbour.rooms.remove(id);
-            }
+    var log = neighbour.rooms.putIfAbsent(id, RoomLog.new);
+    neighbour.feeds['t/$id'] = _channel._feeds.node.subscribe('${neighbour.nodeId}/t/$id', (entries, change) {
+      if (change.reset) log = neighbour.rooms[id] = RoomLog();
+      for (final entry in entries) {
+        // File/made `here` is relative to the directly linked Host that answers `room-file`/`room-made`.
+        if (RoomRecord.fromJson(entry.body, host: () => asString(_here['id'])) case final record?) {
+          log.know(record);
+          if (record.deleted) {
+            neighbour.deletedRooms.add(id);
+            neighbour.rooms.remove(id);
           }
         }
-        _tell();
-      },
-      onGone: () => neighbour.feeds.remove('t/$id'),
-    );
+      }
+      _tell();
+    }, onGone: () => neighbour.feeds.remove('t/$id'));
+  }
+
+  String? get _key {
+    final owner = _cache?.identity;
+    return owner == null || _host == null ? null : '$owner/$_host';
+  }
+
+  RoomRecord? _record(Object? body) => RoomRecord.fromJson(body, host: () => asString(_here['id']));
+
+  _SavedRoom? _restore(JsonMap data) {
+    final id = asString(data['room']), from = FeedPosition.fromJson(data['position']);
+    final records = asListOrEmpty(data['records']);
+    if (id == null || from.epoch == null || records.isEmpty || records.length > from.after) return null;
+    if (data['count'] != records.length) return null;
+    final log = RoomLog();
+    for (final row in records) {
+      final record = _record(row);
+      if (record == null || record.deleted || !log.know(record)) return null;
+    }
+    _RoomWindow? window;
+    if (data['first'] case final int first) {
+      final last = asInt(data['last']);
+      if (last == null || first < 0 || first > last || last > from.after || (first == 0 && last != 0)) return null;
+      window = _RoomWindow()
+        ..epoch = from.epoch
+        ..first = first
+        ..last = last;
+    }
+    return (id: id, from: from, log: log, window: window);
+  }
+
+  /// Only an explicit visit changes which direct room survives a restart.
+  void preferRoom(String id) {
+    if (_closed || !_rooms.containsKey(id) || id == _preferred) return;
+    _cacheKey ??= _key;
+    if (_cacheKey == null) return;
+    _preferred = id;
+    _saving?.cancel();
+    unawaited(_save());
+  }
+
+  void _saveSoon(String id) {
+    if (id != _preferred) return;
+    _saving?.cancel();
+    if (_key != _cacheKey) return;
+    _saving = Timer(const Duration(milliseconds: 450), () => unawaited(_save()));
+  }
+
+  Future<void> _save() async {
+    _saving = null;
+    final id = _preferred, pos = _feeds['t/$id']?.position, log = _rooms[id], window = _windows[id];
+    if (id == null || _key != _cacheKey || pos?.epoch == null || log == null || log.all.isEmpty) return;
+    await _cache!.write(_cacheKey!, {
+      'room': id,
+      'position': pos!.toJson(),
+      'count': log.all.length,
+      if (window != null) ...{'first': window.first, 'last': window.last},
+      'records': [for (final record in log.all) record.json],
+    });
   }
 
   void _dropRoom(String id) {
     _deletedRooms.add(id);
     _feeds.remove('t/$id')?.close();
     _rooms.remove(id);
+    _windows.remove(id);
+    if (_preferred == id) {
+      _saving?.cancel();
+      _preferred = null;
+      unawaited(_cache!.write(_cacheKey!, null));
+    }
   }
 
-  void _follow(String name, void Function(List<FeedEntry>, FeedChange) take, {void Function()? onGone}) {
+  void _follow(
+    String name,
+    void Function(List<FeedEntry>, FeedChange) take, {
+    String? path,
+    FeedPosition from = const FeedPosition(),
+    void Function()? onGone,
+  }) {
     FeedSubscription? reader;
     var gone = false;
     reader = _channel._feeds.node.subscribe(
-      '$_host/$name',
+      '$_host/${path ?? name}',
+      from: from,
       (entries, change) {
         take(entries, change);
         _tell();
@@ -462,18 +611,77 @@ class HiveWatch {
     if (!gone) _feeds[name] = reader;
   }
 
-  void _followRoom(String id) {
+  void _followRoom(String id, {bool? recent, _SavedRoom? saved}) {
     if (_feeds.containsKey('t/$id') || _deletedRooms.contains(id)) return;
-    final log = _rooms.putIfAbsent(id, RoomLog.new);
-    _follow('t/$id', (entries, _) {
-      // A record is known by its id: reading the feed again brings nothing twice.
-      for (final entry in entries) {
-        if (RoomRecord.fromJson(entry.body, host: () => asString(_here['id'])) case final record?) {
-          log.know(record);
-          if (record.deleted) _dropRoom(id);
+    final paged = recent ?? _windows.containsKey(id);
+    if (paged != (saved?.window != null)) saved = null;
+    if (paged) _windows[id] = _RoomWindow();
+    var log = _rooms.putIfAbsent(id, RoomLog.new);
+    _follow('t/$id', path: paged ? 't/$id/recent' : null, from: saved?.from ?? const FeedPosition(), (entries, change) {
+      if (saved case final prior?) {
+        saved = null;
+        if (!change.reset) {
+          if (_key != _cacheKey || (change.head ?? 0) < prior.from.after) return _restartRoom(id);
+          log = _rooms[id] = prior.log;
+          if (prior.window case final window?) _windows[id] = window;
         }
       }
-    });
+      if (change.reset) {
+        log = _rooms[id] = RoomLog();
+        if (paged) _windows[id] = _RoomWindow()..epoch = change.epoch;
+      }
+      final window = _windows[id];
+      for (final entry in entries) {
+        if (entry.notes?['n'] case final int n when window != null) {
+          // Offline for more than a page: a rotated slot is no longer a
+          // continuous suffix. Read the fresh tail and let history fill up.
+          if (window.last > 0 && n != window.last + 1) return _restartRoom(id);
+          if (window.first == 0) window.first = n;
+          window.last = n;
+        }
+        if (_record(entry.body) case final record?) {
+          if (record.deleted) return _dropRoom(id);
+          log.know(record);
+        }
+      }
+      _saveSoon(id);
+    }, onGone: paged ? () => _restartRoom(id, legacy: true) : null);
+  }
+
+  void _restartRoom(String id, {bool legacy = false}) {
+    _feeds.remove('t/$id')?.close();
+    final recent = _windows.remove(id) != null && !legacy;
+    _rooms.remove(id);
+    if (!_closed) _followRoom(id, recent: recent);
+  }
+
+  bool hasEarlier(String id) => (_windows[id]?.first ?? 0) > 1;
+
+  /// Reads only speech, independently of the live subscription's watermark.
+  Future<void> earlier(String id) async {
+    final window = _windows[id];
+    if (window == null || window.loading || window.first <= 1) return;
+    final owner = _key;
+    window.loading = true;
+    try {
+      final page = asMapOrEmpty(
+        await _channel.request('room-earlier', {'room': id, 'epoch': window.epoch, 'before': window.first}),
+      );
+      // A login can change without replacing the client or the room epoch.
+      if (_closed || _windows[id] != window || _key != owner) return;
+      final next = asInt(page['before']), rows = asListOrEmpty(page['records']);
+      if (page['reset'] == true || next == null || next < 1 || next + rows.length != window.first || rows.isEmpty) {
+        return _restartRoom(id);
+      }
+      for (final row in rows) {
+        if (_record(row) case final record?) _rooms[id]!.know(record);
+      }
+      window.first = next;
+      _saveSoon(id);
+      _tell();
+    } finally {
+      window.loading = false;
+    }
   }
 
   static HiveAsk? _askOf(Object? json) {
@@ -575,6 +783,7 @@ class HiveWatch {
         ),
         null => null,
       },
+      boardArchive: asMap(here['features'])?['boardArchive'] == 1,
       isPhone: here['phone'] == true,
       neighbours: neighbours,
       deletedRooms: Set.unmodifiable(deleted),
@@ -591,9 +800,7 @@ class HiveWatch {
       if (neighbour.gone) continue;
       final id = asString(neighbour.here['id']) ?? '';
       if (id.isEmpty || !seenHosts.add(id)) continue;
-      neighbours.add(
-        _viewOf(neighbour.here, neighbour.rooms, neighbour.talk, deletedRooms: neighbour.deletedRooms),
-      );
+      neighbours.add(_viewOf(neighbour.here, neighbour.rooms, neighbour.talk, deletedRooms: neighbour.deletedRooms));
     }
     view = _viewOf(_here, _rooms, _talk, neighbours: neighbours, deletedRooms: _deletedRooms);
     _changes.add(view);
@@ -642,7 +849,8 @@ class HiveWatch {
     Map<String, String> folders,
     Map<String, String> modes,
     List<String> first,
-  })? _legacyOpenPayload({
+  })?
+  _legacyOpenPayload({
     required List<RoomMemberSpec> members,
     required String? cwd,
     required Map<String, String> folders,
@@ -900,6 +1108,9 @@ class HiveWatch {
     return (bytes: bytes, size: bytes?.length ?? size!, mtimeMs: mtimeMs, changed: reply?['changed'] == true);
   }
 
+  /// Archive the completed board while keeping its records and results.
+  Future<void> archiveBoard(String room) => _channel.request('room-board-archive', {'room': room});
+
   /// Puts a task on the list, for anybody or for the seat [to].
   Future<void> addTask(String room, String title, {String? to}) =>
       _channel.request('room-add', {'room': room, 'title': title, 'to': ?to});
@@ -946,6 +1157,9 @@ class HiveWatch {
 
   Future<void> dispose() async {
     _closed = true;
+    final saving = _saving?.isActive == true;
+    _saving?.cancel();
+    final flush = saving ? _save() : null;
     _again?.cancel();
     _again = null;
     _soon?.cancel();
@@ -962,7 +1176,7 @@ class HiveWatch {
     }
     _neighbours.clear();
     // Stop the link deadline now, even when a paused listener delays close().
-    await Future.wait([?_pushes?.cancel(), _changes.close(), _channel.dispose()]);
+    await Future.wait([?flush, ?_pushes?.cancel(), _changes.close(), _channel.dispose()]);
   }
 }
 

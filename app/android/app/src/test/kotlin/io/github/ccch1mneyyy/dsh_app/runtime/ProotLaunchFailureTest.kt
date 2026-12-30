@@ -25,6 +25,39 @@ class ProotLaunchFailureTest {
         direct: Boolean = false,
     ) = CrashClassifier.classify(exitCode, readyAt, 180_000L, 123L, tail, safe, direct)
 
+    @Test fun illegalInstructionNeedsBothTheGuestSignalAndExitCodeBeforeStartup() {
+        val signal = "proot info: vpid 1: terminated with signal 4"
+        val report = listOf("proot warning: can't sanitize binding /dev/urandom", signal)
+        val failure = classify(report, exitCode = 132)
+        assertEquals(FailureKind.LAUNCH_FAILED, failure.kind)
+        assertEquals(signal, failure.summary)
+        assertFalse(failure.kind.counts)
+        assertFalse(CrashClassifier.isProotCompatibilityFailure(failure, report))
+        assertEquals(FailureKind.KILLED, classify(report, readyAt = 0L, exitCode = 132).kind)
+        assertEquals(FailureKind.KILLED, classify(report, direct = true, exitCode = 132).kind)
+        assertEquals(FailureKind.KILLED, classify(report, exitCode = 1).kind)
+        assertEquals(FailureKind.KILLED, classify(emptyList(), exitCode = 132).kind)
+        assertEquals(FailureKind.KILLED, classify(listOf(signal.replace("vpid 1", "vpid 2")), exitCode = 132).kind)
+        assertEquals(FailureKind.NO_SPACE, classify(report + "ENOSPC", exitCode = 132).kind)
+    }
+
+    @Test fun aMissingImportInTheBundledLocalWebScriptCanBeRepairedFromThePackage() {
+        val error = "ReferenceError: existsSync is not defined"
+        val report = listOf(error, "    at file:///opt/dsh-go/local-web.mjs:76:3", "Node.js v24.22.3")
+        for (safe in listOf(true, false)) {
+            val failure = classify(report, safe = safe)
+            assertEquals(FailureKind.LAUNCH_FAILED, failure.kind)
+            assertEquals(error, failure.summary)
+            assertFalse(failure.kind.counts)
+        }
+        assertEquals(FailureKind.KILLED, classify(listOf(error)).kind)
+        val plugin = listOf(error, "    at file:///tmp/local-web.mjs:76:3")
+        assertEquals(FailureKind.KILLED, classify(plugin).kind)
+        assertEquals(FailureKind.LAUNCH_FAILED, classify(plugin + report).kind)
+        assertEquals(FailureKind.KILLED, classify(report, readyAt = 0L).kind)
+        assertEquals(FailureKind.STARTUP_FAILED, classify(report + "dsh: startup failed: invalid profile").kind)
+    }
+
     @Test fun preservesTheReportedEnvShellFailureWithoutCallingItAnAndroidKill() {
         val failure = classify(listOf(envShellError), exitCode = 127)
         assertEquals(FailureKind.LAUNCH_FAILED, failure.kind)

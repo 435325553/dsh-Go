@@ -78,6 +78,21 @@ class PerformanceRulesTest {
         assertEquals("--max-old-space-size=1024", options(large, false, mapOf("NODE_OPTIONS" to "--max-old-space-size=1024")))
     }
 
+    @Test fun heapCapOnlyLowersAutomaticBudgetAndNeverOverridesAnExplicitLimit() {
+        val large = high.copy(totalMemoryBytes = 16L * 1024 * PerformanceRules.MIB)
+        fun options(cap: String, device: DeviceProfile = large, flags: String = "--dns-result-order=ipv4first") =
+            PerformanceRules.engineEnvironment(device, false, emptyMap(), mapOf("NODE_OPTIONS" to flags), heapCap = cap)["NODE_OPTIONS"]
+        for ((name, limit) in mapOf("auto" to 4096, "unknown" to 4096, "mib512" to 512, "mib1024" to 1024, "mib2048" to 2048)) {
+            assertEquals("--dns-result-order=ipv4first --max-old-space-size=$limit", options(name))
+        }
+        assertEquals("--dns-result-order=ipv4first --max-old-space-size=896",
+            options("mib2048", high.copy(totalMemoryBytes = 3800L * PerformanceRules.MIB)))
+        assertEquals("--max-old-space-size=1536", options("mib512", flags = "--max-old-space-size=1536"))
+        assertEquals("--max-old-space-size=1536", PerformanceRules.engineEnvironment(
+            large, false, mapOf("NODE_OPTIONS" to "--max-old-space-size=1536"), emptyMap(), heapCap = "mib512",
+        )["NODE_OPTIONS"])
+    }
+
     @Test fun poolDoesNotExceedAvailableCpusOrTheProfileBudget() {
         assertEquals(1, PerformanceRules.threadPool(1, false))
         assertEquals(3, PerformanceRules.threadPool(3, false))

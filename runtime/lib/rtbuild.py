@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tarfile
 import zlib
+from pathlib import Path
 
 EM_NAMES = {3: "i386", 40: "arm", 62: "x86-64", 183: "aarch64"}
 NPMMIRROR = "https://registry.npmmirror.com/"
@@ -245,7 +246,7 @@ def cmd_hoist_candidates(args):
     """Exact versions npm nested in many places because a different version won the top level.
 
     Pinning them as direct dependencies hoists one copy."""
-    lock = json.load(open(args.lock))
+    lock = json.loads(Path(args.lock).read_bytes())
     pkgs = lock.get("packages", {})
     nested = {}
     for key, meta in pkgs.items():
@@ -414,12 +415,12 @@ def dsh_patch_inputs(pins, directory, names, target, version):
     inputs = {"schema": 1, "target": target, "dshVersion": version, "patches": []}
     for name in names:
         inputs["patches"].append({"name": name,
-            "sha256": hashlib.sha256(open(os.path.join(directory, name), "rb").read()).hexdigest(),
+            "sha256": hashlib.sha256(Path(directory, name).read_bytes()).hexdigest(),
             "pins": pins["patches"][name][version]})
     if any(name in names for name in ("dsh-session-persistence-jsonl.diff",
                                       "companion/dsh-session-persistence-jsonl.diff")):
         source = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "session-deletion", "core.mjs")
-        inputs["companionSha256"] = hashlib.sha256(open(source, "rb").read()).hexdigest()
+        inputs["companionSha256"] = hashlib.sha256(Path(source).read_bytes()).hexdigest()
     encoded = json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode()
     return inputs, hashlib.sha256(encoded).hexdigest()
 
@@ -432,15 +433,18 @@ def cmd_patch_dsh(args):
     hard-linked tree is never modified in place. --record applies the hunks strictly and writes the
     observed hashes for this DSH version (use after reviewing the upstream file and the patch)."""
     pins_path = os.path.join(args.patches, "pins.json")
-    pins = json.load(open(pins_path)) if os.path.isfile(pins_path) else {}
+    pins = json.loads(Path(pins_path).read_bytes()) if os.path.isfile(pins_path) else {}
     names, all_names = select_dsh_patches(pins, args.patches, args.target)
     print("DSH patch target: %s; selected %d of %d declared patches" % (args.target, len(names), len(all_names)))
     created = set()
-    parsed = {name: parse_unified_diff(open(os.path.join(args.patches, name), encoding="utf-8", newline="").read(), created) for name in names}
+    parsed = {}
+    for name in names:
+        with open(os.path.join(args.patches, name), encoding="utf-8", newline="") as patch:
+            parsed[name] = parse_unified_diff(patch.read(), created)
 
     def read_input(rel):
         try:
-            return open(os.path.join(args.prefix, rel), "rb").read()
+            return Path(args.prefix, rel).read_bytes()
         except FileNotFoundError:
             if rel not in created:
                 raise
@@ -490,7 +494,7 @@ def cmd_patch_dsh(args):
             if rel not in selected_paths:
                 excluded_original.setdefault(rel, pin["before"])
     for rel, expected in excluded_original.items():
-        actual = hashlib.sha256(open(os.path.join(args.prefix, rel), "rb").read()).hexdigest()
+        actual = hashlib.sha256(Path(args.prefix, rel).read_bytes()).hexdigest()
         if actual != expected:
             sys.exit("target %s excludes changes to %s, but its sha256 %s is not the vetted original %s; use a fresh prefix" %
                      (args.target, rel, actual, expected))
@@ -835,11 +839,11 @@ class Entry:
             return 0
         return len(self.data) if self.data is not None else os.path.getsize(self.path)
 
-    def read(self):
+    def read(self, size=None):
         if self.data is not None:
-            return self.data
+            return self.data[:size]
         with open(self.path, "rb") as f:
-            return f.read()
+            return f.read(size)
 
 
 def direct_native_inventory(entries):
@@ -1712,7 +1716,7 @@ def cmd_assemble(args):
         e = entries[p]
         if e.kind != "file":
             continue
-        head = e.data[:4] if e.data is not None else open(e.path, "rb").read(4)
+        head = e.read(4)
         if head != b"\x7fELF":
             continue
         data = e.read()
@@ -1928,8 +1932,8 @@ def launch_template(with_python=False):
 
 
 def cmd_manifest(args):
-    report = json.load(open(args.report))
-    jni = json.load(open(args.jnilibs))
+    report = json.loads(Path(args.report).read_bytes())
+    jni = json.loads(Path(args.jnilibs).read_bytes())
     v = json.loads(args.versions)
     layered = "layers" in report
     if layered:

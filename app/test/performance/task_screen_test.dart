@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:dsh_app/performance/performance_state.dart';
+import 'package:dsh_app/runtime/runtime_bridge.dart';
+import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
@@ -14,6 +16,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../chat/support/harness.dart';
 
 void main() {
+  Widget androidSettings({bool remoteOnly = false}) => testApp(
+    const PerformancePage(),
+    overrides: [
+      operatingSystemProvider.overrideWithValue('android'),
+      localRuntimeProvider.overrideWithBuild(
+        (ref, notifier) => LocalRuntimeState(
+          loaded: true,
+          status: RuntimeStatus(phase: RuntimePhase.notInstalled, remoteOnly: remoteOnly),
+        ),
+      ),
+    ],
+  );
+
   const channel = MethodChannel('dsh/app');
   const idle = ChatState(loading: false);
   const busy = ChatState(loading: false, running: true);
@@ -114,9 +129,7 @@ void main() {
 
   testWidgets('slow connections are opt-in and persist across a preference reload', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(
-      testApp(const PerformancePage(), overrides: [operatingSystemProvider.overrideWithValue('android')]),
-    );
+    await tester.pumpWidget(androidSettings());
     await pumpFrames(tester);
     final scope = ProviderScope.containerOf(tester.element(find.byType(PerformancePage)));
     expect(scope.read(performancePrefsProvider).slowConnect, isFalse);
@@ -135,11 +148,38 @@ void main() {
     expect(prefs.getBool('performance.slow_connect'), isFalse);
   });
 
+  testWidgets('#4462 a remote-only build has no local heap to tune', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(androidSettings(remoteOnly: true));
+    await pumpFrames(tester);
+    final tile = find.byKey(const ValueKey('performance-keep-screen-on'));
+    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+    expect(tile, findsOneWidget);
+    expect(find.byKey(const ValueKey('performance-engine-heap-cap')), findsNothing);
+  });
+
+  testWidgets('#4462 Android heap limit survives a reload and an effects reset', (tester) async {
+    SharedPreferences.setMockInitialValues({'performance.engine_heap_cap': 'legacy'});
+    await tester.pumpWidget(androidSettings());
+    await pumpFrames(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(PerformancePage)));
+    expect(container.read(performancePrefsProvider).engineHeapCap, EngineHeapCap.auto);
+    final tile = find.byKey(const ValueKey('performance-engine-heap-cap'));
+    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: tile, matching: find.text('1024')));
+    await tester.pumpAndSettle();
+    await container.read(performancePrefsProvider.notifier).resetEffects();
+    expect((await SharedPreferences.getInstance()).getString('performance.engine_heap_cap'), 'mib1024');
+    container.invalidate(performancePrefsProvider);
+    await container.read(performancePrefsProvider.notifier).ready;
+    expect(container.read(performancePrefsProvider).engineHeapCap, EngineHeapCap.mib1024);
+  });
+
   testWidgets('#1123 Android can enable the setting and keep it when resetting effects', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(
-      testApp(const PerformancePage(), overrides: [operatingSystemProvider.overrideWithValue('android')]),
-    );
+    await tester.pumpWidget(androidSettings());
     await pumpFrames(tester);
     final container = ProviderScope.containerOf(tester.element(find.byType(PerformancePage)));
     final tile = find.byKey(const ValueKey('performance-keep-screen-on'));

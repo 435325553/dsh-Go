@@ -295,6 +295,15 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
         final session = ref.read(currentSessionProvider);
         final owner = ref.read(chatDraftOwnerProvider);
         final share = IncomingShare(files: [SharedFile(path: path, name: path.split('/').last)]);
+        if (ref.read(agentShareTargetProvider) case final agent?) {
+          // A screenshot is an editable draft, just like a shared image. Pin
+          // the host and engine before reading the short-lived capture.
+          return _placeAgentShare(agent, (held) async {
+            final request = await ComposeRequest.fromShare(share, heldBytes: held);
+            if (mounted) await _untilResumed();
+            return request;
+          });
+        }
         await ref.read(petPrefsProvider.notifier).ready;
         if (!mounted) return ComposeRequest.discardShare(share);
         // A screenshot shortcut explicitly asks to open a draft, even when

@@ -208,9 +208,8 @@ class DshProcess(
             untangleTawcroot()
         }
         if (!direct && cleanup.complete) {
-            val digest = manifest.raw.optJSONObject("launch")?.optString("shimSha256")
             try {
-                if (restoreEngineShimMode(rootfs, digest)) {
+                if (restoreEngineShimMode(rootfs, manifest.shimSha256)) {
                     listener.onLog("[dsh-app] restored owner execute permission on the bundled DSH launcher", "system")
                 }
                 if (restoreMissingGuestShell(rootfs)) {

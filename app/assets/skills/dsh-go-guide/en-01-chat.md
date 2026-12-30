@@ -160,6 +160,8 @@ Steered and queued messages sit at the bottom of the chat where you can **Send n
 
 If the host cancels your interjection as a turn stops and neither echoes it nor puts it back in the queue, the app keeps your message and attachments for you to review. For a retained message, choose **Edit and resend** or **Discard**. Discard removes that local copy only. It leaves the current draft and any message the host already received intact.
 
+If you lose the connection after sending a message to an external agent, the app checks the chat history and queue when it reconnects. If delivery is still uncertain, check both before deciding whether to resend. The app won’t resend that message automatically.
+
 Native chats show recent messages first and load earlier ones as you scroll up. If the next page contains only internal records such as compaction copies, tap **Load earlier turns** at the top to keep reading.
 
 In a native chat, if progress stalls for 10 seconds while receiving or preparing a large chat, tap **Sync again** to restart the download. After a network change the app resumes syncing once it reconnects. If no history has started downloading after 10 seconds when opening a chat, tap **Load recent messages first**. Scroll up for earlier messages.
@@ -191,6 +193,10 @@ If the host still accepts an answer after a timeout, tap **Still open** above th
 If a reply contains a host snapshot or a timestamped role marker, tap **Show possible context in the original reply** to read and copy the hidden text. Collapsing it leaves the host record intact.
 
 The action row under a reply copies, shares, branches and regenerates in one tap. Tap any message to reveal or hide its timestamp (and model name on AI replies) without interfering with text selection, links, or code actions. When an AI reply contains a complete `html` code block, the card renders an inline interactive web page preview, with one-tap fix if the page hits errors. Hold an AI reply for **Copy**, **Select text**, **Quote**, **Share**, **Regenerate** and **Branch here** (plus any native plugin actions). You can also select any passage in a message and tap **Quote** to quote just that excerpt. See [Sharing and replay](07-sharing.md) for sharing rules. To follow up on a suggestion, select the part you want and tap **Insert into message**. The composer adds the selection at the cursor. Edit it before sending. Inserting it does not run anything.
+
+In **Settings**, open **Interface**. Under **Chat**, move **Branch here** and **Regenerate** to **More** independently. Copy, share and read aloud stay in place.
+
+After you set model prices, the second billed turn and later replies show an estimated total up to that turn. **Loaded total** covers only the loaded history. The sum stops at missing usage or prices, multiple models in one turn or different currencies.
 
 If a reply ends with two or more single-line list items, wait for it to finish and tap **More** (⋯) below it. Choose an item under **Insert into message** to add it at the cursor and keep the rest of your draft.
 
@@ -265,6 +271,10 @@ Swipe right to left over a chat to slide in **Shortcuts** (horizontally scrollab
 With a chat open, the panel shows **Info** and **Plugins** tabs, with terminal and full chat details at the top right:
 
 - **Basics**: full title (tap to rename), time, steps, changed files, output speed (tokens/sec), context use and tokens spent — each number jumps to its tab in chat details. The cache bar under **Context** shows the share of input tokens served from cache. On the Trajectory tab of **Chat details**, finished turns start collapsed with their start time; tap a turn card to jump straight back to that turn in chat, or tap the right-hand arrow to expand its steps. Tap **Go to turn**, enter a turn number such as 96 and confirm to jump to its prompt. Earlier history loads as needed. Tap the down arrow in chat to return to the latest message. When the loaded turns span multiple days, use the calendar to jump to the first loaded prompt on a day. To reach older dates, load earlier turns at the bottom of the tab. Tap the magnifying glass to search the loaded questions and replies. Use the calendar on the search page to filter by local date, including both the start and end days. Tap a match to jump to that message and expand a folded reply. The bottom of the turn timeline also shows tokens per second when the host reports the output count and generation time.
+- In **Trajectory**, tap **Your questions** to filter individual prompts by date or keyword, including follow-ups in the same turn. Tap one to jump back to it. Load earlier turns if needed.
+- Use **Browser** at the top right of the panel to open an HTTP or HTTPS address. The agent does not receive the address or page contents.
+- In a connected external agent chat, open Files in the side panel or All features to browse the working folder, search names, preview, share or save files. This requires a host with file browsing support. The browser is read-only and omits hidden files and common key files. File cards read from this host. Tap a folder link in a reply to browse it there. Switching hosts or chats clears the previous preview. Reopen Files in the new chat.
+- Open Chat details in All features to review loaded turns and tool timings. When an agent edits files, the Changes tab lists the edits. Open Output files to find workspace documents mentioned in loaded replies.
 - Open a model request in **Trajectory** to see when output began. The first token can be reasoning or a tool call. If the answer text starts later, its time appears separately. The chunk count and the time from first to last chunk cover the final attempt as recorded by the host. Chunks can contain multiple tokens.
 - In **Info**, tap **Agent presets** to choose a preset for a new chat. Your original chat, its draft and the default preset stay unchanged.
 - In the swipe-left shortcut settings, add **Automations** alongside **Plugins** to open the task list even when no task is scheduled.

@@ -1471,5 +1471,7 @@
   "viewShareScanToOpen": "扫码打开",
   "viewUiSelectFirst": "请先选择",
   "viewUiSelectOrType": "请先选择或填写",
-  "viewStartChatFromPreset": "选择预设，开始新对话"
+  "viewStartChatFromPreset": "选择预设，开始新对话",
+  "viewModelThinkingUltra": "极高",
+  "viewModelThinkingPersistent": "持续"
 }

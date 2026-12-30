@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dsh_app/state/agent_backend_state.dart' show activeAgentBackendProvider;
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/sessions_state.dart' show currentSessionProvider;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +33,11 @@ class _RecoveryDeadline implements Timer {
     _tick = 1;
     callback();
   }
+}
+
+class _SshHost extends ActiveHostController {
+  @override
+  HostRef build() => const HostRef.ssh('fixture');
 }
 
 void main() {
@@ -88,6 +96,145 @@ void main() {
       );
     }
   }
+
+  for (final phase in ['same-generation-follow-retry', 'terminal-follow-error']) {
+    test('an SSH network switch replaces a silent $phase once without replaying commands', () async {
+      await HttpOverrides.runWithHttpOverrides(() async {
+        final kicks = StreamController<void>.broadcast(sync: true);
+        final h = await SyncHarness.start(
+          overrides: [
+            activeHostProvider.overrideWith(_SshHost.new),
+            networkKicksProvider.overrideWithValue(kicks.stream),
+          ],
+        );
+        try {
+          h.container.read(currentSessionProvider.notifier).select('S');
+          kicks.add(null);
+          expect(h.client.mux.generation!.number, 1);
+          await h.enter(phase);
+          h.followMode = 'hold';
+          final next = h.client.mux.generations.first;
+          kicks.add(null);
+          kicks.add(null);
+          if (phase == 'terminal-follow-error') {
+            await waitSync(() => h.follows.length == 7, 'reopened follow after exhausting retries');
+          }
+          h.followMode = 'snapshot';
+          await next.timeout(const Duration(seconds: 10));
+          await waitSync(() => h.state.controlReady, 'fresh follow after switching networks');
+          expect(h.client.mux.generation!.number, 2);
+          expect(h.observedTurns, [1, 2]);
+          expect(h.methods, isEmpty);
+        } finally {
+          await h.close();
+          await kicks.close();
+        }
+      }, RealSyncHttp());
+    });
+  }
+
+  test('#4567 a smaller SSH follow gets a fresh deadline without incrementing retry', () async {
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final kicks = StreamController<void>.broadcast(sync: true);
+      final deadlines = <_RecoveryDeadline>[];
+      var capture = false;
+      final h = await runZoned(
+        () => SyncHarness.start(
+          initialSnapshot: false,
+          overrides: [
+            activeHostProvider.overrideWith(_SshHost.new),
+            networkKicksProvider.overrideWithValue(kicks.stream),
+          ],
+        ),
+        zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, duration, callback) {
+            if (capture && duration == const Duration(seconds: 5)) {
+              final timer = _RecoveryDeadline(callback);
+              deadlines.add(timer);
+              return timer;
+            }
+            return parent.createTimer(zone, duration, callback);
+          },
+        ),
+      );
+      try {
+        h.container.read(currentSessionProvider.notifier).select('S');
+        final generation = h.client.mux.generation;
+        final first = h.follows.single;
+        final old = h.state.syncProgress!.epoch;
+        capture = true;
+        kicks.add(null);
+        expect(deadlines.single.isActive, isTrue);
+        first.socket.send({
+          'type': 'error',
+          'streamId': first.id,
+          'error': {'code': 'RESPONSE_TOO_LARGE', 'message': 'reduce the follow window'},
+        });
+        await waitSync(() => h.follows.length == 2, 'smaller follow opened');
+        expect(h.state.syncProgress!.epoch, isNot(same(old)));
+        expect(h.state.syncProgress!.retry, 0);
+        expect(deadlines.first.isActive, isFalse, reason: 'the first deadline must not reset the new follow');
+        expect(h.client.mux.generation, same(generation));
+        expect(deadlines, hasLength(2));
+        capture = false;
+        final next = h.client.mux.generations.first;
+        h.followMode = 'snapshot';
+        deadlines.last.fire();
+        await next.timeout(const Duration(seconds: 10));
+        await waitSync(() => h.state.controlReady, 'a genuinely silent replacement must still recover');
+        expect(h.client.mux.generation!.number, 2);
+        expect(h.methods, isEmpty);
+      } finally {
+        capture = false;
+        await h.close();
+        await kicks.close();
+      }
+    }, RealSyncHttp());
+  });
+
+  test('#4567 an SSH follow behind an agent cannot reset their shared mux', () async {
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final kicks = StreamController<void>.broadcast(sync: true);
+      final deadlines = <_RecoveryDeadline>[];
+      var capture = false;
+      final h = await runZoned(
+        () => SyncHarness.start(
+          initialSnapshot: false,
+          overrides: [
+            activeHostProvider.overrideWith(_SshHost.new),
+            networkKicksProvider.overrideWithValue(kicks.stream),
+            activeAgentBackendProvider.overrideWith((_) => 'codex'),
+          ],
+        ),
+        zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, duration, callback) {
+            if (capture && duration == const Duration(seconds: 5)) {
+              final timer = _RecoveryDeadline(callback);
+              deadlines.add(timer);
+              return timer;
+            }
+            return parent.createTimer(zone, duration, callback);
+          },
+        ),
+      );
+      try {
+        h.container.read(currentSessionProvider.notifier).select('S');
+        final generation = h.client.mux.generation;
+        capture = true;
+        kicks.add(null);
+        expect(h.container.exists(activeAgentBackendProvider), isFalse, reason: 'a kick must not start an agent');
+        expect(h.container.read(activeAgentBackendProvider), 'codex');
+        deadlines.single.fire();
+        expect(h.client.mux.generation, same(generation));
+        kicks.add(null);
+        expect(deadlines, hasLength(1), reason: 'the hidden native session is no longer selected');
+      } finally {
+        capture = false;
+        await h.close();
+        await kicks.close();
+      }
+    }, RealSyncHttp());
+  });
 
   test(
     'manual recovery joins a replacement socket already waiting for ready',

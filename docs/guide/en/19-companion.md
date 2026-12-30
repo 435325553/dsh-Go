@@ -15,7 +15,8 @@ The bottom bar has five tabs:
 - **Room**: interactive stage, chat composer and conversation log drawer.
 - **Memories**: view, add, edit or delete **What she remembers**. In Full mode, the app selects relevant memories for each question and sends them with the request to hosts that support phone memory. You don’t need the old automatic recall switch. On supported devices, open Memory search to download a local model (about 24 MB). The app tries Hugging Face first and hf-mirror.com if needed, checking the same file digests for both sources. Neither download site receives your memories or questions.
   - **Organize chats automatically** is on by default for all companions on this phone. The model extracts memories from room chats and organizes them by day when idle. Pausing stops both tasks. Saved memories stay available, and you can still add, edit or delete cards and ask her to remember something. When you resume, the next run includes pending chats from the pause.
-- **Errands**: manage reminders and errands you leave with her.
+  - In **Import and export memories**, copy the text of current memories. Notification summaries and chats are excluded. Paste `{"memories":[{"text":"I enjoy walking"}]}` or an `items` array, select one item and review it before saving a new memory. Other apps do not sync automatically.
+- **Errands**: manage reminders and errands you leave with her. Open a finished errand, tap **Delete** and confirm to remove its record. Chats and memories are kept.
 - **Porch**: outfit card, neighbor pairing, visits and your postcard journal.
 - **Her**: persona, chat mode, **Her model**, **Her voice**, **Room appearance**, **You two**, initiative pace and device integrations.
 
@@ -25,7 +26,8 @@ The room loads the model’s `.motion3.json` motions. In **Moves and faces**, re
 
 ## Stage, appearance and full-log glass ball
 
-- Stage interactions: pat her head, tap her face/body/tail, poke three times, pinch to zoom and pan, feed snacks from the shell, play with the bubble, rest on the cushion, or tilt/shake the phone (none of these spend tokens; shaking requires a motion sensor and reduced motion off).
+- Stage interactions: pat her head, tap her face/body/tail, poke three times, pinch to zoom and pan, feed snacks from the shell, play with the bubble, rest on the cushion, or tilt/shake the phone (shaking requires a motion sensor and reduced motion off).
+- Under **Her** → **How often she speaks up**, enable **Use model replies for touch** to ask the current model for a short reaction. This is off by default. The device can make up to 20 requests per day, which may incur charges. Preset lines remain available offline.
 - **Room appearance**: open from the **Her** tab to choose the chat style (bubbles or plain) and customize light/dark mode, accent color and backdrop (ambient glow, ocean scene, curated scenes or a custom photo with blur/scrim).
 - Log and adjustable glass ball: the room remembers your last view (stage, half log or full log) across visits. Tap the history button for the full log. Pull a speech bubble down for the half log, then drag the handle up for full screen.
   - Over the full log, she sits in a centered floating glass ball at the top: double-tap to return to the stage, or pull down for the half log.

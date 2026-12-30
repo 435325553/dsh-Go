@@ -40,6 +40,7 @@ import '../../plugins/native/native_model.dart';
 import '../../plugins/native/native_state.dart';
 import '../../state/adaptive_layout_state.dart';
 import '../../state/agent_backend_state.dart';
+import '../../state/agent_workspace.dart';
 import '../../state/agent_settings_state.dart';
 import '../../state/connection_state.dart';
 import '../../state/hosts_state.dart';
@@ -93,6 +94,7 @@ import 'agent_session_rename.dart';
 import 'conversation_overview.dart';
 import 'conversation_panel.dart';
 import 'session_detail_page.dart';
+import 'workspace_files.dart' show WorkspaceFilesTab;
 
 /// The pane showing; it comes back as it was left (信息 once that one has gone).
 class AgentPaneController extends Notifier<String> {
@@ -113,6 +115,8 @@ class AgentConversationPanel extends ConsumerWidget {
   final ValueChanged<DrawerDestination>? onOpen;
 
   static const info = 'info';
+  static const trajectory = 'trajectory';
+  static const workspaceFiles = 'workspace-files';
   static const progress = 'progress';
   static const subagents = 'subagents';
   static const changes = 'changes';
@@ -124,6 +128,7 @@ class AgentConversationPanel extends ConsumerWidget {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final view = ref.watch(agentChatProvider);
+    final workspace = view.session?.workspaceFiles == true ? ref.watch(activeAgentWorkspaceProvider) : null;
     final backend = ref.watch(
       agentBackendsProvider.select((s) => s.value?.backends.where((b) => b.id == view.backendId).firstOrNull),
     );
@@ -157,6 +162,8 @@ class AgentConversationPanel extends ConsumerWidget {
         : const <NativeCanvas>[];
     final panes = [
       (id: info, icon: AppIcons.info, label: l10n.shellPanelOverview),
+      if (view.turns.isNotEmpty) (id: trajectory, icon: AppIcons.trajectory, label: l10n.hubTabTrajectory),
+      if (workspace != null) (id: workspaceFiles, icon: AppIcons.files, label: l10n.hubTabFiles),
       if (goal != null || todos.isNotEmpty || plans.isNotEmpty)
         (id: progress, icon: AppIcons.todo, label: l10n.hubTabProgress),
       if (lanes.isNotEmpty) (id: subagents, icon: AppIcons.subagents, label: l10n.hubTabSubagents),
@@ -188,6 +195,15 @@ class AgentConversationPanel extends ConsumerWidget {
         ? const <DrawerDestination>[]
         : ref.watch(quickPanelProvider.select((p) => p.items));
     final body = switch (pane) {
+      trajectory => AgentTrajectoryTab(
+        items: view.items,
+        turns: view.turns,
+        loadingEarlier: view.loadingEarlier,
+        loadEarlier: view.hasEarlier && view.connected && !view.loadingEarlier
+            ? ref.read(agentChatProvider.notifier).loadEarlier
+            : null,
+      ),
+      workspaceFiles => WorkspaceFilesTab(sessionId: workspace!.id),
       progress => _ProgressPane(goal: goal, todos: todos, plans: plans),
       subagents => _SubagentsPane(transcript: transcript),
       usage => ListView(
@@ -240,6 +256,7 @@ class AgentConversationPanel extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 4),
+              const BrowserPanelKey(),
               PanelKey(
                 key: const ValueKey('agent-pane-history'),
                 icon: AppIcons.history,

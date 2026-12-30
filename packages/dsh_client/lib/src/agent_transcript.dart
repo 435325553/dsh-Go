@@ -304,6 +304,20 @@ class AgentTranscript {
   /// a user message, or claimed without one (Codex's local `/diff`, `/usage`).
   bool recorded(String clientMessageId) => _userIds.contains(clientMessageId) || _claimed.contains(clientMessageId);
 
+  /// Rebuild older rows without undoing live status or choices that the
+  /// controller applied directly after an RPC (and that have no log entry).
+  void replayWithEarlier(List<JsonMap> events) {
+    final live = (status: status, model: model, mode: mode, effort: effort, bypass: syntheticBypass, cost: cost);
+    reset(events);
+    if (live.status == 'idle') settleRunning();
+    status = live.status;
+    model = live.model;
+    mode = live.mode;
+    effort = live.effort;
+    syntheticBypass = live.bypass;
+    cost = live.cost ?? cost;
+  }
+
   /// Another session (or the same one read again): nothing carries over.
   void reset(List<JsonMap> events) {
     _clear();
@@ -383,16 +397,20 @@ class AgentTranscript {
     if (_items.remove(key) != null) _order.remove(key);
   }
 
-  void _notice(String kind, String text, {String? key}) {
+  void _notice(String kind, String text, {String? key, String? category}) {
+    final failure = category == null || category.isEmpty ? null : LlmFailure(code: category, message: text);
     final existing = key == null ? null : _noticeKeys[key];
     if (existing != null && _items[existing] is NoticeChatItem) {
-      _put(existing, NoticeChatItem(seq: (_items[existing]! as NoticeChatItem).seq, kind: kind, text: text));
+      _put(
+        existing,
+        NoticeChatItem(seq: (_items[existing]! as NoticeChatItem).seq, kind: kind, text: text, failure: failure),
+      );
       return;
     }
     final seq = ++_cursor;
     final row = 'n$seq';
     if (key != null) _noticeKeys[key] = row;
-    _put(row, NoticeChatItem(seq: seq, kind: kind, text: text));
+    _put(row, NoticeChatItem(seq: seq, kind: kind, text: text, failure: failure));
   }
 
   DateTime _time(JsonMap event) => asEpochMs(event['time']) ?? DateTime.now();
@@ -629,6 +647,10 @@ class AgentTranscript {
         final text = asString(event['text']) ?? '';
         final key = asString(event['key']);
         switch (asString(event['level'])) {
+          // Render the SDK's sign-in instruction locally. A host can put any
+          // response body in the text of an otherwise familiar keyed notice.
+          case 'error' when key == 'codex-hint:auth':
+            _notice('codex-login', '', key: key);
           case 'error':
             _notice('error', text, key: key);
           case 'warning':
@@ -682,7 +704,7 @@ class AgentTranscript {
     }
     switch (kind) {
       case 'error':
-        _notice('error', asString(reason['message']) ?? '');
+        _notice('error', asString(reason['message']) ?? '', category: asString(reason['category']));
       case 'interrupted' || 'aborted':
         _notice(kind, '');
       case 'blocked':
@@ -898,13 +920,18 @@ class AgentTranscript {
     _setTool(callId, (tool) {
       final result = _resultOf(tool, event);
       final images = [for (final image in asListOrEmpty(event['images'])) ?AgentImage.fromJson(image)];
-      if (images.isNotEmpty) _images[tool.key] = images;
+      if (images.isNotEmpty) {
+        _images[tool.key] = images;
+      } else if (tool.hasAgentImages) {
+        _images.remove(tool.key);
+      }
       return _tool(
         tool,
         status: failed
             ? (tool.status == ToolStatus.denied ? ToolStatus.denied : ToolStatus.failed)
             : ToolStatus.succeeded,
         parts: result.text.isEmpty ? const [] : [TextPart(result.text)],
+        hasAgentImages: images.isNotEmpty,
         meta: {...?asMap(tool.meta), ...result.meta},
         approval: null,
       );
@@ -1172,6 +1199,7 @@ class AgentTranscript {
     ToolChatItem tool, {
     ToolStatus? status,
     List<Part>? parts,
+    bool? hasAgentImages,
     Map<String, Object?>? meta,
     Object? approval = _keep,
     ApprovalOutcome? denial,
@@ -1183,6 +1211,7 @@ class AgentTranscript {
     seq: tool.seq,
     callSeq: tool.callSeq,
     resultParts: parts ?? tool.resultParts,
+    hasAgentImages: hasAgentImages ?? tool.hasAgentImages,
     pendingApproval: identical(approval, _keep) ? tool.pendingApproval : approval as ApprovalRequest?,
     approvalOutcome: (status ?? tool.status) == ToolStatus.denied ? denial ?? tool.approvalOutcome : null,
     meta: meta ?? tool.meta,

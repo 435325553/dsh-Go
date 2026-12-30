@@ -17,10 +17,12 @@
 
 import 'dart:async';
 
+import 'package:dsh_client/dsh_client.dart' show HiveWatch;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../desktop/this_computer.dart';
 import '../../desktop/ui/file_drop_overlay.dart';
 import '../../l10n/l10n.dart';
 import '../../state/hive_state.dart';
@@ -64,8 +66,9 @@ class _RoomControls {
 
 class _RoomPageState extends ConsumerState<RoomPage> with HiveVisibility<RoomPage> {
   late String _selected = widget.room;
+  (HiveWatch, String)? _remembered;
   Timer? _clock;
-  final _rooms = <(String, String), _RoomControls>{};
+  final _rooms = <(String, String, String?, Object?), _RoomControls>{};
   late _RoomControls _controls;
   RoomDraft get _draft => _controls.draft;
 
@@ -78,6 +81,7 @@ class _RoomPageState extends ConsumerState<RoomPage> with HiveVisibility<RoomPag
   @override
   void onHiveVisibilityChanged() {
     _clock?.cancel();
+    if (!hiveVisible) _remembered = null;
     if (hiveVisible) _clock = Timer.periodic(const Duration(seconds: 10), (_) => setState(() {}));
   }
 
@@ -128,8 +132,22 @@ class _RoomPageState extends ConsumerState<RoomPage> with HiveVisibility<RoomPag
         children: [EmptyView(title: l10n.agentSettingsUnavailable)],
       );
     }
-    _controls = _rooms.putIfAbsent((room.source.view.id, room.id), _RoomControls.new);
+    final remote = remoteRoomWriter(ref, model, room);
     final watch = room.source.watch, wide = size.width >= HivePage.wideMin;
+    // A Remote neighbour has no direct watch. Keep the draft through a
+    // tunnel reconnect, scoped to the account that selected the recipient.
+    final account = remote == null ? null : ref.read(thisComputerProvider).remoteAccount;
+    final owner = account == null
+        ? watch?.roomOwner
+        : (account.serverUrl, account.provider, account.account, account.hostDeviceId);
+    final scope = (room.source.view.id, room.id, remote?.id, owner);
+    _controls = _rooms.putIfAbsent(scope, _RoomControls.new);
+    if (hiveVisible && room.source.direct && watch != null && _remembered != (watch, room.id)) {
+      _remembered = (watch, room.id);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && hiveVisible && _remembered == (watch, room.id)) watch.preferRoom(room.id);
+      });
+    }
     final tabs = model.rooms.length < 2
         ? null
         : _RoomTabs(
@@ -197,7 +215,7 @@ class _RoomPageState extends ConsumerState<RoomPage> with HiveVisibility<RoomPag
               style: theme.textTheme.labelMedium?.copyWith(color: DshColors.of(context).textTertiary),
             ),
           ),
-        if (watch != null)
+        if (watch != null || remote != null)
           Padding(
             padding: EdgeInsets.fromLTRB(
               12,
@@ -209,6 +227,7 @@ class _RoomPageState extends ConsumerState<RoomPage> with HiveVisibility<RoomPag
               draft: _draft,
               room: room,
               watch: watch,
+              remote: remote,
               onEverybody: () => setState(() => _draft.to = null),
               onSendError: sendError,
             ),

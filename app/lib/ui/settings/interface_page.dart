@@ -143,6 +143,13 @@ class InterfacePage extends ConsumerWidget {
             ),
             if (!desktop)
               SettingsSwitchTile(
+                spot: Spots.mobileWebEnterSends,
+                subtitle: l10n.hubMobileWebEnterSendsHint,
+                value: settings.mobileWebEnterSends,
+                onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setMobileWebEnterSends(v)),
+              ),
+            if (!desktop)
+              SettingsSwitchTile(
                 spot: Spots.webPhoneLayout,
                 subtitle: l10n.hubSettingsWebPhoneLayoutHint,
                 value: settings.webPhoneLayout,
@@ -214,6 +221,16 @@ class InterfacePage extends ConsumerWidget {
                 onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setChooseShareChat(v)),
               ),
             SettingsSwitchTile(
+              spot: Spots.hideReplyFork,
+              value: settings.hideReplyFork,
+              onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setHideReplyFork(v)),
+            ),
+            SettingsSwitchTile(
+              spot: Spots.hideReplyRegenerate,
+              value: settings.hideReplyRegenerate,
+              onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setHideReplyRegenerate(v)),
+            ),
+            SettingsSwitchTile(
               spot: Spots.hardwareEnterSends,
               title: desktop ? l10n.desktopEnterSends : null,
               subtitle: desktop ? l10n.desktopEnterSendsHint : l10n.hubHardwareEnterSendsHint,
@@ -259,15 +276,16 @@ class InterfacePage extends ConsumerWidget {
                         : null,
                     onReselect: (_) => Feel.tap(),
                   ),
-                  // A rotor motor plays none of the faint, quick beats: say why the row is off.
                   ValueListenableBuilder<bool>(
                     valueListenable: Feel.fineMotor,
                     builder: (context, fine, _) => SettingsSwitchTile(
                       spot: Spots.feelStreamHaptics,
                       subtitle: fine ? l10n.feelStreamHapticsHint : l10n.feelStreamHapticsCoarse,
-                      value: feel.haptics && feel.streamHaptics && fine,
-                      onChanged: feel.haptics && fine
-                          ? (v) => unawaited(Feel.set(feel.copyWith(streamHaptics: v)))
+                      value: feel.haptics && feel.streamEnabled(fine),
+                      onChanged: feel.haptics
+                          ? (v) => unawaited(
+                              Feel.set(fine ? feel.copyWith(streamHaptics: v) : feel.copyWith(coarseStreamHaptics: v)),
+                            )
                           : null,
                     ),
                   ),

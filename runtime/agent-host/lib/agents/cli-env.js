@@ -442,6 +442,17 @@ export async function resolveCliEnvironment({
       extraVars[key] = probed[key];
     }
   }
+  // Login and ACP launchers use the delta, not the entire shell environment.
+  // An engine proxy of either spelling takes priority over a shell default.
+  for (const name of ['HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'NO_PROXY']) {
+    const lower = name.toLowerCase();
+    const explicit = Object.hasOwn(normalizedBase, name) || Object.hasOwn(normalizedBase, lower);
+    for (const key of [name, lower]) {
+      if (Object.hasOwn(normalizedBase, key)) continue;
+      if (explicit) delete merged[key];
+      else if (probed[key]) extraVars[key] = probed[key];
+    }
+  }
   return {
     env: merged,
     delta: { ...extraVars, PATH: merged.PATH },

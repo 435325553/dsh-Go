@@ -89,6 +89,7 @@ Future<({DrawerHost host, HostConnection connection, ProviderContainer container
   WidgetTester tester, {
   _DeletionBackend? backend,
   bool showChat = false,
+  bool animations = false,
   bool switchIdentity = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -101,6 +102,7 @@ Future<({DrawerHost host, HostConnection connection, ProviderContainer container
   await tester.pumpWidget(
     goldenApp(
       brightness: Brightness.light,
+      animations: animations,
       home: HomeShell(chatBuilder: showChat ? null : (_) => const SizedBox.expand(), initiallyOpen: true),
       overrides: [
         ...workspaceOverrides(host, current: 's1', prefs: const WorkspacePrefs(loaded: true)).skip(1),
@@ -547,6 +549,38 @@ void main() {
     expect(find.byType(MaterialBanner), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  for (final timeout in [false, true]) {
+    testWidgets('deletion receipt fades with the banner on entry and exit (timeout: $timeout)', (tester) async {
+      await _start(tester, animations: true);
+      await _singleConfirmation(tester);
+      await tester.tap(_confirm);
+      final banner = find.byType(MaterialBanner);
+      for (var i = 0; i < 30 && banner.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final fade = find.descendant(of: banner, matching: find.byType(FadeTransition)).first;
+      double opacity() => tester.widget<FadeTransition>(fade).opacity.value;
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(opacity(), allOf(greaterThan(0), lessThan(1)));
+      final entering = tester.getSize(banner).height;
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(opacity(), 1);
+      final height = tester.getSize(banner).height;
+      expect(entering, lessThan(height));
+      if (timeout) {
+        await tester.pump(const Duration(milliseconds: 3680));
+      } else {
+        await tester.tap(find.descendant(of: banner, matching: find.text('关闭')));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(opacity(), allOf(greaterThan(0), lessThan(1)));
+      expect(tester.getSize(banner).height, lessThan(height));
+      await tester.pump(const Duration(milliseconds: 260));
+      expect(banner, findsNothing);
+    });
+  }
 
   testWidgets('deletion receipt can be dismissed without dismissing the conversation', (tester) async {
     await _start(tester);

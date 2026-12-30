@@ -460,6 +460,41 @@ void main() {
     });
   }
 
+  test('a coarse motor remembers opting in to reply beats without enabling slider steps', () async {
+    // Older builds persisted true alongside unrelated preferences while the switch was unavailable.
+    SharedPreferences.setMockInitialValues({'feel.stream_haptics': true, 'feel.sounds': false});
+    var motor = 'basic';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'haptic') native.add(call.arguments as String);
+      return call.method == 'probe' ? {'haptics': true, 'sounds': false, 'motor': motor} : null;
+    });
+    Future<void> reload() async {
+      Feel.debugReset();
+      await Feel.load();
+    }
+
+    await reload();
+    Feel.stream();
+    await pumpEventQueue();
+    expect(native, isEmpty);
+    await Feel.set(Feel.prefs.value.copyWith(coarseStreamHaptics: true));
+    await reload();
+    Feel.stream();
+    Feel.detent();
+    await pumpEventQueue();
+    expect(native, ['stream']);
+    await Feel.set(Feel.prefs.value.copyWith(coarseStreamHaptics: false));
+    await reload();
+    Feel.stream();
+    await pumpEventQueue();
+    expect(native, ['stream']);
+    motor = 'composed';
+    await reload();
+    Feel.stream();
+    await pumpEventQueue();
+    expect(native, ['stream', 'stream']);
+  });
+
   group('a streaming reply, piece by piece', () {
     /// The beat of each piece as it arrives.
     List<StreamBeat?> felt(List<String> pieces) {

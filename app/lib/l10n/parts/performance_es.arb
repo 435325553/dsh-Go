@@ -37,5 +37,7 @@
   "performanceKeepScreenOn": "Mantener la pantalla encendida durante una tarea",
   "performanceKeepScreenOnHint": "Mantiene la pantalla encendida mientras ves un chat en ejecución o la vista previa en directo de la pantalla en segundo plano. Al salir, cambiar de aplicación o terminar la tarea, se restablece el tiempo de espera del sistema.",
   "performanceSlowConnect": "Ampliar la espera de conexión del motor local",
-  "performanceSlowConnectHint": "Para reintentos frecuentes en redes lentas. Reinicia el motor local para esperar hasta 2 segundos antes de probar la siguiente dirección. Si IPv6 no responde, la conexión puede tardar más."
+  "performanceSlowConnectHint": "Para reintentos frecuentes en redes lentas. Reinicia el motor local para esperar hasta 2 segundos antes de probar la siguiente dirección. Si IPv6 no responde, la conexión puede tardar más.",
+  "performanceEngineHeapCap": "Límite del heap del motor local (MiB)",
+  "performanceEngineHeapHint": "En el próximo inicio, la generación antigua del heap de Node usará el menor entre este límite y el automático del dispositivo. Un valor bajo puede interrumpir chats largos."
 }

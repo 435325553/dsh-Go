@@ -689,6 +689,42 @@ void main() {
       expect(find.byKey(const ValueKey('agent-install-component')), findsOneWidget);
     });
 
+    testWidgets('#4421 managed agy removal names the executable and waits for confirmation', (tester) async {
+      usePhoneView(tester);
+      var installed = true;
+      final carrier = _FakeScanCarrier((_, args) async {
+        if (args['op'] == 'remove-component') {
+          installed = false;
+          return const RpcOk({});
+        }
+        return RpcOk({
+          'backends': [
+            {
+              'id': 'acp:agy',
+              'label': 'Antigravity',
+              'installed': installed,
+              'status': installed ? 'ready' : 'not-installed',
+              'install': {'kind': 'agy-release', 'version': 'latest'},
+              if (installed) 'canRemoveComponent': true,
+            },
+          ],
+        });
+      });
+      await tester.pumpWidget(_wrapApp(const AgentSettingsPage(backendId: 'acp:agy'), _baseOverrides(carrier)));
+      await tester.pumpAndSettle();
+      final remove = find.text('卸载 Antigravity CLI');
+      await tester.scrollUntilVisible(remove, 220, scrollable: find.byType(Scrollable).first);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('agy 程序'), findsOneWidget);
+      expect(installed, isTrue);
+      await tester.tap(find.widgetWithText(FilledButton, '卸载组件'));
+      await tester.pumpAndSettle();
+      final removals = carrier.calls.where((c) => c.$2['op'] == 'remove-component');
+      expect(removals.single.$2, {'op': 'remove-component', 'backend': 'acp:agy'});
+      expect(remove, findsNothing);
+    });
+
     testWidgets('the cached Codex diagnostic cannot authorize a reinstall', (tester) async {
       usePhoneView(tester);
       const snapshot = {

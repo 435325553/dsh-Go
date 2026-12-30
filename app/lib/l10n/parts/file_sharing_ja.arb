@@ -43,5 +43,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fileSharingBackupDshOnly": "/root/.dsh のみバックアップ",
+  "fileSharingBackupDshOnlyHint": "この中の読み取れる会話、履歴キャッシュ、設定を保存します。ワークスペースなど、他のフォルダは含みません。"
 }

@@ -644,6 +644,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
               Spots.phoneAutoCollapse,
               Spots.phoneEdgeGlow,
               Spots.phoneGlowOnActionOnly,
+              Spots.phoneActionCursor,
               Spots.phoneSystemIsland,
               Spots.phoneReturn,
               Spots.phoneBackgroundGuide,
@@ -658,7 +659,11 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                       key: const Key('phone-a11y-restore'),
                       icon: AppIcons.keepAlive,
                       spot: Spots.phoneA11yRestore,
-                      subtitle: status.a11yKeeper.granted ? l10n.phoneEnabled : l10n.a11yRestoreNeedsGrant,
+                      subtitle: status.a11yKeeper.paused
+                          ? l10n.a11yRestorePaused
+                          : status.a11yKeeper.granted
+                          ? l10n.phoneEnabled
+                          : l10n.a11yRestoreNeedsGrant,
                       onTap: () => showA11yRestoreSheet(context),
                     ),
                     ListPageRow(
@@ -950,6 +955,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   Future<void> _setEdgeGlow(bool on) => ref.read(phoneOverlayPrefsProvider.notifier).setEdgeGlow(on);
 
   Future<void> _setGlowOnActionOnly(bool on) => ref.read(phoneOverlayPrefsProvider.notifier).setGlowOnActionOnly(on);
+  Future<void> _setActionCursor(bool on) => ref.read(phoneOverlayPrefsProvider.notifier).setActionCursor(on);
 
   Future<void> _setSystemIsland(bool on) => ref.read(phoneOverlayPrefsProvider.notifier).setSystemIsland(on);
 
@@ -1008,6 +1014,20 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
             trailing: Switch.adaptive(
               value: overlay.glowOnActionOnly,
               onChanged: feelToggle(overlay.edgeGlow ? (v) => unawaited(_setGlowOnActionOnly(v)) : null),
+            ),
+          ),
+        ),
+        MergeSemantics(
+          child: ListPageRow(
+            icon: AppIcons.phoneControl,
+            spot: Spots.phoneActionCursor,
+            subtitle: context.l10n.phoneActionCursorHint,
+            titleMaxLines: 2,
+            subtitleMaxLines: 3,
+            onTap: () => unawaited(_setActionCursor(!overlay.actionCursor)),
+            trailing: Switch.adaptive(
+              value: overlay.actionCursor,
+              onChanged: feelToggle((v) => unawaited(_setActionCursor(v))),
             ),
           ),
         ),
@@ -1370,14 +1390,26 @@ class _SkydiveEntryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (creds, enabled, active, voiceEnabled, activeVoice) = ref.watch(
+    final (creds, gateway, unreadable, enabled, active, voiceEnabled, activeVoice) = ref.watch(
       skydiveStateProvider.select(
-        (s) => (s.credentials, s.useAsExperimentalChannel, s.sessionActive, s.voiceEnabled, s.activeVoiceEnabled),
+        (s) => (
+          s.credentials,
+          s.gateway?.endpoint.host,
+          s.gatewayUnreadable,
+          s.useAsExperimentalChannel,
+          s.sessionActive,
+          s.voiceEnabled,
+          s.activeVoiceEnabled,
+        ),
       ),
     );
     final showVoiceIcon = active ? activeVoice : voiceEnabled;
     final subtitle = active
         ? (activeVoice ? '实时语音控屏运行中 · 点击控制' : '实时会话运行中 · 点击查看与控制')
+        : unreadable
+        ? context.l10n.skydiveGatewayError
+        : gateway != null
+        ? '${context.l10n.skydiveService} · $gateway'
         : enabled && creds != null
         ? '${voiceEnabled ? '实时语音已就绪' : '已启用实验渠道'} · ${creds.email ?? creds.planLabel}'
         : creds != null
@@ -1385,8 +1417,12 @@ class _SkydiveEntryCard extends ConsumerWidget {
         : '未登录 ChatGPT · 点击进入实验室';
     final (chipTone, chipLabel) = active
         ? (StatusTone.ok, '运行中')
-        : enabled && creds != null
+        : unreadable
+        ? (StatusTone.error, context.l10n.skydiveService)
+        : enabled && (creds != null || gateway != null)
         ? (StatusTone.ok, voiceEnabled ? '语音已开' : '已启用')
+        : gateway != null
+        ? (StatusTone.idle, context.l10n.skydiveService)
         : creds != null
         ? (StatusTone.idle, creds.planLabel)
         : (StatusTone.idle, '实验性');

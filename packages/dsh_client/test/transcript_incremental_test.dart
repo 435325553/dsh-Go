@@ -26,10 +26,11 @@ Object? norm(dynamic v) {
       }
     }
   }
-  // These fixtures predate phone runs and PTC dispatches.
+  // The reference predates phone runs, PTC dispatches and external agent images.
   if (v is oracle.ToolChatItem) {
     out['phoneRunId'] = null;
     out['subcalls'] = const [];
+    out['hasAgentImages'] = false;
   }
   return out;
 }

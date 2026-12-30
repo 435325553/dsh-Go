@@ -346,5 +346,10 @@
   "hubSessionSearchLoaded": "Buscar en mensajes cargados",
   "hubSessionSearchLoadedEmpty": "No hay coincidencias en las preguntas y respuestas cargadas.",
   "hubCompactColumns": "Columnas en pantallas pequeñas",
-  "hubCompactColumnsHint": "Muestra la lista de chats junto a la conversación si hay espacio en el móvil desplegado o la tableta pequeña. Al abrir los detalles, la lista puede reducirse a una columna de iconos."
+  "hubCompactColumnsHint": "Muestra la lista de chats junto a la conversación si hay espacio en el móvil desplegado o la tableta pequeña. Al abrir los detalles, la lista puede reducirse a una columna de iconos.",
+  "hubMobileWebEnterSends": "Enviar con Intro en la vista web móvil",
+  "hubMobileWebEnterSendsHint": "Para la vista web DSH integrada actualizada. Si está desactivado, Intro inserta un salto de línea. Mayús+Intro siempre añade un salto de línea.",
+  "hubHideReplyFork": "Mover «Bifurcar» al menú Más",
+  "hubHideReplyRegenerate": "Mover «Regenerar» al menú Más",
+  "hubSessionQuestionIndex": "Tus preguntas"
 }

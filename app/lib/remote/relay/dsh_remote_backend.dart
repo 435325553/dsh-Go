@@ -93,6 +93,8 @@ class DshRemoteRelayBackend
   final Map<String, remote.RemoteHost> _hosts = {};
   int _nextListing = 0;
   int _appliedListing = 0;
+  // Only single-Host reads and removals newer than the last full listing.
+  final _hostUpdates = <String, int>{};
 
   /// Fingerprints the person confirmed in the UI, by Host id. A first connect
   /// pins only a key whose fingerprint is exactly the one they saw.
@@ -159,6 +161,7 @@ class DshRemoteRelayBackend
     await account.logout();
     _appliedListing = ++_nextListing;
     _hosts.clear();
+    _hostUpdates.clear();
     _approved.clear();
   });
 
@@ -169,11 +172,39 @@ class DshRemoteRelayBackend
     // A slow presence poll can finish after a manual refresh or a removal.
     if (read > _appliedListing) {
       _appliedListing = read;
+      _hostUpdates.removeWhere((_, updated) => updated < read);
+      final fresh = {for (final host in hosts) host.id: host};
+      // A target can finish while this listing still waits on a sibling.
+      // Keep the newer result, including an absent or revoked membership.
+      for (final id in _hostUpdates.keys) {
+        final host = _hosts[id];
+        if (host == null) {
+          fresh.remove(id);
+        } else {
+          fresh[id] = host;
+        }
+      }
       _hosts
         ..clear()
-        ..addEntries(hosts.map((h) => MapEntry(h.id, h)));
+        ..addAll(fresh);
     }
     return [for (final h in _hosts.values) _host(h)];
+  });
+
+  @override
+  Future<RelayHost?> resolveHost(String hostId) => _map(() async {
+    final read = ++_nextListing;
+    final target = await account.resolveHost(hostId);
+    if (read > (_hostUpdates[hostId] ?? _appliedListing)) {
+      _hostUpdates[hostId] = read;
+      if (target == null) {
+        _hosts.remove(hostId);
+      } else {
+        _hosts[hostId] = target;
+      }
+    }
+    final current = _hosts[hostId];
+    return current == null ? null : _host(current);
   });
 
   @override
@@ -192,7 +223,7 @@ class DshRemoteRelayBackend
   Future<void> removeHost(RelayHost host) async {
     try {
       await account.removeHost(host.id);
-      _appliedListing = ++_nextListing;
+      _hostUpdates[host.id] = ++_nextListing;
       _hosts.remove(host.id);
       _approved.remove(host.id);
     } on remote.RemoteConnectException catch (e) {
@@ -316,7 +347,7 @@ class DshRemoteRelayBackend
   Future<DshClient> connectHost(RelayHost host, {RelayStateCallback? onState}) => _map(() async {
     var target = _hosts[host.id];
     if (target == null) {
-      await listHosts();
+      await resolveHost(host.id);
       target = _hosts[host.id];
     }
     if (target == null) {
@@ -389,8 +420,7 @@ class DshRemoteRelayBackend
         // authorized descriptor and the pin.
         for (var attempt = 0; attempt < 4; attempt++) {
           if (attempt > 0) await Future<void>.delayed(Duration(milliseconds: 500 * attempt));
-          final hosts = await listHosts(refresh: true).catchError((Object _) => const <RelayHost>[]);
-          final listed = hosts.where((h) => h.id == paired.host.deviceId).firstOrNull;
+          final listed = await resolveHost(paired.host.deviceId).catchError((Object _) => null);
           if (listed != null) return listed;
         }
         return RelayHost(

@@ -54,6 +54,8 @@ When using Computer Use over DSH Remote, you may need to confirm access to an ap
 
 ### Input-method or keyboard problems
 
+On iPhone, tap an empty area of the conversation to dismiss the keyboard. This also works in an empty chat and keeps your draft.
+
 If the candidate window stays at one edge while typing Pinyin with a physical keyboard, try the on-screen keyboard. Include the input method name and version in your report, and tell us whether the candidates follow the cursor with the on-screen keyboard.
 
 - After reproducing the issue, tap **Capture recent events** under **System input-method diagnostics** and confirm the native prompt. It only reuses an already connected Shizuku, Sui, wireless-debugging or Root channel (configure one via **Phone-control permissions (optional)** if needed) and never requests permissions automatically or touches text inputs.
@@ -85,6 +87,7 @@ Background location protection helps keep tasks running in the background. The a
 ## The engine keeps failing to start
 
 - **Safe mode**: **Automatic Safe mode** is on by default (skips plugins after two consecutive failed starts), or tap **Start in Safe mode** manually; fix the issue and tap **Return to normal mode** (Web settings changed in Safe mode aren't saved).
+- Android Safe mode uses the Minimal preset by default. PTC, Standard and Creator require the plugin manager and are available in normal mode.
 - On Android, if the installed engine matches the bundled version and fails to start, select **Reinstall engine only** on the error card. After confirmation, the app restores the bundled engine files and tries to start it again. Your personal settings and workspace stay in place.
 - **tawcroot fast launch** (on by default) and **Direct local engine launch** (off by default): under **Developer options** in **Diagnostics** (mutually exclusive). If either fails, the app falls back to compatible launch automatically without counting as a failed start or entering Safe mode, and reports the cause (**tawcroot failed to start** / **Direct launch failed** / **Fallback reason**). To retry, stop the engine first, then re-enable the switch.
 - On some devices, KernelSU `su` inside a tawcroot session may report `Bad file descriptor`. If this happens only with tawcroot, stop the local engine, turn off both fast launch options under **Developer options** in **Diagnostics**, then restart in compatible mode (PRoot). Switching launch modes does not grant Android root access.

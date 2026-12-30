@@ -163,5 +163,6 @@
   "agentStartupNote": "Se guarda por host. Cambiar de chat o abrir el historial no sobrescribe este ajuste.",
   "agentStartupLastUsed": "Seguir el último usado",
   "agentStartupLastUsedSubtitle": "Reabrir el motor que usaste la última vez",
-  "agentStartupUnavailable": "No detectado actualmente"
+  "agentStartupUnavailable": "No detectado actualmente",
+  "agentOpenCwdMissing": "El directorio de trabajo del host no existe o no está disponible. Restablece el acceso y vuelve a intentarlo."
 }

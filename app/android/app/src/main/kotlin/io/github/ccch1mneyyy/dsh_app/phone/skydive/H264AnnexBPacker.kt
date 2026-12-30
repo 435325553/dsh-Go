@@ -118,29 +118,43 @@ class H264AnnexBPacker {
         return packed
     }
 
-    private inline fun forEachNalu(data: ByteArray, visit: (Int, Int) -> Unit) {
-        var start = -1
-        var i = 0
-        while (i + 2 < data.size) {
-            if (data[i] == ZERO && data[i + 1] == ZERO) {
-                val length = when {
-                    data[i + 2] == ONE -> 3
-                    data[i + 2] == ZERO && i + 3 < data.size && data[i + 3] == ONE -> 4
-                    else -> 0
-                }
-                if (length > 0) {
-                    if (start >= 0 && start < i) visit(start, i)
-                    i += length
-                    start = i
-                    continue
+    companion object {
+        // A codec can combine parameter sets and picture data. Only parameters may survive a pause or reconnect.
+        internal fun codecConfig(data: ByteArray): ByteArray? {
+            val config = java.io.ByteArrayOutputStream()
+            forEachNalu(data) { start, end ->
+                val type = data[start].toInt() and 0x1f
+                if (type == NAL_SPS || type == NAL_PPS) {
+                    config.write(START_CODE)
+                    config.write(data, start, end - start)
                 }
             }
-            i++
+            return if (config.size() == 0) null else config.toByteArray()
         }
-        if (start >= 0 && start < data.size) visit(start, data.size)
-    }
 
-    private companion object {
+        private inline fun forEachNalu(data: ByteArray, visit: (Int, Int) -> Unit) {
+            var start = -1
+            var i = 0
+            while (i + 2 < data.size) {
+                if (data[i] == ZERO && data[i + 1] == ZERO) {
+                    val length = when {
+                        data[i + 2] == ONE -> 3
+                        data[i + 2] == ZERO && i + 3 < data.size && data[i + 3] == ONE -> 4
+                        else -> 0
+                    }
+                    if (length > 0) {
+                        if (start >= 0 && start < i) visit(start, i)
+                        i += length
+                        start = i
+                        continue
+                    }
+                }
+                i++
+            }
+            if (start >= 0 && start < data.size) visit(start, data.size)
+        }
+
+        private val START_CODE = byteArrayOf(0, 0, 0, 1)
         private const val ZERO: Byte = 0
         private const val ONE: Byte = 1
 

@@ -109,5 +109,6 @@
   "diagnosticsForAiFailed": "저장하지 못했어요: 로컬 런타임이 아직 설치되지 않았어요",
   "catalogSearchFeatures": "기능 검색",
   "catalogNoFeaturesFound": "일치하는 기능이 없어요",
-  "catalogArtifactsAlias": "결과물"
+  "catalogArtifactsAlias": "결과물",
+  "catalogDshChatOnly": "이 기능을 사용하려면 DSH 대화를 여세요"
 }

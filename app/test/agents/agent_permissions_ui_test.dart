@@ -157,6 +157,46 @@ void main() {
     debugDesktop = false;
   });
 
+  testWidgets('narrow agent approval exposes the entire tool and rule scope at large text size', (tester) async {
+    usePhoneView(tester);
+    tester.view.physicalSize = const Size(640, 1080);
+    const tool = 'mcp__workspace__inspect_public_release_candidate_configuration';
+    const rule = 'read /workspace/release/candidates/only/README.public.md';
+    final request = _extApproval('long-rule', toolName: tool, allowAlwaysLabel: 'Always allow $rule');
+    var approved = 0;
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.6)),
+            child: ListView(
+              children: [
+                ApprovalCard(
+                  request: request,
+                  onRespond: (_, _) async {},
+                  onAllowAlways: (_) async => approved++,
+                  onAllowForSession: (_) async => null,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await pumpFrames(tester);
+    expect(tester.takeException(), isNull);
+    for (final text in [tool, rule]) {
+      final target = find.textContaining(text);
+      expect(tester.widget<Text>(target).maxLines, isNull);
+      expect(tester.getSize(target).height, greaterThan(38));
+    }
+    final button = find.byKey(const ValueKey('approval-allow-always'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await pumpFrames(tester);
+    expect(approved, 1);
+  });
+
   for (final backend in ['acp:agy', 'acp:custom-review', 'codex']) {
     testWidgets('inventory distinguishes supplied servers from a full list for $backend (#4191)', (tester) async {
       usePhoneView(tester);

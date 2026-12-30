@@ -5,11 +5,14 @@ import 'dart:io';
 
 import 'package:dsh_app/desktop/platform.dart';
 import 'package:dsh_app/desktop/this_computer.dart';
+import 'package:dsh_app/state/account_state.dart' show AccountController, AccountPhase, AccountState, accountProvider;
 import 'package:dsh_app/state/computer_introductions.dart';
 import 'package:dsh_app/state/computers_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hive_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/read_list_epoch.dart';
+import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/l10n/gen/app_localizations.dart';
 import 'package:dsh_app/ui/hive/hive_bits.dart';
@@ -156,6 +159,20 @@ class _FixedLocal extends LocalConnectionController {
   Future<HostConnection?> build() async => _connection;
 }
 
+class _RoomRelay extends RelayAccountController {
+  @override
+  Future<RelayAccountState> build() async => RelayAccountState(
+    available: true,
+    user: RelayUser(id: 'account', displayName: 'Test'),
+    hosts: [RelayHost(id: 'device', name: 'Test', online: true, fingerprint: 'key', trust: RelayTrust.pinned)],
+  );
+}
+
+class _IdleAccount extends AccountController {
+  @override
+  AccountState build() => const AccountState(phase: AccountPhase.signedOut);
+}
+
 class _FixedSettings extends SettingsController {
   _FixedSettings(this._across);
 
@@ -239,6 +256,136 @@ Future<void> _waitFor(bool Function() check, {Duration timeout = const Duration(
 
 void main() {
   setUpAll(loadTestFonts);
+
+  test('#4533 a proven new owner on one live client replaces only that room watch', () async {
+    final server = await _HiveWsServer.start('node');
+    server.publishHere(id: 'node', name: 'test', agents: const []);
+    final client = server.client(), other = server.client();
+    addTearDown(server.close);
+    addTearDown(client.close);
+    addTearDown(other.close);
+    const host = HostRef.direct('direct');
+    final connection = HostConnection(client: client, isLocal: false, kind: host.kind, hostId: host.id);
+    ReadListIdentity? owner = const ReadListIdentity('one');
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(() => _FixedSettings(false)),
+        activeHostProvider.overrideWith(() => _FixedActiveHost(host)),
+        activeConnectionProvider.overrideWithValue(AsyncData(connection)),
+        readListLiveConnectionProvider.overrideWithValue(connection),
+        readListIdentityProvider.overrideWith((ref) => owner),
+      ],
+    );
+    container.read(activeConnectionProvider);
+    final active = container.listen(hiveWatchProvider(client), (_, _) {});
+    final background = container.listen(hiveWatchProvider(other), (_, _) {});
+    final first = active.read(), otherWatch = background.read();
+    Future<void> change(String? id) async {
+      owner = id == null ? null : ReadListIdentity(id);
+      container.invalidate(readListIdentityProvider);
+      await container.pump();
+    }
+
+    await change(null);
+    expect(await first.start(), isTrue);
+    expect(active.read(), same(first));
+    await change('one');
+    expect(active.read(), same(first));
+    await change(null);
+    await change('two');
+    final second = active.read();
+    expect(second, isNot(same(first)));
+    expect(await first.start(), isFalse);
+    await change(null);
+    expect(await second.start(), isTrue);
+    await change('two');
+    expect(active.read(), same(second));
+    expect(background.read(), same(otherWatch));
+    expect(container.exists(accountProvider), isFalse);
+  });
+
+  test('#4533 a credential refresh changes the relay cache key without losing the draft owner', () async {
+    WidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    final server = await _HiveWsServer.start('node');
+    server.publishHere(id: 'node', name: 'test', agents: const []);
+    final client = server.client();
+    addTearDown(server.close);
+    addTearDown(client.close);
+    const host = HostRef.relay('device');
+    final connection = HostConnection(client: client, isLocal: false, kind: host.kind, hostId: host.id);
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(() => _FixedSettings(false)),
+        activeHostProvider.overrideWith(() => _FixedActiveHost(host)),
+        activeConnectionProvider.overrideWithValue(AsyncData(connection)),
+        readListLiveConnectionProvider.overrideWithValue(connection),
+        relayAccountProvider.overrideWith(_RoomRelay.new),
+      ],
+    );
+    container.read(activeConnectionProvider);
+    await container.read(relayAccountProvider.future);
+    final active = container.listen(hiveWatchProvider(client), (_, _) {});
+    final first = active.read();
+    expect(await first.start(), isTrue);
+    final draft = first.roomOwner;
+    expect(draft, isNotNull);
+    final key = container.read(readListIdentityProvider)!.digest;
+    container.read(readListCredentialEpochProvider.notifier).advance();
+    await container.pump();
+    final refreshed = active.read();
+    expect(refreshed, isNot(same(first)));
+    expect(await refreshed.start(), isTrue);
+    expect(container.read(readListIdentityProvider)!.digest, isNot(key));
+    expect(refreshed.roomOwner, draft);
+  });
+
+  test('#4533 a local watch waits for an ordinary sign-in before attaching to its owner', () async {
+    final client = DshClient(DshConnection(Uri.parse('http://127.0.0.1:1')));
+    addTearDown(client.close);
+    final connection = HostConnection(client: client, isLocal: true);
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(() => _FixedSettings(false)),
+        activeHostProvider.overrideWith(() => _FixedActiveHost(HostRef.local)),
+        accountProvider.overrideWith(_IdleAccount.new),
+        activeConnectionProvider.overrideWithValue(AsyncData(connection)),
+        readListLiveConnectionProvider.overrideWithValue(connection),
+        readListIdentityProvider.overrideWithValue(const ReadListIdentity('login')),
+      ],
+    );
+    container.read(activeConnectionProvider);
+    final active = container.listen(hiveWatchProvider(client), (_, _) {});
+    final beforeLogin = active.read();
+    expect(container.exists(accountProvider), isFalse);
+    expect(container.exists(readListIdentityProvider), isFalse);
+
+    container.read(accountProvider);
+    container.read(readListCredentialEpochProvider.notifier).advance();
+    await container.pump();
+    expect(active.read(), isNot(same(beforeLogin)));
+    expect(container.exists(localConnectionProvider), isFalse);
+  });
+
+  test('#4533 a background watch cannot wake an idle engine or account service', () async {
+    final server = await _HiveWsServer.start('node');
+    server.publishHere(id: 'node', name: 'test', agents: const []);
+    final client = server.client();
+    addTearDown(server.close);
+    addTearDown(client.close);
+    final container = ProviderContainer.test(
+      overrides: [
+        settingsProvider.overrideWith(() => _FixedSettings(false)),
+        activeHostProvider.overrideWith(() => _FixedActiveHost(HostRef.local)),
+      ],
+    );
+    final background = container.listen(hiveWatchProvider(client), (_, _) {});
+    expect(await background.read().start(), isTrue);
+    expect(container.exists(activeConnectionProvider), isFalse);
+    expect(container.exists(localConnectionProvider), isFalse);
+    expect(container.exists(accountProvider), isFalse);
+    expect(container.exists(readListIdentityProvider), isFalse);
+  });
 
   test('a cell for every agent, and one more for each further session at work', () {
     final model = HiveModel.of(hiveSample());

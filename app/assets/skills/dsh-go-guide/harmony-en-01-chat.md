@@ -108,6 +108,10 @@ If the engine reports that an interrupted question has an unknown outcome, the a
 
 The action row under a reply copies, shares, branches and regenerates in one tap. Tap any message to reveal or hide its timestamp (and model name on AI replies) without interfering with text selection, links, or code actions. When an AI reply contains a complete `html` code block, the card renders an inline interactive web page preview, with one-tap fix if the page hits errors. Hold an AI reply for **Copy**, **Select text**, **Quote**, **Share**, **Regenerate** and **Branch here** (plus any native plugin actions). You can also select any passage in a message and tap **Quote** to quote just that excerpt. See [Sharing and replay](07-sharing.md) for sharing rules.
 
+In **Settings**, open **Interface**. Under **Chat**, move **Branch here** and **Regenerate** to **More** independently. Copy, share and read aloud stay in place.
+
+After you set model prices, the second billed turn and later replies show an estimated total up to that turn. **Loaded total** covers only the loaded history. The sum stops at missing usage or prices, multiple models in one turn or different currencies.
+
 Hold your sent message text and tap **Edit and resend** in the toolbar, or **More** for the full menu.
 
 - **Regenerate**: available on the last reply only (not while replying, steering/queueing, or when the question had file attachments). The notice offers **Back to original chat**.
@@ -139,6 +143,10 @@ Swipe right to left over a chat to slide in **Shortcuts** (horizontally scrollab
 With a chat open, the panel shows **Info** and **Plugins** tabs, with terminal and full chat details at the top right:
 
 - **Basics**: full title (tap to rename), time, steps, changed files, output speed (tokens/sec), context use and tokens spent — each number jumps to its tab in chat details. On the Trajectory tab of **Chat details**, finished turns start collapsed with their start time; tap a turn card to jump straight back to that turn in chat, or tap the right-hand arrow to expand its steps.
+- In **Trajectory**, tap **Your questions** to filter individual prompts by date or keyword, including follow-ups in the same turn. Tap one to jump back to it. Load earlier turns if needed.
+- Use **Browser** at the top right of the panel to open an HTTP or HTTPS address. The agent does not receive the address or page contents.
+- In a connected external agent chat, open Files in the side panel or All features to browse the working folder, search names, preview, share or save files. This requires a host with file browsing support. Workspace links and file cards in replies read from that same host. After switching hosts or chats, reopen Files in the new chat.
+- Open Chat details in All features to review loaded turns and tool timings. When an agent edits files, the Changes tab lists the edits. Open Output files to find workspace documents mentioned in loaded replies.
 - Quick controls: workspace, **Runs on** (choose whether this chat runs commands and reads/writes files on this host or a chosen folder on an SSH host), model, thinking depth, permissions, plan mode, agent preset, host and DSH version; model, thinking depth, permissions and plan mode can be changed right here.
 - GitHub PR tracking: when the workspace is a GitHub repo and its branch has a pull request, a **PR** row shows state (open/draft/closed/merged) and CI status dot. Tap for failed checks (with the rest folded up to 100), review/merge status and Open on GitHub; closed or merged PRs show only while the branch's current commit is in them. Public repos need no sign-in (60 req/hr, 5-minute refresh); private repos can sign in to GitHub (`repo` scope, token kept on device, refreshes every minute and after each turn).
 - Status cards: **Progress** (goal and open to-dos), **Background jobs** (running first; tap for output) and **Subagents** appear when present; tap a card title to open chat details.

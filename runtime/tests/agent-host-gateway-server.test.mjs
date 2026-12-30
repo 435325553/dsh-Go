@@ -1434,3 +1434,83 @@ test('gateway preserves exact channel model ids before guessing a tier from the 
   }
   assert.deepEqual(seen, [...channel.models, channel.modelSlots.default, 'opus-tier', 'fast-tier']);
 });
+
+test('#4549 translated Gemini calls include the required tool field on the DeepSeek endpoint with a model alias', async t => {
+  let sent;
+  const gw = createChannelGateway({
+    resolveRoute: backendId => ({ backendId, channel: {
+      id: 'fixture', endpoints: { openai: 'https://api.deepseek.com/v1' }, models: ['custom-deploy'],
+    } }),
+    fetchImpl: async (_url, init) => {
+      sent = JSON.parse(init.body);
+      return Response.json({ choices: [{ message: { content: 'done' } }] });
+    },
+  });
+  t.after(() => gw.close());
+  await gw.ensureStarted();
+  const ep = gw.endpointFor('acp:agy');
+  const result = await fetch(ep.rootUrl + '/v1beta/models/custom-deploy:generateContent', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': ep.token },
+    body: JSON.stringify({ contents: [
+      { role: 'model', parts: [{ functionCall: { id: 'invoke', name: 'lookup', args: {} } }] },
+      { role: 'model', parts: [{ functionResponse: { id: 'invoke', name: 'lookup', response: { result: 'found' } } }] },
+    ] }),
+  });
+  assert.equal(result.status, 200);
+  await result.json();
+  assert.equal(sent.messages[0].reasoning_content, '');
+  assert.equal(sent.messages[0].tool_calls[0].id, sent.messages[1].tool_call_id);
+  assert.equal(sent.messages[1].role, 'tool');
+});
+
+test('#4519 the gateway keeps custom input and the original namespace across JSON, SSE and history', async t => {
+  const seen = [];
+  const text = 'line one\nline "two"';
+  const gw = createChannelGateway({
+    resolveRoute: backendId => ({ backendId, channel: {
+      id: 'fixture', endpoints: { openai: 'https://fixture.invalid' }, models: ['model'],
+    } }),
+    fetchImpl: async (_url, init) => {
+      const request = JSON.parse(init.body);
+      seen.push(request);
+      if (!request.tool_choice) return Response.json({ choices: [{ message: { content: 'done' } }] });
+      const name = request.tool_choice.function.name;
+      const call = { index: 0, id: 'invoke', type: 'function', function: { name, arguments: JSON.stringify({ input: text }) } };
+      const message = { tool_calls: [call] };
+      if (!request.stream) return Response.json({ choices: [{ message }] });
+      const body = 'data: ' + JSON.stringify({ choices: [{ delta: message }] }) + '\n\ndata: [DONE]\n\n';
+      return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+    },
+  });
+  t.after(() => gw.close());
+  await gw.ensureStarted();
+  const ep = gw.endpointFor('codex');
+  const send = body => fetch(ep.v1Url + '/responses', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + ep.token },
+    body: JSON.stringify({ model: 'model', ...body }),
+  });
+  for (const stream of [false, true]) {
+    const result = await send({
+      input: [{ role: 'developer', type: 'additional_tools', tools: [
+        { type: 'namespace', name: 'tasks', tools: [{ type: 'custom', name: 'format' }] },
+      ] }, { role: 'user', content: 'format' }],
+      tool_choice: { type: 'custom', name: 'format', namespace: 'tasks' },
+      stream,
+    });
+    assert.equal(result.status, 200);
+    const reply = stream ? JSON.parse(parseSse(await result.text()).at(-1).data).response : await result.json();
+    assert.equal(reply.output[0].type, 'custom_tool_call');
+    assert.equal(reply.output[0].input, text);
+    assert.equal(reply.output[0].namespace, 'tasks');
+    const follow = await send({
+      previous_response_id: reply.id,
+      input: [{ type: 'custom_tool_call_output', call_id: 'invoke', output: 'formatted' }],
+    });
+    assert.equal(follow.status, 200);
+    await follow.json();
+    const messages = seen.at(-1).messages;
+    assert.equal(messages.at(-2).tool_calls[0].function.name, 'tasks__format');
+    assert.equal(JSON.parse(messages.at(-2).tool_calls[0].function.arguments).input, text);
+    assert.deepEqual(messages.at(-1), { role: 'tool', tool_call_id: 'invoke', content: 'formatted' });
+  }
+});

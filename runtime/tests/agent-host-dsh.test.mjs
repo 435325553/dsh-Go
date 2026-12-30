@@ -2,7 +2,7 @@
 // (runtime/agent-host/lib/dsh.js). Every test runs against a temporary home and data directory.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -190,6 +190,23 @@ function windowsLookup(home, env) {
     console.log(JSON.stringify(findDsh(${JSON.stringify({ home, env: { Path: '', ...env } })}) ?? null));
   `], { cwd: home, encoding: 'utf8' }));
 }
+
+test('#4602 Windows pnpm launches the canonical DSH entry through bundled Node', t => {
+  const { home } = makeWorkspace(cleanup(t));
+  const pnpm = join(home, 'pnpm'), bin = join(pnpm, 'bin');
+  const scope = join(pnpm, 'global', 'v11', 'node_modules', '@deepseek-ai');
+  const store = join(pnpm, 'store', 'actual package'), entry = join(store, 'lib', 'bin.js');
+  for (const dir of [bin, scope, join(store, 'lib')]) mkdirSync(dir, { recursive: true });
+  writeFileSync(entry, 'fixture only');
+  symlinkSync(store, join(scope, 'dsh'), 'junction');
+  writeFileSync(join(bin, 'dsh.cmd'),
+    '@node --expose-internals "%~dp0/../global/v11/node_modules/@deepseek-ai/dsh/lib/bin.js" %*\r\n');
+  const lookup = () => windowsLookup(home, { PNPM_HOME: pnpm });
+  assert.deepEqual(lookup(), { file: process.execPath, args: [realpathSync(entry)] });
+  rmSync(entry);
+  assert.equal(lookup().shell, true);
+  assert.match(lookup().entryError, /ENOENT/);
+});
 
 test('managed DSH reads the Windows npm prefix without shadowing PATH or accepting a relative prefix', t => {
   const { home } = makeWorkspace(cleanup(t));

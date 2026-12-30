@@ -58,6 +58,7 @@ import 'composer_toast.dart';
 import 'dsh_ui/dsh_ui.dart';
 import 'model_sheet.dart' show shortModelName;
 import 'render/markdown_image.dart';
+import 'run_info.dart' show cumulativeTurnCostsProvider;
 import 'token_price_editor.dart';
 import 'trajectory_sheet.dart';
 import 'turn_summary.dart' show forgetToolSummaries;
@@ -655,7 +656,9 @@ class _ChatListState extends ConsumerState<ChatList>
     if (s.hasMoreHistory && _openingVersion == null) {
       // 内容不满一屏时没有滚动事件可等:帧后看一眼是否已经在顶端。
       _afterFrame(() {
-        if (_scroll.hasClients) _maybeLoadOlder(_scroll.position);
+        if (!_scroll.hasClients) return;
+        final position = _scroll.position;
+        if (position.maxScrollExtent == position.minScrollExtent) _maybeLoadOlder(position);
       });
     }
 
@@ -1582,10 +1585,14 @@ class _ChatListState extends ConsumerState<ChatList>
   Widget _footnote(TurnTrace trace) => Consumer(
     builder: (context, ref, _) {
       if (ref.watch(uiHiddenProvider(UiHideItem.turnFooter))) return const SizedBox.shrink();
+      final showTokens = !ref.watch(uiHiddenProvider(UiHideItem.tokenCount));
       return TurnFootnote(
         trace: trace,
-        pricing: watchTokenPrice(ref, trace),
-        showTokens: !ref.watch(uiHiddenProvider(UiHideItem.tokenCount)),
+        pricing: showTokens ? watchTokenPrice(ref, trace) : null,
+        cumulative: showTokens
+            ? ref.watch(cumulativeTurnCostsProvider(widget.sessionId).select((costs) => costs[trace.turn]))
+            : null,
+        showTokens: showTokens,
         notes: ref.watch(nativeTurnNoteProvider((widget.sessionId, trace.turn))),
         onTap: () => showTrajectorySheet(context, sessionId: widget.sessionId, turn: trace.turn),
       );

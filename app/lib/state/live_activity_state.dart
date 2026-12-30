@@ -13,7 +13,9 @@ import '../pets/pet_pack.dart';
 import '../pets/pet_mood.dart' show PetSignals;
 import '../pets/pet_signals.dart';
 import '../pets/pet_state.dart';
+import 'agent_activity_state.dart';
 import 'android_features.dart';
+import 'app_info.dart';
 import 'appearance_state.dart';
 import 'hosts_state.dart';
 import 'locale_state.dart';
@@ -67,8 +69,82 @@ InboxWork _inboxWork(Ref ref, PetSignals signals, NotifyPrefs prefs) {
   return (runs: runs, waits: waits, firstIsQuestion: firstIsQuestion);
 }
 
-/// What the live activity shows now; null: nothing. Reads the pet's own
-/// signals, so it sees exactly what the pet sees.
+// A terminal card is brief and belongs to an observed background turn,
+// never to the last historical result restored when opening a conversation.
+final _agentResultProvider = NotifierProvider<_AgentResult, AlertKind?>(_AgentResult.new);
+
+class _AgentResult extends Notifier<AlertKind?> {
+  @override
+  AlertKind? build() {
+    // A change to result visibility retires the old six-second card. Enabling
+    // it again only shows turns that finish with the new settings.
+    final (done, failed) = ref.watch(
+      notifyPrefsProvider.select((p) => (p.live && p.allows(AlertKind.done), p.live && p.allows(AlertKind.failed))),
+    );
+    if (!done && !failed) return null;
+    Timer? expiry;
+    ref.onDispose(() => expiry?.cancel());
+    ref.listen(agentActivityProvider, (before, after) {
+      final result = agentTurnEnd(before, after);
+      if (result == null && before?.id == after?.id && after?.running == false) return;
+      expiry?.cancel();
+      state = ref.read(appForegroundProvider) ? null : result;
+      if (state != null) expiry = Timer(const Duration(seconds: 6), () => state = null);
+    });
+    ref.listen(appForegroundProvider, (_, foreground) {
+      if (foreground) state = null;
+    });
+    return null;
+  }
+}
+
+LiveActivity? _agentCard(AgentActivity? agent, AlertKind? result, NotifyPrefs prefs) {
+  if (agent == null) return null;
+  final waiting = agent.waiting?.kind;
+  final kind = waiting ?? (agent.running ? null : result);
+  if (kind == null && !agent.running || kind != null && !prefs.allows(kind)) return null;
+  final l = appL10n;
+  final (phase, mood, chip, focus, text) = switch (kind) {
+    AlertKind.approval => (
+      LiveKind.waiting,
+      PetStateName.notification,
+      l.liveChipApproval,
+      l.liveFocusChipApproval,
+      l.commonWaitingApproval,
+    ),
+    AlertKind.question => (
+      LiveKind.waiting,
+      PetStateName.notification,
+      l.liveChipQuestion,
+      l.liveFocusChipQuestion,
+      l.commonWaitingAnswer,
+    ),
+    AlertKind.done => (LiveKind.done, PetStateName.attention, l.liveChipDone, l.liveFocusChipDone, l.statePetDone),
+    AlertKind.failed || AlertKind.stopped => (
+      LiveKind.failed,
+      PetStateName.error,
+      l.liveChipFailed,
+      l.liveFocusChipFailed,
+      kind!.publicText,
+    ),
+    null => (LiveKind.running, PetStateName.working, l.liveChipWorking, l.liveFocusChipWorking, l.liveWorking),
+  };
+  final public = kind?.publicText ?? l.livePublicRunning;
+  return LiveActivity(
+    kind: phase,
+    title: prefs.redact ? AppInfo.name : alertTitle(agent.title),
+    text: prefs.redact ? public : text,
+    publicText: public,
+    chip: chip,
+    focusChip: focus,
+    mood: mood,
+    target: PetTarget(HostRef.local, agent.id),
+    since: phase == LiveKind.running && !prefs.liveChipStatus ? agent.start : null,
+    hasActiveRuns: agent.running,
+  );
+}
+
+/// The regular conversation and inbox keep priority for pending decisions.
 final liveActivityProvider = Provider<LiveActivity?>((ref) {
   ref.watch(appLanguageProvider);
   final signals = ref.watch(petSignalsProvider);
@@ -82,7 +158,8 @@ final liveActivityProvider = Provider<LiveActivity?>((ref) {
       (pet.state == PetStateName.attention || pet.state == PetStateName.error) &&
       resultMuted(ref, target.host, target.sessionId);
   final android = ref.watch(operatingSystemProvider) == 'android';
-  return liveActivityOf(
+  final agent = _agentCard(ref.watch(agentActivityProvider), ref.watch(_agentResultProvider), prefs);
+  final regular = liveActivityOf(
     pet: pet,
     runs: signals.runs,
     pending: signals.pending,
@@ -97,6 +174,9 @@ final liveActivityProvider = Provider<LiveActivity?>((ref) {
     allowInboxCard: android,
     showStatusChip: android && prefs.liveChipStatus,
   );
+  if (regular?.kind == LiveKind.waiting || agent == null) return regular;
+  if (agent.kind == LiveKind.waiting || agent.kind == LiveKind.running) return agent;
+  return regular ?? agent;
 });
 
 /// What `dsh/notify` is told: off with notifications or the switch, else the

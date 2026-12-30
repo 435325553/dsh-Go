@@ -49,6 +49,36 @@ void main() {
     expect(row().selected, TouchStrength.strong);
   });
 
+  testWidgets('a coarse motor can opt in to reply feedback without changing launches or slider steps', (tester) async {
+    SharedPreferences.setMockInitialValues({'feel.stream_haptics': true});
+    Feel.debugReset(fineMotor: false);
+    addTearDown(Feel.debugReset);
+    final client = DshClient.withCarrier(FakeSettingsHost());
+    addTearDown(client.close);
+    await pumpPage(tester, const InterfacePage(), overrides: engineOverrides(client));
+    final stream = find.byWidgetPredicate((w) => w is SettingsSwitchTile && w.spot == Spots.feelStreamHaptics);
+    SettingsSwitchTile row() => tester.widget<SettingsSwitchTile>(stream);
+    await tester.scrollUntilVisible(stream, 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(stream), alignment: 0.5);
+    await tester.pump();
+    expect(row().value, isFalse);
+    expect(row().onChanged, isNotNull);
+    await tester.tap(stream);
+    await flush(tester);
+    expect(row().value, isTrue);
+    expect(Feel.prefs.value.launchHaptics, isTrue);
+    final master = find.text('触感反馈');
+    await tester.ensureVisible(master);
+    await tester.pump();
+    await tester.tap(master);
+    await flush(tester);
+    expect(row().onChanged, isNull);
+    expect(row().value, isFalse);
+    await tester.tap(master);
+    await flush(tester);
+    expect(row().value, isTrue);
+  });
+
   testWidgets('launch vibration works on coarse motors and keeps its choice under the master switch', (tester) async {
     SharedPreferences.setMockInitialValues({});
     Feel.debugReset(fineMotor: false);

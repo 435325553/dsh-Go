@@ -311,7 +311,7 @@ final activeAgentBackendProvider = Provider<String?>((ref) {
   final host = ref.watch(activeHostProvider);
   if (host.kind != HostKind.ssh) return null;
   final agentsOnly = ref.watch(hostsProvider.select((s) => s.sshById(host.id)?.dshMode == SshDshMode.none));
-  if (!agentsOnly) return null;
+  if (!agentsOnly && connection?.hasDsh != false) return null;
   if (connection != null && !connection.client.canReachAgentBackends) return null;
   final backends = ref.watch(agentBackendsProvider.select((s) => s.value?.backends));
   if (backends != null) {
@@ -405,6 +405,8 @@ class AgentChatView {
     this.error,
     this.retryable = false,
     this.conversation = 0,
+    this.hasEarlier = false,
+    this.loadingEarlier = false,
   }) : transcript = transcript ?? AgentTranscript(),
        items = (transcript ?? AgentTranscript()).items,
        turns = (transcript ?? AgentTranscript()).turns,
@@ -459,6 +461,8 @@ class AgentChatView {
   /// Changes when another conversation takes the screen; a new chat getting
   /// its session, or a saved one its live session, goes on being the same.
   final int conversation;
+  final bool hasEarlier;
+  final bool loadingEarlier;
 
   bool get started => session != null;
 
@@ -500,6 +504,8 @@ class AgentChatView {
     error: error,
     retryable: retryable,
     conversation: conversation,
+    hasEarlier: hasEarlier,
+    loadingEarlier: loadingEarlier,
   );
   bool get running => transcript.running;
 
@@ -514,10 +520,10 @@ class AgentChatView {
     if (pendingModel != null) return pendingModel;
     final id = transcript.model;
     if (id == null) return capabilities.model;
-    // Older Claude replies omit CC Switch's context suffix. Only use the
+    // Some Claude routes omit the context suffix. Only use the
     // host-selected menu row, and never rewrite the recorded model or route.
     final current = capabilities.model;
-    if (backendId != 'claude' || !id.startsWith('ccs-claude-') || current != '$id[1m]') return id;
+    if (backendId != 'claude' || current != '$id[1m]') return id;
     final options = capabilities.models;
     if (options.any((option) => option.id == id)) return id;
     return options.where((option) => option.id == current).length == 1 ? current : id;
@@ -577,6 +583,9 @@ class AgentChatController extends Notifier<AgentChatView> {
   PendingPrompt? _pending;
   // Preparing a session or uploading files is still safe to return to the composer.
   String? _submittedId;
+  // A lost receipt frees the composer, but a replay can still confirm the input.
+  String? _unconfirmedId;
+  AgentLiveSession? _loginSession;
   bool get _awaitingRecord => _submittedId != null && _submittedId == _pending?.requestId;
   Timer? _retryTimer;
   Timer? _flushTimer;
@@ -594,6 +603,8 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// The log [_transcript] was made of, and the conversation it is of (as
   /// [AgentLiveSession.key]; null: a new chat).
   List<AgentEvent> _events = [];
+  AgentHistoryCursor? _history;
+  AgentHistoryCursor? _readingEarlier;
   String? _key;
 
   /// [_events] has grown since the cache took it; its length when the deltas
@@ -635,7 +646,9 @@ class AgentChatController extends Notifier<AgentChatView> {
     final backend = ref.watch(activeAgentBackendProvider);
     final connection = ref.watch(agentBackendsConnectionProvider);
     final host = ref.watch(activeHostProvider);
-    if (_awaitingRecord && _host == host && _backend == backend) _toasts.add(appL10n.agentSubmitUnsure);
+    if ((_awaitingRecord || _unconfirmedId != null) && _host == host && _backend == backend) {
+      _toasts.add(appL10n.agentSubmitUnsure);
+    }
     _host = host;
     _backend = backend ?? '';
     _cache = ref.read(agentTranscriptCacheProvider);
@@ -677,12 +690,15 @@ class AgentChatController extends Notifier<AgentChatView> {
     _cancelFlush();
     _transcript.reset(const []);
     _events = [];
+    _history = _readingEarlier = null;
     _key = null;
     _unsaved = false;
     _settledAt = 0;
     _touched = false;
     _pending = null;
     _submittedId = null;
+    _unconfirmedId = null;
+    _loginSession = null;
     _turn = null;
     _again = null;
     _pendingMode = null;
@@ -854,7 +870,9 @@ class AgentChatController extends Notifier<AgentChatView> {
     if (preview == null || preview.events.isEmpty || _sameLog(kept, preview.events)) return;
     _take(List.of(preview.events));
     _unsaved = true;
-    state = _view(error: state.error, retryable: state.retryable);
+    // Even a Host that has already stopped the agent may have saved the input.
+    final confirmed = _unconfirmedId != null && _settlePending();
+    state = _view(error: confirmed ? null : state.error, retryable: state.retryable);
     _save();
   }
 
@@ -914,6 +932,7 @@ class AgentChatController extends Notifier<AgentChatView> {
 
   /// [saved] does not run on the Host: it stays on screen as the phone has it.
   void _sleep(AgentConversation saved) {
+    _history = _readingEarlier = null;
     _rest();
     _again = null;
     state = _view(session: null, saved: saved, connected: true, error: _releasePending());
@@ -966,7 +985,7 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// The banner's 重试: the open that failed, again.
   Future<void> retry() async {
     final again = _again;
-    if (again == null) return;
+    if (again == null || !state.retryable) return;
     state = _view(opening: true, loading: true);
     await again();
   }
@@ -991,14 +1010,19 @@ class AgentChatController extends Notifier<AgentChatView> {
   void _adopt(AgentAttachment attachment) {
     final session = attachment.session;
     _turn = session.turn;
+    final replacedWindow = !identical(_history, attachment.history);
+    _history = attachment.history;
+    _readingEarlier = null;
     // The log already on screen (kept from last time) changes nothing there,
     // and is in the cache as it is.
-    if (_touched || _key != session.key || !_sameLog(_events, attachment.events)) {
+    if (_touched || replacedWindow || _key != session.key || !_sameLog(_events, attachment.events)) {
       _transcript.reset(attachment.events);
       _touched = false;
       _unsaved = true;
     }
     _reconcileRunning(attachment.events, idle: attachment.idle);
+    // A reported session total can predate every turn in the first window.
+    _reportedCost(session.cost);
     if (!_transcript.running) _finishIdleWait();
     _events = List.of(attachment.events);
     _settledAt = _events.length;
@@ -1025,6 +1049,52 @@ class AgentChatController extends Notifier<AgentChatView> {
     _save();
     // The agent's settings page offers what its sessions offer.
     unawaited(ref.read(agentChatDefaultsProvider(_backend).notifier).learn(attachment.capabilities));
+  }
+
+  /// Adds a page to the *current* log. New events, an input awaiting its
+  /// receipt and a stop request can all arrive while the page is in flight.
+  Future<void> loadEarlier() async {
+    final cursor = _history, channel = _channel, session = state.session;
+    if (cursor == null ||
+        channel == null ||
+        session == null ||
+        _readingEarlier != null ||
+        !state.connected ||
+        state.opening ||
+        _parked) {
+      return;
+    }
+    _readingEarlier = cursor;
+    bool current() => ref.mounted && identical(state.session, session) && identical(_readingEarlier, cursor);
+    void publish() {
+      state = _view(stopping: state.stopping, error: state.error, retryable: state.retryable);
+    }
+
+    publish();
+    try {
+      final page = await channel.earlier(session, cursor);
+      if (!current()) return;
+      _history = page.history;
+      _events = page.prepend(cursor, _events);
+      _transcript.replayWithEarlier(_events);
+      _commandsRevision = _transcript.commandsRevision;
+      _unsaved = true;
+      if (!_transcript.running) _save();
+    } catch (error) {
+      if (!current()) return;
+      if (error is DshRemoteException && (error.code == 'agent-backends/history-expired' || _notLive(error))) {
+        _history = _readingEarlier = null;
+        publish();
+        await _open(_conversationOf(session), _generation, wake: _Wake.never, quiet: true);
+      } else if (state.connected && !_parked) {
+        _toasts.add(_describe(error));
+      }
+    } finally {
+      if (current()) {
+        _readingEarlier = null;
+        publish();
+      }
+    }
   }
 
   /// Whether [a] and [b] are one log: as long, and alike at both ends.
@@ -1090,6 +1160,7 @@ class AgentChatController extends Notifier<AgentChatView> {
     if (session == null) return;
     _transcript.settleRunning();
     _transcript.status = 'disposed';
+    _history = _readingEarlier = null;
     _touched = true;
     _turn = null;
     state = _view(session: null, saved: _conversationOf(session), error: retryingSubmit ? null : _releasePending());
@@ -1131,6 +1202,11 @@ class AgentChatController extends Notifier<AgentChatView> {
     if (!here() || modelPick != _modelPick) return;
     if (model != null && !await _switchModel(key, model)) return;
     if (effort != null && here() && effortPick == _effortPick) {
+      // Older Hosts omit the per-model list. Only a declared list (including
+      // an explicitly empty one) rules out the saved pick.
+      final selected = model ?? state.model;
+      final levels = state.capabilities.models.where((row) => row.id == selected).firstOrNull?.efforts;
+      if (levels != null && effort.$1 != null && !levels.any((e) => e.id == effort.$1)) return;
       await _switchEffort(key, effort.$1);
     }
   }
@@ -1242,9 +1318,13 @@ class AgentChatController extends Notifier<AgentChatView> {
     _ => false,
   };
 
+  void _reportedCost(AgentSessionCost? cost) {
+    if (cost != null) _transcript.cost = (amount: cost.amount.toDouble(), currency: cost.currency);
+  }
+
   void _onPush(AgentChannelPush push) {
     switch (push) {
-      case AgentEventsPush(:final key, :final events, :final turn, :final endedTurn, :final reset)
+      case AgentEventsPush(:final key, :final events, :final turn, :final endedTurn, :final reset, :final cost)
           when key == state.session?.key:
         final wasRunning = _transcript.running;
         final current = _turn;
@@ -1261,6 +1341,9 @@ class AgentChatController extends Notifier<AgentChatView> {
             events.any((e) => e['type'] == 'turn.start' && e['parentCallId'] == null)) {
           _turn = turn;
         }
+        if (reset || events.any((e) => e['type'] == 'session.reset' && e['parentCallId'] == null)) {
+          _history = _readingEarlier = null;
+        }
         if (reset) {
           _transcript.reset(events);
           _touched = false;
@@ -1272,11 +1355,10 @@ class AgentChatController extends Notifier<AgentChatView> {
           if (idle) _reconcileRunning(events, idle: true);
           _events.addAll(events);
         }
+        _reportedCost(cost);
         if (!_transcript.running && turn == null) _turn = null;
         _unsaved = true;
-        final hadPending = _pending != null;
-        _settlePending();
-        final pendingSettled = hadPending && _pending == null;
+        final pendingSettled = _settlePending();
         var hasToast = false;
         for (final toast in _transcript.takeToasts()) {
           hasToast = true;
@@ -1338,13 +1420,17 @@ class AgentChatController extends Notifier<AgentChatView> {
   // Leave the decision to resend to the user.
   String? _releasePending() {
     if (_pending == null) return null;
+    if (_awaitingRecord) _unconfirmedId = _submittedId;
     _pending = null;
     return appL10n.agentSubmitUnsure;
   }
 
-  void _settlePending() {
-    final id = _pending?.requestId;
-    if (id != null && (_transcript.recorded(id) || _transcript.queued.any((item) => item.id == id))) _pending = null;
+  bool _settlePending() {
+    final id = _pending?.requestId ?? _unconfirmedId;
+    if (id == null || !(_transcript.recorded(id) || _transcript.queued.any((item) => item.id == id))) return false;
+    _pending = null;
+    _unconfirmedId = null;
+    return true;
   }
 
   AgentChatView _view({
@@ -1376,9 +1462,11 @@ class AgentChatController extends Notifier<AgentChatView> {
       loading: (loading ?? false) && _events.isEmpty,
       stopping: stopping ?? false,
       connected: connected ?? state.connected,
-      error: error,
+      error: error ?? (_unconfirmedId == null ? null : appL10n.agentSubmitUnsure),
       retryable: retryable && error != null,
       conversation: _conversation,
+      hasEarlier: _history != null,
+      loadingEarlier: _readingEarlier != null,
     );
   }
 
@@ -1422,6 +1510,7 @@ class AgentChatController extends Notifier<AgentChatView> {
       return false;
     }
     final id = 'm${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1 << 20)}';
+    _unconfirmedId = null;
     _pending = PendingPrompt(
       requestId: id,
       text: trimmed,
@@ -1534,7 +1623,8 @@ class AgentChatController extends Notifier<AgentChatView> {
             _Problem.unsure || _Problem.timeout || _Problem.offline => true,
             _ => false,
           };
-      state = _view(error: unsure ? appL10n.agentSubmitUnsure : _describe(error));
+      if (unsure) _unconfirmedId = id;
+      state = _view(error: unsure ? null : _describe(error));
       return submitted;
     }
   }
@@ -1553,22 +1643,53 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// `/login` runs the backend's own sign-in (its steps arrive as a card)
   /// instead of going to the model; false when the backend has none.
   Future<bool> _login(AgentChannel channel) async {
+    final generation = _generation;
+    bool current() => ref.mounted && generation == _generation && identical(_channel, channel);
     try {
+      final ready = await _reattach();
+      if (!current()) return true;
+      if (!ready) {
+        state = _view(error: appL10n.agentBackendOffline);
+        return true;
+      }
       if (state.session == null) {
-        if (!await _reattach()) return false;
+        if (state.opening) return true;
         state = _view(opening: true, waking: state.saved != null);
-        await _session(channel, _generation);
+        await _session(channel, generation);
+        if (!current()) return true;
       }
       if (!state.capabilities.login) return false;
+      final session = state.session;
+      if (session == null || identical(_loginSession, session)) return true;
+      _loginSession = session;
+      bool attached() => current() && identical(state.session, session);
+      if (state.error != null) state = _view(stopping: state.stopping);
       unawaited(
-        channel.login(state.session!.key).catchError((Object error) {
-          if (ref.mounted) state = _view(error: _describe(error));
-        }),
+        channel
+            .login(session.key)
+            .then((_) async {
+              // agy can switch between API key and OAuth without reattaching the chat.
+              if (!attached() || _backend != 'acp:agy') return;
+              try {
+                final caps = await channel.sessionCapabilities(session.key);
+                if (attached() && caps.rateLimits != state.capabilities.rateLimits) {
+                  state = state.withCapabilities(caps);
+                }
+              } on DshException {
+                // Older hosts cannot refresh capabilities. The sign-in itself succeeded.
+              }
+            })
+            .catchError((Object error) {
+              if (attached()) state = _view(error: _describe(error));
+            })
+            .whenComplete(() {
+              if (identical(_loginSession, session)) _loginSession = null;
+            }),
       );
     } on _Superseded {
       return true;
     } catch (error) {
-      if (ref.mounted) state = _view(error: _describe(error));
+      if (current()) state = _view(error: _describe(error));
     }
     return true;
   }
@@ -1603,7 +1724,9 @@ class AgentChatController extends Notifier<AgentChatView> {
 
   /// The banner's ×.
   void dismissError() {
-    if (state.error != null) state = _view(opening: state.opening, loading: state.loading, stopping: state.stopping);
+    if (state.error == null) return;
+    _unconfirmedId = null;
+    state = _view(opening: state.opening, loading: state.loading, stopping: state.stopping);
   }
 
   /// DSH's approval card answered: the backend's own option of that kind.
@@ -1815,9 +1938,12 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// With what fills each part, where the agent can tell.
   Future<AgentContextUsage?> contextUsage() async {
     final key = state.session?.key;
-    if (key == null || _channel == null || !state.capabilities.context) return null;
+    final channel = _channel;
+    final caps = state.capabilities;
+    if (key == null || channel == null) return null;
     try {
-      return await _channel!.contextUsage(key, full: true);
+      if (caps.rateLimits) await channel.refreshRateLimits(key);
+      return caps.context ? await channel.contextUsage(key, full: true) : null;
     } catch (_) {
       return null;
     }
@@ -1839,6 +1965,18 @@ class AgentChatController extends Notifier<AgentChatView> {
     final key = state.session?.key;
     if (key == null || _channel == null) return null;
     return _channel!.inventory(key);
+  }
+
+  /// Existing panels may outlive a host switch or session restart.
+  Future<Object?> workspaceFile(String key, String instance, Map<String, Object?> args) async {
+    final channel = _channel;
+    final generation = _generation;
+    if (channel == null || state.session?.key != key || state.session?.instanceId != instance) {
+      throw const DshClosedException('The workspace session changed');
+    }
+    final value = await channel.request('workspace-file', {...args, 'key': key, 'instanceId': instance});
+    if (!ref.mounted || generation != _generation) throw const DshClosedException('The workspace session changed');
+    return value;
   }
 
   /// One of [inventory]'s instruction files, as the Host reads it.
@@ -1940,6 +2078,18 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// the phone kept of it. Attached where it runs on the Host; where it does
   /// not, it stays asleep, and its agent is only started here when the phone
   /// kept nothing of it (its history has to come from somewhere).
+  /// A notification can arrive before the connection is ready. Keep that
+  /// selection for the regular cold restore, without waking an idle process.
+  void openNotification(String id) {
+    final known = _recalled[_keyPref(_host, _backend)];
+    final saved = known?.sessionId == id ? known! : (sessionId: id, cwd: '', title: '');
+    if (_channel == null) {
+      unawaited(_remember(saved));
+      return;
+    }
+    unawaited(resume(AgentSessionSummary(id: id, cwd: saved.cwd, title: saved.title), attachOnly: true));
+  }
+
   /// A live inbox item may have ended since it was shown. [attachOnly]
   /// checks for it even on a cached chat and never starts a new process.
   Future<void> resume(AgentSessionSummary summary, {bool attachOnly = false}) async {
@@ -1990,6 +2140,7 @@ class AgentChatController extends Notifier<AgentChatView> {
   String _describe(Object error) => switch (_problemOf(_backend, error)) {
     _Problem.tooMany => appL10n.agentOpenTooMany,
     _Problem.notInstalled => appL10n.agentOpenNotInstalled(_label),
+    _Problem.cwdUnavailable => appL10n.agentOpenCwdMissing,
     _Problem.signIn => appL10n.agentOpenSignIn(_label),
     _Problem.timeout => appL10n.agentOpenTimeout,
     _Problem.offline => appL10n.agentBackendOffline,
@@ -2013,7 +2164,7 @@ class _Superseded implements Exception {
   const _Superseded();
 }
 
-enum _Problem { tooMany, notInstalled, signIn, timeout, offline, gone, ended, unsure, other }
+enum _Problem { tooMany, notInstalled, cwdUnavailable, signIn, timeout, offline, gone, ended, unsure, other }
 
 final _saysGone = RegExp(
   r'(找不到|未找到).*(会话|转录)|(session|thread|conversation|transcript)[^.]* not found|no conversation found',
@@ -2034,6 +2185,8 @@ _Problem _problemOf(String backend, Object error) {
         return _Problem.tooMany;
       case 'not-installed':
         return _Problem.notInstalled;
+      case 'cwd-unavailable':
+        return _Problem.cwdUnavailable;
       case 'login-required':
         return _Problem.signIn;
       case 'not-found':

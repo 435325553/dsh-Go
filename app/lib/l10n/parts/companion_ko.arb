@@ -892,5 +892,14 @@
   "companionScreenLastOcr": "지난번에 텍스트를 읽지 못했어요. 기기의 문자 인식을 확인하세요",
   "companionScreenLastPhoneBusy": "지난번에는 휴대전화가 제어 중이어서 화면 확인을 건너뛰었어요",
   "companionVoiceLastHttpFailure": "최근 음성 요청 실패",
-  "companionVoiceLimitHint": "요청이 너무 많습니다. 잠시 후 다시 시도하거나 서비스의 동시 요청 한도와 남은 할당량을 확인하세요."
+  "companionVoiceLimitHint": "요청이 너무 많습니다. 잠시 후 다시 시도하거나 서비스의 동시 요청 한도와 남은 할당량을 확인하세요.",
+  "companionTaskDeleteConfirm": "이 종료된 부탁 기록만 삭제할까요? 대화와 기억은 유지됩니다.",
+  "companionTouchReply": "터치에 모델로 응답",
+  "companionTouchReplyHint": "현재 파트너 모델을 하루 최대 20회 사용하며 요금이 부과될 수 있어요. 꺼져 있거나 사용할 수 없으면 기본 대사를 사용해요.",
+  "companionMemoryExchange": "기억 가져오기 및 내보내기",
+  "companionMemoryExchangeHint": "기억 본문만 가져오거나 내보냅니다. 알림, 대화 및 식별 필드는 제외됩니다. JSON을 붙여 넣고 항목 하나를 선택한 뒤 확인하고 저장하세요.",
+  "companionMemoryCopyJson": "기억을 JSON으로 복사",
+  "companionMemoryInvalidJson": "가져올 기억이 없습니다. JSON의 memories와 text 필드를 확인하세요.",
+  "companionRecoverChats": "삭제한 친구의 대화 복구",
+  "companionRecoverChatsHint": "이 휴대전화에는 친구 팩이 없습니다. 이 기기에 저장된 친구 대화 연결을 모두 해제할까요? 대화는 각 호스트 목록으로 돌아가며 보관한 대화는 보관함에 남습니다."
 }

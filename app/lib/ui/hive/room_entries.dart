@@ -147,9 +147,15 @@ List<RoomEntry> roomEntries(HiveRoom room, List<HiveEvent> events) {
       case HiveEventKind.need:
         entries.add(RoomAsked(event, goesOn: same));
       case HiveEventKind.done:
-        final task = tasks[event.task?.id] ?? event.task;
-        if (task != null) completed.add(task.id);
-        entries.add(task == null ? RoomNote(event) : RoomFinished(event, task, completed.length, tasks.length));
+        if (tasks[event.task?.id] case final task?) {
+          completed.add(task.id);
+          entries.add(RoomFinished(event, task, completed.length, tasks.length));
+        } else if (event.task case final archived?) {
+          // The report stays in the conversation, outside the current board's progress.
+          entries.add(RoomFinished(event, archived, 0, 0));
+        } else {
+          entries.add(RoomNote(event));
+        }
       default:
         entries.add(RoomNote(event));
     }

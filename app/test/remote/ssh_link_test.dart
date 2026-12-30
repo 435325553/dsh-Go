@@ -42,6 +42,7 @@ void main() {
     SshHostConfig config = sampleSsh,
     HostKeyPrompter? prompt,
     HostKeyPinner? pin,
+    Future<bool> Function()? hasRunningAgentHost,
     Backoff? backoff,
     bool retryFirstOpen = true,
     SshSecrets secrets = const SshSecrets(password: 'pw'),
@@ -52,6 +53,7 @@ void main() {
       loadSecrets: () async => secrets,
       promptHostKey: prompt,
       pinHostKey: pin,
+      hasRunningAgentHost: hasRunningAgentHost,
       transportFactory: server.connect,
       connectClient: connector.call,
       backoff: backoff ?? quick(),
@@ -510,6 +512,67 @@ void main() {
     expect(server.last.scripts, isEmpty);
     expect(server.last.tunnels, isEmpty);
     expect(connector.calls, isEmpty);
+  });
+
+  test('attach-only can use an independent Agent Host after 401, then retry DSH on the same SSH link', () async {
+    server.remote.pid = 500;
+    connector.failNext.add(const DshHttpException(401, 'denied', stage: DshHttpStage.tokenExchange));
+    var probes = 0;
+    final l = link(
+      config: sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: server.remote.port),
+      secrets: const SshSecrets(password: 'pw', attachToken: 'fixture'),
+      hasRunningAgentHost: () async => ++probes == 1,
+    );
+    final agents = await l.open();
+    expect(l.hasDsh, isFalse);
+    expect(l.status.isConnected, isTrue);
+    expect(l.status.error?.kind, HostLinkErrorKind.loginFailed);
+    expect(l.endpoint, isNull);
+    expect(l.config.dshMode, SshDshMode.attachOnly);
+    final upgraded = l.clients.first;
+    l.retry();
+    final dsh = await upgraded;
+    expect(dsh, isNot(same(agents)));
+    expect(l.currentClient, same(dsh));
+    expect(l.hasDsh, isTrue);
+    expect(l.status.error, isNull);
+    expect(server.connects, hasLength(1));
+    expect(probes, 1);
+    expect(connector.calls, hasLength(2));
+    expect(server.last.scripts, isEmpty);
+  });
+
+  test('losing an attached DSH replaces the previous client and retries only DSH', () async {
+    server.remote.pid = 500;
+    final l = link(
+      config: sampleSsh.copyWith(dshMode: SshDshMode.attachOnly, remotePort: server.remote.port),
+      secrets: const SshSecrets(password: 'pw', attachToken: 'fixture'),
+      hasRunningAgentHost: () async => true,
+    );
+    final dsh = await l.open();
+    server.remote.killServer();
+    final downgraded = l.clients.first;
+    l.retry();
+    final agents = await downgraded.timeout(const Duration(seconds: 5));
+    expect(agents, isNot(same(dsh)));
+    expect(l.hasDsh, isFalse);
+    expect(l.status.error?.kind, HostLinkErrorKind.tunnelFailed);
+    expect(server.connects, hasLength(1));
+    expect(server.remote.launches, 0);
+  });
+
+  test('an absent Agent Host or one whose probe fails preserves the original DSH failure', () async {
+    for (final bool throws in [false, true]) {
+      final l = link(
+        config: sampleSsh.copyWith(dshMode: SshDshMode.attachOnly),
+        secrets: const SshSecrets(attachToken: 'fixture'),
+        hasRunningAgentHost: () async => throws ? throw const DshTransportException('offline') : false,
+      );
+      await expectLater(l.open(), throwsA(isA<HostLinkError>()));
+      expect(l.status.error?.kind, HostLinkErrorKind.tunnelFailed);
+      expect(l.status.phase, HostLinkPhase.failed);
+      expect(l.currentClient, isNull);
+    }
   });
 
   test('attach-only missing token fails without bootstrap', () async {

@@ -346,11 +346,14 @@ class _AssistantMessageState extends State<AssistantMessage> {
                   builder: (context, ref, _) {
                     final id = widget.item.key;
                     final reading = ref.watch(readAloudProvider.select((s) => s.id == id ? s : const ReadAloudState()));
+                    final (hideFork, hideRegenerate) = ref.watch(
+                      settingsProvider.select((s) => (s.hideReplyFork, s.hideReplyRegenerate)),
+                    );
                     return ReplyActionRow(
                       // Copy / share carry a one-line summary of each visual
                       // reply, never its raw JSON.
                       text: () => dshUiPlainText(text),
-                      onBranch: widget.onBranch,
+                      onBranch: hideFork ? null : widget.onBranch,
                       branching: widget.branching,
                       onShare: () => shareReply(context, widget.item),
                       onReadAloud: isDesktop
@@ -360,7 +363,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
                       onPauseReading: reading.canPause
                           ? () => ref.read(readAloudProvider.notifier).togglePause(id)
                           : null,
-                      onRegenerate: widget.onRegenerate,
+                      onRegenerate: hideRegenerate ? null : widget.onRegenerate,
                       regenerating: widget.regenerating,
                       onMore: () => _menu(text),
                       trailing: widget.footnote,

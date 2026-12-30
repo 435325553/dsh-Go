@@ -51,10 +51,18 @@ class RuntimeManifestTest {
         val manifest = RuntimeManifest.fromJson(metadata().put("rootfs", "rootfs.tar.gz"))
         assertEquals(listOf("rootfs.tar.gz"), manifest.archives.map { it.asset })
         assertNull(manifest.archives.single().sha256)
+        assertNull(manifest.shimSha256)
         assertEquals(-1L, manifest.archives.single().bytes)
         assertEquals(manifest.archives, manifest.archivesForInstall(true))
         assertEquals(listOf("proot", "-r", "{rootfs}"), manifest.launchArgv)
         assertEquals(mapOf("HOME" to "/root"), manifest.launchEnv)
+    }
+
+    @Test fun launcherDigestComesFromLaunchNotArchive() {
+        val json = layered()
+        val expected = "c".repeat(64)
+        json.getJSONObject("launch").put("shimSha256", expected)
+        assertEquals(expected, RuntimeManifest.fromJson(json).shimSha256)
     }
 
     @Test fun layeredManifestSelectsBaseAndEngineForFirstInstallButOnlyEngineForUpgrade() {

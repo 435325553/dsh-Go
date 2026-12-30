@@ -183,7 +183,9 @@ class SafPathResolver(
         repeat(maxLinks) { hop ->
             val pool = try { poolTarget(target, parent) } catch (_: SecurityException) { null }
             if (pool == null || hop > 0 && pool.kind != SafPoolKind.PROOT) return null
-            val file = poolFile(pool)
+            // During recovery the whole pool may have been lost. Treat its
+            // dangling aliases like absent objects, without masking I/O errors.
+            val file = try { poolFile(pool) } catch (_: FileNotFoundException) { return null }
             when (posix.lstat(file)?.kind) {
                 SafNodeKind.REGULAR -> return file
                 SafNodeKind.SYMLINK -> {

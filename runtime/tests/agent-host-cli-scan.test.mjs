@@ -208,6 +208,7 @@ test('readPosixLoginShellEnv whitelists shell, falls back from -ilc to -lc, and 
 
 test('login shell output includes its own sentinel in JSON and may split a UTF-8 path across chunks', async () => {
   const loginPath = '/home/用户/bin';
+  const proxy = 'http://127.0.0.1:8123';
   const result = await resolveCliEnvironment({
     baseEnv: { SHELL: '/bin/bash', PATH: '/bin' },
     platform: 'linux', home: '/home/tester', execPath: '/app/node',
@@ -215,7 +216,9 @@ test('login shell output includes its own sentinel in JSON and may split a UTF-8
       const child = new EventEmitter();
       child.stdout = new EventEmitter();
       const mark = env.DSH_GO_ENV_MARK;
-      const payload = JSON.stringify({ ...env, PATH: loginPath, DSH_HOME: '/work/dsh' });
+      const payload = JSON.stringify({
+        ...env, PATH: loginPath, DSH_HOME: '/work/dsh', HTTP_PROXY: proxy, HTTPS_PROXY: proxy,
+      });
       const bytes = Buffer.from('Welcome!\n' + mark + payload + mark + '\n');
       const split = bytes.indexOf('用') + 1;
       queueMicrotask(() => {
@@ -229,7 +232,30 @@ test('login shell output includes its own sentinel in JSON and may split a UTF-8
   assert.equal(result.loginPath, loginPath);
   assert.equal(result.delta.PATH, loginPath + ':/bin:/app');
   assert.equal(result.delta.DSH_HOME, '/work/dsh');
+  assert.equal(result.delta.HTTP_PROXY, proxy);
+  assert.equal(result.delta.HTTPS_PROXY, proxy);
   assert.equal(result.env.DSH_GO_ENV_MARK, undefined);
+});
+
+test('#4430 POSIX login keeps an engine proxy and carries shell proxy defaults without unrelated variables', async () => {
+  const result = await resolveCliEnvironment({
+    platform: 'linux', home: '/home/tester', execPath: '/app/node',
+    baseEnv: { SHELL: '/bin/bash', PATH: '/bin', HTTPS_PROXY: 'http://127.0.0.1:8123' },
+    spawnImpl: (_shell, _args, { env }) => {
+      const mark = env.DSH_GO_ENV_MARK;
+      const output = JSON.stringify({
+        ...env, https_proxy: 'http://127.0.0.1:9999', http_proxy: 'http://127.0.0.1:8124',
+        NO_PROXY: 'localhost,127.0.0.1', ALL_PROXY: 'socks5://127.0.0.1:8125', OTHER_VALUE: 'unused',
+      });
+      return fakeChildProcess({ stdout: mark + output + mark });
+    },
+  });
+  assert.equal(result.env.HTTPS_PROXY, 'http://127.0.0.1:8123');
+  assert.equal(result.env.https_proxy, undefined);
+  assert.equal(result.delta.http_proxy, 'http://127.0.0.1:8124');
+  assert.equal(result.delta.NO_PROXY, 'localhost,127.0.0.1');
+  assert.equal(result.delta.ALL_PROXY, 'socks5://127.0.0.1:8125');
+  for (const key of ['OTHER_VALUE', 'https_proxy', 'HTTPS_PROXY']) assert(!Object.hasOwn(result.delta, key));
 });
 
 test('CliEnvironmentManager caches within TTL and forces re-read on refresh=true', async () => {

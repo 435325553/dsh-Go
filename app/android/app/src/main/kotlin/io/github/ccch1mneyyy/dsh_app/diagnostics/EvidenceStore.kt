@@ -64,7 +64,9 @@ internal class EvidenceStore(private val directory: File) {
             "PlatformException", "MissingPluginException", "FlutterError", "AssertionError", "SocketException",
             "HttpException", "FileSystemException", "UnsupportedError", "OtherError",
         )
-        private val location = Regex("package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\\.dart:[0-9]{1,7}(?::[0-9]{1,7})?")
+        private val location = Regex(
+            "package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\\.dart:[0-9]{1,7}(?::[0-9]{1,7})?|aot:0x[0-9a-f]{1,16}"
+        )
 
         fun sanitize(kind: String, fields: Map<*, *>, at: Long): Map<String, Any?>? {
             if (at < 0) return null

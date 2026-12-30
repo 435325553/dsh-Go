@@ -69,7 +69,7 @@ object DirectLaunch {
         return Selection(reason == null, reason)
     }
 
-    /** PRoot 5.1 on Linux 3.18 can misclassify the syscall stop order and abort in
+    /** PRoot 5.1 on Linux 3.18 and 4.4 can misclassify the syscall stop order and abort in
      * handle_tracee_event. Use PRoot's standard tracing path on those kernels.
      * The variable belongs to the PRoot host, before the guest's env -i. */
     internal fun prepareProotHost(
@@ -78,7 +78,8 @@ object DirectLaunch {
         kernelRelease: String,
         hasApex: Boolean,
     ) {
-        if (kernelRelease == "3.18" || kernelRelease.startsWith("3.18.")) {
+        if (kernelRelease == "3.18" || kernelRelease.startsWith("3.18.") ||
+            kernelRelease == "4.4" || kernelRelease.startsWith("4.4.")) {
             env["PROOT_NO_SECCOMP"] = "1"
         }
         if (!hasApex) {

@@ -11,17 +11,33 @@ import '../common/search_capsule.dart';
 import '../common/sheet_title_bar.dart';
 import '../shell/sessions_drawer.dart' show sessionTitle;
 
+/// A replacement watch can resume a selection only for the same room owner.
+/// Without an account identity, keep it on the original live watch.
+bool sameDshSessionSource(HiveSource current, HiveSource selected) {
+  final watch = current.watch;
+  if (watch == null || !current.direct || current.host != selected.host || current.view.id != selected.view.id) {
+    return false;
+  }
+  return identical(watch, selected.watch) || watch.roomOwner != null && watch.roomOwner == selected.watch?.roomOwner;
+}
+
 Future<List<SessionSummary>?> showExistingDshSheet(
   BuildContext context, {
   required HiveSource source,
   required Set<String> taken,
   required int remaining,
   required bool replaceDefaults,
+  String? submitLabel,
 }) => showAppSheet<List<SessionSummary>>(
   context,
   heightFactor: .9,
-  builder: (_) =>
-      _ExistingSessions(source: source, taken: taken, remaining: remaining, replaceDefaults: replaceDefaults),
+  builder: (_) => _ExistingSessions(
+    source: source,
+    taken: taken,
+    remaining: remaining,
+    replaceDefaults: replaceDefaults,
+    submitLabel: submitLabel,
+  ),
 );
 
 class _ExistingSessions extends ConsumerStatefulWidget {
@@ -30,12 +46,14 @@ class _ExistingSessions extends ConsumerStatefulWidget {
     required this.taken,
     required this.remaining,
     required this.replaceDefaults,
+    this.submitLabel,
   });
 
   final HiveSource source;
   final Set<String> taken;
   final int remaining;
   final bool replaceDefaults;
+  final String? submitLabel;
 
   @override
   ConsumerState<_ExistingSessions> createState() => _ExistingSessionsState();
@@ -53,18 +71,11 @@ class _ExistingSessionsState extends ConsumerState<_ExistingSessions> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final l10n = context.l10n, submit = widget.submitLabel ?? context.l10n.commonDone;
     final host = ref.watch(activeHostProvider);
     final source = ref
         .watch(hiveSourcesProvider)
-        .where(
-          (device) =>
-              device.direct &&
-              device.host == host &&
-              device.host == widget.source.host &&
-              device.view.id == widget.source.view.id &&
-              device.watch != null,
-        )
+        .where((device) => device.host == host && sameDshSessionSource(device, widget.source))
         .firstOrNull;
     final history = source == null ? null : ref.watch(sessionsProvider);
     final rows = <String, SessionSummary>{
@@ -106,7 +117,7 @@ class _ExistingSessionsState extends ConsumerState<_ExistingSessions> {
                     onPressed: _selected.isEmpty || missing
                         ? null
                         : () => Navigator.of(context).pop([for (final key in _selected) rows[key]!]),
-                    child: Text(_selected.isEmpty ? l10n.commonDone : '${l10n.commonDone} (${_selected.length})'),
+                    child: Text(_selected.isEmpty ? submit : '$submit (${_selected.length})'),
                   ),
               ],
             ),

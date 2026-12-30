@@ -10,7 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import '../../state/agent_backend_state.dart' show activeAgentBackendProvider;
+import '../../state/agent_backend_state.dart' show activeAgentBackendProvider, agentChatProvider;
+import '../../state/agent_workspace.dart';
 import '../../state/bots_state.dart';
 import '../../state/host_display_order.dart';
 import '../../state/sessions_state.dart';
@@ -21,6 +22,7 @@ import '../common/overview_card.dart';
 import '../common/pressable.dart';
 import '../common/search_capsule.dart';
 import '../common/tile_grid.dart';
+import '../session/agent_conversation_panel.dart' show openAgentDetail;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -78,17 +80,29 @@ class _AllFeaturesPageState extends ConsumerState<AllFeaturesPage> {
     final l10n = context.l10n;
     final dshAvailable = ref.watch(dshFeaturesAvailableProvider);
     // An external agent's chat on screen is no DSH conversation to act on.
-    final sessionId = !dshAvailable || ref.watch(activeAgentBackendProvider) != null
+    final agent = ref.watch(activeAgentBackendProvider);
+    final sessionId = dshAvailable && agent == null ? ref.watch(currentSessionProvider) : null;
+    final workspace = agent == null ? null : ref.watch(activeAgentWorkspaceProvider);
+    final agentTitle = agent == null
         ? null
-        : ref.watch(currentSessionProvider);
+        : ref.watch(agentChatProvider.select((v) => v.sessionId == null ? null : v.title ?? agent));
+    String? target(FeatureItem item) => item.agentFiles ? workspace?.id ?? sessionId : sessionId;
+    bool agentDetail(FeatureItem item) => item.id == 'session-detail' && agentTitle != null;
+    String? disabled(FeatureItem item) {
+      if (agent == null || !item.needsSession) return null;
+      if (item.agentFiles) return l10n.botsBrowseUnsupported;
+      return item.agentFeature ? null : l10n.catalogDshChatOnly;
+    }
+
     final title = sessionId == null
         ? null
         : ref.watch(sessionsProvider).value?.where((s) => s.sessionId == sessionId).firstOrNull?.projections.title;
 
     void openWeb(FeatureItem item) => ref.read(dshWebOpenerProvider)(context, ref, item.webFor(sessionId)!);
     void open(FeatureItem item) {
+      if (agentDetail(item)) return openAgentDetail(context);
       if (item.native case final page?) {
-        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page(sessionId)));
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page(target(item))));
       } else if (item.action case final action?) {
         unawaited(Future.sync(() => action(context, ref, sessionId)));
       } else {
@@ -116,7 +130,8 @@ class _AllFeaturesPageState extends ConsumerState<AllFeaturesPage> {
           for (final item in shown)
             FeatureTileFor(
               item: item,
-              enabled: !item.needsSession || sessionId != null,
+              enabled: !item.needsSession || target(item) != null || agentDetail(item),
+              disabledMessage: disabled(item),
               onOpen: () => open(item),
               onOpenWeb: dshAvailable && item.hasNative && item.web != null ? () => openWeb(item) : null,
             ),
@@ -175,8 +190,12 @@ class _AllFeaturesPageState extends ConsumerState<AllFeaturesPage> {
                   action: (l10n.searchSettingsHint, () => openAllSettings(context, query: _search.text.trim())),
                 )
               : tiles(matches),
-        if (matches == null && dshAvailable)
-          _ConversationCard(sessionId: sessionId, title: (title?.trim().isNotEmpty ?? false) ? title!.trim() : null),
+        if (matches == null && (dshAvailable || agentTitle != null))
+          _ConversationCard(
+            agent: agentTitle,
+            sessionId: sessionId,
+            title: (title?.trim().isNotEmpty ?? false) ? title!.trim() : null,
+          ),
         if (matches == null)
           for (final section in ordered) ...[
             FeatureGroupLabel(
@@ -301,6 +320,7 @@ class FeatureTileFor extends ConsumerWidget {
     required this.onOpen,
     this.onOpenWeb,
     this.enabled = true,
+    this.disabledMessage,
   });
 
   final FeatureItem item;
@@ -312,6 +332,7 @@ class FeatureTileFor extends ConsumerWidget {
   /// Secondary way in for items that have both.
   final VoidCallback? onOpenWeb;
   final bool enabled;
+  final String? disabledMessage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -326,7 +347,7 @@ class FeatureTileFor extends ConsumerWidget {
       },
       tint: tint,
       title: item.title,
-      subtitle: enabled ? item.summary : l10n.catalogOpenChatFirst,
+      subtitle: enabled ? item.summary : disabledMessage ?? l10n.catalogOpenChatFirst,
       enabled: enabled,
       // 「网页版」 itself needs no badge saying so.
       badge: unread > 0
@@ -351,7 +372,9 @@ class FeatureTileFor extends ConsumerWidget {
 /// The hub's overview: which conversation the 「当前对话」 tiles act on; a tap
 /// goes back to it.
 class _ConversationCard extends ConsumerWidget {
-  const _ConversationCard({required this.sessionId, this.title});
+  const _ConversationCard({required this.sessionId, this.title, this.agent});
+
+  final String? agent;
 
   final String? sessionId;
   final String? title;
@@ -359,13 +382,13 @@ class _ConversationCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final open = sessionId != null;
+    final open = sessionId != null || agent != null;
     return OverviewCard(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       leading: OverviewGlyph(open ? AppIcons.chat : AppIcons.conversations, tint: open ? 0 : 7),
-      title: Text(open ? (title ?? l10n.commonUntitledChat) : l10n.catalogNoOpenChat),
+      title: Text(open ? (agent ?? title ?? l10n.commonUntitledChat) : l10n.catalogNoOpenChat),
       subtitle: Text(open ? l10n.catalogOpenChat : l10n.catalogOpenOrCreateChat),
-      onTap: open ? () => openSessionInChat(context, ref, sessionId) : null,
+      onTap: sessionId != null ? () => openSessionInChat(context, ref, sessionId) : null,
     );
   }
 }

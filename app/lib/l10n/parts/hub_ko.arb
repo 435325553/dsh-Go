@@ -346,5 +346,10 @@
   "hubSessionSearchLoaded": "불러온 메시지 검색",
   "hubSessionSearchLoadedEmpty": "불러온 질문과 답변에서 일치하는 항목이 없습니다.",
   "hubCompactColumns": "작은 화면에서 나란히 보기",
-  "hubCompactColumnsHint": "펼친 폴더블이나 작은 태블릿에서 공간이 충분하면 대화 목록을 옆에 표시합니다. 세부 정보를 열면 목록이 아이콘 열로 접힐 수 있습니다."
+  "hubCompactColumnsHint": "펼친 폴더블이나 작은 태블릿에서 공간이 충분하면 대화 목록을 옆에 표시합니다. 세부 정보를 열면 목록이 아이콘 열로 접힐 수 있습니다.",
+  "hubMobileWebEnterSends": "모바일 웹 화면에서 Enter로 전송",
+  "hubMobileWebEnterSendsHint": "업데이트된 내장 DSH 웹 화면에서 사용됩니다. 끄면 Enter로 줄을 바꾸며 켜도 Shift+Enter로 줄을 바꿀 수 있어요.",
+  "hubHideReplyFork": "분기를 더보기 메뉴로 이동",
+  "hubHideReplyRegenerate": "다시 답변을 더보기 메뉴로 이동",
+  "hubSessionQuestionIndex": "내 질문 목록"
 }

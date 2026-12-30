@@ -40,9 +40,20 @@ extension CompanionAgentScreenClassifier on CompanionAgent {
         !isValidModelSelection(catalog, selection)) {
       return null;
     }
+    // Engine shutdown can retire the mux before the provider sees its state
+    // event. A late capability reply must never authorize the next frame.
+    final mux = connection.client.mux;
+    final generation = mux.generation;
+    bool live() =>
+        identical(generation, mux.generation) &&
+        mux.state != DshConnectionState.closed &&
+        mux.state != DshConnectionState.reconnecting &&
+        mux.state != DshConnectionState.unauthorized;
+    if (!live()) return null;
     bool current() =>
         !_disposed &&
         ref.mounted &&
+        live() &&
         identical(scope, ref.read(modelSelectionScopeProvider)) &&
         identical(connection, ref.read(readListLiveConnectionProvider)) &&
         identical(catalog, ref.read(currentModelCatalogProvider)) &&

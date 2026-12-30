@@ -532,7 +532,12 @@ class _ActiveCard extends ConsumerWidget {
               onPressed: () => ref.read(activeHostProvider.notifier).select(defaultHost),
             )
           : null,
-      footer: failed
+      footer: status.isConnected && ssh?.dshMode == SshDshMode.attachOnly && error != null
+          ? Padding(
+              padding: const EdgeInsets.only(left: OverviewCard.inset, right: OverviewCard.inset - 12),
+              child: LinkErrorBox(error: error, action: (l10n.commonRetry, reconnect)),
+            )
+          : failed
           ? Padding(
               padding: const EdgeInsets.only(left: OverviewCard.inset, right: OverviewCard.inset - 12),
               child: LinkErrorBox(
@@ -628,6 +633,7 @@ class _ActiveCard extends ConsumerWidget {
       return why == null ? appL10n.remoteReconnectingEllipsis : appL10n.remoteReconnectReason(why);
     }
     if (status.phase == HostLinkPhase.connected) {
+      if (address != null && status.error != null) return appL10n.remoteAgentsOnlyConnected;
       if (address != null) return appL10n.remoteConnectedSsh(address);
       final path = status.network?.path ?? status.path;
       return path == null ? appL10n.remoteConnectedEncrypted : appL10n.remoteConnectedVia(path.label);

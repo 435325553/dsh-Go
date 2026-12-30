@@ -126,7 +126,11 @@ class PendingNoticeHarness {
     }),
   );
 
-  void running(bool value) => client.events.add(SessionStatusEvent('s', value));
+  void running(bool value) {
+    // A normal turn advances both the follow log and the status stream.
+    if (value) log('turn/start', {'turn': 1});
+    client.events.add(SessionStatusEvent('s', value));
+  }
 
   Future<void> settle(WidgetTester tester) async {
     await tester.pump();

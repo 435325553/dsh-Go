@@ -1,13 +1,17 @@
 // UI verification for Hive seat management (#3873), room deletion (#3905),
 // and SSH agent-host cross-device controls (#3896).
+import 'dart:async';
+
 import 'package:dsh_app/state/hive_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/common/fluid_bits.dart' show RollingCount;
 import 'package:dsh_app/ui/hive/hive_page.dart' show HivePage, hiveClockProvider;
 import 'package:dsh_app/ui/hive/hive_panel.dart';
 import 'package:dsh_app/ui/hive/hive_recipient.dart' show HiveDial;
 import 'package:dsh_app/ui/hive/room_page.dart';
 import 'package:dsh_app/ui/hive/room_side.dart';
+import 'package:dsh_app/ui/hive/room_talk.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -29,6 +33,28 @@ class _ManageWatch extends HiveWatch {
   final renamed = <(String, String, String)>[];
   final rebound = <({String room, String seat, String? agent, String? session, String? cwd, String? mode})>[];
   final deleted = <String>[];
+  final archived = <String>[];
+  @override
+  Object? roomOwner;
+  final preferred = <String>[];
+  final pages = <String>[];
+  Completer<void>? pendingPage;
+
+  @override
+  void preferRoom(String id) => preferred.add(id);
+
+  @override
+  bool hasEarlier(String id) => pendingPage != null;
+
+  @override
+  Future<void> earlier(String id) async {
+    pages.add(id);
+    await pendingPage!.future;
+    pendingPage = null;
+  }
+
+  @override
+  Future<void> archiveBoard(String room) async => archived.add(room);
   Object? renameError;
   DshException? sendError;
 
@@ -77,7 +103,11 @@ class _FixedSettings extends SettingsController {
   AppSettings build() => AppSettings(loaded: true, hiveAcross: across);
 }
 
-({HiveSource source, HiveModel model, HiveRoom room, _ManageWatch watch}) _buildScenario({String codexName = ''}) {
+({HiveSource source, HiveModel model, HiveRoom room, _ManageWatch watch}) _buildScenario({
+  String codexName = '',
+  bool archive = false,
+  bool done = false,
+}) {
   final log = RoomLog();
   for (final raw in <Map<String, Object?>>[
     {
@@ -118,7 +148,30 @@ class _FixedSettings extends SettingsController {
   ]) {
     log.know(RoomRecord.fromJson(raw)!);
   }
+  if (done) {
+    log.know(
+      RoomRecord.fromJson({
+        'id': '5.pc.a',
+        'at': [5, 'pc'],
+        'time': hiveNow - 20000,
+        'by': 'you',
+        'add': {'id': 'test', 'title': 'task'},
+      })!,
+    );
+    log.know(
+      RoomRecord.fromJson({
+        'id': '6.pc.a',
+        'at': [6, 'pc'],
+        'time': hiveNow - 10000,
+        'by': 'codex',
+        'on': '5.pc.a',
+        'task': 'test',
+        'change': {'state': 'done', 'who': 'codex', 'result': 'OK'},
+      })!,
+    );
+  }
   final view = HiveHostView(
+    boardArchive: archive,
     id: 'pc-1',
     name: '书房电脑',
     agents: const [
@@ -158,6 +211,126 @@ Future<void> _pumpApp(WidgetTester tester, Widget home, {List<Override> override
 
 void main() {
   setUpAll(loadTestFonts);
+
+  testWidgets('#4533 visiting a direct room records it once without sending a message', (tester) async {
+    final s = _buildScenario();
+    await _pumpApp(
+      tester,
+      const RoomPage(room: 'r1'),
+      overrides: [
+        hiveSourcesProvider.overrideWithValue([s.source]),
+      ],
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(RoomTalk)));
+    container.invalidate(hiveProvider);
+    await tester.pumpAndSettle();
+    expect(s.watch.preferred, ['r1']);
+    expect(s.watch.sent, isEmpty);
+    expect(find.byKey(const ValueKey('room-earlier')), findsNothing);
+  });
+
+  testWidgets('#4533 same room id on a new account starts without the previous draft or recipient', (tester) async {
+    final first = _buildScenario(), refreshed = _buildScenario(), other = _buildScenario();
+    first.watch.roomOwner = refreshed.watch.roomOwner = 'first';
+    other.watch.roomOwner = 'other';
+    var current = first.source;
+    await _pumpApp(
+      tester,
+      const RoomPage(room: 'r1'),
+      overrides: [
+        hiveSourcesProvider.overrideWith((ref) => [current]),
+      ],
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(RoomTalk)));
+    final dial = find.byType(HiveDial);
+    final input = find.byType(TextField).last;
+    tester.widget<HiveDial>(dial).onChanged('codex');
+    await tester.pumpAndSettle();
+    await tester.enterText(input, 'private draft');
+
+    current = refreshed.source;
+    container.invalidate(hiveSourcesProvider);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, 'private draft');
+    expect(tester.widget<HiveDial>(dial).selected, 'codex');
+
+    current = other.source;
+    container.invalidate(hiveSourcesProvider);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(tester.widget<HiveDial>(dial).selected, isNull);
+    expect(other.watch.sent, isEmpty);
+  });
+
+  testWidgets('#4535 short room offers an explicit earlier page and suppresses duplicate taps', (tester) async {
+    final s = _buildScenario();
+    final page = s.watch.pendingPage = Completer<void>();
+    await _pumpApp(
+      tester,
+      const RoomPage(room: 'r1'),
+      overrides: [
+        hiveSourcesProvider.overrideWithValue([s.source]),
+      ],
+    );
+    final button = find.byKey(const ValueKey('room-earlier'));
+    expect(s.watch.pages, isEmpty);
+    await tester.tap(button);
+    await tester.pump();
+    await tester.tap(button);
+    expect(s.watch.pages, ['r1']);
+    page.complete();
+    await tester.pumpAndSettle();
+    expect(button, findsNothing);
+  });
+
+  testWidgets('#4535 scrolling back keeps the badge for a live reply, not for older rows', (tester) async {
+    final s = _buildScenario();
+    final page = s.watch.pendingPage = Completer<void>();
+    void say(int i) {
+      s.room.log.know(
+        RoomRecord.fromJson({
+          'id': '$i.pc.speech',
+          'at': [i, 'pc'],
+          'time': hiveNow - 40000 + i,
+          'by': 'codex',
+          'say': 'line $i',
+        })!,
+      );
+    }
+
+    for (var i = 40; i <= 80; i++) {
+      say(i);
+    }
+    await _pumpApp(
+      tester,
+      const RoomPage(room: 'r1'),
+      overrides: [
+        hiveSourcesProvider.overrideWithValue([s.source]),
+      ],
+    );
+    final talk = find.byType(RoomTalk);
+    final scroll = find.descendant(of: talk, matching: find.byType(CustomScrollView));
+    final controller = tester.widget<CustomScrollView>(scroll).controller!;
+    final container = ProviderScope.containerOf(tester.element(talk));
+    expect(s.watch.pages, isEmpty);
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    await tester.pump();
+    expect(s.watch.pages, ['r1']);
+    final oldOffset = controller.offset;
+    for (var i = 10; i < 40; i++) {
+      say(i);
+    }
+    say(81);
+    page.complete();
+    container.invalidate(hiveProvider);
+    await tester.pumpAndSettle();
+    expect(s.watch.pages, ['r1']);
+    expect(controller.offset, closeTo(oldOffset, 1));
+    final badge = find.descendant(of: talk, matching: find.byType(RollingCount));
+    expect(tester.widget<RollingCount>(badge).text, '1');
+    expect(find.byKey(const ValueKey('room-earlier')), findsNothing);
+  });
 
   testWidgets('a removed addressee cannot silently turn a directed draft into a broadcast', (tester) async {
     final s = _buildScenario();
@@ -295,6 +468,31 @@ void main() {
     expect(s.watch.removed, [('r1', 'codex')]);
     expect(removedSeats, ['codex']);
   });
+
+  for (final archive in [false, true]) {
+    testWidgets('#4548 RoomSide offers archive only on a capable host (archive=$archive)', (tester) async {
+      final s = _buildScenario(archive: archive, done: true);
+      await _pumpApp(
+        tester,
+        Scaffold(
+          body: RoomSide(room: s.room, model: s.model, now: hiveNow, onEnter: (_) {}, onSayTo: (_) {}),
+        ),
+      );
+      final button = find.byKey(const ValueKey('room-archive-button'));
+      if (!archive) {
+        expect(button, findsNothing);
+        return;
+      }
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(s.watch.archived, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('room-archive-confirm')));
+      await tester.pumpAndSettle();
+      expect(s.watch.archived, ['r1']);
+      expect(s.watch.deleted, isEmpty);
+    });
+  }
 
   testWidgets('RoomSide delete button confirms and invokes deleteRoom + onDeleted (#3905)', (tester) async {
     final s = _buildScenario();

@@ -605,7 +605,12 @@ void main() {
         ],
       );
       try {
-        expect(stopped.read(featureSectionsProvider).expand((s) => s.items).any((i) => i.requiresDsh), isFalse);
+        final items = stopped.read(featureSectionsProvider).expand((s) => s.items);
+        expect(
+          items.where((i) => i.requiresDsh).map((i) => i.id),
+          unorderedEquals(['session-detail', 'artifacts', 'files']),
+          reason: 'Only the three routes backed by the external chat remain available without a DSH host.',
+        );
       } finally {
         stopped.dispose();
       }

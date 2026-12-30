@@ -711,13 +711,32 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
     throw StateError('companion session binding was not saved');
   }
 
+  /// The pack is gone from this phone. Its conversations on every host
+  /// belong back in the drawer, including when removal happened offline.
+  Future<void> releaseRemovedPack(String sourceKey) async {
+    // A shelved character's retired creation can still be waiting on the Host.
+    if (_pending.keys.any((slot) => slot.$2 == _ownershipEpoch && _screenHostForRole(slot.$1, sourceKey) != null)) {
+      retirePending();
+    }
+    await _loaded;
+    if (!ref.mounted) return;
+    final kept = {...state}..removeWhere((key, _) => _screenHostForRole(key, sourceKey) != null);
+    if (kept.length == state.length) return;
+    state = kept;
+    if (!await _save()) throw StateError('companion session binding was not saved');
+  }
+
   /// Phone memory controls cover every host, not only the one now connected.
   /// The old transcripts stay visible on their hosts, but are never continued.
   Future<void> forgetAll() async {
     _ownershipEpoch++;
     _bindingsEpoch++;
+    final previous = state;
     state = const {};
-    await _save();
+    if (!await _save()) {
+      if (ref.mounted && state.isEmpty) state = previous;
+      throw StateError('companion session bindings were not saved');
+    }
   }
 }
 

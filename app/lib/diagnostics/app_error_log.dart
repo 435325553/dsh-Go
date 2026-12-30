@@ -58,6 +58,21 @@ class AppErrorLog {
   static const maxStackLength = 8000;
   static const _maxInputLength = 16000;
 
+  // A split-debug-info stack carries both process addresses and offsets
+  // into the build's image. Only the latter can be symbolized offline.
+  static final _aotFrame = RegExp(
+    r'^[ \t]*#(\d+) +abs +[0-9a-fA-F]+ +virt +([0-9a-fA-F]{1,16})(?=\s|$)',
+    multiLine: true,
+  );
+
+  static String _stack(StackTrace stack) {
+    final text = _text(stack, maxStackLength);
+    if (!text.contains(' virt ')) return text;
+    final frames = _aotFrame.allMatches(text);
+    if (frames.isEmpty) return text;
+    return frames.map((m) => '#${m[1]} (aot:0x${m[2]!.toLowerCase()})').join('\n');
+  }
+
   final DateTime Function() _clock;
   final DiagnosticsChannel _diagnostics;
   final ValueNotifier<int> revision = ValueNotifier(0);
@@ -77,10 +92,7 @@ class AppErrorLog {
       final at = _clock();
       final type = _errorType(error);
       final message = _text(error, maxMessageLength);
-      final trace = _text(
-        stack == StackTrace.empty && error is Error ? error.stackTrace ?? stack : stack,
-        maxStackLength,
-      );
+      final trace = _stack(stack == StackTrace.empty && error is Error ? error.stackTrace ?? stack : stack);
       final previous = _records.lastOrNull;
       final repeated =
           previous != null &&
@@ -149,6 +161,7 @@ class AppErrorLog {
       final stack = frames
           .where((f) => f.startsWith('package:dsh_app/'))
           .followedBy(frames.where((f) => f.startsWith('package:flutter/')))
+          .followedBy(frames.where((f) => f.startsWith('aot:')))
           .take(6)
           .join('\n');
       await _diagnostics.recordAppError(source: record.source.name, errorType: record.errorType, stack: stack);

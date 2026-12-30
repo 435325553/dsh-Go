@@ -25,6 +25,17 @@ class CompanionTalkTest {
         assertEquals(330 + gap, left.left)
     }
 
+    @Test fun losingOverlapAfterTheLiftDoesNotDropThePetOntoTheVisibleKeyboard() {
+        val pet = ScreenRect(930, 1500, 1253, 2180)
+        val top = talkKeyboardTop(true, 380, pet.bottom, null)
+        val up = place(pet, Side.RIGHT, top)
+        assertEquals(1800, top)
+        assertTrue(up.lift > 0)
+        val next = talkKeyboardTop(true, 0, up.bottom, top)
+        assertEquals(up, place(pet, Side.RIGHT, next))
+        assertEquals(0, place(pet, Side.RIGHT, talkKeyboardTop(false, 0, up.bottom, next)).lift)
+    }
+
     @Test fun theKeyboardTakesBothUpAndNothingElseMovesThem() {
         val pet = ScreenRect(930, 1500, 1253, 2180)
         val top = 1800

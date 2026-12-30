@@ -104,5 +104,9 @@
   "channelPairAdd": "Añadir",
   "channelPairValue": "valor",
   "channelUsers": "Usar en estos agentes",
-  "channelUsersNote": "Los chats nuevos de los agentes activados usan este canal; con la pasarela, también pueden usarlo agentes de otro protocolo."
+  "channelUsersNote": "Los chats nuevos de los agentes activados usan este canal; con la pasarela, también pueden usarlo agentes de otro protocolo.",
+  "channelModelDeclared": "Según el servicio",
+  "channelModelTools": "Admite llamadas a herramientas",
+  "channelModelNoTools": "No admite llamadas a herramientas",
+  "channelModelOutputType": "Tipo de salida"
 }

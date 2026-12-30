@@ -149,6 +149,7 @@ class _ModelChannelPageState extends ConsumerState<ModelChannelPage> with FieldP
         name: _draft.resolvedName,
         endpoints: endpoints,
         models: _draft.models,
+        modelDetails: _draft.modelDetails,
         key: key.isEmpty ? null : key,
         piProvider: _draft.piProvider,
         note: _draft.note.text.trim(),

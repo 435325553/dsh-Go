@@ -51,6 +51,7 @@ If Android reports insufficient storage during installation, compare the require
 The Android engine listens on `127.0.0.1` on the phone. It normally uses port 3080 and may choose another port if it is busy. A browser on a computer still needs to sign in after port forwarding with `adb forward`. A 401 response is expected without authentication. Keep launch URLs containing credentials out of logs and issue reports. To use DSH from both devices, you can run it on your computer and add it as a remote host on the phone.
 
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
+- If memory is tight on Android, lower **Local engine heap cap (MiB)** in **Performance**. On the next start, the engine uses the smaller of your cap and the automatic device budget. The cap applies only to the Node old-space heap. Other processes still use memory. A low cap can interrupt long chats. Switch back to **Auto** if needed. An explicit `NODE_OPTIONS` setting takes priority.
 - On Android, **Network proxy** accepts an HTTP or HTTPS proxy address without credentials. It takes effect on the next normal local engine start. Clear the field to restore your previous configuration. See [Terminal](16-terminal.md).
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Start in Safe mode** or viewing logs.
 - **Start when DSH Go opens**: when restoring your last remote host, DSH Go skips the local engine by default. Turn this on to start both. Your explicit choice takes priority. Switching hosts leaves an existing local engine running.
@@ -125,6 +126,7 @@ Shown on Android once the local runtime is unpacked. Exposes directories to exte
 - **Share workspace directory**: lets SAF file managers read and write `/root/workspace` concurrently while the engine runs; turning it off revokes external bookmarks immediately.
 - **Ubuntu rootfs (maintenance mode)**: high-risk repair switch. Stops and locks the engine so external file managers can repair system libraries or configs inside the full rootfs; turn it off when done to resume engine starts.
 - **Back up home directory** is available in maintenance mode even when the engine cannot start. Choose a trusted location outside the shared folders for the unencrypted ZIP. Keep maintenance mode on and pause other apps’ writes until saving finishes. Keep the archive private as it may contain keys, chats and sign-in details.
+  - If you deleted `/root/.l2s`, keep the engine stopped and select **Back up only /root/.dsh**. This saves readable files in that folder, including remaining chat logs, history caches and settings. Links to missing files are skipped. Check `root/.dsh/sessions/` and `root/.dsh/storages/session_projcache/` inside the ZIP. Caches may be incomplete. Export cannot restore deleted files.
 - **Open in file manager**: launches the system file browser, or shows manual mount instructions on ROMs without a native entry.
 
 For everyday sharing, put the files you need in `/root/workspace`. The home directory `/root` also contains chats and settings. Leave maintenance mode off for file transfers. Both switches share directories from the local engine. If the system picker blocks another app’s `Android/data` or `Android/obb` folder, export the files you need from that app to Downloads and open them there.
@@ -176,6 +178,8 @@ It's in Settings too:
 
 On launch, the app reconnects to the host you used last. To start on this phone every time, turn off **Connect to the last host** on the remote hosts page; saved hosts stay, and you can connect to them by hand any time.
 
+If the sidebar keeps showing a reconnecting computer, tap **Retry now**. DSH Remote skips the retry delay. If the current computer’s handshake is stuck, the app starts a fresh connection to that computer. Other connected computers stay connected.
+
 ## Reconnecting to DSH on desktop
 
 On **This computer**, external agents can work while DSH is stopped. In **Settings**, open **Engine parameters** ([Open](dshgo://open/engine-settings)) and choose **Start DSH** or **Reconnect** as prompted. If DSH is missing, install it and tap **Retry** to check again. Retrying never installs DSH.
@@ -208,6 +212,10 @@ Managed mode reads the launch URL from a foreground command. `tmux new-session -
 To reuse an instance that is already running, select **Existing DSH** and tap **Paste launch URL** in the token row. Paste its HTTP launch URL to fill in the host, port and token. Review the destination before testing or saving. Enter the new token if the SSH or DSH endpoint changes.
 
 In managed mode, testing starts or reuses DSH on the host, and it keeps running afterwards. **Existing DSH** opens an SSH tunnel to the chosen address and port. The address defaults to `127.0.0.1` on the SSH host. It never discovers instances, starts, stops or restarts DSH, or reads/writes managed state files. Start the instance yourself first and keep it running. If connection fails, check the port and token; the app never restarts it as a repair. A manually entered token stays in secure storage on this phone along with the SSH password and private key.
+
+With **Existing DSH**, you can still use external agents if SSH is connected and the computer already has a reachable standalone Agent Host. Check the DSH error on the host page, fix the port or token, then tap **Retry**. This does not install or start a service.
+
+If the phone cannot read saved credentials, retry or choose to enter them again. Cancelling leaves the saved credentials in place.
 
 For DSH on another computer, enter an IP address or hostname reachable from the SSH host in **Remote DSH address**. Set the port separately. The destination must accept that address. The SSH host sends the login token to DSH over HTTP, so use this only on a trusted network. A token file path still refers to the SSH host.
 
@@ -278,6 +286,8 @@ On supported hosts, tap **Signed-in devices** to view phones, desktops, and brow
 `Settings › Remote host › Conversation backups`
 
 Connect the source Remote host, select a workspace and either one conversation or **Entire workspace**, then tap **Back up to phone**. Switch to the target host, reopen this page, choose an existing target workspace and tap a local backup to restore. Export and import are checked independently against each host; older plugins without the respective capability are identified.
+
+On later backups, select **Skip backed-up chats with no new messages**. A chat on the same host and workspace is skipped when its message sequence is unchanged and its local copy passes verification. Chats with new messages get a fresh snapshot. Earlier snapshots stay on the phone.
 
 Files and the catalog are encrypted in app-private storage, with the key protected by system secret storage. Uninstalling the app or clearing app data loses these backups. Only complete entries whose length and SHA-256 match are published; interrupting a batch keeps completed entries. Every restore creates a new full snapshot without merging later messages. Attachments, workspace source files and cross-session relationships are excluded.
 

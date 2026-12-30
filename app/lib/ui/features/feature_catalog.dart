@@ -131,8 +131,11 @@ class FeatureItem {
   /// The web page belongs to the open conversation: open it there first.
   final bool webInSession;
 
-  /// Needs a DSH host (hidden on pure-agents hosts or external agents without DSH).
+  /// The regular route needs DSH. An external chat can expose its own [agentFeature] route.
   final bool requiresDsh;
+
+  bool get agentFiles => id == 'files' || id == 'artifacts';
+  bool get agentFeature => agentFiles || id == 'session-detail';
 
   /// The app has its own page or flow for it.
   bool get hasNative => native != null || action != null;
@@ -528,19 +531,19 @@ final dshFeaturesAvailableProvider = Provider.autoDispose<bool>((ref) {
 });
 
 /// [sections] without DSH-only items (dropping any section left empty).
-List<FeatureSection> _withoutDsh(List<FeatureSection> sections) => [
-  for (final section in sections)
-    if (section.items.any((item) => !item.requiresDsh))
-      FeatureSection.localized(
-        section.titleIn,
-        [
-          for (final item in section.items)
-            if (!item.requiresDsh) item,
-        ],
-        note: section.note,
-        id: section.id,
-      ),
-];
+List<FeatureSection> _withoutDsh(List<FeatureSection> sections, {required bool external}) {
+  bool available(FeatureItem item) => !item.requiresDsh || external && item.agentFeature;
+  return [
+    for (final section in sections)
+      if (section.items.any(available))
+        FeatureSection.localized(
+          section.titleIn,
+          section.items.where(available).toList(),
+          note: section.note,
+          id: section.id,
+        ),
+  ];
+}
 
 /// 全部功能's sections, with an entry per plugin panel the host has (`main`)
 /// at the end of 插件, and without 社区 when 精简模式 put it away. Exactly
@@ -549,7 +552,9 @@ final featureSectionsProvider = Provider.autoDispose<List<FeatureSection>>((ref)
   final base = ref.watch(androidSystemFeaturesProvider) ? featureSections : _sectionsWithoutAndroid;
   final community = ref.watch(slimModeProvider.select((s) => s.shows(SlimFeature.community)));
   final sections = community ? base : _withoutCommunity(base);
-  if (!ref.watch(dshFeaturesAvailableProvider)) return _withoutDsh(sections);
+  if (!ref.watch(dshFeaturesAvailableProvider)) {
+    return _withoutDsh(sections, external: ref.watch(activeAgentBackendProvider) != null);
+  }
   final plan = ref.watch(seatPlanProvider(const SeatRequest(slot: Slots.main, placement: SeatPlacement.page)));
   final items = plan.visible;
   final canvases = [

@@ -787,5 +787,8 @@
   "remoteWorkspaceNewSubgroup": "New subgroup",
   "remoteSshSingleHostBlock": "Paste one literal Host block with HostName, User, Port or IdentityFile. Wildcards, ProxyJump and ProxyCommand are not supported.",
   "remoteSshChooseKeyHere": "SSH address filled in. IdentityFile refers to the original device. Choose the private key on this device.",
-  "remoteNetworkWifiRetry": "Back on the same Wi-Fi as the host? Tap Reconnect to try a direct connection again. This briefly interrupts the current connection."
+  "remoteNetworkWifiRetry": "Back on the same Wi-Fi as the host? Tap Reconnect to try a direct connection again. This briefly interrupts the current connection.",
+  "remoteSshCredentialsReadFailed": "Couldn’t read the sign-in details for this host.",
+  "remoteSshReenter": "Re-enter credentials",
+  "remoteSshReenterHint": "The app will retry and keep any credentials it can read. Re-enter the rest, including any key passphrase. Saving removes unreadable items left blank. Cancel editing to keep the saved credentials unchanged."
 }

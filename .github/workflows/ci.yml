@@ -493,7 +493,7 @@ jobs:
           mkdir "$prefix"
           cp "runtime/locks/dsh-$version/package.json" "runtime/locks/dsh-$version/package-lock.json" "$prefix/"
           npm ci --prefix "$prefix" --ignore-scripts --no-audit --no-fund
-          cp "$prefix/node_modules/@deepseek-ai/dsh-fs-local/lib/index.js" "$prefix/fs-local-original.js"
+          cp -R "$prefix/node_modules/@deepseek-ai/dsh-util-file-operations/lib" "$prefix/file-operations-original"
           python3 -I runtime/lib/rtbuild.py patch-dsh --prefix "$prefix" --dsh-version "$version" --target android
           pnpm_version=$(sed -nE 's/^PNPM_VERSION="\$\{PNPM_VERSION:-(.+)\}"$/\1/p' runtime/build-runtime.sh)
           pnpm_prefix="$RUNNER_TEMP/pnpm"
@@ -535,7 +535,7 @@ jobs:
             echo "PNPM_BIN=$pnpm_prefix/node_modules/pnpm/bin/pnpm.mjs"
             echo "DSH_INSTALL=$prefix/node_modules/@deepseek-ai/dsh"
             echo "DSH_TOOLS_DIR=$prefix/node_modules/@deepseek-ai/dsh-tools"
-            echo "DSH_FS_LOCAL_ORIGINAL_JS=$prefix/fs-local-original.js"
+            echo "DSH_FILE_OPERATIONS_ORIGINAL_DIR=$prefix/file-operations-original"
           } >> "$GITHUB_ENV"
       - name: Unit tests
         run: |
@@ -547,7 +547,7 @@ jobs:
           c++ -std=c++17 -shared -fPIC -I "$node_headers" tooling/ohos/tests/runtime-zip-zlib.cc -lz -o "$RUNNER_TEMP/ohos-test-zlib.node"
           OHOS_TEST_ZLIB_ADDON="$RUNNER_TEMP/ohos-test-zlib.node" node --test tooling/ohos/tests/lifecycle-host.test.mjs tooling/ohos/tests/transient-task.test.mjs tooling/ohos/tests/background-task-submodes.test.mjs tooling/ohos/tests/runtime-channel.test.mjs
           # test_bridge_dependencies.py already runs in `checks` (same inputs/env);
-          # test_patch_dsh.py runs here with DSH_FS_LOCAL_ORIGINAL_JS set for its npm patch test.
+          # test_patch_dsh.py runs here with DSH_FILE_OPERATIONS_ORIGINAL_DIR set for its npm patch test.
           python3 -I runtime/tests/test_patch_dsh.py
       # Evidence for people, not a check: a dropped upload must not fail the job.
       - name: Keep actual engine replay evidence

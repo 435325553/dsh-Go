@@ -14,13 +14,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../desktop/platform.dart';
 import '../desktop/this_computer.dart';
 import '../l10n/l10n.dart';
+import 'account_state.dart' show accountProvider;
 import 'agent_backend_state.dart' show agentBackendsRefreshProvider;
 import 'agent_host_state.dart' show agentHostProvider;
 import 'agent_settings_state.dart';
 import 'computer_introductions.dart' show ComputerIntroducer, computerIntroducerProvider;
 import 'computers_state.dart';
 import 'connection_state.dart';
+import 'hive_room_cache.dart';
 import 'hosts_state.dart';
+import 'read_list_epoch.dart';
+import 'read_list_identity.dart';
 import 'settings_state.dart';
 import 'unified_hosts.dart';
 
@@ -34,10 +38,35 @@ final _hiveNodeProvider = Provider.autoDispose<HiveNode?>((ref) {
 
 final _passed = RegExp(r'^[^/]+/(hive$|talk$|t/|to/)');
 
+// Only the selected, live Host can supply a cache owner. Background mesh
+// links must never start the local runtime or its account service.
+final _hiveRoomOwner = Provider.autoDispose.family<ReadListIdentity?, DshClient>((ref, client) {
+  if (!watchActiveConnectionStarted(ref)) return null;
+  if (!identical(ref.watch(activeConnectionProvider.select((c) => c.value?.client)), client)) return null;
+  if (ref.watch(activeHostProvider).isLocal && !ref.exists(accountProvider)) {
+    ref.watch(readListCredentialEpochProvider);
+    return null;
+  }
+  if (!identical(ref.watch(readListLiveConnectionProvider)?.client, client)) return null;
+  return ref.watch(readListIdentityProvider);
+});
+
 /// A Host's hive, followed while something shows it. The stream starts with an
 /// empty view: the device is there before its agents are known.
 final hiveWatchProvider = Provider.autoDispose.family<HiveWatch, DshClient>((ref, client) {
-  final watch = HiveWatch(client.openAgentChannel(node: ref.watch(_hiveNodeProvider)));
+  final source = _hiveRoomOwner(client);
+  final owner = ref.read(source);
+  // Lost proof pauses the cache during reconnect. A new login gets a fresh
+  // watch and checks its own saved cursor against the live directory.
+  ref.listen(source, (_, next) {
+    if (next != null && next != owner) ref.invalidateSelf();
+  });
+  final cache = HiveRoomFileCache(() => ref.mounted && ref.read(source) == owner ? owner?.digest : null);
+  final watch = HiveWatch(
+    client.openAgentChannel(node: ref.watch(_hiveNodeProvider)),
+    cache: cache,
+    draftOwner: owner?.ownerDigest,
+  );
   ref.onDispose(() => unawaited(watch.dispose()));
   return watch;
 });
@@ -358,7 +387,7 @@ List<HiveSource> _hiveSources(Ref ref, {required bool across}) {
   HiveSource source(HostRef host, HostConnection? connection, {required bool phone}) {
     final client = connection?.client, reach = client != null && client.canReachAgentBackends;
     if (reach) ref.watch(_hiveDefaultsProvider((host: host, client: client)));
-    final view = reach ? ref.watch(_hiveViewProvider(client)).value : null;
+    final view = reach ? ref.watch(_hiveViewProvider(client)).asData?.value : null;
     final defaultModes = <String, String>{
       for (final agent in view?.agents ?? const <({String id, String label})>[])
         agent.id: ?ref.watch(agentHostDefaultsProvider((host: host, backend: agent.id)).select((d) => d.mode)),
@@ -756,7 +785,7 @@ class HiveRoom {
 
   /// Revisions follow the merged log even when two devices' clocks disagree.
   Iterable<RoomTask> get latestTasksFirst sync* {
-    final byRevision = {for (final task in view.tasks.values) task.rev: task};
+    final byRevision = {for (final task in view.allTasks.values) task.rev: task};
     for (final record in view.records.reversed) {
       if (byRevision[record.id] case final task?) yield task;
     }
@@ -1085,7 +1114,7 @@ class HiveModel {
       }
       if (record.trouble case final why?) yield event(HiveEventKind.trouble, why);
       if (record.afresh) yield event(HiveEventKind.afresh, '');
-      final change = record.change, task = view.tasks[record.task];
+      final change = record.change, task = view.allTasks[record.task];
       if (change == null || task == null) continue;
       final who = cells[change['who'] ?? task.who] ?? from;
       HiveEvent at(String cell, HiveEventKind kind, String text) => HiveEvent(

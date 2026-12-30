@@ -3,6 +3,7 @@
 
 import 'package:dsh_app/plugins/native/native_model.dart';
 import 'package:dsh_app/plugins/native/native_state.dart';
+import 'package:dsh_app/state/account_state.dart' show AccountBrowser, accountBrowserProvider;
 import 'package:dsh_app/state/agents_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart' show hostNameProvider;
@@ -49,6 +50,16 @@ ChatState _chat() => ChatState(
   title: '修复登录重复提交的问题并补上回归测试',
   loading: false,
 );
+
+class _Browser implements AccountBrowser {
+  final opened = <Uri>[];
+
+  @override
+  Future<bool> open(Uri url) async {
+    opened.add(url);
+    return true;
+  }
+}
 
 /// Fixed goal, plan and to-dos instead of the Host's projections.
 class _Panels extends SessionPanelsController {
@@ -703,6 +714,23 @@ void main() {
       await tester.pump();
       return opened;
     }
+
+    testWidgets('#4423 opens an explicit web address from the sidebar without sending it', (tester) async {
+      final browser = _Browser();
+      final harness = _harness(extra: [accountBrowserProvider.overrideWithValue(browser)]);
+      await panel(tester, harness: harness);
+      await tester.tap(find.byTooltip('浏览器'));
+      await pumpFrames(tester);
+      await tester.enterText(find.byType(TextField), 'file:///private/file');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await pumpFrames(tester);
+      expect(browser.opened, isEmpty);
+      await tester.enterText(find.byType(TextField), 'https://example.org/docs?q=one');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await pumpFrames(tester);
+      expect(browser.opened.single, Uri.parse('https://example.org/docs?q=one'));
+      expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
+    });
 
     testWidgets('opens on 信息, with the whole title', (tester) async {
       await panel(tester);

@@ -547,6 +547,10 @@ class PhonePlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandle
                     }) { complete(result, it) }
                 }
             }
+            "setAccessibilityPaused" -> {
+                val paused = call.argument<Boolean>("paused")
+                async(result, shortControl = true) { paused != null && control.setAccessibilityPaused(paused) }
+            }
             "openAccessibilitySettings" -> result.success(startActivity(control.accessibilitySettingsIntent()))
             "openAppDetails" -> result.success(startActivity(control.appDetailsIntent()))
             "testScreen" -> async(result) { control.testScreen() }

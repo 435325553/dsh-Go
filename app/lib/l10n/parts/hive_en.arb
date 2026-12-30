@@ -304,5 +304,7 @@
   "hiveExistingOccupied": "Already in a group",
   "hiveExistingUnavailable": "A selected chat was archived, deleted, or added to another group. Choose again.",
   "hiveReportOlderOutput": "These files predate the start of this task. Check their versions.",
-  "hiveReportLaterChange": "Other tasks reported changes to these files after this task finished. Check the results again."
+  "hiveReportLaterChange": "Other tasks reported changes to these files after this task finished. Check the results again.",
+  "roomArchiveDone": "Archive completed tasks",
+  "roomArchiveBody": "Remove completed tasks from the board. The room keeps its history, results and files."
 }

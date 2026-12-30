@@ -250,6 +250,7 @@ class ModelChannel {
     required this.name,
     this.endpoints = const {},
     this.models = const [],
+    this.modelDetails = const {},
     this.keyTail,
     this.piProvider,
     this.dsh,
@@ -273,6 +274,7 @@ class ModelChannel {
       name: asString(map['name']) ?? '',
       endpoints: {for (final entry in asMapOrEmpty(map['endpoints']).entries) entry.key: asString(entry.value) ?? ''},
       models: asStringList(map['models']),
+      modelDetails: _channelDetails(map),
       keyTail: keyTail,
       piProvider: asString(map['piProvider']),
       dsh: asString(map['dsh']),
@@ -297,6 +299,7 @@ class ModelChannel {
   /// `responses`, `gemini` (empty: Google's own).
   final Map<String, String> endpoints;
   final List<String> models;
+  final Map<String, DiscoveredModel> modelDetails;
   final String? keyTail;
 
   /// The provider of pi's own this is the key of, when it is one.

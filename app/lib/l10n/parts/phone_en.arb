@@ -770,5 +770,7 @@
   "phoneViewportDevice": "Match main screen",
   "phoneViewportDeviceHint": "Uses the main screen size and density at creation. Large screens scale down. For an older service, update and reconnect or choose Portrait.",
   "phoneViewportDeviceLandscape": "Landscape with main screen proportions",
-  "phoneRemoteAutoStartHint": "Restoring a remote host skips the local engine by default. Turn this on to start it too."
+  "phoneRemoteAutoStartHint": "Restoring a remote host skips the local engine by default. Turn this on to start it too.",
+  "phoneActionCursor": "Action cursor",
+  "phoneActionCursorHint": "Show where AI taps, holds and swipes on the main screen"
 }

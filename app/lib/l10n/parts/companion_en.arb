@@ -1481,5 +1481,14 @@
   "companionScreenLastOcr": "No readable text last time. Check on-device text recognition",
   "companionScreenLastPhoneBusy": "Skipped the last check while phone control was active",
   "companionVoiceLastHttpFailure": "Last failed voice request",
-  "companionVoiceLimitHint": "Too many requests. Try again later or check the service’s concurrency limit and remaining quota."
+  "companionVoiceLimitHint": "Too many requests. Try again later or check the service’s concurrency limit and remaining quota.",
+  "companionTaskDeleteConfirm": "Delete only this finished task record? Conversations and memories will be kept.",
+  "companionTouchReply": "Use model replies for touch",
+  "companionTouchReplyHint": "Uses the current companion model up to 20 times a day. Charges may apply. Preset lines are used when off or unavailable.",
+  "companionMemoryExchange": "Import and export memories",
+  "companionMemoryExchangeHint": "Only memory text is exchanged. Notifications, chats and identity fields are excluded. Paste JSON and select one item to review before saving.",
+  "companionMemoryCopyJson": "Copy memories as JSON",
+  "companionMemoryInvalidJson": "No memories found. Check the memories and text fields in the JSON.",
+  "companionRecoverChats": "Recover chats from removed companions",
+  "companionRecoverChatsHint": "This phone has no companion packs left. Remove all companion chat bindings saved on this phone? Chats return to each host’s list. Archived chats stay archived."
 }

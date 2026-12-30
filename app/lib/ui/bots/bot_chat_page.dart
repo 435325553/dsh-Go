@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../../state/artifacts.dart';
 import '../../state/attachments.dart';
 import '../../state/bot_attachments.dart';
 import '../../state/bot_draft_quote.dart';
@@ -22,6 +23,7 @@ import '../chat/dsh_ui/dsh_ui.dart';
 import '../chat/model_sheet.dart';
 import '../chat/render/markdown_image.dart';
 import '../chat/widgets/approval_card.dart';
+import '../chat/widgets/artifact_card.dart';
 import '../chat/widgets/attachments.dart';
 import '../chat/widgets/auto_approve_pill.dart';
 import '../chat/widgets/plus_panel.dart' show AttachSource, pickChatAttachments;
@@ -227,11 +229,29 @@ class _BotChatPageState extends ConsumerState<BotChatPage> {
       // part can resolve a relative link against the Bot's present workDir.
       final part = item == null ? bot.sessionId : item.sessionId ?? chat.sessionId;
       final known = part != null && part.isNotEmpty && (part == bot.sessionId || bot.parts.contains(part));
+      final cwd = part == bot.sessionId ? bot.workDir : null;
+      final body = BotReplyText(text: text, streaming: item == null, onQuote: onQuote);
+      final paths = known && item != null && cwd != null
+          ? workspaceReplyFiles(text, cwd).where((path) => artifactKindOf(path) != ArtifactKind.image).toList()
+          : const <String>[];
       return MarkdownImageScope(
         key: ValueKey((status.host, status.hello?.boot, part)),
         sessionId: known ? part : null,
-        baseDir: part == bot.sessionId ? bot.workDir : null,
-        child: BotReplyText(text: text, streaming: item == null, onQuote: onQuote),
+        baseDir: cwd,
+        child: paths.isEmpty || part == null
+            ? body
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  body,
+                  for (final path in paths)
+                    ArtifactTile(
+                      key: ValueKey(path),
+                      sessionId: part,
+                      artifact: Artifact(path: path, origin: ArtifactOrigin.linked, turn: 0),
+                    ),
+                ],
+              ),
       );
     }
 

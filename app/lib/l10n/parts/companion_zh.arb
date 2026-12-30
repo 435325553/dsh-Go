@@ -1520,5 +1520,14 @@
   "companionScreenLastOcr": "上次未读到可用文字，请检查本机文字识别",
   "companionScreenLastPhoneBusy": "上次正在操控手机，已跳过看屏",
   "companionVoiceLastHttpFailure": "最近一次语音请求失败",
-  "companionVoiceLimitHint": "请求过多，请稍后再试，或检查服务的并发限制和剩余额度。"
+  "companionVoiceLimitHint": "请求过多，请稍后再试，或检查服务的并发限制和剩余额度。",
+  "companionTaskDeleteConfirm": "只删除这条已结束的交代记录，对话和记忆会保留。",
+  "companionTouchReply": "触摸时让模型回应",
+  "companionTouchReplyHint": "使用当前伙伴模型，每天最多 20 次，可能产生费用。未开启或不可用时使用预设台词。",
+  "companionMemoryExchange": "记忆导入与导出",
+  "companionMemoryExchangeHint": "只交换记忆正文，不含通知、对话或身份信息字段。粘贴 JSON 后，选择一条核对再保存。",
+  "companionMemoryCopyJson": "复制记忆 JSON",
+  "companionMemoryInvalidJson": "没有可导入的记忆。请检查 JSON 里的 memories 和 text 字段。",
+  "companionRecoverChats": "找回已移除伙伴的对话",
+  "companionRecoverChatsHint": "这台手机已没有伙伴素材。要解除这台手机保存的所有伙伴会话绑定吗？对话会回到各自主机的列表中，已归档的对话仍在归档里。"
 }

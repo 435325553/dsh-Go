@@ -231,12 +231,17 @@ class LoginSession extends ChangeNotifier {
     final revision = ++_revision;
     _timer?.cancel();
     _answering = false;
-    final previous = _attemptId;
+    var previous = _attemptId;
     _attemptId = null;
     _misses = 0;
-    if (previous != null) unawaited(backend.cancel(previous).catchError((_) {}));
     _set(const LoginStep(phase: LoginPhase.starting));
     try {
+      // Let the host retire its loopback listener before asking for a fresh authorization URL.
+      if (previous != null) {
+        await backend.cancel(previous);
+        if (!_current(revision)) return;
+        previous = null;
+      }
       final id = await backend.begin(subscription, newAccount: newAccount);
       if (!_current(revision)) {
         unawaited(backend.cancel(id).catchError((_) {}));
@@ -245,6 +250,7 @@ class LoginSession extends ChangeNotifier {
       _attemptId = id;
     } catch (error) {
       if (!_current(revision)) return;
+      _attemptId = previous; // A failed cancellation still belongs to this sheet.
       _set(LoginStep(phase: LoginPhase.failed, error: describeLoginError(error)));
       return;
     }

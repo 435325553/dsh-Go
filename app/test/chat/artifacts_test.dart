@@ -42,6 +42,35 @@ class _CountedMessage extends Message {
 }
 
 void main() {
+  test('workspace replies offer only local deliverables from this folder', () {
+    const text = '''
+[doc](a%20b.pdf) [not a document](README.md)
+[web](https://example.org/a.pdf) [foreign](file://remote/etc/a.pdf)
+[escape](../secret.pdf) [other](/work-other/secret.pdf)
+`/work/report.xlsx`
+```sh
+/work/script.pdf
+```
+''';
+    expect(workspaceReplyFiles(text, '/work'), ['/work/a b.pdf', '/work/report.xlsx']);
+    expect(workspaceReplyFiles(r'[x](report.pdf)', r'D:\docs'), [r'D:\docs\report.pdf']);
+    expect(workspaceReplyFiles(r'[x](../private.pdf)', r'D:\docs'), isEmpty);
+  });
+
+  test('tool and standalone paths keep literal filenames while Markdown links decode once', () {
+    for (final (cwd, prefix) in [('/work', '/work/'), (r'C:\work', r'C:\work\')]) {
+      final text = '[report](a%20b.pdf#page=2)\n`${prefix}a%20b.pdf`\n${prefix}chart#2.png';
+      final changed = ['v1.pdf#2.pdf', 'report%25.pdf', 'https://example.org/a.pdf'];
+      expect(workspaceReplyFiles(text, cwd, changed: changed), [
+        '${prefix}a b.pdf',
+        '${prefix}v1.pdf#2.pdf',
+        '${prefix}report%25.pdf',
+        '${prefix}a%20b.pdf',
+        '${prefix}chart#2.png',
+      ]);
+    }
+  });
+
   test('finished artifact inputs are read once until that turn changes', () {
     final transcript = _load(_fixture);
     // The export command names its phone copy, but the listing arrives later.

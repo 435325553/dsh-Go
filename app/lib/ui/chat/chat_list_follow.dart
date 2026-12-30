@@ -363,6 +363,7 @@ mixin _Following<T extends StatefulWidget> on State<T>, TickerProvider, WidgetsB
     if (n is UserScrollNotification) _held = false;
     if (n is UserScrollNotification && n.direction == ScrollDirection.forward) {
       // 手指往下拖 = 往回看:立刻停止跟随,别和用户抢。
+      _stopGlide();
       _pinned = false;
       _goingUp = true;
     } else if (n is UserScrollNotification && n.direction == ScrollDirection.reverse) {
@@ -370,9 +371,10 @@ mixin _Following<T extends StatefulWidget> on State<T>, TickerProvider, WidgetsB
     } else if (_gliding || (_followScheduled && _followNow)) {
       // A jump is about to cancel the old animation. Its last tick must not unpin the list.
     } else if (n is ScrollEndNotification) {
+      // Each wheel step ends its own scroll. A small step towards history
+      // is intentional even when it's within the usual bottom tolerance.
+      if (!_followWaiting || !_pinned) _pinned = _goingUp ? _atBottom(0.5) : _atBottom();
       _goingUp = false;
-      // Behind only because following waited: that isn't the user leaving.
-      if (!_followWaiting || !_pinned) _pinned = _atBottom();
       // The activity that ended is still being replaced.
       scheduleMicrotask(() {
         if (mounted) _resumeFollow();

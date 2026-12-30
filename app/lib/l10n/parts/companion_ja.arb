@@ -892,5 +892,14 @@
   "companionScreenLastOcr": "前回は文字を読み取れませんでした。端末の文字認識を確認してください",
   "companionScreenLastPhoneBusy": "前回はスマホ操作中のため画面の読み取りをスキップしました",
   "companionVoiceLastHttpFailure": "直近の音声リクエストの失敗",
-  "companionVoiceLimitHint": "リクエストが多すぎます。しばらくしてから再試行するか、サービスの同時リクエスト数の上限と残りの利用枠を確認してください。"
+  "companionVoiceLimitHint": "リクエストが多すぎます。しばらくしてから再試行するか、サービスの同時リクエスト数の上限と残りの利用枠を確認してください。",
+  "companionTaskDeleteConfirm": "この終了した依頼の記録だけを削除しますか？会話と記憶は残ります。",
+  "companionTouchReply": "タッチにモデルで応答",
+  "companionTouchReplyHint": "現在のモデルで 1 日最大 20 回応答します。料金が発生する場合があります。オフの時や利用できない時は定型文を使います。",
+  "companionMemoryExchange": "記憶の読み込みと書き出し",
+  "companionMemoryExchangeHint": "記憶の本文だけを扱います。通知、会話、識別情報の項目は含みません。JSON を貼り付け、1 件選んで確認してから保存してください。",
+  "companionMemoryCopyJson": "記憶を JSON でコピー",
+  "companionMemoryInvalidJson": "読み込める記憶がありません。JSON の memories と text を確認してください。",
+  "companionRecoverChats": "削除したパートナーの会話を復元",
+  "companionRecoverChatsHint": "この端末にはパートナー素材がありません。端末に保存されたパートナーとの会話の紐付けをすべて解除しますか？会話は各ホストの一覧に戻ります。アーカイブ済みの会話はそのまま残ります。"
 }

@@ -1872,13 +1872,13 @@ var require_stringifyCollection = __commonJS({
       const stringify2 = flow ? stringifyFlowCollection : stringifyBlockCollection;
       return stringify2(collection, ctx, options);
     }
-    function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
+    function stringifyBlockCollection({ comment, items: items2 }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
       const { indent, options: { commentString } } = ctx;
       const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
       let chompKeep = false;
       const lines2 = [];
-      for (let i = 0; i < items.length; ++i) {
-        const item = items[i];
+      for (let i = 0; i < items2.length; ++i) {
+        const item = items2[i];
         let comment2 = null;
         if (identity.isNode(item)) {
           if (!chompKeep && item.spaceBefore)
@@ -1921,7 +1921,7 @@ ${indent}${line}` : "\n";
         onChompKeep();
       return str4;
     }
-    function stringifyFlowCollection({ items }, ctx, { flowChars, itemIndent }) {
+    function stringifyFlowCollection({ items: items2 }, ctx, { flowChars, itemIndent }) {
       const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx;
       itemIndent += indentStep;
       const itemCtx = Object.assign({}, ctx, {
@@ -1932,8 +1932,8 @@ ${indent}${line}` : "\n";
       let reqNewline = false;
       let linesAtValue = 0;
       const lines2 = [];
-      for (let i = 0; i < items.length; ++i) {
-        const item = items[i];
+      for (let i = 0; i < items2.length; ++i) {
+        const item = items2[i];
         let comment = null;
         if (identity.isNode(item)) {
           if (item.spaceBefore)
@@ -1964,7 +1964,7 @@ ${indent}${line}` : "\n";
           reqNewline = true;
         let str4 = stringify.stringify(item, itemCtx, () => comment = null);
         reqNewline || (reqNewline = lines2.length > linesAtValue || str4.includes("\n"));
-        if (i < items.length - 1) {
+        if (i < items2.length - 1) {
           str4 += ",";
         } else if (ctx.options.trailingComma) {
           if (ctx.options.lineWidth > 0) {
@@ -2021,9 +2021,9 @@ var require_YAMLMap = __commonJS({
     var identity = require_identity();
     var Pair = require_Pair();
     var Scalar = require_Scalar();
-    function findPair(items, key) {
+    function findPair(items2, key) {
       const k = identity.isScalar(key) ? key.value : key;
-      for (const it of items) {
+      for (const it of items2) {
         if (identity.isPair(it)) {
           if (it.key === key || it.key === k)
             return it;
@@ -3971,12 +3971,12 @@ var require_util_map_includes = __commonJS({
   "../repo/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
-    function mapIncludes(ctx, items, search) {
+    function mapIncludes(ctx, items2, search) {
       const { uniqueKeys } = ctx.options;
       if (uniqueKeys === false)
         return false;
       const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || identity.isScalar(a) && identity.isScalar(b) && a.value === b.value;
-      return items.some((pair) => isEqual(pair.key, search));
+      return items2.some((pair) => isEqual(pair.key, search));
     }
     exports.mapIncludes = mapIncludes;
   }
@@ -11691,6 +11691,10 @@ async function detectClaudeAuth(env, credentials, platform = process.platform) {
   const dir = claudeConfigDirOf(env, platform);
   const configDir = dir === void 0 || dir === "conflict" ? join(homeDir(), ".claude") : dir;
   if (existsSync(join(configDir, ".credentials.json"))) return "ok";
+  const settings = readConfigEnv(join(configDir, "settings.json"));
+  if (settings && settings !== "unreadable" && ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"].some(
+    (key) => valuesOf(settings, key).some((value) => value.trim() !== "")
+  )) return "ok";
   return platform === "darwin" ? "unknown" : "missing";
 }
 
@@ -16122,8 +16126,8 @@ function hasChannelConnection(profile) {
 }
 
 // src/backends/shared/channel-tokens.ts
-var import_yaml = __toESM(require_dist(), 1);
-import { readFileSync as readFileSync6 } from "node:fs";
+var import_yaml = __toESM(require_dist());
+import { closeSync as closeSync3, fstatSync as fstatSync2, openSync as openSync3, readFileSync as readFileSync6, readSync as readSync3 } from "node:fs";
 import { join as join8 } from "node:path";
 
 // src/utils/credentials.ts
@@ -16144,10 +16148,19 @@ function channelTokenRef(id) {
   return "CHANNEL_" + (cleaned === "" ? "CHANNEL" : cleaned) + "_TOKEN";
 }
 var FILE3 = ".credentials.yaml";
+var refsWindows = /* @__PURE__ */ new Map();
 function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
   const path = join8(home, FILE3);
   const files = credentialStoreFiles(home);
   const filesFor = (ref) => ref.startsWith("CHANNEL_") ? [path] : files;
+  const parse2 = (text2) => {
+    const doc = (0, import_yaml.parseDocument)(text2);
+    if (doc.errors.length > 0) {
+      debug("dsh-tui: channel token store is not valid YAML (" + doc.errors.length + " parse errors); refusing to touch it");
+      return void 0;
+    }
+    return doc;
+  };
   const load = (file) => {
     let text2;
     try {
@@ -16157,12 +16170,7 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
       debug("dsh-tui: channel token store unreadable (" + (error instanceof Error ? error.message : String(error)) + "); refusing to touch it");
       return void 0;
     }
-    const doc = (0, import_yaml.parseDocument)(text2);
-    if (doc.errors.length > 0) {
-      debug("dsh-tui: channel token store is not valid YAML (" + doc.errors.length + " parse errors); refusing to touch it");
-      return void 0;
-    }
-    return doc;
+    return parse2(text2);
   };
   const refsOf = (doc) => {
     if (doc.contents === null) return void 0;
@@ -16172,14 +16180,44 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
     return (0, import_yaml.isMap)(refs) ? refs : null;
   };
   const refsAt = (file) => {
-    const doc = load(file);
-    if (doc === void 0) return void 0;
-    const refs = refsOf(doc);
-    return refs === void 0 || refs === null ? void 0 : refs;
+    let fd;
+    try {
+      fd = openSync3(file, "r");
+      const info = fstatSync2(fd, { bigint: true });
+      const stamp = [info.dev, info.ino, info.size, info.ctimeNs, info.mtimeNs].join("\0");
+      const refsWindow = refsWindows.get(file);
+      if (refsWindow?.stamp === stamp) {
+        const { offset, length } = refsWindow;
+        if (!length) return void 0;
+        const bytes = Buffer.alloc(length);
+        if (readSync3(fd, bytes, 0, length, offset) === length) {
+          const block = (0, import_yaml.parseDocument)(bytes.toString("utf8"));
+          if (!block.errors.length && (0, import_yaml.isMap)(block.contents)) return block.contents;
+        }
+      }
+      const text2 = readFileSync6(fd, "utf8");
+      const doc = parse2(text2);
+      if (!doc) return void 0;
+      const refs = refsOf(doc);
+      if (!refs) refsWindows.set(file, { stamp, offset: 0, length: 0 });
+      else if (refs.range && !doc.directives?.yaml.explicit) {
+        const [first, end] = refs.range;
+        const start = refs.flow ? first : text2.lastIndexOf("\n", first - 1) + 1;
+        refsWindows.set(file, { stamp, offset: Buffer.byteLength(text2.slice(0, start)), length: Buffer.byteLength(text2.slice(start, end)) });
+      }
+      return refs ?? void 0;
+    } catch (error) {
+      refsWindows.delete(file);
+      if (error.code !== "ENOENT") debug("dsh-tui: channel token store unreadable");
+      return void 0;
+    } finally {
+      if (fd !== void 0) closeSync3(fd);
+    }
   };
   const commit = (next) => {
     try {
       writeFileAtomic(home, FILE3, next);
+      refsWindows.delete(path);
     } catch (error) {
       debug("dsh-tui: channel token write failed (" + (error instanceof Error ? error.message : String(error)) + ")");
     }
@@ -16259,12 +16297,14 @@ var ROSTER = ["default", "acceptEdits", "plan", "bypassPermissions"];
 var CYCLE_ROSTER = ["default", "acceptEdits", "plan"];
 var EFFORT_FALLBACK_TIERS = ["low", "medium", "high", "xhigh", "max"];
 function rowOf(models, id) {
-  const exact = models.find((model) => model.value === id) ?? models.find((model) => model.resolvedModel === id);
-  if (!exact && id.startsWith("ccs-claude-") && !id.endsWith("[1m]")) {
+  const exact = models.find((model) => model.value === id);
+  if (exact) return exact;
+  if (!id.endsWith("[1m]")) {
     const matches = models.filter((model) => model.value === id + "[1m]");
-    return matches.length === 1 ? matches[0] : void 0;
+    if (matches.length === 1) return matches[0];
   }
-  return exact ?? models.find((model) => id.startsWith("claude-") && model.resolvedModel !== void 0 && id.startsWith(model.resolvedModel));
+  const resolved = models.find((model) => model.resolvedModel === id);
+  return resolved ?? models.find((model) => id.startsWith("claude-") && model.resolvedModel !== void 0 && id.startsWith(model.resolvedModel));
 }
 function contextUsageView(usage) {
   return {
@@ -16313,7 +16353,10 @@ function createClaudeControls(deps) {
   let commands = [];
   let effort = deps.prefs.read().effort;
   let terminalOnly = /* @__PURE__ */ new Set();
-  const menuModel = (id) => id.startsWith("ccs-claude-") ? rowOf(models, id)?.value ?? id : id;
+  const menuModel = (id) => {
+    const value = rowOf(models, id)?.value;
+    return value === id + "[1m]" || id.startsWith("ccs-claude-") ? value ?? id : id;
+  };
   const currentRow = () => rowOf(models, deps.currentModel());
   const effortsFor = (row) => {
     if (row === void 0 || row.supportsEffort === false) return { levels: [] };
@@ -16357,7 +16400,20 @@ function createClaudeControls(deps) {
     models: {
       async list({ refresh = false } = {}) {
         const truth = deps.modelTruth?.();
-        return (await refreshModels(refresh)).map((model) => {
+        const available = await refreshModels(refresh);
+        if (truth?.picker) {
+          const rows = new Map(available.map((row) => [row.value, row]));
+          const picked = [];
+          for (const [id, option] of truth.picker) {
+            const row = rows.get(id);
+            if (!row) continue;
+            const label = [option.label, option.displayName].find((value) => typeof value === "string" && value.trim());
+            const description = typeof option.description === "string" ? option.description : row.description;
+            picked.push({ id, label: label ?? row.displayName, description });
+          }
+          if (picked.length) return picked;
+        }
+        return available.map((model) => {
           const actual = truth?.actualFor(model.value) ?? truth?.actualFor(model.resolvedModel ?? "");
           if (actual === void 0) {
             return { id: model.value, label: model.displayName, description: model.description };
@@ -16624,7 +16680,8 @@ function choicesOf(schema) {
     for (const item of list) {
       const value = str2(rec3(item)?.const);
       if (value === void 0) continue;
-      raw.push({ label: str2(rec3(item)?.title) ?? value, value });
+      const description = str2(rec3(item)?.description);
+      raw.push({ label: str2(rec3(item)?.title) ?? value, value, ...description ? { description } : {} });
     }
   }
   if (raw.length === 0) return void 0;
@@ -16633,7 +16690,7 @@ function choicesOf(schema) {
     let label = choice.label === "" ? choice.value : choice.label;
     while (seen.has(label)) label = `${label} (${choice.value})`;
     seen.add(label);
-    return { label, value: choice.value };
+    return { ...choice, label };
   });
 }
 function formFields(schema) {
@@ -16773,7 +16830,7 @@ function fieldQuestion(field, header, lead, error, elicit) {
   switch (field.kind) {
     case "choice": {
       const fallback = str2(field.schema.default);
-      return { ...base, options: [...field.choices.map((choice) => ({ label: choice.label })), ...optional], hideCustomInput: true, ...defaults(field.choices.filter((choice) => choice.value === fallback).map((choice) => choice.label)) };
+      return { ...base, options: [...field.choices.map(({ value, ...option }) => option), ...optional], hideCustomInput: true, ...defaults(field.choices.filter((choice) => choice.value === fallback).map((choice) => choice.label)) };
     }
     case "boolean": {
       const { yes, no } = elicit;
@@ -16782,7 +16839,7 @@ function fieldQuestion(field, header, lead, error, elicit) {
     }
     case "multi": {
       const fallback = Array.isArray(field.schema.default) ? field.schema.default : [];
-      return { ...base, options: [...field.choices.map((choice) => ({ label: choice.label })), ...optional], multiSelect: true, hideCustomInput: true, ...defaults(field.choices.filter((choice) => fallback.includes(choice.value)).map((choice) => choice.label)) };
+      return { ...base, options: [...field.choices.map(({ value, ...option }) => option), ...optional], multiSelect: true, hideCustomInput: true, ...defaults(field.choices.filter((choice) => fallback.includes(choice.value)).map((choice) => choice.label)) };
     }
     default:
       return { ...base, options: optional };
@@ -17564,18 +17621,16 @@ var pick = (env, key) => {
   const value = env[key];
   return typeof value === "string" && value.trim() !== "" ? value.trim() : void 0;
 };
-function readSettingsEnvForModels(configDir) {
+function userSettings(configDir) {
   try {
-    const raw = JSON.parse(readFileSync8(join10(configDir, "settings.json"), "utf8"));
-    if (raw.env === null || typeof raw.env !== "object" || Array.isArray(raw.env)) return {};
-    const out = {};
-    for (const [key, value] of Object.entries(raw.env)) {
-      if (typeof value === "string") out[key] = value;
-    }
-    return out;
+    return JSON.parse(readFileSync8(join10(configDir, "settings.json"), "utf8")) ?? {};
   } catch {
     return {};
   }
+}
+function readSettingsEnvForModels(configDir, { env } = userSettings(configDir)) {
+  if (!env || typeof env !== "object" || Array.isArray(env)) return {};
+  return Object.fromEntries(Object.entries(env).filter(([, value]) => typeof value === "string"));
 }
 function readLocalModelNames(dir) {
   try {
@@ -17647,8 +17702,8 @@ function envSlotsServeModel(env, model) {
   }
   return false;
 }
-function mergedModelEnv(configDir, liveEnv, injectedKeys) {
-  const merged = readSettingsEnvForModels(configDir);
+function mergedModelEnv(configDir, liveEnv, injectedKeys, settings) {
+  const merged = readSettingsEnvForModels(configDir, settings);
   for (const [key, value] of Object.entries(liveEnv)) {
     if (typeof value !== "string" || value.trim() === "") continue;
     if (injectedKeys?.has(key) === true) merged[key] = value;
@@ -17665,7 +17720,17 @@ function importedModelEnv(configDir, liveEnv, injectedKeys) {
   return merged;
 }
 function modelTruthFrom(configDir, liveEnv, localNames = {}, channel, injectedKeys) {
-  return readModelEnvTruth(mergedModelEnv(configDir, liveEnv, injectedKeys), localNames, channel);
+  const settings = userSettings(configDir);
+  const truth = readModelEnvTruth(mergedModelEnv(configDir, liveEnv, injectedKeys, settings), localNames, channel);
+  const options = settings.modelPicker?.options;
+  if (channel || !Array.isArray(options)) return truth;
+  const picker = /* @__PURE__ */ new Map();
+  for (const option of options) {
+    const id = option?.model;
+    if (typeof id !== "string" || !id || /^(default|opus|sonnet|haiku|fable)(\[1m\])?$/i.test(id)) continue;
+    if (!picker.has(id)) picker.set(id, option);
+  }
+  return picker.size ? { ...truth, picker } : truth;
 }
 
 // src/backends/claude/flag-settings.ts
@@ -18249,7 +18314,7 @@ function createSessionStore(context) {
 }
 
 // src/backends/claude/task-output.ts
-import { closeSync as closeSync3, constants as constants2, fstatSync as fstatSync2, openSync as openSync3, readSync as readSync3, realpathSync as realpathSync3 } from "node:fs";
+import { closeSync as closeSync4, constants as constants2, fstatSync as fstatSync3, openSync as openSync4, readSync as readSync4, realpathSync as realpathSync3 } from "node:fs";
 import { homedir as homedir5, tmpdir as tmpdir3 } from "node:os";
 import { basename as basename2, isAbsolute as isAbsolute3, join as join13, relative as relative2, sep } from "node:path";
 var TASK_OUTPUT_TAIL_BYTES = 64 * 1024;
@@ -18290,16 +18355,16 @@ function resolveTaskOutputPath(reported, taskId, roots) {
 }
 function readTaskOutputTail(reported, taskId, roots = taskOutputRoots()) {
   const path = resolveTaskOutputPath(reported, taskId, roots);
-  const fd = openSync3(path, constants2.O_RDONLY | (constants2.O_NOFOLLOW ?? 0) | (process.platform === "win32" ? 0 : constants2.O_NONBLOCK ?? 0));
+  const fd = openSync4(path, constants2.O_RDONLY | (constants2.O_NOFOLLOW ?? 0) | (process.platform === "win32" ? 0 : constants2.O_NONBLOCK ?? 0));
   try {
-    const stat2 = fstatSync2(fd);
+    const stat2 = fstatSync3(fd);
     if (!stat2.isFile()) throw new Error(claudeText("claude-task-output-refused", { id: taskId }));
     const length = Math.min(stat2.size, TASK_OUTPUT_TAIL_BYTES);
     const start = stat2.size - length;
     const buffer = Buffer.alloc(length);
     let read = 0;
     while (read < length) {
-      const n = readSync3(fd, buffer, read, length - read, start + read);
+      const n = readSync4(fd, buffer, read, length - read, start + read);
       if (n === 0) break;
       read += n;
     }
@@ -18308,7 +18373,7 @@ function readTaskOutputTail(reported, taskId, roots = taskOutputRoots()) {
     const newline = text2.indexOf("\n");
     return newline === -1 ? "" : text2.slice(newline + 1);
   } finally {
-    closeSync3(fd);
+    closeSync4(fd);
   }
 }
 
@@ -19406,7 +19471,7 @@ ${found.hint}`,
 };
 
 // src/backends/codex/backend.ts
-import { isAbsolute as isAbsolute6, normalize as normalize3, resolve as resolve4 } from "node:path";
+import { isAbsolute as isAbsolute7, normalize as normalize3, resolve as resolve4 } from "node:path";
 
 // src/backends/codex/text.ts
 var texts2 = {
@@ -19569,6 +19634,7 @@ var texts2 = {
   "codex-image-too-large": { zh: "\u56FE\u7247 {{name}} \u8D85\u8FC7 Codex \u7684 {{mb}} MiB \u9650\u5236", en: "Image {{name}} exceeds the Codex {{mb}} MiB limit" },
   "codex-images-too-large": { zh: "\u672C\u6761\u6D88\u606F\u7684\u56FE\u7247\u603B\u5927\u5C0F\u8D85\u8FC7 {{mb}} MiB", en: "The message images exceed {{mb}} MiB in total" },
   "codex-image-dimensions-refused": { zh: "\u56FE\u7247 {{name}} \u8D85\u8FC7 {{px}} \u50CF\u7D20\u9650\u5236\uFF0C\u8BF7\u7F29\u5C0F\u540E\u91CD\u8BD5", en: "Image {{name}} exceeds the {{px}} pixel limit; resize it and retry" },
+  "codex-history-summary": { zh: "\u5386\u53F2\u8BB0\u5F55\u8F83\u5927\u6216\u65E0\u6CD5\u786E\u8BA4\u5927\u5C0F\uFF0C\u5DF2\u8F7D\u5165 Codex \u6458\u8981\uFF0C\u90E8\u5206\u5DE5\u5177\u8F93\u51FA\u53EF\u80FD\u7701\u7565\u3002", en: "The history is large or its size is unknown. Codex summaries may omit some tool output." },
   "codex-history-fetch-failed": { zh: "Codex \u66F4\u65E9\u5386\u53F2\u8FDE\u7EED\u8BFB\u53D6\u5931\u8D25\uFF0C\u6682\u65F6\u505C\u6B62\u9884\u53D6\uFF1B\u53EF\u91CD\u65B0\u6253\u5F00\u4F1A\u8BDD\u540E\u91CD\u8BD5", en: "Earlier Codex history could not be read after three attempts; reopen the session to retry" },
   "codex-preview-image": { zh: "[\u56FE\u7247]", en: "[Image]" },
   "codex-archive-busy": { zh: "\u8BE5 Codex \u4F1A\u8BDD\u7531\u6D3B\u52A8\u4E2D\u7684\u5185\u90E8\u4EFB\u52A1\u4F7F\u7528\uFF0C\u6682\u65F6\u65E0\u6CD5\u5F52\u6863", en: "This Codex thread is owned by an active internal worker and cannot be archived yet" },
@@ -19651,50 +19717,51 @@ function codexLocale() {
 function codexTemplate(key) {
   return texts2[key][codexLocale()];
 }
-function codexElicitationText() {
+function codexElicitationText(locale = codexLocale()) {
+  const codexTemplate2 = (key) => texts2[key][locale];
   return {
-    skip: codexTemplate("elicit-skip"),
-    skipDesc: codexTemplate("elicit-skip-desc"),
-    yes: codexTemplate("elicit-yes"),
-    no: codexTemplate("elicit-no"),
-    send: codexTemplate("elicit-send"),
-    sendDesc: codexTemplate("elicit-send-desc"),
-    decline: codexTemplate("elicit-decline"),
-    declineDesc: codexTemplate("elicit-decline-desc"),
-    confirm: codexTemplate("elicit-confirm"),
-    optional: codexTemplate("elicit-optional"),
-    invalid: codexTemplate("elicit-invalid"),
-    invalidChoice: codexTemplate("elicit-invalid-choice"),
-    invalidRequired: codexTemplate("elicit-invalid-required"),
-    invalidNumber: codexTemplate("elicit-invalid-number"),
-    invalidInteger: codexTemplate("elicit-invalid-integer"),
-    invalidMin: codexTemplate("elicit-invalid-min"),
-    invalidMax: codexTemplate("elicit-invalid-max"),
-    invalidMinLength: codexTemplate("elicit-invalid-min-length"),
-    invalidMaxLength: codexTemplate("elicit-invalid-max-length"),
-    invalidMinItems: codexTemplate("elicit-invalid-min-items"),
-    invalidMaxItems: codexTemplate("elicit-invalid-max-items"),
-    invalidJson: codexTemplate("elicit-invalid-json"),
-    invalidEmail: codexTemplate("elicit-invalid-email"),
-    invalidUri: codexTemplate("elicit-invalid-uri"),
-    invalidDate: codexTemplate("elicit-invalid-date"),
-    invalidDateTime: codexTemplate("elicit-invalid-date-time"),
-    invalidPattern: codexTemplate("elicit-invalid-pattern"),
-    kindInteger: codexTemplate("elicit-kind-integer"),
-    kindNumber: codexTemplate("elicit-kind-number"),
-    hintRange: codexTemplate("elicit-hint-range"),
-    hintMin: codexTemplate("elicit-hint-min"),
-    hintMax: codexTemplate("elicit-hint-max"),
-    hintJson: codexTemplate("elicit-hint-json"),
-    hintFormat: codexTemplate("elicit-hint-format"),
-    urlAccept: codexTemplate("elicit-url-accept"),
-    urlAcceptDesc: codexTemplate("elicit-url-accept-desc"),
-    urlQuestion: codexTemplate("elicit-url-question"),
-    urlDetail: codexTemplate("elicit-url-detail"),
-    urlNotice: codexTemplate("elicit-url-notice"),
-    urlComplete: codexTemplate("elicit-url-complete"),
-    urlMissing: codexTemplate("elicit-url-missing"),
-    unsupported: codexTemplate("elicit-unsupported")
+    skip: codexTemplate2("elicit-skip"),
+    skipDesc: codexTemplate2("elicit-skip-desc"),
+    yes: codexTemplate2("elicit-yes"),
+    no: codexTemplate2("elicit-no"),
+    send: codexTemplate2("elicit-send"),
+    sendDesc: codexTemplate2("elicit-send-desc"),
+    decline: codexTemplate2("elicit-decline"),
+    declineDesc: codexTemplate2("elicit-decline-desc"),
+    confirm: codexTemplate2("elicit-confirm"),
+    optional: codexTemplate2("elicit-optional"),
+    invalid: codexTemplate2("elicit-invalid"),
+    invalidChoice: codexTemplate2("elicit-invalid-choice"),
+    invalidRequired: codexTemplate2("elicit-invalid-required"),
+    invalidNumber: codexTemplate2("elicit-invalid-number"),
+    invalidInteger: codexTemplate2("elicit-invalid-integer"),
+    invalidMin: codexTemplate2("elicit-invalid-min"),
+    invalidMax: codexTemplate2("elicit-invalid-max"),
+    invalidMinLength: codexTemplate2("elicit-invalid-min-length"),
+    invalidMaxLength: codexTemplate2("elicit-invalid-max-length"),
+    invalidMinItems: codexTemplate2("elicit-invalid-min-items"),
+    invalidMaxItems: codexTemplate2("elicit-invalid-max-items"),
+    invalidJson: codexTemplate2("elicit-invalid-json"),
+    invalidEmail: codexTemplate2("elicit-invalid-email"),
+    invalidUri: codexTemplate2("elicit-invalid-uri"),
+    invalidDate: codexTemplate2("elicit-invalid-date"),
+    invalidDateTime: codexTemplate2("elicit-invalid-date-time"),
+    invalidPattern: codexTemplate2("elicit-invalid-pattern"),
+    kindInteger: codexTemplate2("elicit-kind-integer"),
+    kindNumber: codexTemplate2("elicit-kind-number"),
+    hintRange: codexTemplate2("elicit-hint-range"),
+    hintMin: codexTemplate2("elicit-hint-min"),
+    hintMax: codexTemplate2("elicit-hint-max"),
+    hintJson: codexTemplate2("elicit-hint-json"),
+    hintFormat: codexTemplate2("elicit-hint-format"),
+    urlAccept: codexTemplate2("elicit-url-accept"),
+    urlAcceptDesc: codexTemplate2("elicit-url-accept-desc"),
+    urlQuestion: codexTemplate2("elicit-url-question"),
+    urlDetail: codexTemplate2("elicit-url-detail"),
+    urlNotice: codexTemplate2("elicit-url-notice"),
+    urlComplete: codexTemplate2("elicit-url-complete"),
+    urlMissing: codexTemplate2("elicit-url-missing"),
+    unsupported: codexTemplate2("elicit-unsupported")
   };
 }
 function codexText(key, params = {}) {
@@ -20482,6 +20549,7 @@ function parseCodexChannels(value) {
       ...typeof row?.tokenRef === "string" && row.tokenRef !== "" ? { tokenRef: row.tokenRef } : {},
       wireApi: str3(row?.wireApi) ?? "responses",
       ...stringMap2(row?.env) === void 0 ? {} : { env: stringMap2(row?.env) },
+      ...str3(row?.defaultModel) === void 0 ? {} : { defaultModel: str3(row?.defaultModel) },
       ...stringMap2(row?.models) === void 0 ? {} : { models: stringMap2(row?.models) }
     });
   }
@@ -20501,7 +20569,8 @@ function checked(profile) {
     ...profile.baseUrl === void 0 ? {} : { baseUrl: validateCodexBaseUrl(profile.baseUrl) },
     ...profile.tokenRef === void 0 ? {} : { tokenRef: profile.tokenRef },
     ...profile.env === void 0 ? {} : { env: { ...profile.env } },
-    ...profile.models === void 0 ? {} : { models: { ...profile.models } }
+    ...profile.models === void 0 ? {} : { models: { ...profile.models } },
+    ...profile.defaultModel === void 0 ? {} : { defaultModel: profile.defaultModel }
   };
 }
 var upsert = (data, profile) => ({
@@ -20636,6 +20705,7 @@ function createCodexChannelsRuntime(deps) {
         ...input.baseUrl === void 0 ? current?.baseUrl === void 0 ? {} : { baseUrl: current.baseUrl } : input.baseUrl === "" ? {} : { baseUrl: input.baseUrl },
         ...current?.tokenRef === void 0 ? {} : { tokenRef: current.tokenRef },
         ...input.env === void 0 ? current?.env === void 0 ? {} : { env: current.env } : { env: input.env },
+        ...current?.defaultModel === void 0 ? {} : { defaultModel: current.defaultModel },
         ...input.models === void 0 ? current?.models === void 0 ? {} : { models: current.models } : { models: input.models }
       });
       let tokenRef = profile.tokenRef;
@@ -21130,7 +21200,7 @@ ${CLOSE}`;
 }
 
 // src/backends/codex/session/images.ts
-import { closeSync as closeSync4, openSync as openSync4, readSync as readSync4, statSync as statSync7 } from "node:fs";
+import { closeSync as closeSync5, openSync as openSync5, readSync as readSync5, statSync as statSync7 } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename as basename3, extname, resolve } from "node:path";
 var CODEX_IMAGE_LIMITS = Object.freeze({
@@ -21208,14 +21278,14 @@ function pathImageFacade(id, path, cwd) {
     let fd;
     try {
       const bytes = statSync7(absolute).size;
-      fd = openSync4(absolute, "r");
+      fd = openSync5(absolute, "r");
       const head = Buffer.alloc(Math.min(bytes, PROBE_BYTES));
-      const read = readSync4(fd, head, 0, head.length, 0);
+      const read = readSync5(fd, head, 0, head.length, 0);
       const size = probeImageSize(head.subarray(0, read));
       metadata = { bytes, width: size?.width ?? 1, height: size?.height ?? 1 };
     } catch {
     } finally {
-      if (fd !== void 0) closeSync4(fd);
+      if (fd !== void 0) closeSync5(fd);
     }
     return metadata;
   };
@@ -22020,7 +22090,7 @@ import { homedir as homedir7 } from "node:os";
 import { join as join16 } from "node:path";
 
 // src/backends/codex/rpc/binary.ts
-import { closeSync as closeSync5, existsSync as existsSync5, mkdirSync as mkdirSync2, openSync as openSync5, readFileSync as readFileSync10, readSync as readSync5, realpathSync as realpathSync4, statSync as statSync8 } from "node:fs";
+import { closeSync as closeSync6, existsSync as existsSync5, mkdirSync as mkdirSync2, openSync as openSync6, readFileSync as readFileSync10, readSync as readSync6, realpathSync as realpathSync4, statSync as statSync8 } from "node:fs";
 import { tmpdir as tmpdir4 } from "node:os";
 import { posix as posix2, win32 as win323 } from "node:path";
 var SCRUBBED_EXACT2 = [
@@ -22150,16 +22220,16 @@ var SHIM_READ_LIMIT2 = 64 * 1024;
 function readShimHead(file) {
   let fd;
   try {
-    fd = openSync5(file, "r");
+    fd = openSync6(file, "r");
     const buffer = Buffer.allocUnsafe(SHIM_READ_LIMIT2);
-    const bytesRead = readSync5(fd, buffer, 0, SHIM_READ_LIMIT2, 0);
+    const bytesRead = readSync6(fd, buffer, 0, SHIM_READ_LIMIT2, 0);
     return buffer.toString("utf8", 0, bytesRead);
   } catch {
     return void 0;
   } finally {
     if (fd !== void 0) {
       try {
-        closeSync5(fd);
+        closeSync6(fd);
       } catch {
       }
     }
@@ -23332,12 +23402,12 @@ function createLiveTranslator(ctx, settings, sandboxAvailable) {
         return out;
       }
       case NOTIFY.turnPlanUpdated: {
-        const items = arr3(params.plan).flatMap((raw) => {
+        const items2 = arr3(params.plan).flatMap((raw) => {
           const step = rec4(raw);
           const content = str3(step?.step);
           return content === void 0 ? [] : [{ content, status: todoStatus(str3(step?.status)) }];
         });
-        out.push({ type: "todo.write", items });
+        out.push({ type: "todo.write", items: items2 });
         return out;
       }
       case NOTIFY.threadTokenUsageUpdated: {
@@ -24227,7 +24297,8 @@ function createCodexControls(deps) {
         const model = deps.actualModel?.(ref.model) ?? ref.model;
         const nextRow = rows?.find((row) => row.model === model || row.id === model);
         const available = arr3(nextRow?.supportedReasoningEfforts).map((raw) => str3(rec4(raw)?.reasoningEffort));
-        const effort = settings.effort !== null && available.length > 0 && !available.includes(settings.effort) ? str3(nextRow?.defaultReasoningEffort) ?? null : settings.effort;
+        const fallback = str3(nextRow?.defaultReasoningEffort);
+        const effort = settings.effort !== null && Array.isArray(nextRow?.supportedReasoningEfforts) && !available.includes(settings.effort) ? fallback && available.includes(fallback) ? fallback : null : settings.effort;
         await update({ model, ...effort === settings.effort ? {} : { effort } });
         const effortChanged = effort !== settings.effort;
         settings.model = model;
@@ -25538,8 +25609,20 @@ function createCodexSubagents(deps) {
 }
 
 // src/backends/codex/session/history.ts
+import { statSync as statSync9 } from "node:fs";
+import { isAbsolute as isAbsolute6 } from "node:path";
 var HISTORY_PAGE_TURNS = 20;
 var INITIAL_TURNS_PAGE = { limit: HISTORY_PAGE_TURNS, sortDirection: "desc", itemsView: "full" };
+function historyPageFor(path) {
+  if (!path) return INITIAL_TURNS_PAGE;
+  if (isAbsolute6(path) && !path.endsWith(".zst")) {
+    try {
+      if (statSync9(path).size < MAX_LINE_BYTES / 2) return INITIAL_TURNS_PAGE;
+    } catch {
+    }
+  }
+  return { ...INITIAL_TURNS_PAGE, itemsView: "summary" };
+}
 function replayResumePage(response, ctx) {
   const page = rec4(response.initialTurnsPage);
   const turns = page === void 0 ? [...arr3(rec4(response.thread)?.turns)] : [...arr3(page.data)].reverse();
@@ -25603,7 +25686,7 @@ function createCodexTranscriptHistory(deps) {
     const gen = generation;
     const controller = new AbortController();
     abort = controller;
-    const request = deps.hub.call(CLIENT.threadTurnsList, { threadId: deps.threadId, cursor: before, limit: HISTORY_PAGE_TURNS, sortDirection: "desc", itemsView: "full" }, { signal: controller.signal });
+    const request = deps.hub.call(CLIENT.threadTurnsList, { threadId: deps.threadId, cursor: before, ...deps.page ?? INITIAL_TURNS_PAGE }, { signal: controller.signal });
     const task = request.then((answer) => {
       if (closed || generation !== gen) return;
       const page = rec4(answer);
@@ -25688,8 +25771,8 @@ function createCodexTranscriptHistory(deps) {
         const id = turn === void 0 ? void 0 : str3(turn.id);
         if (turn === void 0 || id === void 0) return;
         const existing = loaded.find((row) => keyOf(row) === id);
-        const items = [...arr3(existing?.items)];
-        const byId = new Map(items.map((item) => [str3(rec4(item)?.id), item]));
+        const items2 = [...arr3(existing?.items)];
+        const byId = new Map(items2.map((item) => [str3(rec4(item)?.id), item]));
         for (const item of arr3(turn.items)) {
           const itemId = str3(rec4(item)?.id);
           if (itemId === void 0) continue;
@@ -25701,14 +25784,14 @@ function createCodexTranscriptHistory(deps) {
         const item = rec4(params.item);
         if (id === void 0 || item === void 0) return;
         const turn = loaded.find((row) => keyOf(row) === id) ?? { id, status: "inProgress", items: [] };
-        const items = [...arr3(turn.items)];
-        const at = items.findIndex((row) => str3(rec4(row)?.id) === str3(item.id));
-        if (at === -1) items.push(item);
+        const items2 = [...arr3(turn.items)];
+        const at = items2.findIndex((row) => str3(rec4(row)?.id) === str3(item.id));
+        if (at === -1) items2.push(item);
         else {
-          const prior = rec4(items[at]);
-          items[at] = prior === void 0 ? item : { ...prior, ...item };
+          const prior = rec4(items2[at]);
+          items2[at] = prior === void 0 ? item : { ...prior, ...item };
         }
-        mergeTurn({ ...turn, items });
+        mergeTurn({ ...turn, items: items2 });
       }
     },
     close() {
@@ -26102,6 +26185,8 @@ async function openCodexSession(deps) {
       held.push(() => sink?.diagnostic?.(entry));
     }
   };
+  let rolloutPath = deps.rolloutPath;
+  let historyPage = historyPageFor(rolloutPath);
   let response;
   let detach;
   try {
@@ -26110,7 +26195,7 @@ async function openCodexSession(deps) {
       response = rec4(await hub.call(CLIENT.threadResume, {
         threadId: deps.target.sessionId,
         excludeTurns: true,
-        initialTurnsPage: INITIAL_TURNS_PAGE,
+        initialTurnsPage: historyPage,
         ...startOverrides,
         ...deps.target.cwd === void 0 ? {} : { cwd: deps.target.cwd }
       })) ?? {};
@@ -26124,6 +26209,10 @@ async function openCodexSession(deps) {
     detach?.();
     deps.release();
     throw new Error(openFailureText(error, deps.target.kind === "resume" ? deps.target.sessionId : void 0), { cause: error });
+  }
+  rolloutPath = str3(rec4(response.thread)?.path) ?? rolloutPath;
+  if (deps.target.kind === "resume" && rolloutPath !== deps.rolloutPath && historyPage.itemsView === "full") {
+    historyPage = historyPageFor(rolloutPath);
   }
   const opened = openedThread(response, deps.cwd, deps.host.sandboxAvailable);
   if (opened.threadId === "") {
@@ -26140,7 +26229,9 @@ async function openCodexSession(deps) {
     ...settings.model === "" ? {} : { model: settings.model }
   }, void 0, deps.host.sandboxAvailable, deps.host.mcpServers);
   const historyResponse = deps.target.kind === "resume" ? response : { initialTurnsPage: { data: [], nextCursor: null } };
-  let history = createCodexTranscriptHistory({ hub, get threadId() {
+  let history = createCodexTranscriptHistory({ hub, get page() {
+    return historyPage;
+  }, get threadId() {
     return threadId;
   }, cwd: opened.cwd, response: historyResponse, ctx, notice: (event) => emit([event]) });
   let replayHistory = history.takeInitial();
@@ -26361,6 +26452,8 @@ async function openCodexSession(deps) {
     childRoutes.clear();
     detach?.();
     threadId = next.threadId;
+    rolloutPath = str3(rec4(response2.thread)?.path);
+    historyPage = historyPageFor(rolloutPath);
     ref = { backendId: CODEX_BACKEND_ID, sessionId: threadId };
     activity.reset();
     goals.reset();
@@ -26534,10 +26627,13 @@ ${plan}`);
         debug(`codex: auth re-injection after restart failed (${errorText2(error)})`);
       });
       const knownTurns = new Set(seenTurns.keys());
-      void hub.call(CLIENT.threadResume, { threadId, excludeTurns: true, initialTurnsPage: INITIAL_TURNS_PAGE, ...resumeOverrides() }).then(async (answer) => {
+      const requestedPage = historyPageFor(rolloutPath);
+      void hub.call(CLIENT.threadResume, { threadId, excludeTurns: true, initialTurnsPage: requestedPage, ...resumeOverrides() }).then(async (answer) => {
         const current = () => !disposing && threadId === reconnectingId && hub.generation === reconnectGeneration;
         if (!current()) return;
         const response2 = rec4(answer) ?? {};
+        if (historyPage.itemsView !== requestedPage.itemsView && requestedPage.itemsView === "summary") summaryNotice();
+        historyPage = requestedPage;
         const initialPage = rec4(response2.initialTurnsPage);
         const turns = [...arr3(initialPage?.data)];
         let cursor = str3(initialPage?.nextCursor);
@@ -26561,7 +26657,7 @@ ${plan}`);
             return;
           }
           cursors.add(cursor);
-          const page = rec4(await hub.call(CLIENT.threadTurnsList, { threadId: reconnectingId, cursor, limit: 20, sortDirection: "desc", itemsView: "full" }));
+          const page = rec4(await hub.call(CLIENT.threadTurnsList, { threadId: reconnectingId, cursor, ...requestedPage }));
           if (!current()) return;
           turns.push(...arr3(page?.data));
           cursor = str3(page?.nextCursor);
@@ -26660,6 +26756,10 @@ ${plan}`);
     ...window === void 0 ? {} : { contextWindow: window },
     ...version === void 0 ? {} : { backendVersion: version }
   }]);
+  function summaryNotice() {
+    emit([{ type: "notice", level: "warning", key: "codex-history-summary", text: codexText("codex-history-summary") }]);
+  }
+  if (historyPage.itemsView === "summary") summaryNotice();
   for (const notice of deps.startNotices ?? []) emit([{ type: "notice", level: "warning", text: notice }]);
   if (drift !== void 0) emit([{ type: "notice", level: "warning", key: "codex-drift", text: codexText("codex-version-drift", { version: drift, validated: VALIDATED_CODEX_VERSIONS.join(", ") }) }]);
   emit([{ type: "mode.changed", modeId: opened.modeId }], "none");
@@ -26915,14 +27015,17 @@ async function prepareCodexRuntime(target, host, options = {}) {
   try {
     await hub.ready;
     let locationKnown = true;
-    if (target.kind === "resume" && target.cwd === void 0) {
-      try {
-        const answer = rec4(await hub.call(CLIENT.threadRead, { threadId: target.sessionId, includeTurns: false }));
-        const recorded = str3(rec4(answer?.thread)?.cwd);
+    let metadata;
+    if (target.kind === "resume") {
+      metadata = hub.call(
+        CLIENT.threadRead,
+        { threadId: target.sessionId, includeTurns: false },
+        target.cwd === void 0 ? void 0 : { timeoutMs: 1e3 }
+      ).then((answer) => rec4(rec4(answer)?.thread), () => void 0);
+      if (target.cwd === void 0) {
+        const recorded = str3((await metadata)?.cwd);
         if (recorded === void 0 || recorded === "") locationKnown = false;
         else cwd = recorded;
-      } catch {
-        locationKnown = false;
       }
     }
     let config;
@@ -26984,6 +27087,7 @@ async function prepareCodexRuntime(target, host, options = {}) {
       auth = acquireCodexAuth({ hub, cwd, config, env, credential, externalAllowed: route.firstParty, skipStoredCredential: true, debug: host.debug });
       await auth.start();
     }
+    const rolloutPath = str3((await metadata)?.path);
     const rejoinNativeDaemon = target.kind !== "resume" ? void 0 : async () => {
       if (launch.provider !== void 0 || auth.source === "dsh-auth" || auth.managedFailed || settings.credentialMode === "native-fallback") return void 0;
       const daemon = acquireCodexHub({ ...settings, args: ["app-server", "proxy"], credentialMode: "codex" }, { ...deps, handshakeTimeoutMs: 5e3 });
@@ -27011,6 +27115,7 @@ async function prepareCodexRuntime(target, host, options = {}) {
           auth: daemonAuth,
           channels,
           channelModels,
+          rolloutPath: str3(thread?.path) ?? rolloutPath,
           codexHome: resolve4(settings.cwd, str3(daemon.info?.codexHome) || codexHomeDir(settings.env))
         };
       } catch {
@@ -27032,6 +27137,7 @@ async function prepareCodexRuntime(target, host, options = {}) {
       auth,
       channels,
       channelModels,
+      rolloutPath,
       codexHome: resolve4(settings.cwd, str3(hub.info?.codexHome) || codexHomeDir(settings.env)),
       catalogSource: catalogSource(settings.env, hub.info?.codexHome),
       ...startNotices === void 0 ? {} : { startNotices },
@@ -27048,7 +27154,7 @@ var catalogRuntime;
 function catalogSource(env = process.env, actualHome) {
   const home = actualHome ?? codexHomeDir(env);
   const sqlite = env.CODEX_SQLITE_HOME;
-  if (!isAbsolute6(home) || sqlite !== void 0 && sqlite !== "" && !isAbsolute6(sqlite)) return void 0;
+  if (!isAbsolute7(home) || sqlite !== void 0 && sqlite !== "" && !isAbsolute7(sqlite)) return void 0;
   return JSON.stringify(["codex", normalize3(home), sqlite ? normalize3(sqlite) : null]);
 }
 function selectedCatalogSource(host) {
@@ -27463,18 +27569,19 @@ function sessionSummary(value, backendId) {
     childCount: 0
   };
 }
-function createAcpCatalog(backendId, getContext) {
+function createAcpCatalog(backendId, agentKey, getContext) {
   return {
     async list(scope = {}, onPartial) {
       const context = getContext();
       if (context === void 0) return Promise.reject(new Error(`${backendId}: session catalog is unavailable`));
       const { launch, host, discovery } = context;
       const env = { ...process.env, ...launch.env };
+      const expected = agentKey === "agy" && env.GEMINI_API_KEY === void 0 ? { ...env, GEMINI_API_KEY: "" } : env;
       let borrowed;
       let live2 = false;
       for (const [connection, { init, host: owner, env: started }] of discovery.connections ?? []) {
         if (owner !== host && (owner.dataDir === void 0 || owner.dataDir !== host.dataDir)) continue;
-        if (!connection.alive || Object.keys(env).length !== Object.keys(started).length || Object.entries(env).some(([name, value]) => started[name] !== value)) continue;
+        if (!connection.alive || Object.keys(expected).length !== Object.keys(started).length || Object.entries(expected).some(([name, value]) => started[name] !== value)) continue;
         live2 = true;
         if (supportsAcpList(init)) borrowed = { connection, init };
       }
@@ -27522,6 +27629,7 @@ function createAcpCatalog(backendId, getContext) {
 }
 
 // src/backends/acp/session.ts
+import { randomUUID as randomUUID9 } from "node:crypto";
 import { homedir as homedir8 } from "node:os";
 
 // src/backends/acp/images.ts
@@ -27810,14 +27918,14 @@ var record3 = (value) => typeof value === "object" && value !== null && !Array.i
 function agyTodoItems(input) {
   const steps = record3(input)?.steps;
   if (!Array.isArray(steps)) return void 0;
-  const items = [];
+  const items2 = [];
   for (const value of steps) {
     const step = record3(value);
     if (typeof step?.title !== "string" || typeof step.status !== "string") continue;
     const status = step.status === "done" || step.status === "skipped" || step.status === "completed" ? "completed" : step.status === "in_progress" ? "in_progress" : "pending";
-    items.push({ content: step.title, status });
+    items2.push({ content: step.title, status });
   }
-  return items.length || steps.length === 0 ? items : void 0;
+  return items2.length || steps.length === 0 ? items2 : void 0;
 }
 
 // src/backends/acp/translate.ts
@@ -28110,8 +28218,8 @@ var AcpTranslator = class {
       ...images.length === 0 ? {} : { images },
       presentation: acpResultPresentation(call, text2, isError, this.paths)
     };
-    const items = tool.todo && !isError ? agyTodoItems(call.rawInput) : void 0;
-    return items === void 0 ? [result] : [result, { type: "todo.write", items }];
+    const items2 = tool.todo && !isError ? agyTodoItems(call.rawInput) : void 0;
+    return items2 === void 0 ? [result] : [result, { type: "todo.write", items: items2 }];
   }
   closeTurn(reason, usage) {
     if (!this.turnOpen) return [];
@@ -28333,6 +28441,52 @@ var AcpConfig = class {
     });
   }
 };
+
+// src/backends/acp/agy-usage.ts
+import { execFile as execFile3 } from "node:child_process";
+async function agyCommand(launch, action) {
+  if (launch.env?.GEMINI_API_KEY || launch.args.at(-1) !== "acp") return void 0;
+  const { file, args, verbatim } = spawnCommand(launch.command, [
+    ...launch.args.slice(0, -1),
+    action,
+    action === "usage" ? "--json" : "--status"
+  ]);
+  return new Promise((resolve5) => {
+    const child = execFile3(file, args, {
+      cwd: launch.cwd,
+      env: normalizeEnv(process.env, launch.env),
+      windowsHide: true,
+      windowsVerbatimArguments: verbatim,
+      encoding: "utf8",
+      timeout: 1e4
+    }, (error, stdout) => resolve5(error ? void 0 : stdout));
+    child.stdin?.end();
+  });
+}
+async function agyLimits(launch) {
+  const raw = await agyCommand(launch, "usage");
+  if (!raw) return void 0;
+  let report;
+  try {
+    report = JSON.parse(raw);
+  } catch {
+    return void 0;
+  }
+  const groups = report?.command?.data?.groups;
+  if (report?.status !== "SUCCESS" || !Array.isArray(groups)) return void 0;
+  const windows = [];
+  for (const group of groups) {
+    if (!Array.isArray(group?.buckets)) continue;
+    for (const bucket of group.buckets) {
+      const remaining = bucket?.remaining_fraction;
+      if (!Number.isFinite(remaining)) continue;
+      const name = [group.name, bucket.window || bucket.name || bucket.id].filter(Boolean).join(" \xB7 ");
+      const resetsAt = Date.parse(bucket.reset_time);
+      windows.push({ name, utilization: 1 - remaining, ...Number.isFinite(resetsAt) ? { resetsAt } : {} });
+    }
+  }
+  return { windows };
+}
 
 // src/backends/acp/auth.ts
 import { randomUUID as randomUUID8 } from "node:crypto";
@@ -28708,6 +28862,64 @@ async function openAgyAuthenticationProcess(launch, host, signal) {
   };
 }
 
+// src/backends/acp/form.ts
+function items(schema) {
+  const fields = formFields(schema);
+  const result = [];
+  for (const [i, field] of fields.entries()) {
+    const next = fields[i + 1];
+    if ((field.kind === "choice" || field.kind === "multi") && next?.key === field.key + "_other" && next.kind === "text" && !next.required) {
+      result.push({ field, other: next });
+    } else if (result.at(-1)?.other !== field) {
+      result.push({ field });
+    }
+  }
+  return result;
+}
+function requestForm(params, locale, header, register, emit) {
+  const fields = items(params?.requestedSchema);
+  if ((params?.mode ?? "form") !== "form" || !fields.length) {
+    throw new AcpRpcError(-32602, "Expected a form with requestedSchema.properties");
+  }
+  const text2 = codexElicitationText(locale);
+  const message = params?.message === "The agent has a question." ? void 0 : params?.message;
+  const values = /* @__PURE__ */ new Map();
+  return new Promise((resolve5) => {
+    const ask = (round) => {
+      const questions = round.map(({ field, other, error }, index) => {
+        const item = fieldQuestion(field, header, index ? void 0 : message, error, text2);
+        return other ? { ...item, hideCustomInput: false } : item;
+      });
+      const requestId = register((answers) => {
+        const events = [{ type: "question.settled", requestId }];
+        if (!answers) {
+          resolve5({ action: "cancel" });
+          return events;
+        }
+        const retry = [];
+        round.forEach(({ field, other }, index) => {
+          const raw = answers.answers[index];
+          const custom = typeof raw?.custom === "string" ? raw.custom.trim() : "";
+          const answer = { selected: Array.isArray(raw?.selected) ? raw.selected : [], custom };
+          const extra = other && custom ? parseFieldText(other, custom, text2) : void 0;
+          const picked = extra && !answer.selected.length && !field.required ? { skip: true } : fieldValue(field, answer, text2);
+          if (extra && "error" in extra) retry.push({ field, other, error: extra.error });
+          else if ("error" in picked) retry.push({ field, other, error: picked.error });
+          else {
+            if ("value" in picked) values.set(field.key, picked.value);
+            if (other && extra) values.set(other.key, extra.value);
+          }
+        });
+        if (retry.length) events.push(ask(retry));
+        else resolve5({ action: "accept", content: Object.fromEntries(values) });
+        return events;
+      });
+      return { type: "question.request", request: { requestId, questions } };
+    };
+    emit([ask(fields)]);
+  });
+}
+
 // src/backends/acp/session.ts
 var SETUP_TIMEOUT_MS = 6e4;
 var DEFAULT_FORCE_SETTLE_MS2 = 15e3;
@@ -28756,11 +28968,19 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
   let translator = new AcpTranslator(sessionId, paths, agentKey);
   let commands = [];
   let permissionSeq = 0;
+  const forms = /* @__PURE__ */ new Map();
   let authentication;
   const agy = agentKey === "agy";
   const savedMethod = agy ? selectedAgyAuth(host, launch) : void 0;
   const selectedLaunch = agy ? agyAuthLaunch(launch, host, savedMethod) : launch;
   const initialLaunch = { ...selectedLaunch, env: snapshotLaunchEnv(selectedLaunch.env) };
+  let usageSource = agy && savedMethod !== "none" && !initialLaunch.env.GEMINI_API_KEY ? initialLaunch : void 0;
+  let readingLimits;
+  function switchUsage(next) {
+    usageSource = next?.env?.GEMINI_API_KEY ? void 0 : next;
+    readingLimits = void 0;
+    return { type: "rate-limit", info: { windows: [] } };
+  }
   const candidates = /* @__PURE__ */ new Set();
   const publish = createAcpEventEmitter(listeners);
   const emit = (events, wake = "sync") => {
@@ -28800,17 +29020,33 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
       emit([{ type: "notice", level: "warning", text: acpText(host.locale(), "agy-settings-restore-failed", { error: errorText3(error) }) }]);
     }
   };
+  let setupUpdates;
+  const deliver = (update) => {
+    emit([...translator.update(update), ...config.update(update)], update.sessionUpdate === "agent_message_chunk" || update.sessionUpdate === "agent_thought_chunk" ? "frame" : "sync");
+  };
   const notification = (method, params) => {
     if (method !== "session/update") return;
     const { sessionId: target2, update } = params ?? {};
     if (target2 !== sessionId && sessionId !== "") return;
     if (typeof update?.sessionUpdate !== "string") return;
-    emit([...translator.update(update), ...config.update(update)], update.sessionUpdate === "agent_message_chunk" || update.sessionUpdate === "agent_thought_chunk" ? "frame" : "sync");
+    if (setupUpdates) setupUpdates.push(update);
+    else deliver(update);
   };
   const request = (method, params) => {
+    if (method === "elicitation/create") {
+      const form = params;
+      if (cancelTimer || status !== "running" && status !== "requires-action" || form?.sessionId !== void 0 && form.sessionId !== sessionId) return Promise.resolve({ action: "cancel" });
+      const response = requestForm(form, host.locale(), agentKey, (answer) => {
+        const id = "acp-form-" + randomUUID9();
+        forms.set(id, answer);
+        return id;
+      }, emit);
+      if (forms.size) setStatus("requires-action");
+      return response;
+    }
     if (method !== "session/request_permission") return Promise.reject(new AcpRpcError(-32601, `${method} is not supported by this client`));
     const asked = params;
-    if (status === "starting" || status === "disposed" || asked?.sessionId !== sessionId) return Promise.resolve({ outcome: { outcome: "cancelled" } });
+    if (cancelTimer || status === "starting" || status === "disposed" || asked?.sessionId !== sessionId) return Promise.resolve({ outcome: { outcome: "cancelled" } });
     const allow = config.bypassed ? asked.options.find((option) => option.kind === "allow_once") : void 0;
     if (allow !== void 0) return Promise.resolve({ outcome: { outcome: "selected", optionId: allow.optionId } });
     const requestId = `${asked.toolCall.toolCallId}:${++permissionSeq}`;
@@ -28829,7 +29065,7 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
       notification: (method, params) => {
         if (connection === agent) notification(method, params);
       },
-      request: (method, params) => connection === agent ? request(method, params) : method === "session/request_permission" ? Promise.resolve({ outcome: { outcome: "cancelled" } }) : Promise.reject(new AcpRpcError(-32601, `${method} is not supported by this client`)),
+      request: (method, params) => connection === agent ? request(method, params) : method === "elicitation/create" ? Promise.resolve({ action: "cancel" }) : method === "session/request_permission" ? Promise.resolve({ outcome: { outcome: "cancelled" } }) : Promise.reject(new AcpRpcError(-32601, `${method} is not supported by this client`)),
       stderr: (line) => stderr(agy ? agyAuthStderr(next, line) : line),
       exit(info) {
         discovery.connections?.delete(agent);
@@ -28848,18 +29084,28 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
   };
   connection = startConnection(initialLaunch);
   const disposed = () => status === "disposed";
+  function settleForm(id, answers) {
+    const answer = forms.get(id);
+    if (!answer) return false;
+    forms.delete(id);
+    emit(answer(answers));
+    if (!forms.size && !permissions.size && status === "requires-action") setStatus("running");
+    return true;
+  }
   function settleAll() {
+    const cancelled = [...forms.values()].flatMap((answer) => answer());
+    forms.clear();
     const pending = [...permissions];
     permissions.clear();
     return pending.map(([requestId, pending2]) => {
       pending2.settle({ outcome: "cancelled" });
       return { type: "permission.settled", requestId, outcome: "cancelled" };
-    });
+    }).concat(cancelled);
   }
   let init;
   const initialize = (agent) => withTimeout(agent.request("initialize", {
     protocolVersion: ACP_PROTOCOL_VERSION,
-    clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+    clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false, elicitation: { form: {} } },
     clientInfo: { name: "dsh-agent-backends", version: host.appVersion ?? "0" }
   }, (result) => {
     if (result?.protocolVersion !== ACP_PROTOCOL_VERSION) throw new Error(`${backendId} answered with ACP protocol version ${String(result?.protocolVersion)}; this client supports ${ACP_PROTOCOL_VERSION}`);
@@ -28877,16 +29123,34 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
       requireAgyAuthMethod(init, savedMethod);
       await withTimeout(connection.request("authenticate", { methodId: savedMethod }), SETUP_TIMEOUT_MS, "authenticate");
     }
+    const open = async (method, params, receive) => {
+      const canRetry = agy && (!savedMethod || savedMethod === "oauth-personal") && acpAuthMethods(init.authMethods).some((m) => m.id === "oauth-personal" && supportsAcpAuthenticate(m));
+      if (canRetry) setupUpdates = [];
+      const start = () => withTimeout(connection.request(method, params, (state) => {
+        const pending = setupUpdates;
+        setupUpdates = void 0;
+        pending?.forEach(deliver);
+        receive(state);
+      }), SETUP_TIMEOUT_MS, method);
+      try {
+        await start();
+      } catch (error) {
+        setupUpdates = void 0;
+        if (!canRetry || !isAcpAuthRequired(error) || await agyCommand(initialLaunch, "login") === void 0) throw error;
+        await withTimeout(connection.request("authenticate", { methodId: "oauth-personal" }), SETUP_TIMEOUT_MS, "authenticate");
+        await start();
+      }
+    };
     if (target.kind === "create") {
-      await withTimeout(connection.request("session/new", { cwd: target.cwd, mcpServers }, (state) => {
+      await open("session/new", { cwd: target.cwd, mcpServers }, (state) => {
         sessionId = typeof state.sessionId === "string" ? state.sessionId : "";
         translator = new AcpTranslator(sessionId, paths, agentKey);
         emit(config.seed(state));
-      }), SETUP_TIMEOUT_MS, "session/new");
+      });
     } else {
       const params = { sessionId: target.sessionId, cwd: target.cwd ?? host.cwd, mcpServers };
       const loaded = (state) => emit([...translator.replayEnd(), ...config.seed(state)]);
-      if (supportsAcpResume(init)) {
+      if (supportsAcpResume(init) && !(agy && init.agentCapabilities?.loadSession === true)) {
         if (init.agentCapabilities?.loadSession === true) {
           const replay = new AcpConnection(initialLaunch, { notification, request, stderr: (line) => stderr(agy ? agyAuthStderr(initialLaunch, line) : line), exit() {
           } });
@@ -28898,10 +29162,10 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
             await replay.close();
           }
         }
-        await withTimeout(connection.request("session/resume", params, (state) => emit(config.seed(state))), SETUP_TIMEOUT_MS, "session/resume");
+        await open("session/resume", params, (state) => emit(config.seed(state)));
       } else {
         if (init.agentCapabilities?.loadSession !== true) throw new Error(`${backendId} cannot resume a saved session`);
-        await withTimeout(connection.request("session/load", params, loaded), SETUP_TIMEOUT_MS, "session/load");
+        await open("session/load", params, loaded);
       }
     }
   } catch (error) {
@@ -28939,7 +29203,7 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
         await candidate.request("authenticate", { methodId: id });
         signal.throwIfAborted();
         if (disposed()) throw new Error("The session is closed");
-        const resume = supportsAcpResume(candidateInit) ? "session/resume" : candidateInit.agentCapabilities?.loadSession === true ? "session/load" : void 0;
+        const resume = candidateInit.agentCapabilities?.loadSession === true ? "session/load" : supportsAcpResume(candidateInit) ? "session/resume" : void 0;
         if (resume === void 0) throw new Error("The agent cannot restore the existing session");
         await withTimeout(candidate.request(resume, { sessionId, cwd, mcpServers }, (state) => {
           if (disposed()) throw new Error("The session is closed");
@@ -28950,13 +29214,14 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
           discovery.connections?.delete(previous);
           clearCancel();
           connection = candidate;
+          const cleared = switchUsage({ ...next, env });
           init = candidateInit;
           discovery.init = init;
           discovery.connections ??= /* @__PURE__ */ new Map();
           discovery.connections.set(connection, { init, host, env });
           const settled = [...settleAll(), ...translator.connectionReplaced()];
           status = "idle";
-          emit([...settled, ...config.seed(state), { type: "session.status", status: "idle" }]);
+          emit([...settled, cleared, ...config.seed(state), { type: "session.status", status: "idle" }]);
           releaseQuestion();
         }), SETUP_TIMEOUT_MS, resume);
         await restoreSettings();
@@ -28974,7 +29239,11 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
         }
       }
     }) : connection.request("authenticate", { methodId }),
-    ...agy ? { interactive: true, ...supportsAgyLogout(init) ? { logout: () => logoutAgy(connection, init, host) } : {} } : {},
+    ...agy ? { interactive: true } : {},
+    ...agy && supportsAgyLogout(init) ? { async logout() {
+      await logoutAgy(connection, init, host);
+      if (!disposed()) emit([switchUsage()]);
+    } } : {},
     emit
   });
   const images = init.agentCapabilities?.promptCapabilities?.image === true;
@@ -28993,7 +29262,21 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
     }
     return blocks;
   }
+  const rateLimits = {
+    refresh() {
+      const source = usageSource;
+      if (!source || disposed()) return Promise.resolve();
+      return readingLimits ??= agyLimits(source).then((info) => {
+        if (info && source === usageSource && !disposed()) emit([{ type: "rate-limit", info }]);
+      }).finally(() => {
+        if (source === usageSource) readingLimits = void 0;
+      });
+    }
+  };
   const capabilities = {
+    get rateLimits() {
+      return usageSource ? rateLimits : void 0;
+    },
     native: {},
     // Startup confirms which servers were supplied, not whether they connected.
     inventory: () => Promise.resolve({
@@ -29002,7 +29285,15 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
       subagents: [],
       instructionFiles: []
     }),
-    ...authentication === void 0 ? {} : { auth: authentication.capability, ...authentication.questions === void 0 ? {} : { questions: authentication.questions } },
+    ...authentication === void 0 ? {} : { auth: authentication.capability },
+    questions: {
+      respond(id, answers) {
+        if (!settleForm(id, answers)) authentication?.questions?.respond(id, answers);
+      },
+      cancel(id) {
+        if (!settleForm(id)) authentication?.questions?.cancel(id);
+      }
+    },
     permissions: {
       respond(requestId, decision) {
         const pending = permissions.get(requestId);
@@ -29012,7 +29303,7 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
         const option = decision.kind === "allow-always" && decision.optionId !== void 0 ? pending.view.options.find((o) => o.id === decision.optionId) : pending.view.options.find((o) => o.kind === wanted);
         pending.settle(option === void 0 ? { outcome: "cancelled" } : { outcome: "selected", optionId: option.id });
         emit([{ type: "permission.settled", requestId, outcome: option === void 0 ? "cancelled" : decision.kind === "reject" ? "rejected" : decision.kind }]);
-        if (permissions.size === 0 && status === "requires-action") setStatus("running");
+        if (!forms.size && !permissions.size && status === "requires-action") setStatus("running");
       },
       pending: () => [...permissions.values()].map((p) => p.view)
     },
@@ -29258,7 +29549,7 @@ async function openAgyAuthentication(spec, host, signal) {
 function createAcpBackend(spec, hostId) {
   const id = hostId ?? `acp:${spec.key}`;
   let context;
-  const catalog = createAcpCatalog(id, () => context);
+  const catalog = createAcpCatalog(id, spec.key, () => context);
   let selection = 0;
   let detected;
   const discoveries = /* @__PURE__ */ new Map();

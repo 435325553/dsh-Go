@@ -15,5 +15,9 @@
   "a11yRestoreComputer": "パソコンに接続して1回実行することもできます：",
   "a11yRestoreCopy": "コマンドをコピー",
   "a11yRestoreCopied": "コマンドをコピーしました",
-  "a11yRestoreIndependentSetup": "ここで Shizuku を設定するか、自己接続 ADB をペアリングします。Android Shell をオンにする必要はありません。設定後はユーザー補助の自動復元に戻り、タップして権限を付与してください。"
+  "a11yRestoreIndependentSetup": "ここで Shizuku を設定するか、自己接続 ADB をペアリングします。Android Shell をオンにする必要はありません。設定後はユーザー補助の自動復元に戻り、タップして権限を付与してください。",
+  "a11yRestorePause": "DSH のユーザー補助を無効にして復元を一時停止",
+  "a11yRestorePaused": "自動復元は一時停止中です",
+  "a11yRestoreResume": "DSH のユーザー補助を復元",
+  "a11yRestorePauseHint": "このサービスを使用するタスクを停止します。他のユーザー補助サービスには影響しません。再開するときはここで復元してください。"
 }

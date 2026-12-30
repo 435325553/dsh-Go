@@ -114,7 +114,7 @@ const _exitReasons = {
 
 // AOT stack frames often have a line number without a source column.
 const diagnosticLocationPattern =
-    r'package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\.dart:[0-9]{1,7}(?::[0-9]{1,7})?';
+    r'(?:package:(?:dsh_app|flutter)/[A-Za-z0-9_/.-]{1,120}\.dart:[0-9]{1,7}(?::[0-9]{1,7})?|aot:0x[0-9a-f]{1,16})';
 final _evidenceLocation = RegExp('^$diagnosticLocationPattern\$');
 
 /// Never accept exception bodies, audio, traces or arbitrary native strings.

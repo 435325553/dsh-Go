@@ -10,15 +10,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
+import '../../state/account_state.dart' show accountBrowserProvider;
 import '../../state/host_display_order.dart';
 import '../../state/hosts_state.dart';
 import '../../state/quick_panel_state.dart';
+import '../common/brief_notice.dart';
 import '../common/segmented_pill.dart';
 import '../shell/drawer/drawer_destination.dart';
 import '../shell/quick_panel.dart';
 import '../terminal/terminal_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import '../workspace/text_prompt.dart';
 import 'conversation_overview.dart' show openConversationTab;
 import 'conversation_panes.dart';
 
@@ -76,6 +79,7 @@ class ConversationPanel extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 4),
+              const BrowserPanelKey(),
               PanelKey(
                 key: const ValueKey('pane-terminal'),
                 icon: AppIcons.terminal,
@@ -295,6 +299,42 @@ class PanelChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A user-opened browser tab, independent of the host and its agent tools.
+class BrowserPanelKey extends ConsumerWidget {
+  const BrowserPanelKey({super.key});
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final address = await showTextPrompt(
+      context,
+      title: l10n.agentCmdBrowser,
+      hint: l10n.engineFieldHttpUrlHint,
+      keyboardType: TextInputType.url,
+      confirm: l10n.commonOpen,
+      validate: (value) {
+        final uri = Uri.tryParse(value);
+        return uri != null &&
+                (uri.isScheme('https') || uri.isScheme('http')) &&
+                uri.host.isNotEmpty &&
+                uri.userInfo.isEmpty
+            ? null
+            : l10n.stateProviderUrlInvalid;
+      },
+    );
+    if (address == null || !context.mounted) return;
+    if (!await ref.read(accountBrowserProvider).open(Uri.parse(address)) && context.mounted) {
+      showBriefNotice(context, l10n.engineAccountBrowserFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PanelKey(
+    icon: AppIcons.browser,
+    label: context.l10n.agentCmdBrowser,
+    onTap: () => unawaited(_open(context, ref)),
+  );
 }
 
 /// A key in the panel's head or foot: a glyph, named by its tooltip.

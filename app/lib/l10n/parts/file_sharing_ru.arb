@@ -43,5 +43,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "fileSharingBackupDshOnly": "Только /root/.dsh",
+  "fileSharingBackupDshOnlyHint": "Включает доступные для чтения чаты, кеш истории и настройки в этой папке. Рабочая область и другие папки не сохраняются."
 }

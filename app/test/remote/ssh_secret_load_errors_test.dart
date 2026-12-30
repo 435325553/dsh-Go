@@ -29,13 +29,14 @@ class _Secrets extends MemorySecretStore {
 
   final gate = Completer<void>();
   String? failedKey;
+  String failureCode = 'secrets_io';
   int mutations = 0;
 
   @override
   Future<String?> read(String key) async {
     await gate.future;
     if (key == failedKey) {
-      throw PlatformException(code: 'secrets_io', message: 'synthetic credential read failure');
+      throw PlatformException(code: failureCode, message: 'synthetic credential read failure');
     }
     return super.read(key);
   }
@@ -211,6 +212,60 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a failed credential read can be retried without saving or showing plugin details', (tester) async {
+    final rig = _Rig();
+    rig.secrets.failedKey = SshSecrets.privateKeyKey(_host.id);
+    rig.secrets.failureCode = 'Exception encountered';
+    rig.secrets.gate.complete();
+    await rig.mount(tester);
+    await rig.open(tester);
+    expect(find.textContaining('synthetic credential read failure'), findsNothing);
+    expect(find.text('无法读取这台主机的登录凭据。'), findsOneWidget);
+    rig.secrets.failedKey = null;
+    await tester.ensureVisible(find.text('重试'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(find.text('重新填写凭据'), findsNothing);
+    expect(rig.secrets.mutations, 0);
+    await rig.save(tester);
+    expect(rig.returned.single?.id, _host.id);
+    expect(rig.secrets.values[SshSecrets.privateKeyKey(_host.id)], _privateKey);
+    expect(rig.secrets.values[SshSecrets.passphraseKey(_host.id)], _passphrase);
+  });
+
+  testWidgets('only explicit re-entry permits replacing an unreadable item and keeps the readable passphrase', (
+    tester,
+  ) async {
+    final rig = _Rig();
+    rig.secrets.failedKey = SshSecrets.privateKeyKey(_host.id);
+    rig.secrets.gate.complete();
+    await rig.mount(tester);
+    await rig.open(tester);
+    final reenter = find.widgetWithText(TextButton, '重新填写凭据');
+    await tester.ensureVisible(reenter);
+    await tester.pumpAndSettle();
+    await tester.tap(reenter);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await rig.save(tester);
+    expect(rig.returned, isEmpty);
+    expect(rig.secrets.mutations, 0);
+    await tester.tap(reenter);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '重新填写凭据'));
+    await tester.pumpAndSettle();
+    await rig.save(tester);
+    expect(rig.returned, isEmpty);
+    expect(rig.secrets.mutations, 0);
+    await tester.enterText(rig.key, 'synthetic-new-key');
+    await rig.save(tester);
+    expect(rig.returned.single?.id, _host.id);
+    expect(rig.secrets.values[SshSecrets.privateKeyKey(_host.id)], 'synthetic-new-key');
+    expect(rig.secrets.values[SshSecrets.passphraseKey(_host.id)], _passphrase);
+  });
 
   testWidgets('a credential read error after closing the form stays contained', (tester) async {
     final rig = _Rig();

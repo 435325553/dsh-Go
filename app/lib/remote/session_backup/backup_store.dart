@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 import 'package:dsh_remote/dsh_remote.dart' show RemoteRpcException, SessionImportResult, SessionTransferData;
@@ -276,6 +277,22 @@ class SessionBackupStore {
     totalBytes: backup.totalBytes,
     sha256: backup.sha256,
   );
+
+  /// A catalog row alone is insufficient to skip a download. A missing,
+  /// truncated or corrupt local copy should be replaced by a fresh snapshot.
+  Future<bool> hasVerifiedData(SessionBackup backup) async {
+    try {
+      final data = await read(backup);
+      return data.gzipBytes.length == backup.totalBytes &&
+          crypto.sha256.convert(data.gzipBytes).toString() == backup.sha256;
+    } on FileSystemException {
+      return false;
+    } on ArgumentError {
+      return false;
+    } on SecretBoxAuthenticationError {
+      return false;
+    }
+  }
 
   Future<void> saveRestore(BackupRestore restore) =>
       _save(_backups, [restore, ..._restores.where((e) => e.requestId != restore.requestId)]);

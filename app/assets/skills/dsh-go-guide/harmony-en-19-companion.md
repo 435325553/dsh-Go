@@ -12,13 +12,15 @@ The bottom bar has five tabs:
 
 - **Room**: interactive stage, chat composer and conversation log drawer.
 - **Memories**: view, edit or delete **What she remembers**, and toggle **Remember things in full mode**.
-- **Errands**: manage reminders and errands you leave with her.
+  - In **Import and export memories**, copy the text of current memories. Notification summaries and chats are excluded. Paste `{"memories":[{"text":"I enjoy walking"}]}` or an `items` array, select one item and review it before saving a new memory. Other apps do not sync automatically.
+- **Errands**: manage reminders and errands you leave with her. Open a finished errand, tap **Delete** and confirm to remove its record. Chats and memories are kept.
 - **Porch**: outfit card, neighbor pairing, visits and your postcard journal.
 - **Her**: persona, chat mode, **Her model**, **Her voice**, **Room appearance**, **You two** and initiative pace.
 
 ## Stage, appearance and full-log glass ball
 
-- Stage interactions: pat her head, tap her face/body/tail, poke three times, pinch to zoom and pan, feed snacks from the shell, play with the bubble, rest on the cushion, or tilt/shake the phone (none of these spend tokens; shaking requires a motion sensor and reduced motion off).
+- Stage interactions: pat her head, tap her face/body/tail, poke three times, pinch to zoom and pan, feed snacks from the shell, play with the bubble, rest on the cushion, or tilt/shake the phone (shaking requires a motion sensor and reduced motion off).
+- Under **Her** → **How often she speaks up**, enable **Use model replies for touch** to ask the current model for a short reaction. This is off by default. The device can make up to 20 requests per day, which may incur charges. Preset lines remain available offline.
 - **Room appearance**: open from the **Her** tab to customize light/dark mode, accent color and backdrop (ambient glow, ocean scene, curated scenes or a custom photo with blur/scrim).
 - Log and adjustable glass ball: the room remembers your last view (stage, half log or full log) across visits. Open the log halfway or pull the handle up for full screen:
   - Over the full log, she sits in a centered floating glass ball at the top: double-tap to return to the stage, or pull down for the half log.

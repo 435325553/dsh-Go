@@ -103,7 +103,7 @@ class _WebPreviewState extends ConsumerState<_WebPreview> {
       _progress = null;
     });
     // The Host this page was opened on, also for the files the page asks for later.
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     final sessionId = widget.sessionId;
     final limit = widget.svg ? _remoteImageBytes : _pageBytes;
     try {
@@ -395,7 +395,7 @@ class _AudioPreviewState extends ConsumerState<_AudioPreview> with WidgetsBindin
     });
     await _close(previous);
     if (!mounted || generation != _generation) return;
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     try {
       final artifact = await _absolute(ref, widget.sessionId, widget.artifact);
       final file = await files.materialize(
@@ -868,7 +868,7 @@ class _VideoPreview extends ConsumerStatefulWidget {
 
 class _VideoPreviewState extends ConsumerState<_VideoPreview> {
   // Captured once: the player keeps to the Host it was opened on.
-  late final ArtifactFiles _files = ref.read(artifactFilesProvider);
+  late final ArtifactFiles _files = ref.read(artifactFilesFor(widget.sessionId));
   Artifact? _resolved;
   Object? _error;
 

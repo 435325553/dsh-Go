@@ -40,6 +40,7 @@ class SessionBackupPage extends ConsumerStatefulWidget {
 class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
   String? _workspaceId;
   String _sessionId = '*';
+  bool _onlyNew = false;
   bool _busy = false;
   bool _cancelled = false;
   bool _committing = false;
@@ -129,8 +130,20 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
       sessionId: sessionId == '*' ? null : sessionId,
     );
     var count = 0;
+    final known = <(String, int), SessionBackup>{
+      if (_onlyNew)
+        for (final b in store.backups.reversed)
+          if (b.source.hostIdentity == peer.hostIdentity && b.workspaceId == workspace.workspaceId)
+            (b.sessionId, b.throughSeq): b,
+    };
     try {
       for (final entry in export.sessions) {
+        if (_stopped(session)) throw const SessionTransferCancelledException();
+        final saved = known[(entry.sessionId, entry.throughSeq)];
+        if (saved != null && await store.hasVerifiedData(saved)) {
+          if (_stopped(session)) throw const SessionTransferCancelledException();
+          continue;
+        }
         final data = await transfer.readSession(export, entry, isCancelled: () => _stopped(session));
         final title = summaries.where((e) => e.sessionId == entry.sessionId).firstOrNull?.title;
         await store.add(
@@ -150,7 +163,11 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
         count++;
         if (mounted) setState(() => _message = context.l10n.backupSaved(count));
       }
-      if (mounted) _message = context.l10n.backupSaved(count);
+      if (mounted) {
+        _message = count == 0 && export.sessions.isNotEmpty
+            ? context.l10n.backupNoNewMessages
+            : context.l10n.backupSaved(count);
+      }
     } finally {
       // Closing a read-only export cannot invalidate already verified backups.
       try {
@@ -344,6 +361,11 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                     ],
                     onChanged: _busy ? null : (value) => setState(() => _sessionId = value ?? '*'),
                   ),
+                ),
+                SettingsSwitchTile(
+                  title: l10n.backupOnlyNew,
+                  value: _onlyNew,
+                  onChanged: _busy ? null : (v) => setState(() => _onlyNew = v),
                 ),
                 SettingsTile(
                   icon: AppIcons.save,

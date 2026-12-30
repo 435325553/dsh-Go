@@ -47,6 +47,10 @@ class FailureCardModel {
 
   static String _launchHint(String summary, {required bool tawcRecoveryAvailable, required bool engineRepairAvailable}) {
     if (tawcRecoveryAvailable) return appL10n.phoneFailureTawcHint;
+    if (summary == 'proot info: vpid 1: terminated with signal 4') return appL10n.engineIllegalInstruction;
+    if (engineRepairAvailable && summary == 'ReferenceError: existsSync is not defined') {
+      return appL10n.engineLocalScriptInvalid;
+    }
     if (engineRepairAvailable && summary.contains('dsh-web-app/cordis.patch.yml: YAMLException:')) {
       return appL10n.engineBundledOverlayInvalid;
     }

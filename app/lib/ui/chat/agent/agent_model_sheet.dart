@@ -239,16 +239,16 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
         ? caps.models
         : [if (view.model case final id?) AgentOption(id: id, label: agentShortModel(id) ?? id)];
     final groups = <String?, List<AgentOption>>{};
-    // Claude slots can share one upstream model but still expose
-    // different reasoning levels. Keep the slot IDs selectable.
+    // Distinct slots or relay routes may share a display name. Keep
+    // both choices identifiable, including when a route is an alias.
     final labels = <String>{};
     final repeated = <String>{};
     for (final option in models) {
       (groups[option.group] ??= []).add(option);
-      if (view.backendId == 'claude' && !labels.add(option.label)) repeated.add(option.label);
+      if (!labels.add(option.label)) repeated.add(option.label);
     }
     final model = _model ?? view.model;
-    final efforts = caps.efforts;
+    final efforts = view.started && _model == null ? caps.efforts : caps.effortsFor(model);
     final effort = _effort == null ? view.effort : _effort!.$1;
     final selectedEffort = efforts.any((e) => e.id == effort) ? effort : null;
     final explicitLevels = view.conversationKey != null && view.backendId.startsWith('acp:') && selectedEffort != null;

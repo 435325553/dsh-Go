@@ -796,8 +796,8 @@ class RuntimeBridge {
       _methods.invokeMethod<void>('setRootMaintenance', {'enabled': enabled});
 
   /// Null when the user cancels the Android document picker.
-  Future<({int files, int skipped})?> backupHome() async {
-    final summary = await _methods.invokeMapMethod<String, int>('backupHome');
+  Future<({int files, int skipped})?> backupHome({bool dshOnly = false}) async {
+    final summary = await _methods.invokeMapMethod<String, int>('backupHome', dshOnly ? {'dshOnly': true} : null);
     return summary == null ? null : (files: summary['files']!, skipped: summary['skipped']!);
   }
 

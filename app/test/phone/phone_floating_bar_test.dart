@@ -210,6 +210,21 @@ void main() {
       expect(_container(tester).read(phoneOverlayPrefsProvider).edgeGlow, isFalse);
     });
 
+    testWidgets('操作光标 is opt-in and works with the edge light off', (tester) async {
+      final native = FakePhoneNative(status: phoneStatus())..overlay['edgeGlow'] = false;
+      await pumpPhone(tester, const PhoneControlScreen(), native: native);
+      await openPhoneFold(tester, 'phone-more-options');
+      await _reveal(tester);
+      const cursor = '操作光标';
+      expect(_switch(tester, cursor).value, isFalse);
+      await tester.ensureVisible(find.text(cursor));
+      await tester.tap(find.text(cursor));
+      await settlePhone(tester);
+      expect(native.overlay['actionCursor'], isTrue);
+      expect(_container(tester).read(phoneOverlayPrefsProvider).actionCursor, isTrue);
+      expect(native.overlay['edgeGlow'], isFalse);
+    });
+
     testWidgets('#4061 the action-only choice survives turning the edge light off and on', (tester) async {
       final h = await pumpPhone(tester, const PhoneControlScreen(), native: FakePhoneNative(status: phoneStatus()));
       await openPhoneFold(tester, 'phone-more-options');

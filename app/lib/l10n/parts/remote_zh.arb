@@ -1394,5 +1394,8 @@
   "remoteWorkspaceNewSubgroup": "新建子组",
   "remoteSshSingleHostBlock": "请只粘贴一个不含通配符的 Host 段。支持 HostName、User、Port 和 IdentityFile，暂不支持 ProxyJump 或 ProxyCommand。",
   "remoteSshChooseKeyHere": "已填入 SSH 地址。IdentityFile 指向原设备，请在此设备上手动选择私钥。",
-  "remoteNetworkWifiRetry": "回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。"
+  "remoteNetworkWifiRetry": "回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。",
+  "remoteSshCredentialsReadFailed": "无法读取这台主机的登录凭据。",
+  "remoteSshReenter": "重新填写凭据",
+  "remoteSshReenterHint": "应用会重试读取并保留能读到的凭据。请重新填写其余项目，尤其是私钥密码。保存时，未能读取且留空的项目会被移除。取消编辑不会改动已存的凭据。"
 }

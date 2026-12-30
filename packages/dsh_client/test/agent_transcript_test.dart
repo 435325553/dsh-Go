@@ -149,6 +149,27 @@ void main() {
   group('tools use DSH names and arguments', () {
     ToolChatItem fold(List<Event> events) => only<ToolChatItem>(AgentTranscript()..reset([turnStart(), ...events]));
 
+    test('#4490 image references follow the current tool result and disappear when replaced', () {
+      final transcript = AgentTranscript()
+        ..reset([
+          turnStart(),
+          call(2, 't', 'view_image', {'path': 'diagram.png'}),
+          {
+            ...result(3, 't'),
+            'images': [
+              {'id': 'diagram'},
+            ],
+          },
+        ]);
+      final tool = only<ToolChatItem>(transcript);
+      expect(tool.hasAgentImages, isTrue);
+      expect(transcript.imagesOf(tool.key).single.id, 'diagram');
+
+      transcript.apply([result(4, 't', error: true, text: 'file removed')]);
+      expect(only<ToolChatItem>(transcript).hasAgentImages, isFalse);
+      expect(transcript.imagesOf(tool.key), isEmpty);
+    });
+
     test('Claude Bash is a command with its output', () {
       final tool = fold([
         call(2, 't', 'Bash', {'command': 'ls', 'description': 'List'}),
@@ -653,6 +674,17 @@ void main() {
     final transcript = AgentTranscript()..reset([turnStart(), turnEnd('aborted')]);
     expect(only<NoticeChatItem>(transcript).kind, 'aborted');
     expect(transcript.turns.single.endReason?.kind, 'aborted');
+  });
+
+  test('#4626 only the known Codex login hint gets a local instruction', () {
+    final transcript = AgentTranscript()
+      ..reset([
+        {'type': 'notice', 'level': 'error', 'key': 'codex-hint:auth', 'text': 'auth response'},
+        {'type': 'notice', 'level': 'error', 'key': 'codex-hint:auth', 'text': 'replacement body'},
+        {'type': 'notice', 'level': 'error', 'key': 'codex-hint:other', 'text': 'provider failure'},
+      ]);
+    final notices = transcript.items.whereType<NoticeChatItem>();
+    expect(notices.map((n) => (n.kind, n.text)), [('codex-login', ''), ('error', 'provider failure')]);
   });
 
   test('a cancelled turn closes the draft and leaves one notice; keyed notices replace', () {

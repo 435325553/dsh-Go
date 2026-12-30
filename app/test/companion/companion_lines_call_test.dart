@@ -108,8 +108,14 @@ void main() {
   test('a tool-only call completes without words and follows the live room binding', () async {
     String? session;
     var waiting = false;
-    final call = CompanionCallConversation((_) async => true, () async {},
-        session: () => session, waitingForOwner: () => waiting, fullMode: () => true);
+    var stops = 0;
+    final call = CompanionCallConversation(
+      (_) async => true,
+      () async => stops++,
+      session: () => session,
+      waitingForOwner: () => waiting,
+      fullMode: () => true,
+    );
     expect(call.sessionId, isNull);
     await call.send('检查一下');
     session = 'owner-session';
@@ -120,6 +126,11 @@ void main() {
     call.reply('', running: false);
     expect((await terminal).done, isTrue);
     call.dispose();
+    session = 'next-room';
+    expect(call.sessionId, isNull);
+    expect(call.waiting, isFalse);
+    await call.interrupt();
+    expect(stops, 0);
   });
 
   testWidgets('a send that completes after hang-up leaves no 90 second timer', (tester) async {

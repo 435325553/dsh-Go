@@ -32,7 +32,7 @@ object A11yKeeper {
     fun check(context: Context): Boolean {
         val app = context.applicationContext
         val plan = plan ?: KeeperPlan(app.packageName, PhoneA11yService::class.java.name).also { plan = it }
-        val on = PhoneControl.switchedOn(app)
+        val on = PhoneControl.keeperEnabled(app)
         val connected = PhoneA11yService.isConnected()
         val granted = on && !connected && granted(app)
         return try {
@@ -51,7 +51,7 @@ object A11yKeeper {
     /** Merge the latest list and check consent in the same short section as a master change. */
     private fun addIfAllowed(app: Context, plan: KeeperPlan): Boolean =
         synchronized(PhoneControl.keeperSwitchLock) {
-            if (!PhoneControl.switchedOn(app) || !granted(app) || PhoneA11yService.isConnected()) return@synchronized false
+            if (!PhoneControl.keeperEnabled(app) || !granted(app) || PhoneA11yService.isConnected()) return@synchronized false
             val current = read(app)
             val updated = plan.withMe(current)
             if (updated != current) {

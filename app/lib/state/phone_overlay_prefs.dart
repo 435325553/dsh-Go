@@ -53,6 +53,13 @@ class PhoneOverlayPrefsController extends Notifier<PhoneOverlayPrefs> {
     await _channel.setOverlayPrefs(glowOnActionOnly: on);
   }
 
+  Future<void> setActionCursor(bool on) async {
+    await _loaded;
+    if (!ref.mounted || state.actionCursor == on) return;
+    state = state.copyWith(actionCursor: on);
+    await _channel.setOverlayPrefs(actionCursor: on);
+  }
+
   Future<void> setSystemIsland(bool on) async {
     await _loaded;
     if (!ref.mounted || state.systemIsland == on) return;

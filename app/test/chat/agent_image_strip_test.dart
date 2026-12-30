@@ -10,6 +10,7 @@ import 'package:dsh_app/ui/chat/agent_chat_list.dart';
 import 'package:dsh_app/ui/chat/media/media_viewer.dart';
 import 'package:dsh_app/ui/chat/widgets/artifact_card.dart';
 import 'package:dsh_app/ui/chat/widgets/message_menu.dart';
+import 'package:dsh_app/ui/chat/widgets/tool_images.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
@@ -66,6 +67,55 @@ Future<_Agent> _pump(WidgetTester tester, {List<AgentImage> images = _images}) a
 }
 
 void main() {
+  for (final calls in [1, 3]) {
+    testWidgets('Codex image bytes replace the workspace fallback among $calls tool calls', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final transcript = AgentTranscript()
+        ..reset([
+          for (int i = 0; i < calls; i++) ...[
+            {
+              'type': 'tool.call',
+              'seq': i * 2 + 1,
+              'callId': 'tool$i',
+              'name': i == 0 ? 'view_image' : 'shell',
+              'argsJson': r'{"path":"C:\\outside\\photo.webp"}',
+            },
+            {
+              'type': 'tool.result',
+              'seq': i * 2 + 2,
+              'callId': 'tool$i',
+              if (i == 0)
+                'images': [
+                  {'id': 'host-image', 'width': 1150, 'height': 863},
+                ],
+            },
+          ],
+        ]);
+      final agent = _Agent();
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: AgentChatList(items: transcript.items, turns: const [], transcript: transcript, running: false),
+          ),
+          overrides: [
+            ...ChatHarness().overrides,
+            agentChatProvider.overrideWith(() => agent),
+            agentBackendsConnectionProvider.overrideWithValue(null),
+          ],
+        ),
+      );
+      await pumpFrames(tester);
+      expect(find.byType(ToolImages), findsNothing);
+      expect(find.byType(AgentImageStrip), findsOneWidget);
+      expect(agent.reads, ['demo/one/host-image']);
+      final picture = find.descendant(of: find.byType(AgentImageStrip), matching: find.byType(Image));
+      await tester.tap(picture);
+      await pumpFrames(tester, 24);
+      final viewer = tester.widget<MediaViewerPage>(find.byType(MediaViewerPage));
+      expect(await viewer.pictures!.single.bytes!(), tinyPng);
+    });
+  }
+
   testWidgets('tap opens that picture when a previous agent image failed', (tester) async {
     await _pump(tester);
     expect(find.byType(Image), findsNWidgets(2));

@@ -655,5 +655,8 @@
   "remoteWorkspaceNewSubgroup": "Nuevo subgrupo",
   "remoteSshSingleHostBlock": "Pega un solo bloque Host con HostName, User, Port o IdentityFile. No se admiten comodines, ProxyJump ni ProxyCommand.",
   "remoteSshChooseKeyHere": "Dirección SSH rellenada. IdentityFile apunta al dispositivo original. Elige la clave privada en este dispositivo.",
-  "remoteNetworkWifiRetry": "Cuando vuelvas a la misma red Wi-Fi que el equipo, toca Reconectar para volver a intentar la conexión directa. La conexión actual se interrumpirá brevemente."
+  "remoteNetworkWifiRetry": "Cuando vuelvas a la misma red Wi-Fi que el equipo, toca Reconectar para volver a intentar la conexión directa. La conexión actual se interrumpirá brevemente.",
+  "remoteSshCredentialsReadFailed": "No se pudieron leer las credenciales de este host.",
+  "remoteSshReenter": "Volver a introducir credenciales",
+  "remoteSshReenterHint": "La aplicación volverá a intentarlo y conservará las credenciales que pueda leer. Introduce las demás, incluida la frase de contraseña de la clave. Al guardar, se eliminarán los datos que no se pudieron leer y dejaste en blanco. Cancelar la edición no modifica los datos guardados."
 }

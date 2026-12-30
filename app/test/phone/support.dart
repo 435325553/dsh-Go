@@ -351,6 +351,14 @@ class FakePhoneNative {
         return true;
       case 'adbStartPairing' || 'adbPair' || 'adbConnect' || 'prepareRoot':
         return results[call.method] ?? {'ok': true};
+      case 'setAccessibilityPaused':
+        final paused = args['paused'] == true;
+        status = {
+          ...status,
+          'a11yKeeper': {...status['a11yKeeper'] as Map, 'paused': paused},
+          'a11y': {'enabled': !paused, 'serviceConnected': !paused},
+        };
+        return true;
       case 'grantSecureSettings':
         final result = results[call.method] ?? {'ok': true};
         if (result['ok'] == true) {

@@ -430,5 +430,7 @@
   "viewShareScanToOpen": "Escanea para abrir",
   "viewUiSelectFirst": "Elige una opción",
   "viewUiSelectOrType": "Elige o escribe tu respuesta",
-  "viewStartChatFromPreset": "Elige un preajuste para iniciar otro chat"
+  "viewStartChatFromPreset": "Elige un preajuste para iniciar otro chat",
+  "viewModelThinkingUltra": "Ultra",
+  "viewModelThinkingPersistent": "Persistente"
 }

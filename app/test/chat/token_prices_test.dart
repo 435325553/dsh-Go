@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/token_prices.dart';
 import 'package:dsh_app/state/usage_state.dart';
@@ -22,31 +23,32 @@ const _rate = TokenPricing(currency: 'USD', inputPerMillion: 2, cacheHitPerMilli
 const _model = ModelSelection(provider: 'custom', model: 'alpha');
 const _local = (host: HostRef.local, provider: 'custom', model: 'alpha');
 
-TurnTrace _turn({String? provider = 'custom', String model = 'alpha', bool reported = true}) => TurnTrace(
-  turn: 1,
-  startSeq: 0,
-  start: DateTime(2026),
-  end: DateTime(2026, 1, 1, 0, 0, 1),
-  spans: [
-    TraceSpan(
-      kind: TraceKind.model,
-      step: 1,
-      seq: 1,
+TurnTrace _turn({int number = 1, String? provider = 'custom', String model = 'alpha', bool reported = true}) =>
+    TurnTrace(
+      turn: number,
+      startSeq: 0,
       start: DateTime(2026),
-      provider: provider,
-      model: model,
-      usage: reported
-          ? const TokenUsage(
-              inputTokens: 100000,
-              cacheReadTokens: 20000,
-              cacheWriteTokens: 10000,
-              outputTokens: 50000,
-              reasoningTokens: 10000,
-            )
-          : null,
-    ),
-  ],
-);
+      end: DateTime(2026, 1, 1, 0, 0, 1),
+      spans: [
+        TraceSpan(
+          kind: TraceKind.model,
+          step: 1,
+          seq: 1,
+          start: DateTime(2026),
+          provider: provider,
+          model: model,
+          usage: reported
+              ? const TokenUsage(
+                  inputTokens: 100000,
+                  cacheReadTokens: 20000,
+                  cacheWriteTokens: 10000,
+                  outputTokens: 50000,
+                  reasoningTokens: 10000,
+                )
+              : null,
+        ),
+      ],
+    );
 
 class _Host extends ActiveHostController {
   @override
@@ -70,6 +72,42 @@ void main() {
     expect(estimateTraceCost(turn.usage, _rate), closeTo(0.74, 1e-9));
     expect(TurnFootnote.variants(turn, pricing: _rate).first, contains(r'$0.74'));
     expect(TurnFootnote.variants(turn, pricing: _rate, showTokens: false).first, isNot(contains(r'$0.74')));
+  });
+
+  test('#4502 cumulative footnotes respect route changes, missing prices and incomplete history', () async {
+    const beta = (host: HostRef.local, provider: 'custom', model: 'beta');
+    const second = TokenPricing(currency: 'USD', inputPerMillion: 4, cacheHitPerMillion: 2, outputPerMillion: 20);
+    await saveTokenPrice(_local, _rate);
+    final turns = [_turn(), _turn(number: 2, model: 'beta'), _turn(number: 3, reported: false), _turn(number: 4)];
+    final harness = ChatHarness(
+      session: 's1',
+      states: {'s1': ChatState(loading: false, hasMoreHistory: true, turns: turns)},
+    );
+    final c = ProviderContainer.test(overrides: [...harness.overrides, activeHostProvider.overrideWith(_Host.new)]);
+    final totals = c.listen(cumulativeTurnCostsProvider('s1'), (_, _) {});
+    await c.read(tokenPriceProvider(_local).future);
+    await c.read(tokenPriceProvider(beta).future);
+    expect(totals.read(), isEmpty);
+    await saveTokenPrice(beta, second);
+    await c.refresh(tokenPriceProvider(beta).future);
+    final sum = totals.read()[2]!;
+    expect(sum.amount, closeTo(2.22, 1e-9));
+    expect(sum.currency, 'USD');
+    expect(sum.partial, isTrue);
+    expect(totals.read().keys, [2]);
+    final full = TurnFootnote.variants(turns[1], pricing: second, cumulative: sum).first;
+    expect(full, contains(r'$1.48'));
+    expect(full, contains(r'已加载累计 约 $2.22'));
+    final hidden = TurnFootnote.variants(turns[1], pricing: second, cumulative: sum, showTokens: false);
+    expect(hidden.join(), isNot(contains(r'$')));
+    harness.controllers['s1']!.emit(ChatState(loading: false, turns: turns));
+    expect(totals.read()[2]!.partial, isFalse);
+    await saveTokenPrice(
+      beta,
+      const TokenPricing(currency: 'CNY', inputPerMillion: 1, cacheHitPerMillion: 2, outputPerMillion: 3),
+    );
+    await c.refresh(tokenPriceProvider(beta).future);
+    expect(totals.read(), isEmpty);
   });
 
   test('rates persist by host and route without changing the provider bill', () async {

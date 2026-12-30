@@ -13,7 +13,7 @@ class CompanionCallConversation implements CallConversation {
   final String? Function()? session;
   final bool Function()? waitingForOwner;
   final bool Function()? fullMode;
-  String? get sessionId => session?.call();
+  String? get sessionId => _replies.isClosed ? null : session?.call();
 
   final Future<bool> Function(String text) _send;
   final Future<void> Function() _stop;
@@ -26,10 +26,11 @@ class CompanionCallConversation implements CallConversation {
   Stream<CallReply> get replies => _replies.stream;
 
   @override
-  bool get waiting => waitingForOwner?.call() ?? false;
+  bool get waiting => !_replies.isClosed && (waitingForOwner?.call() ?? false);
 
   @override
   Future<bool> send(String text) async {
+    if (_replies.isClosed) return false;
     _idle?.cancel();
     final turn = _tracking = Object();
     _last = '';
@@ -67,6 +68,7 @@ class CompanionCallConversation implements CallConversation {
 
   @override
   Future<void> interrupt() async {
+    if (_replies.isClosed) return;
     _tracking = null;
     _idle?.cancel();
     await _stop();

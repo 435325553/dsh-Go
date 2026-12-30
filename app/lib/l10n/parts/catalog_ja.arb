@@ -109,5 +109,6 @@
   "diagnosticsForAiFailed": "書き込めませんでした：ローカルランタイムがまだインストールされていません",
   "catalogSearchFeatures": "機能を検索",
   "catalogNoFeaturesFound": "該当する機能がありません",
-  "catalogArtifactsAlias": "成果物"
+  "catalogArtifactsAlias": "成果物",
+  "catalogDshChatOnly": "この機能を使うには DSH のチャットを開いてください"
 }

@@ -19,6 +19,7 @@ import '../../plugins/native/native_model.dart';
 import '../../plugins/native/native_state.dart';
 import '../../speech/read_aloud.dart';
 import '../../state/agent_backend_state.dart';
+import '../../state/agent_workspace.dart';
 import '../../state/agent_settings_state.dart' show agentChatControlsProvider, agentChatDefaultsProvider;
 import '../../state/engine_settings_state.dart' show FieldRef, engineSettingsProvider;
 import '../../state/android_features.dart';
@@ -1135,6 +1136,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
           aside: typing,
           child: ChatChrome(
             edges: _edges,
+            composerFocus: _focus,
             veiled: !empty,
             aside: typing,
             body: awaited
@@ -1159,6 +1161,7 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                         child: NotificationListener<ScrollNotification>(
                           onNotification: (n) => _onListScroll(n.depth, n.metrics),
                           child: AgentChatList(
+                            workspace: ref.watch(activeAgentWorkspaceProvider),
                             items: view.items,
                             turns: view.turns,
                             running: view.running,
@@ -1166,6 +1169,8 @@ class _AgentChatScreenState extends ConsumerState<AgentChatScreen> with WidgetsB
                             approvals: view.approvals,
                             questions: view.questions,
                             pending: view.pending,
+                            onLoadEarlier: view.hasEarlier && view.connected ? controller.loadEarlier : null,
+                            loadingEarlier: view.loadingEarlier,
                             sessionId: extSessionId,
                             backend: view.backendId,
                             onRespond: controller.respond,

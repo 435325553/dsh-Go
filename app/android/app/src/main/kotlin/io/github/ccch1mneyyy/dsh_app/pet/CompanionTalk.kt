@@ -62,6 +62,14 @@ internal data class TalkPlace(val left: Int, val width: Int, val bottom: Int, va
     }
 }
 
+/** IME insets describe the overlap with this moving window, not necessarily keyboard height.
+ * Once the window moves above a visible keyboard, zero overlap must not send it straight back down. */
+internal fun talkKeyboardTop(visible: Boolean, overlap: Int, bottom: Int, last: Int?): Int? = when {
+    !visible -> null
+    overlap > 0 -> bottom - overlap
+    else -> last
+}
+
 /** Let the opening bubble fly in, but never draw history over the transparent part of the window. */
 internal fun allowTalkOverflow(opening: Boolean, historyRows: Int, rowCount: Int): Boolean =
     opening && historyRows == 0 && rowCount == 1
@@ -620,16 +628,34 @@ internal class TalkView(
 
     // ---- keyboard, touches ----------------------------------------------------------------------
 
-    private var keyboard = 0f
+    private var keyboardTop: Int? = null
+    private var keyboardTarget: Int? = null
     private var keyboardMove: ValueAnimator? = null
 
-    /** Moves with the keyboard frame by frame where the system says how; glides to its height where not. */
+    /** Animate the absolute top. Measuring the same inset against each new window position oscillates. */
     @androidx.annotation.RequiresApi(30)
     private fun watchKeyboard() {
         var moving = false
         val ime = WindowInsets.Type.ime()
+        fun follow(insets: WindowInsets, animated: Boolean) {
+            val root = rootView
+            val bottom = IntArray(2).also(root::getLocationOnScreen)[1] + root.height
+            val target = talkKeyboardTop(insets.isVisible(ime), insets.getInsets(ime).bottom, bottom, keyboardTarget)
+            if (target == keyboardTarget && (keyboardMove?.isRunning == true || keyboardTop == target)) return
+            keyboardTarget = target
+            keyboardMove?.cancel()
+            if (!motion || !isLaidOut || !animated) return keyboardAt(target)
+            val start = keyboardTop ?: bottom
+            val end = target ?: resources.displayMetrics.heightPixels
+            keyboardMove = ValueAnimator.ofInt(start, end).apply {
+                duration = 240L
+                interpolator = OverlayMotion.glide
+                addUpdateListener { keyboardAt(if (it.animatedFraction >= 1f) target else it.animatedValue as Int) }
+                start()
+            }
+        }
         setOnApplyWindowInsetsListener { _, insets ->
-            if (!moving) keyboardTo(insets.getInsets(ime).bottom.toFloat())
+            if (!moving) follow(insets, animated = true)
             insets
         }
         setWindowInsetsAnimationCallback(object : WindowInsetsAnimation.Callback(DISPATCH_MODE_STOP) {
@@ -641,35 +667,22 @@ internal class TalkView(
             }
 
             override fun onProgress(insets: WindowInsets, running: MutableList<WindowInsetsAnimation>): WindowInsets {
-                if (moving) keyboardAt(insets.getInsets(ime).bottom.toFloat())
+                if (moving) follow(insets, animated = false)
                 return insets
             }
 
             override fun onEnd(animation: WindowInsetsAnimation) {
                 if (animation.typeMask and ime == 0) return
                 moving = false
-                rootWindowInsets?.let { keyboardTo(it.getInsets(ime).bottom.toFloat()) }
+                rootWindowInsets?.let { follow(it, animated = true) }
             }
         })
     }
 
-    private fun keyboardTo(height: Float) {
-        keyboardMove?.cancel()
-        if (height == keyboard) return
-        if (!motion || !isLaidOut) return keyboardAt(height)
-        keyboardMove = ValueAnimator.ofFloat(keyboard, height).apply {
-            duration = 240L
-            interpolator = OverlayMotion.glide
-            addUpdateListener { keyboardAt(it.animatedValue as Float) }
-            start()
-        }
-    }
-
-    private fun keyboardAt(height: Float) {
-        keyboard = height
-        val root = rootView
-        val at = IntArray(2).also(root::getLocationOnScreen)
-        listener.onKeyboard(if (height <= 0f) null else (at[1] + root.height - height).roundToInt())
+    private fun keyboardAt(top: Int?) {
+        if (top == keyboardTop) return
+        keyboardTop = top
+        listener.onKeyboard(top)
     }
 
     /** What takes touches, in this view's own coordinates: the bubbles and the line, not their shadow. */

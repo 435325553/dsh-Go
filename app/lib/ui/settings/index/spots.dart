@@ -899,6 +899,13 @@ abstract final class Spots {
     keywords: (l) => l.searchKwPhoneEdgeGlow,
     condition: SpotCondition.phoneControlOn,
   );
+  static final phoneActionCursor = SettingSpot(
+    'phone-action-cursor',
+    page: SettingsPageId.phone,
+    title: (l) => l.phoneActionCursor,
+    keywords: (l) => l.phoneActionCursorHint,
+    condition: SpotCondition.phoneControlOn,
+  );
   static final phoneSystemIsland = SettingSpot(
     'phone-system-island',
     page: SettingsPageId.phone,
@@ -1142,6 +1149,18 @@ abstract final class Spots {
     title: (l) => l.shellChooseShareChat,
     keywords: (l) => l.shellChooseShareChatHint,
   );
+  static final hideReplyFork = SettingSpot(
+    'hide-reply-fork',
+    page: SettingsPageId.interface,
+    title: (l) => l.hubHideReplyFork,
+    keywords: (l) => l.searchKwHideReplyFork,
+  );
+  static final hideReplyRegenerate = SettingSpot(
+    'hide-reply-regenerate',
+    page: SettingsPageId.interface,
+    title: (l) => l.hubHideReplyRegenerate,
+    keywords: (l) => l.searchKwHideReplyRegenerate,
+  );
   static final hardwareEnterSends = SettingSpot(
     'hardware-enter-sends',
     page: SettingsPageId.interface,
@@ -1262,6 +1281,12 @@ abstract final class Spots {
     page: SettingsPageId.interface,
     title: (l) => l.hubInterfaceOpenWeb,
     keywords: (l) => l.searchKwOpenWeb,
+  );
+  static final mobileWebEnterSends = SettingSpot(
+    'mobile-web-enter-sends',
+    page: SettingsPageId.interface,
+    title: (l) => l.hubMobileWebEnterSends,
+    keywords: (l) => l.hubMobileWebEnterSendsHint,
   );
   static final webPhoneLayout = SettingSpot(
     'web-phone-layout',
@@ -1736,6 +1761,7 @@ final _rows = <SettingSpot>[
   Spots.phoneAutoCollapse,
   Spots.phoneEdgeGlow,
   Spots.phoneGlowOnActionOnly,
+  Spots.phoneActionCursor,
   Spots.phoneSystemIsland,
   Spots.phoneReturn,
   Spots.phoneBackgroundGuide,
@@ -1770,6 +1796,8 @@ final _rows = <SettingSpot>[
   Spots.showMessageTimes,
   Spots.queueDuringTurn,
   Spots.chooseShareChat,
+  Spots.hideReplyFork,
+  Spots.hideReplyRegenerate,
   Spots.hardwareEnterSends,
   Spots.translateOnExpand,
   Spots.composerShortcut,
@@ -1790,6 +1818,7 @@ final _rows = <SettingSpot>[
   Spots.tableTint,
   Spots.webApp,
   Spots.openWeb,
+  Spots.mobileWebEnterSends,
   Spots.webPhoneLayout,
   Spots.webCompatibility,
   Spots.webCodingView,

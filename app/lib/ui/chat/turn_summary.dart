@@ -7,6 +7,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../l10n/l10n.dart';
+import '../../state/artifacts.dart';
 import 'render/diff_view.dart';
 import 'tool_view.dart';
 
@@ -683,4 +684,41 @@ ToolView _cachedView(ToolChatItem tool) {
   _views[tool.callId] = view;
   if (_views.length > _maxCachedViews) _views.remove(_views.keys.first);
   return _itemViews[tool] = view;
+}
+
+/// Walk the transcript once. Only completed turns may offer files, and the
+/// workspace Host checks every read against the same live session.
+List<TurnArtifacts> agentReplyArtifacts(List<ChatItem> items, List<TurnTrace> turns, String root) {
+  final groups = <TurnArtifacts>[];
+  var cursor = 0;
+  for (final turn in turns) {
+    final end = turn.endSeq;
+    if (end == null) break;
+    final tools = <ToolChatItem>[];
+    var text = '';
+    while (cursor < items.length) {
+      final item = items[cursor];
+      final seq = switch (item) {
+        AssistantChatItem(:final seq) => seq,
+        ToolChatItem(:final seq) => seq,
+        _ => null,
+      };
+      if (seq != null && seq > end) break;
+      cursor++;
+      if (seq == null || seq < turn.startSeq) continue;
+      if (item is AssistantChatItem && !item.streaming && item.text.isNotEmpty) text = item.text;
+      if (item is ToolChatItem) tools.add(item);
+    }
+    final changes = fileChangesOf(tools);
+    final paths = workspaceReplyFiles(text, root, changed: changes.map((f) => f.path));
+    if (paths.isEmpty) continue;
+    groups.add(
+      TurnArtifacts(
+        turn: turn.turn,
+        endSeq: end,
+        files: [for (final path in paths) Artifact(path: path, origin: ArtifactOrigin.linked, turn: turn.turn)],
+      ),
+    );
+  }
+  return groups;
 }

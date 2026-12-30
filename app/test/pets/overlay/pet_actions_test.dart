@@ -5,6 +5,7 @@ import 'package:dsh_app/notify/chat_alerts.dart';
 import 'package:dsh_app/pets/pet_overlay_actions.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/pets/pet_state.dart';
+import 'package:dsh_app/state/agent_backend_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -83,6 +84,37 @@ class _Sessions extends SessionsController {
   }
 }
 
+class _Agent extends AgentChatController {
+  static const backend = 'acp:opencode';
+  final sent = <(String?, String)>[];
+  void Function()? afterAttach;
+  bool failCreate = false;
+
+  @override
+  AgentChatView build() => AgentChatView(
+    backendId: backend,
+    session: const AgentLiveSession(
+      key: 'acp:opencode/agent-1',
+      sessionId: 'agent-1',
+      backendId: backend,
+      cwd: '/work',
+      title: 'Current agent',
+      status: 'idle',
+    ),
+  );
+
+  @override
+  Future<void> newChat() async => state = AgentChatView(backendId: backend, conversation: state.conversation + 1);
+
+  @override
+  Future<bool> answerCard(String text, bool Function(AgentChatView) canAnswer) async {
+    afterAttach?.call();
+    if (!canAnswer(state) || failCreate) return false;
+    sent.add((state.sessionId, text));
+    return true;
+  }
+}
+
 class _Host extends ActiveHostController {
   @override
   HostRef build() => HostRef.local;
@@ -98,14 +130,25 @@ void main() {
   late ProviderContainer container;
   late _Sessions sessions;
   late PetOverlayActions actions;
+  late _Agent agent;
+  String? backend;
+
+  void select(String? value) {
+    backend = value;
+    container.invalidate(activeAgentBackendProvider);
+  }
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     client = _Client();
     sessions = _Sessions();
+    backend = null;
+    agent = _Agent();
     container = ProviderContainer(
       overrides: [
         activeHostProvider.overrideWith(_Host.new),
+        activeAgentBackendProvider.overrideWith((_) => backend),
+        agentChatProvider.overrideWith(() => agent),
         localConnectionProvider.overrideWith(_Local.new),
         activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: true))),
         sessionsProvider.overrideWith(() => sessions),
@@ -134,6 +177,59 @@ void main() {
           'text': 'hello from pet',
         }),
       ) as Map;
+
+  test('#4425 external quick ask names the engine and supports current and explicit new chat', () async {
+    select(_Agent.backend);
+    final target = await offer();
+    expect(target['current']['line'], contains(_Agent.backend));
+    expect(target['current']['line'], contains('Current agent'));
+    expect(target['fresh']['line'], contains(_Agent.backend));
+    expect((await send(target, sessionId: 'agent-1'))['sent'], true);
+    expect((await send(await offer(), fresh: true))['sent'], true);
+    expect(agent.sent, [('agent-1', 'hello from pet'), (null, 'hello from pet')]);
+    expect(client.prompts, isEmpty);
+    expect(sessions.creates, 0);
+  });
+
+  test('#4425 retrying a failed new agent ask stays in the blank chat it opened', () async {
+    select(_Agent.backend);
+    final target = await offer();
+    agent.failCreate = true;
+    expect((await send(target, fresh: true))['problem'], isNotEmpty);
+    expect(agent.sent, isEmpty);
+    agent.failCreate = false;
+    expect((await send(target, sessionId: 'agent-1'))['problem'], isNotEmpty);
+    expect((await send(target, fresh: true))['sent'], true);
+    expect(container.read(agentChatProvider).conversation, 1);
+    expect(agent.sent, [(null, 'hello from pet')]);
+  });
+
+  test('#4425 another blank chat cannot claim a failed pet draft', () async {
+    select(_Agent.backend);
+    final target = await offer();
+    agent.failCreate = true;
+    expect((await send(target, fresh: true))['problem'], isNotEmpty);
+    agent.failCreate = false;
+    await agent.newChat();
+    expect((await send(target, fresh: true))['problem'], isNotEmpty);
+    expect(agent.sent, isEmpty);
+  });
+
+  test('#4425 a changed engine or switched conversation never redirects a pet question', () async {
+    select(_Agent.backend);
+    final first = await offer();
+    select(null);
+    expect((await send(first, fresh: true))['problem'], isNotEmpty);
+    select(_Agent.backend);
+    final current = await offer();
+    await agent.newChat();
+    expect((await send(current, sessionId: 'agent-1'))['problem'], isNotEmpty);
+    agent.afterAttach = () => select('other');
+    expect((await send(await offer(), fresh: true))['problem'], isNotEmpty);
+    expect(agent.sent, isEmpty);
+    expect(client.prompts, isEmpty);
+    expect(sessions.creates, 0);
+  });
 
   test('reply on a result only offers its own chat, even when the pet now tracks another', () async {
     sessions.list.add(session('finished', title: 'Last task'));

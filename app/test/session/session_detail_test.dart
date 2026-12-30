@@ -21,7 +21,7 @@ import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/session/session_detail_page.dart';
 import 'package:dsh_app/ui/session/trajectory_search.dart';
 import 'package:dsh_app/ui/session/workspace_files.dart';
-import 'package:dsh_client/dsh_client.dart' show AssistantChatItem, JobInfo, TurnTrace, UserChatItem;
+import 'package:dsh_client/dsh_client.dart' show AssistantChatItem, FileAttachment, JobInfo, TurnTrace, UserChatItem;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -225,6 +225,57 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await pumpFrames(tester);
       expect(container.read(chatRevealProvider)?.promptSeq, 290);
+      expect(container.read(chatRevealProvider)?.toTurn, isTrue);
+    });
+
+    testWidgets('#4429 the question index includes follow-ups in the same turn and file-only prompts', (tester) async {
+      usePhoneView(tester);
+      final t = DateTime(2026, 4, 2);
+      final state = ChatState(
+        loading: false,
+        hasMoreHistory: true,
+        items: [
+          UserChatItem(seq: 1, time: t, text: '第一问', images: const [], files: const []),
+          AssistantChatItem(id: 'a2', seq: 2, time: t, text: '回答', reasoning: ''),
+          UserChatItem(seq: 3, time: t, text: '继续提问', images: const [], files: const []),
+          UserChatItem(
+            seq: 5,
+            time: t,
+            text: '',
+            images: const [],
+            files: const [FileAttachment(name: 'notes.md')],
+          ),
+        ],
+        turns: [
+          TurnTrace(turn: 17, startSeq: 0, endSeq: 3, start: t, end: t, spans: const []),
+          TurnTrace(turn: 18, startSeq: 4, endSeq: 6, start: t, end: t, spans: const []),
+        ],
+      );
+      final harness = ChatHarness(session: 's1', states: {'s1': state});
+      await tester.pumpWidget(
+        testApp(
+          const Scaffold(body: TrajectoryTab(sessionId: 's1')),
+          overrides: _overrides(harness),
+        ),
+      );
+      await pumpFrames(tester, 6);
+      final container = ProviderScope.containerOf(tester.element(find.byType(TrajectoryTab)));
+      await tester.tap(find.text('提问目录'));
+      await tester.pumpAndSettle();
+      expect(find.text('第一问'), findsOneWidget);
+      expect(find.text('回答'), findsNothing);
+      expect(find.text('notes.md'), findsOneWidget);
+      expect(find.textContaining('第 17 轮'), findsNWidgets(2));
+      expect(find.textContaining('第 18 轮'), findsOneWidget);
+      await tester.tap(find.text('加载更早的轮次'));
+      await tester.pumpAndSettle();
+      expect(harness.controllers['s1']!.loadOlderCalls, 1);
+      await tester.enterText(find.byType(TextField), '继续');
+      await tester.pumpAndSettle();
+      expect(find.text('第一问'), findsNothing);
+      await tester.tap(find.text('继续提问'));
+      await tester.pumpAndSettle();
+      expect(container.read(chatRevealProvider)?.promptSeq, 3);
       expect(container.read(chatRevealProvider)?.toTurn, isTrue);
     });
 

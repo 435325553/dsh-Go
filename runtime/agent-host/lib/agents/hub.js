@@ -35,7 +35,7 @@ import { bundledClaude, claudeSdkInstalledVersion, hasManagedClaudeSdk, missingC
 import { CliEnvironmentManager, dshCliEnv, fallbackLocateExecutable, normalizeEnv, pathKeyOf, splitPathEnv } from './cli-env.js';
 import { CliPaths } from './cli-paths.js';
 import { WslScanner, indexWslMatches } from './wsl-scan.js';
-import { installationOf, installAgent } from './agent-install.js';
+import { hasManagedAgy, installationOf, installAgent, removeManagedAgy } from './agent-install.js';
 import { CustomAcpAgents, customAgentRow } from './custom-acp.js';
 import { cleanAgentDiagnostic } from './diagnostics.js';
 import { activeApiKey, agyApiKeyEnv, API_KEY_BACKENDS, listApiKeys, removeApiKey, saveApiKey, useApiKey } from './api-keys.js';
@@ -55,11 +55,13 @@ import { Peers } from './peers.js';
 import { Rooms } from './rooms.js';
 import { activeChannelSummary, listChannelModels, ModelChannels, targetIdsOf } from './channels.js';
 import { SessionCost } from './session-cost.js';
+import { sessionWindow } from './session-history.js';
 import { DEFAULT_MODE_OPTION, isAutoApprovablePermission, isBypassMode, SessionModes, SYNTHETIC_BYPASS_OPTION } from './session-modes.js';
 import { SessionSettings } from './session-settings.js';
 import { FileUploads } from './file-upload.js';
+import { readAgentWorkspace } from './workspace-files.js';
 import { readInstructionFile, writeInstructionFile } from './instruction-files.js';
-import { dshStoreHome, normalizeCatalogRows } from './catalog-filter.js';
+import { agyWorkspace, dshStoreHome, normalizeCatalogRows } from './catalog-filter.js';
 import { dshPreview } from './dsh-history.js';
 import { newId } from '../hive/feed.js';
 import { Node } from '../hive/node.js';
@@ -118,7 +120,7 @@ const logOf = live => [...live.feed.entries.values()].map(([, event]) => event).
 const FOLLOW_GRACE_MS = 15_000; // from open to attachment, or from a feed view to its reader
 const IMAGE_EVENTS = new Set(['user.message', 'assistant.message', 'tool.result']);
 // Capabilities the App only needs to know exist.
-const FLAGS = ['permissions', 'questions', 'compact', 'init', 'context', 'tasks', 'account', 'fork', 'rewind', 'goals', 'subagents', 'rename'];
+const FLAGS = ['permissions', 'questions', 'compact', 'init', 'context', 'rateLimits', 'tasks', 'account', 'fork', 'rewind', 'goals', 'subagents', 'rename'];
 const resting = ({ session, activeTurn, queue, cancellation }) => session.status === 'idle' && !activeTurn && queue.length === 0 && !cancellation;
 // Optional methods of a capability, each its own flag: a session may have one without the other.
 const METHODS = { sessionFork: ['fork', 'fork'], subagentHistory: ['subagents', 'history'], mcpReconnect: ['mcp', 'reconnect'], mcpToggle: ['mcp', 'toggle'] };
@@ -725,7 +727,8 @@ export class AgentHub {
         activeChannel,
         oauth,
         ...(canArchiveSessions(backend) ? { canArchiveSessions: true } : {}),
-        ...(backend.id === 'claude' && hasManagedClaudeSdk(this.#dataRoot) ? { canRemoveComponent: true } : {}),
+        ...((backend.id === 'claude' && hasManagedClaudeSdk(this.#dataRoot)) ||
+          (backend.id === 'acp:agy' && hasManagedAgy(this.#dataRoot)) ? { canRemoveComponent: true } : {}),
         ...(canDeleteSessions(backend) ? { canDeleteSessions: true } : {}),
         // ACP detection may clear its catalog while another list uses the previous result.
         resumable: kindOf(backend.id) === 'acp' ? detection?.installed === true : backend.catalog !== undefined,
@@ -1173,7 +1176,7 @@ export class AgentHub {
 
   /** The models a service lists for an address and key; the request is not queued behind channel changes. */
   async channelModels(raw) {
-    return { models: await listChannelModels(await this.#channelOp(channels => channels.modelSource(raw))) };
+    return listChannelModels(await this.#channelOp(channels => channels.modelSource(raw)));
   }
 
   /** Live connectivity/latency probe for a saved or unsaved channel; never queued behind channel changes. */
@@ -1206,13 +1209,14 @@ export class AgentHub {
   removeComponent(backendId) {
     return this.#withOpening(async () => {
       const { module } = await this.#backends();
-      if (backendId !== 'claude' || !hasManagedClaudeSdk(this.#dataRoot)) {
-        throw new AgentError('unsupported', 'no managed component to remove');
-      }
       if (this.#liveCount(backendId) || this.#installing.has(backendId) || this.#login.signingIn(backendId)) {
         throw new AgentError('busy', 'the component is still in use');
       }
-      removeClaudeSdk(module, this.#dataRoot);
+      if (backendId === 'claude' && hasManagedClaudeSdk(this.#dataRoot)) {
+        removeClaudeSdk(module, this.#dataRoot);
+      } else if (backendId !== 'acp:agy' || !removeManagedAgy(this.#dataRoot)) {
+        throw new AgentError('unsupported', 'no managed component to remove');
+      }
       this.#invalidateDetection(backendId);
       this.#catalogs.delete(backendId);
       module.invalidateScanCache?.();
@@ -1416,6 +1420,15 @@ export class AgentHub {
     await this.settings();
     const backend = (await this.#backends()).backends.get(backendId);
     if (backend === undefined) throw new AgentError('unknown-backend', `unknown backend ${backendId}`);
+    // A missing workdir also makes spawn report ENOENT. Keep the other
+    // sessions live and tell the client which part of the launch failed.
+    if (backendId === 'acp:agy' && target.kind === 'resume' && target.cwd) {
+      const cwd = await agyWorkspace(target.cwd);
+      if (!await stat(cwd).then(entry => entry.isDirectory(), () => false)) {
+        throw new AgentError('cwd-unavailable', 'The working directory is missing or inaccessible');
+      }
+      target = { ...target, cwd };
+    }
     // A closing process keeps its slot until its dispose resolves.
     for (;;) {
       if (this.#closing.size > 0) {
@@ -1628,11 +1641,21 @@ export class AgentHub {
   }
 
   /** A live session for a client that reads its feed: everything but the events. */
-  async view(key) {
+  async view(key, historyTurns) {
     const live = this.#require(key), capabilities = await this.capabilities(key);
     if (this.#live.get(key) !== live) throw new AgentError('not-live', 'this session is no longer running on the host');
     this.#awaitReader(live);
-    return { key, feed: `${this.node.id}/s/${key}`, submissions: [...live.submissions.values()].map(entry => entry.receipt), ...this.#describe(live), capabilities };
+    return {
+      key, feed: `${this.node.id}/s/${key}`, submissions: [...live.submissions.values()].map(entry => entry.receipt),
+      ...this.#describe(live), capabilities,
+      ...(historyTurns ? sessionWindow(live.feed, historyTurns) : {}),
+    };
+  }
+
+  earlier(key, { instanceId, epoch, before }, turns, stream = false) {
+    const live = this.#require(key);
+    if (live.instanceId !== instanceId) throw new AgentError('history-expired', 'the session has restarted');
+    return sessionWindow(live.feed, turns, { epoch, before, stream });
   }
 
   // Capabilities can outlive their session. Fence the actual synchronous
@@ -1672,6 +1695,12 @@ export class AgentHub {
     if (models && live.channelModels?.length) {
       const byId = new Map(models.options.map(row => [row.id, row]));
       models.options = live.channelModels.map(id => byId.get(id) ?? { id, label: id });
+    }
+    if (models && live.backendId === 'codex' && capabilities.effort?.forModel) {
+      models.options = models.options.map(row => {
+        const profile = capabilities.effort.forModel({ model: row.id });
+        return profile ? { ...row, efforts: profile.levels.map(levelOf) } : row;
+      });
     }
     let modes = null;
     if (capabilities.modes !== undefined) {
@@ -1971,11 +2000,8 @@ export class AgentHub {
         live.model = current && (live.backendId === 'acp:dsh' || current !== prevModel) ? current : model;
       }
       this.#peers?.asking();
-      // Claude and ACP can change or clear the available levels with the
-      // model. Read the same local snapshot as attach without another query.
-      if (live.backendId === 'claude' || kindOf(live.backendId) === 'acp') {
-        return { ...result, effort: effortOf(live.session.capabilities.effort) };
-      }
+      // Read the post-switch controls without another backend round trip.
+      return { ...result, effort: effortOf(live.session.capabilities.effort) };
     }
     return result;
   }
@@ -2087,6 +2113,10 @@ export class AgentHub {
   }
 
   /** `full` adds what the summary leaves out (Claude: prompt sections, files, skills, tools). */
+  async refreshRateLimits(key) {
+    await this.#capability(key, 'rateLimits', 'does not report rate limits').refresh();
+  }
+
   async contextUsage(key, detail = 'summary') {
     return this.#capability(key, 'context', 'does not report context usage').usage(detail);
   }
@@ -2157,6 +2187,14 @@ export class AgentHub {
     const { live, scope } = this.#listedInstruction(key, path);
     writeInstructionFile(path, text, { cwd: live.session.cwd, scope, allowedPaths: [...live.instructionFiles.keys()] });
     return { path };
+  }
+
+  async workspaceFile(key, instanceId, request) {
+    const live = this.#require(key);
+    if (instanceId !== live.instanceId) throw new AgentError('not-live', 'the workspace session changed');
+    const result = await readAgentWorkspace(live.session.cwd, request);
+    if (this.#live.get(key) !== live) throw new AgentError('not-live', 'the workspace session changed');
+    return result;
   }
 
   /** A file from the App, into the session's folder (file-upload.js). */
@@ -2260,6 +2298,7 @@ export class AgentHub {
       backendId: live.backendId,
       sessionId: live.session.ref.sessionId,
       instanceId: live.instanceId,
+      workspaceFiles: true,
       activeTurn: live.activeTurn,
       cost: live.cost.snapshot(),
       cwd: live.session.cwd,

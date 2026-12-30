@@ -83,11 +83,29 @@ abstract final class FileSharingActions {
 
   static Future<void> backupHome(BuildContext context) async {
     final l10n = context.l10n;
+    var dshOnly = false;
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
         title: Text(l10n.fileSharingBackupTitle),
-        content: SingleChildScrollView(child: Text(l10n.fileSharingBackupBody)),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l10n.fileSharingBackupBody),
+              StatefulBuilder(
+                builder: (_, update) => CheckboxListTile(
+                  key: const ValueKey('saf-backup-dsh-only'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.fileSharingBackupDshOnly),
+                  subtitle: Text(l10n.fileSharingBackupDshOnlyHint),
+                  value: dshOnly,
+                  onChanged: (value) => update(() => dshOnly = value!),
+                ),
+              ),
+            ],
+          ),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
           FilledButton(
@@ -100,7 +118,8 @@ abstract final class FileSharingActions {
     );
     if (confirmed != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final result = await ProviderScope.containerOf(context, listen: false).read(runtimeBridgeProvider).backupHome();
+    final bridge = ProviderScope.containerOf(context, listen: false).read(runtimeBridgeProvider);
+    final result = await bridge.backupHome(dshOnly: dshOnly);
     if (result != null && messenger.mounted) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.fileSharingBackupSaved(result.files, result.skipped))));
     }

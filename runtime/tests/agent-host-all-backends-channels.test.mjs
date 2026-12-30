@@ -983,6 +983,58 @@ test('pinned gateway route stays alive during Gateway -> OAuth and Gateway -> Di
 });
 
 for (const transport of ['direct', 'gateway']) {
+  test(`#4495 Codex ${transport} keeps a valid pick only while the route and default stay the same`, async t => {
+    const f = fixture(t);
+    const route = {
+      name: 'One', models: ['first', 'second'], endpoints: { responses: 'https://one.invalid/v1' }, transport,
+    };
+    await f.hub.saveChannel({ ...route, key: KEY_A });
+    await f.hub.useChannel('one', 'codex', true);
+    const dir = join(f.dataRoot, 'backends', 'codex');
+    const prefs = vendor.fileCodexPrefs(dir);
+    prefs.write({ model: 'second', effort: 'high' });
+    await f.hub.useChannel('one', 'codex', true);
+    assert.equal(prefs.read().model, 'second', 'reapplying the active channel');
+    await f.hub.useApiKey('codex', vendor.fileCodexChannels(dir).read().active);
+    assert.equal(prefs.read().model, 'second', 'reselecting the active profile');
+    const edit = { ...route, channelId: 'one', models: ['first', 'second', 'added'] };
+    await f.hub.saveChannel(edit);
+    assert.equal(prefs.read().model, 'second', 'adding another model');
+    assert.equal(prefs.read().effort, 'high');
+    await f.hub.saveChannel({ ...edit, modelSlots: { default: 'added' } });
+    assert.equal(prefs.read().model, 'added', 'explicitly changing the default');
+    prefs.write({ model: 'second' });
+    await f.hub.saveChannel({ ...edit, modelSlots: { default: 'added' }, models: ['first', 'added'] });
+    assert.equal(prefs.read().model, 'added', 'removing the current selection');
+    await f.hub.saveChannel({ ...route, name: 'Other', models: ['third', 'added'], key: KEY_B });
+    await f.hub.useChannel('other', 'codex', true);
+    assert.equal(prefs.read().model, 'third', 'a different channel with a shared model');
+  });
+
+  test(`#4495 Codex ${transport} distinguishes pruning the first model from choosing a new default`, async t => {
+    const f = fixture(t);
+    const route = { name: 'One', endpoints: { responses: 'https://one.invalid/v1' }, transport };
+    await f.hub.saveChannel({ ...route, models: ['retired', 'fallback', '42', 'chosen', 'spare'], key: KEY_A });
+    await f.hub.useChannel('one', 'codex', true);
+    const dir = join(f.dataRoot, 'backends', 'codex');
+    const prefs = vendor.fileCodexPrefs(dir);
+    assert.equal(prefs.read().model, 'retired', 'a numeric ID is not first in the channel list');
+    prefs.write({ model: 'chosen' });
+    const edit = { ...route, channelId: 'one' };
+    await f.hub.saveChannel({ ...edit, models: ['fallback', '42', 'chosen', 'spare'] });
+    assert.equal(prefs.read().model, 'chosen', 'only the first model disappeared');
+    await f.hub.saveChannel({ ...edit, models: ['42', 'fallback', 'chosen', 'spare'] });
+    assert.equal(prefs.read().model, '42', 'selecting a different first chip');
+    prefs.write({ model: 'chosen' });
+    await f.hub.saveChannel({ ...edit, models: ['fallback', 'chosen', 'spare'], modelSlots: { default: 'fallback' } });
+    assert.equal(prefs.read().model, 'fallback', 'an explicit default wins even during removal');
+    prefs.write({ model: 'chosen' });
+    await f.hub.saveChannel({ ...edit, models: ['spare', 'chosen'] });
+    assert.equal(prefs.read().model, 'spare', 'changing the first chip while removing the old default');
+    await f.hub.saveChannel({ ...edit, models: ['chosen'] });
+    assert.equal(prefs.read().model, 'chosen', 'the current selection was also removed');
+  });
+
   test(`Codex ${transport} honors the default model over numeric IDs in the channel map`, async t => {
     const f = fixture(t);
     await f.hub.saveChannel({
@@ -992,6 +1044,15 @@ for (const transport of ['direct', 'gateway']) {
     await f.hub.useChannel('one', 'codex', true);
     const prefs = vendor.fileCodexPrefs(join(f.dataRoot, 'backends', 'codex'));
     assert.equal(prefs.read().model, 'preferred');
+    const store = vendor.fileCodexChannels(join(f.dataRoot, 'backends', 'codex'));
+    const channel = store.read();
+    await f.hub.useApiKey('codex', null);
+    await f.hub.useApiKey('codex', channel.active);
+    assert.equal(prefs.read().model, 'preferred', 'reselecting a saved route must not use integer key order');
+    await f.hub.useApiKey('codex', null);
+    store.save({ ...channel.channels.find(row => row.id === channel.active), models: { replacement: 'replacement' } });
+    await f.hub.useApiKey('codex', channel.active);
+    assert.equal(prefs.read().model, 'replacement', 'a removed default must not be reactivated');
   });
 }
 
@@ -1346,4 +1407,38 @@ test('confirming a Codex route change only closes sessions with an old catalog',
   assert.ok(!f.openedNative[1].disposed);
   assert.equal((await confirm()).closedLive, 0);
   assert.ok(!f.openedNative[1].disposed);
+});
+
+test('#4547 model discovery keeps only declared fields and saved details follow the selected IDs', async t => {
+  const f = fixture(t);
+  const endpoints = { openai: 'https://catalog.invalid/v1' };
+  const row = {
+    id: 'example', name: 'Example Chat', context_length: 65536, max_output_tokens: 32768,
+    architecture: { input_modalities: ['text', 'image'], output_modalities: ['text'] },
+    capabilities: { tools: false }, reasoning: { supported_efforts: ['none', 'high'], default_effort: 'high' },
+    extra: 'not-for-the-app',
+  };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ data: [
+    row, 'bare', { id: 'other', context_window: 4096, supported_reasoning_levels: [null, { effort: 'high' }] }, { id: 'skip', supportedGenerationMethods: ['embedding'] },
+  ] }));
+  const result = await f.run({ op: 'channel-models', endpoints, key: KEY_A });
+  const detail = {
+    name: 'Example Chat', contextWindow: 65536, maxTokens: 32768, inputModalities: ['text', 'image'],
+    outputModalities: ['text'], tools: false, efforts: ['none', 'high'], defaultEffort: 'high',
+  };
+  assert.deepEqual(result.result, {
+    models: ['bare', 'example', 'other'], modelDetails: { example: detail, other: { contextWindow: 4096, efforts: ['high'] } },
+  });
+  const save = { op: 'channel-save', name: 'Details', endpoints, models: ['example', 'bare'] };
+  const { modelDetails } = result.result;
+  modelDetails.example.unrelated = 'not-for-the-app';
+  const added = await f.run({ ...save, key: KEY_A, modelDetails });
+  const channelId = added.result.channel.id;
+  assert.deepEqual(added.result.channel.modelDetails, { example: detail });
+  const lookup = async () => (await f.run({ op: 'channels' })).result.channels.find(c => c.id === channelId);
+  assert.deepEqual((await lookup()).modelDetails, { example: detail });
+  await f.run({ ...save, channelId, note: 'edited by legacy client' });
+  assert.deepEqual((await lookup()).modelDetails, { example: detail });
+  await f.run({ ...save, channelId, models: ['bare'] });
+  assert.equal((await lookup()).modelDetails, undefined);
 });

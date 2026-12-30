@@ -18,10 +18,11 @@ import '../theme/app_icons.dart';
 /// The host search API returns a session excerpt without a message timestamp.
 /// Use loaded, committed questions and replies so date filters and jump targets agree.
 class TrajectorySearch extends ConsumerStatefulWidget {
-  const TrajectorySearch({super.key, required this.sessionId, required this.host});
+  const TrajectorySearch({super.key, required this.sessionId, required this.host, this.questionsOnly = false});
 
   final String sessionId;
   final HostRef host;
+  final bool questionsOnly;
 
   @override
   ConsumerState<TrajectorySearch> createState() => _TrajectorySearchState();
@@ -64,8 +65,11 @@ class _TrajectorySearchState extends ConsumerState<TrajectorySearch> {
         ref.watch(companionSessionFilterProvider)(widget.host, widget.sessionId, agentPreset: preset);
     final terms = searchTerms(_query.text);
     final days = <DateTime>{};
-    final matches = <({ChatItem item, String text, DateTime time})>[];
+    final turns = widget.questionsOnly ? ref.watch(provider.select((s) => s.turns)) : const <TurnTrace>[];
+    var turnIndex = turns.length - 1;
+    final matches = <({ChatItem item, String text, DateTime time, int? turn})>[];
     for (final item in items.reversed) {
+      if (widget.questionsOnly && item is! UserChatItem) continue;
       final message = switch (item) {
         UserChatItem(:final text, :final time) => (withoutAppNotes(text), time),
         AssistantChatItem(:final text, time: final time?, seq: != null, streaming: false) => (
@@ -75,19 +79,38 @@ class _TrajectorySearchState extends ConsumerState<TrajectorySearch> {
         _ => null,
       };
       if (message == null) continue;
-      final (text, at) = message;
+      var (text, at) = message;
+      int? turn;
+      if (widget.questionsOnly && item is UserChatItem) {
+        // The list and traces are both newest first here. Keep each follow-up
+        // in the index, including messages that share a turn.
+        while (turnIndex >= 0 && item.seq < turns[turnIndex].startSeq) {
+          turnIndex--;
+        }
+        if (turnIndex >= 0) {
+          final trace = turns[turnIndex];
+          if (trace.endSeq == null || item.seq <= trace.endSeq!) turn = trace.turn;
+        }
+        if (text.trim().isEmpty) {
+          if (item.files.isNotEmpty) {
+            text = item.files.first.name ?? l10n.stateArtifactFile;
+          } else if (item.images.isNotEmpty) {
+            text = l10n.stateArtifactImage;
+          }
+        }
+      }
       if (text.trim().isEmpty) continue;
       final time = at.toLocal();
       final day = DateUtils.dateOnly(time);
       days.add(day);
       if (_range case final range? when day.isBefore(range.start) || day.isAfter(range.end)) continue;
       if (terms.isNotEmpty && !terms.every(foldForSearch(text).contains)) continue;
-      matches.add((item: item, text: text, time: time));
+      matches.add((item: item, text: text, time: time, turn: turn));
     }
 
     final material = MaterialLocalizations.of(context);
     return AppPage(
-      title: l10n.hubSessionSearchLoaded,
+      title: widget.questionsOnly ? l10n.hubSessionQuestionIndex : l10n.hubSessionSearchLoaded,
       showLargeTitle: false,
       actions: [
         IconButton(
@@ -136,8 +159,12 @@ class _TrajectorySearchState extends ConsumerState<TrajectorySearch> {
           SliverList.builder(
             itemCount: matches.length,
             itemBuilder: (context, i) {
-              final (:item, :text, :time) = matches[i];
-              final role = item is UserChatItem ? l10n.viewShareQuestion : l10n.commonReply;
+              final (:item, :text, :time, :turn) = matches[i];
+              final role = turn != null
+                  ? l10n.hubSessionTurn(turn)
+                  : item is UserChatItem
+                  ? l10n.viewShareQuestion
+                  : l10n.commonReply;
               final when = material.formatTimeOfDay(
                 TimeOfDay.fromDateTime(time),
                 alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),

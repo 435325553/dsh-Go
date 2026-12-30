@@ -44,8 +44,11 @@ class SkydiveA11yExecutor(private val appContext: Context) {
 
     fun isConnected(): Boolean = PhoneA11yService.isConnected()
 
+    // Accessibility draws the whole stroke on release. Discard stale points without a gesture.
+    fun cancelDrag() = synchronized(dragLock) { dragPoints.clear() }
+
     fun close() {
-        synchronized(dragLock) { dragPoints.clear() }
+        cancelDrag()
         runCatching { gestureThread.quitSafely() }
     }
 

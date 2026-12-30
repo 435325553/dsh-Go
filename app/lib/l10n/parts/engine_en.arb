@@ -432,5 +432,9 @@
   "engineNetworkProxyHint": "Applies the next time the local engine starts",
   "engineNetworkProxyCaption": "Local DSH and tools that inherit its settings use this proxy for HTTP and HTTPS. Enter a trusted address without a username or password. Clear it to restore your existing configuration.",
   "engineNetworkProxyInvalid": "Enter an HTTP or HTTPS proxy address without credentials",
-  "engineWaitingForServer": "Process started. Waiting for the local engine to be ready…"
+  "engineWaitingForServer": "Process started. Waiting for the local engine to be ready…",
+  "engineIllegalInstruction": "The local engine hit an illegal instruction (SIGILL) at startup. In a virtual machine, check CPU architecture and instruction translation. You can also run on the host device or connect to a remote host.",
+  "engineLocalScriptInvalid": "The local startup script could not find existsSync. Try reinstalling just the engine layer to keep your settings and workspace.",
+  "engineSubscriptionFreshLogin": "Start a new sign-in",
+  "engineSubscriptionFreshHint": "If the browser keeps asking for permission, close the old page and start again. The previous link will expire."
 }

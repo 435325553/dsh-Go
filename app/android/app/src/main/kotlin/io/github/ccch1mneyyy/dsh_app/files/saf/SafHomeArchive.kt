@@ -17,11 +17,15 @@ internal class SafHomeArchive(
     private val generation = state.generation("rootfs")
     private fun <T> read(action: () -> T) = state.withAccess("rootfs", stopped, generation, action)
 
-    fun write(openOutput: () -> OutputStream): Summary {
+    fun write(dshOnly: Boolean = false, openOutput: () -> OutputStream): Summary {
         val posix = resolver.posix
         val home = File(resolver.rootfs, "root")
+        val start = if (dshOnly) File(home, ".dsh") else home
         read {
             if (posix.lstat(home)?.kind != SafNodeKind.DIRECTORY) throw SecurityException("Home is not a directory")
+            if (dshOnly && posix.lstat(start)?.kind != SafNodeKind.DIRECTORY) {
+                throw FileNotFoundException("No .dsh directory to back up")
+            }
         }
         val buffer = ByteArray(64 * 1024)
         var files = 0
@@ -37,7 +41,7 @@ internal class SafHomeArchive(
         output.use { zip ->
             zip.setLevel(Deflater.BEST_SPEED)
             val pending = ArrayDeque<File>()
-            pending.add(home)
+            pending.add(start)
             while (pending.isNotEmpty()) {
                 val path = pending.removeLast()
                 val stat = read { posix.lstat(path) } ?: throw FileNotFoundException("Home entry changed")

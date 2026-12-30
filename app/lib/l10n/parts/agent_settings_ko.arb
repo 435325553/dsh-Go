@@ -99,5 +99,7 @@
   "agentRemoveComponent": "구성 요소 제거",
   "agentRemoveSdk": "Claude SDK 제거",
   "agentRemoveSdkConfirm": "이 호스트에서 DSH Go가 설치한 Claude SDK와 함께 제공된 프로그램만 제거합니다. 별도 설치한 CLI, 로그인 정보, 채널, 대화 기록은 유지됩니다. 나중에 다시 설치할 수 있습니다.",
-  "agentComponentBusy": "구성 요소를 사용 중입니다. 해당 세션을 닫고 로그인 또는 설치가 끝난 후 다시 시도하세요."
+  "agentComponentBusy": "구성 요소를 사용 중입니다. 해당 세션을 닫고 로그인 또는 설치가 끝난 후 다시 시도하세요.",
+  "agentRemoveAgy": "Antigravity CLI 제거",
+  "agentRemoveAgyConfirm": "DSH Go가 이 호스트에 다운로드한 agy 프로그램만 제거합니다. 로그인 정보와 대화 기록은 유지됩니다. 다시 설치할 때까지 다른 기기에서도 사용할 수 없습니다."
 }

@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'agent_workspace.dart';
 import 'chat_state.dart';
 import 'connection_state.dart';
 import 'hosts_state.dart' show HostKind;
@@ -63,8 +64,20 @@ class ClientWorkspaceSource implements WorkspaceSource {
   Future<List<FileReferenceCandidate>> search(String query) => client.fileReferences(sessionId, query);
 }
 
+class _AgentWorkspaceSource extends ClientWorkspaceSource {
+  _AgentWorkspaceSource(super.client, super.sessionId);
+
+  // User-driven refresh only. The agent channel has no directory watch.
+  @override
+  Stream<DshWorkspaceWatchFrame> watch(String path) => const Stream.empty();
+}
+
 /// Workspace access for one conversation; null while not connected.
 final workspaceSourceProvider = Provider.autoDispose.family<WorkspaceSource?, String>((ref, sessionId) {
+  if (isAgentWorkspace(sessionId)) {
+    final client = ref.watch(agentWorkspaceProvider(sessionId))?.connection.client;
+    return client == null ? null : _AgentWorkspaceSource(client, sessionId);
+  }
   final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
   return client == null ? null : ClientWorkspaceSource(client, sessionId);
 });
@@ -72,6 +85,7 @@ final workspaceSourceProvider = Provider.autoDispose.family<WorkspaceSource?, St
 /// The conversation's working directory — the root the Host lists — when the
 /// app knows it. Null: paths stay relative to it, which the Host resolves.
 final workspaceRootProvider = Provider.autoDispose.family<String?, String>((ref, sessionId) {
+  if (isAgentWorkspace(sessionId)) return ref.watch(agentWorkspaceProvider(sessionId))?.root;
   // Only what the app already has is asked: starting the conversation list
   // or a chat here would open the Host's streams.
   final listed = ref.exists(sessionsProvider)
@@ -271,6 +285,7 @@ final workspaceFolderTargetProvider = FutureProvider.autoDispose.family<Workspac
   key,
 ) async {
   final (sessionId, rel) = key;
+  if (isAgentWorkspace(sessionId)) return null;
   final root = ref.watch(workspaceRootProvider(sessionId));
   final host = ref.watch(activeConnectionProvider).asData?.value;
   if (root == null || host == null || !host.client.canCreateDirectories) return null;
@@ -433,12 +448,14 @@ class WorkspaceDirController extends Notifier<WorkspaceDir> {
           clearError: true,
           refreshing: false,
           times: {
-            for (final MapEntry(:key, :value) in state.times.entries)
-              if (names.contains(key)) key: value,
+            if (source is! _AgentWorkspaceSource)
+              for (final MapEntry(:key, :value) in state.times.entries)
+                if (names.contains(key)) key: value,
+            for (final entry in entries) entry.name: ?entry.modifiedAt,
           },
         ),
       );
-      unawaited(_readTimes(source, entries, generation));
+      if (source is! _AgentWorkspaceSource) unawaited(_readTimes(source, entries, generation));
     } catch (error) {
       if (!ref.mounted || generation != _generation) return;
       _set(state.copyWith(error: error, refreshing: false));
@@ -480,7 +497,12 @@ class WorkspaceDirController extends Notifier<WorkspaceDir> {
   static bool _same(List<DshWorkspaceEntry> a, List<DshWorkspaceEntry> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      if (a[i].name != b[i].name || a[i].type != b[i].type || a[i].size != b[i].size) return false;
+      if (a[i].name != b[i].name ||
+          a[i].type != b[i].type ||
+          a[i].size != b[i].size ||
+          a[i].modifiedAt != b[i].modifiedAt) {
+        return false;
+      }
     }
     return true;
   }

@@ -4,20 +4,21 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-function options(rows) {
+function options(rows, models = false) {
   if (!Array.isArray(rows)) return [];
   return rows.filter(row => typeof row?.id === 'string' && row.id).map(row => {
     const option = { id: row.id };
     for (const key of ['label', 'description', 'group', 'groupName']) {
       if (typeof row[key] === 'string') option[key] = row[key];
     }
+    if (models && Array.isArray(row.efforts)) option.efforts = options(row.efforts);
     return option;
   });
 }
 
 function choices(caps) {
   return {
-    models: { options: options(caps?.models?.options) },
+    models: { options: options(caps?.models?.options, true) },
     modes: { options: options(caps?.modes?.options) },
     effort: { levels: options(caps?.effort?.levels) },
   };

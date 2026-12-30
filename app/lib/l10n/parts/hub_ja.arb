@@ -346,5 +346,10 @@
   "hubSessionSearchLoaded": "読み込み済みのメッセージを検索",
   "hubSessionSearchLoadedEmpty": "読み込み済みの質問と回答に一致するものはありません。",
   "hubCompactColumns": "小さな画面でも並べて表示",
-  "hubCompactColumnsHint": "折りたたみ端末を開いたときや小型タブレットで、幅に余裕があればチャット一覧を横に表示します。詳細を開くと一覧がアイコンに変わることがあります。"
+  "hubCompactColumnsHint": "折りたたみ端末を開いたときや小型タブレットで、幅に余裕があればチャット一覧を横に表示します。詳細を開くと一覧がアイコンに変わることがあります。",
+  "hubMobileWebEnterSends": "モバイルウェブ画面で Enter で送信",
+  "hubMobileWebEnterSendsHint": "更新版の内蔵 DSH ウェブ画面用です。オフなら Enter で改行します。オンでも Shift+Enter で改行できます。",
+  "hubHideReplyFork": "「分岐」をその他のメニューに移す",
+  "hubHideReplyRegenerate": "「再生成」をその他のメニューに移す",
+  "hubSessionQuestionIndex": "質問一覧"
 }

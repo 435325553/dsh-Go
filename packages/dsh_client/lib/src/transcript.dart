@@ -122,6 +122,7 @@ final class ToolChatItem extends ChatItem {
     this.phoneRunId,
     this.subcalls = const [],
     this.resultParts = const [],
+    this.hasAgentImages = false,
     this.failure,
     this.approvalOutcome,
     this.pendingApproval,
@@ -145,6 +146,9 @@ final class ToolChatItem extends ChatItem {
   /// this call, not independent requests, approvals or native plugin cards.
   final List<ToolChatItem> subcalls;
   final List<Part> resultParts;
+
+  /// The agent bridge serves this row's images separately, by image ID.
+  final bool hasAgentImages;
   final ToolFailure? failure;
   final ApprovalOutcome? approvalOutcome;
 

@@ -440,5 +440,7 @@
   "viewShareScanToOpen": "Scan to open",
   "viewUiSelectFirst": "Select an option",
   "viewUiSelectOrType": "Select or type an answer",
-  "viewStartChatFromPreset": "Choose a preset for a new chat"
+  "viewStartChatFromPreset": "Choose a preset for a new chat",
+  "viewModelThinkingUltra": "Ultra",
+  "viewModelThinkingPersistent": "Persistent"
 }

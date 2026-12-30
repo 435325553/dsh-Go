@@ -258,6 +258,42 @@ void main() {
     expect(_position(tester).pixels, closeTo(held, 0.5));
   });
 
+  testWidgets('small upward wheel steps stay off the bottom until the wheel returns', (tester) async {
+    final items = <ChatItem>[for (var i = 1; i < 40; i++) _user(i, 'Prompt $i')];
+    final chat = await _open(tester, ChatState(loading: false, items: [...items]));
+    final position = _position(tester);
+    expect(position.extentAfter, closeTo(0, .5));
+    for (var i = 0; i < 3; i++) {
+      position.pointerScroll(-6);
+      final reading = position.pixels;
+      items.add(_user(40 + i, 'Arrived $i'));
+      chat.emit(ChatState(loading: false, items: [...items]));
+      await pumpFrames(tester, 16);
+      expect(position.pixels, closeTo(reading, .5), reason: 'wheel step $i');
+    }
+    position.pointerScroll(position.extentAfter);
+    await pumpFrames(tester);
+    chat.emit(ChatState(loading: false, items: [...items, _user(45, 'Following again')]));
+    await pumpFrames(tester, 24);
+    expect(position.extentAfter, closeTo(0, .5));
+  });
+
+  testWidgets('an older page cannot cascade another page until scrolling or filling short content', (tester) async {
+    final items = <ChatItem>[for (var i = 20; i < 60; i++) _user(i, 'Prompt $i')];
+    final chat = await _open(tester, ChatState(loading: false, items: items, hasMoreHistory: true));
+    final position = _position(tester);
+    expect(chat.loadOlderCalls, 0);
+    position.pointerScroll(position.minScrollExtent + 60 - position.pixels);
+    await pumpFrames(tester);
+    expect(chat.loadOlderCalls, 1);
+    chat.emit(ChatState(loading: false, items: [_user(19, 'Previous'), ...items], hasMoreHistory: true));
+    await pumpFrames(tester, 16);
+    expect(chat.loadOlderCalls, 1);
+    position.pointerScroll(-8);
+    await pumpFrames(tester);
+    expect(chat.loadOlderCalls, 2);
+  });
+
   testWidgets('prepending history preserves the center when the positive bound crosses zero', (tester) async {
     final history = <ChatItem>[_user(1, 'First prompt'), _reply(2, 'Short history')];
     final chat = await _open(tester, ChatState(loading: false, items: history, hasMoreHistory: true));

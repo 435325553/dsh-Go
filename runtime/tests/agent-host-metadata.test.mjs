@@ -106,3 +106,25 @@ test('a Claude model switch returns the new model’s levels without refreshing 
   assert.deepEqual(await hub.setModel(key, 'invalid'), { kind: 'refused' });
   assert.deepEqual(await hub.setModel(key, 'plain'), { kind: 'switched', effort: { current: null, levels: [] } });
 });
+
+test('#4516 Codex reports model-specific levels to connected and cached pickers', async t => {
+  const { hub, session, key } = await fixture(t, [ready('extended')]);
+  const rows = { extended: ['max', 'ultra', 'persistent'], compact: ['low', 'xhigh'], plain: [] };
+  const levels = id => rows[id].map(id => ({ id, label: id }));
+  let active = 'extended';
+  session.capabilities.models = {
+    current: () => ({ model: active }),
+    list: async () => Object.keys(rows).map(id => ({ id, label: id })),
+    async set({ model }) { active = model; return { kind: 'switched' }; },
+  };
+  session.capabilities.effort = {
+    levels: () => levels(active),
+    current: () => rows[active][0],
+    forModel: ({ model }) => ({ levels: levels(model) }),
+  };
+  const { models } = await hub.capabilities(key);
+  assert.deepEqual(models.options.map(row => row.efforts), Object.keys(rows).map(levels));
+  assert.deepEqual((await hub.modelMenu('codex')).models.options, models.options);
+  assert.deepEqual(await hub.setModel(key, 'compact'), { kind: 'switched', effort: { current: 'low', levels: levels('compact') } });
+  assert.deepEqual(await hub.setModel(key, 'plain'), { kind: 'switched', effort: { current: null, levels: [] } });
+});

@@ -15,7 +15,7 @@ class _OfficeTextPreviewState extends ConsumerState<_OfficeTextPreview> {
   late Future<List<OfficeTextBlock>> _document = _load();
 
   Future<List<OfficeTextBlock>> _load() async {
-    final files = ref.read(artifactFilesProvider);
+    final files = ref.read(artifactFilesFor(widget.sessionId));
     final source = await _absolute(ref, widget.sessionId, widget.artifact);
     final file = await files.materialize(widget.sessionId, source, maxBytes: _officePreviewBytes);
     if (await file.length() > _officePreviewBytes) throw const ArtifactError('workspace-file/too-large');

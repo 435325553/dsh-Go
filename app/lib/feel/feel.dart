@@ -183,6 +183,7 @@ class FeelPrefs {
     this.haptics = true,
     this.touchStrength = TouchStrength.standard,
     this.streamHaptics = true,
+    this.coarseStreamHaptics = false,
     this.launchHaptics = true,
     this.sounds = true,
     this.launchSound = true,
@@ -193,6 +194,12 @@ class FeelPrefs {
 
   /// The texture while a reply streams in: its words, paragraphs and tools (under [haptics]).
   final bool streamHaptics;
+
+  /// Older versions wrote streamHaptics even when the motor disabled the
+  /// switch. Only a deliberate choice here enables it on that hardware.
+  final bool coarseStreamHaptics;
+  bool streamEnabled(bool fineMotor) => fineMotor ? streamHaptics : coarseStreamHaptics;
+
   final bool launchHaptics;
   final bool sounds;
 
@@ -203,6 +210,7 @@ class FeelPrefs {
     bool? haptics,
     TouchStrength? touchStrength,
     bool? streamHaptics,
+    bool? coarseStreamHaptics,
     bool? launchHaptics,
     bool? sounds,
     bool? launchSound,
@@ -210,6 +218,7 @@ class FeelPrefs {
     haptics: haptics ?? this.haptics,
     touchStrength: touchStrength ?? this.touchStrength,
     streamHaptics: streamHaptics ?? this.streamHaptics,
+    coarseStreamHaptics: coarseStreamHaptics ?? this.coarseStreamHaptics,
     launchHaptics: launchHaptics ?? this.launchHaptics,
     sounds: sounds ?? this.sounds,
     launchSound: launchSound ?? this.launchSound,
@@ -221,6 +230,7 @@ abstract final class Feel {
   static const _hapticsKey = 'feel.haptics';
   static const _strengthKey = 'feel.touch_strength';
   static const _streamKey = 'feel.stream_haptics';
+  static const _coarseStreamKey = 'feel.stream_haptics_coarse';
   static const _launchHapticsKey = 'feel.launch_haptics';
   static const _soundsKey = 'feel.sounds';
   static const _launchKey = 'feel.launch_sound';
@@ -319,6 +329,7 @@ abstract final class Feel {
         haptics: stored.getBool(_hapticsKey) ?? true,
         touchStrength: TouchStrength.values.where((s) => s.name == strength).firstOrNull ?? TouchStrength.standard,
         streamHaptics: stored.getBool(_streamKey) ?? true,
+        coarseStreamHaptics: stored.getBool(_coarseStreamKey) ?? false,
         launchHaptics: stored.getBool(_launchHapticsKey) ?? true,
         sounds: stored.getBool(_soundsKey) ?? true,
         launchSound: stored.getBool(_launchKey) ?? true,
@@ -373,6 +384,7 @@ abstract final class Feel {
       stored.setBool(_hapticsKey, value.haptics),
       stored.setString(_strengthKey, value.touchStrength.name),
       stored.setBool(_streamKey, value.streamHaptics),
+      stored.setBool(_coarseStreamKey, value.coarseStreamHaptics),
       stored.setBool(_launchHapticsKey, value.launchHaptics),
       stored.setBool(_soundsKey, value.sounds),
       stored.setBool(_launchKey, value.launchSound),
@@ -408,8 +420,8 @@ abstract final class Feel {
 
   /// The motor plays faint, quick beats crisply: a linear one (Android's composition primitives or
   /// the maker's tuned clicks, the iPhone's Taptic Engine). HarmonyOS's (Flutter's own feedback)
-  /// counts as one. On a rotor the [Haptic.isFine] ones are left out. Listenable: the probe may
-  /// answer after the settings rows are built.
+  /// counts as one. On a rotor, reply feedback is opt-in and detents stay off.
+  /// Listenable because the probe may answer after the settings rows are built.
   static ValueListenable<bool> get fineMotor => _fineMotor;
 
   /// A long press opening a menu, or picking something up.
@@ -459,7 +471,7 @@ abstract final class Feel {
   });
 
   static void _texture(Haptic kind) {
-    if (!prefs.value.streamHaptics) return;
+    if (!prefs.value.streamEnabled(_fineMotor.value)) return;
     final now = clock.now();
     final last = _lastTexture;
     final gap = kind == Haptic.stream || kind == Haptic.streamCode ? streamGap : breakGap;
@@ -471,7 +483,7 @@ abstract final class Feel {
   static void haptic(Haptic kind) {
     _asked++;
     if (!prefs.value.haptics || !_inFront) return;
-    if (kind.isFine && !_fineMotor.value) return;
+    if (kind == Haptic.detent && !_fineMotor.value) return;
     if (_nativeHaptics) {
       unawaited(_channel.invokeMethod<void>('haptic', kind.name).catchError((Object _) {}));
       return;

@@ -318,6 +318,26 @@ for (const bridge of [false, true]) {
     if (!WINDOWS) assert.equal(r.file.mode, 0o755);
     assert.deepEqual(r.temp, []);
     assert.equal(r.row.installed, true);
+    assert.equal(r.row.canRemoveComponent, true);
+  });
+
+  test(`${name} removes only the downloaded agy and rechecks ownership after detection`, async t => {
+    const r = await fixture(`
+      const id = 'acp:agy', path = join(agyDir, 'agy');
+      await hub.install(id);
+      await hub.removeComponent(id);
+      const absent = !fs.existsSync(path);
+      await hub.install(id);
+      const shown = (await hub.list()).find(row => row.id === id).canRemoveComponent;
+      fs.writeFileSync(path, 'external replacement');
+      let refused;
+      try { await hub.removeComponent(id); } catch (error) { refused = error.message; }
+      const hidden = !(await hub.list()).find(row => row.id === id).canRemoveComponent;
+      console.log(JSON.stringify({ absent, shown, refused, hidden, body: fs.readFileSync(path, 'utf8') }));
+    `, { bridge, agy: await agyServer(t) });
+    assert.ok(r.absent && r.shown && r.hidden);
+    assert.match(r.refused, /no managed component/);
+    assert.equal(r.body, 'external replacement');
   });
 
   test(`${name} agy installs nothing when the download does not match the manifest checksum`, async t => {

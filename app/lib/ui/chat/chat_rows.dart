@@ -319,7 +319,8 @@ List<ChatRow> deriveRows({
           continue;
         }
       }
-      if (hasToolCard(tool) || (revealReply != null && tool.key == revealReply)) {
+      // The agent's ID-based image strip belongs to the individual call.
+      if (tool.hasAgentImages || hasToolCard(tool) || (revealReply != null && tool.key == revealReply)) {
         flushRun();
         rows.add(ToolCallRow(tool));
       } else {
@@ -457,7 +458,7 @@ List<ChatRow> deriveRows({
         }
       }
       switch (row) {
-        case final ToolCallRow row when revealReply != null && row.key == revealReply:
+        case final ToolCallRow row when row.item.hasAgentImages || (revealReply != null && row.key == revealReply):
           kept.add(row);
         case final ToolCallRow row when hasToolCard(row.item):
           // 原生卡片是给人看的:工具行收进去,卡片留在外面。

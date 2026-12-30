@@ -27,6 +27,13 @@ test('OH implements the Android recordAppError contract and exposes persisted ev
   assert.equal(evidence.availability.appErrors, 'available');
 });
 
+test('#4508 retained AOT frames accept image offsets only', async t => {
+  const f = await diagnosticsFixture(t), i = f.attach();
+  const stack = 'aot:0x000000000006992d\nabs 00007f70139ec92d\naot:0x72b19\naot:0x123 private\naot:0x12345678901234567';
+  await f.call(i, 'recordAppError', { source: 'flutter', errorType: 'TypeError', stack }).done;
+  assert.equal((await info(f, i)).appErrors[0].stack, 'aot:0x000000000006992d\naot:0x72b19');
+});
+
 test('OH implements the Android recordVoiceStage validation and persistence contract', async t => {
   const f = await diagnosticsFixture(t), i = f.attach();
   assert.deepEqual(await f.call(i, 'recordVoiceStage', { stage: 'failed', backend: 'system', code: 7 }).done,
