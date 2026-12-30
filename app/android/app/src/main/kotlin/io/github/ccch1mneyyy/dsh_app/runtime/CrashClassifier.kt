@@ -91,7 +91,7 @@ object CrashClassifier {
     // This overlay ships in the engine layer. A skipped bundle is only
     // evidence of launch failure if the engine never became ready.
     private const val WEB_OVERLAY =
-        """dsh: skipping profile bundle "@deepseek-ai/dsh-web-app": Error: dsh: failed to parse overlay """ +
+        """skipping profile bundle "@deepseek-ai/dsh-web-app": Error: dsh: failed to parse overlay """ +
             "/opt/dsh/node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml: YAMLException:"
     // Fixed executable and shell prefix: a plugin's generic error is not launch evidence.
     private val EXEC_FAILED = Regex(
@@ -106,6 +106,8 @@ object CrashClassifier {
     private const val NODE_THREAD_FAILED = "#  Assertion failed: (0) == (uv_thread_create(t.get(), start_thread, this))"
     // The fixed guest env command could not execute its shell before DSH started.
     private const val ENV_SHELL_EXEC_FAILED = "/usr/bin/env: '/bin/sh': No such file or directory"
+    private const val ENV_LIBC_MISSING =
+        "/usr/bin/env: error while loading shared libraries: libc.so.6: cannot open shared object file: No such file or directory"
     private const val PROOT_SIGILL = "proot info: vpid 1: terminated with signal 4"
     private const val WEB_IMPORT_MISSING = "ReferenceError: existsSync is not defined"
     // PRoot revisions move the assertion without changing its file, function or condition.
@@ -117,6 +119,23 @@ object CrashClassifier {
     private fun isProotTraceFailure(line: String): Boolean =
         PROOT_ASSERT_FAILED.matches(line) || line == TRACE_DENIED ||
             line.startsWith("${TRACE_DENIED}proot error: execve(\"/usr/bin/env\"): Permission denied")
+
+    /** A launcher diagnostic copied to stdout must not change the next launch method. */
+    internal fun keepForClassification(stream: String, line: String): Boolean =
+        stream == "stderr" || (stream == "stdout" && line != PROOT_SIGILL &&
+            line != ENV_LIBC_MISSING && !PROOT_ASSERT_FAILED.matches(line))
+
+    internal fun retryWithStandardTrace(failure: RunFailure, launchMode: String?): Boolean =
+        launchMode == "proot" && failure.kind == FailureKind.LAUNCH_FAILED &&
+            PROOT_ASSERT_FAILED.matches(failure.summary.orEmpty())
+
+    internal fun illegalInstruction(failure: RunFailure): Boolean =
+        failure.kind == FailureKind.LAUNCH_FAILED && failure.exitCode == 132 && failure.summary == PROOT_SIGILL
+
+    /** All launchers load the same bundled Web files. Changing launcher cannot repair them. */
+    internal fun isLauncherFailure(failure: RunFailure): Boolean =
+        failure.kind == FailureKind.LAUNCH_FAILED &&
+            failure.summary != WEB_IMPORT_MISSING && failure.summary?.startsWith(WEB_OVERLAY) != true
 
     private val DIRECT_FAILED = listOf(
         Regex("^\\[dsh-app-direct] launch failed: .+"),
@@ -147,9 +166,9 @@ object CrashClassifier {
     private val MAIN_SIGNAL = Regex("proot info: vpid 1: terminated with signal [1-9][0-9]*")
     private const val SUMMARY_MAX = 240
 
-    /** A token deadline must not hide existing evidence, nor invent it for a silent loader. */
-    fun classifyAfterTokenTimeout(tokenTimedOut: Boolean, failure: RunFailure): Boolean =
-        tokenTimedOut && failure.kind in setOf(
+    /** A startup deadline must not hide existing evidence, nor invent it for a silent loader. */
+    fun classifyAfterStartupTimeout(timedOut: Boolean, failure: RunFailure): Boolean =
+        timedOut && failure.kind in setOf(
             FailureKind.STARTUP_FAILED, FailureKind.NO_SPACE, FailureKind.LAUNCH_FAILED,
         )
 
@@ -186,9 +205,10 @@ object CrashClassifier {
         val heapFailure = if (exitCode != 0) tail.firstOrNull { HEAP_OOM.matches(it) } else null
         val fatal = tail.firstOrNull(::isFatal) ?: heapFailure?.takeIf { early }
         val launch = if (readyAt == null && exitCode != 0) tail.withIndex().firstOrNull { (index, line) ->
-            line.startsWith(WEB_OVERLAY) || EXEC_FAILED.matches(line) || line.trimStart() == NODE_THREAD_FAILED ||
+            line.startsWith("dsh: $WEB_OVERLAY") || EXEC_FAILED.matches(line) || line.trimStart() == NODE_THREAD_FAILED ||
                 (!directEngine && (PROOT_EXEC_FAILED.matches(line) || isProotTraceFailure(line) ||
-                    (exitCode == 127 && line == ENV_SHELL_EXEC_FAILED) || (exitCode == 132 && line == PROOT_SIGILL))) ||
+                    (exitCode == 127 && (line == ENV_SHELL_EXEC_FAILED || line == ENV_LIBC_MISSING)) ||
+                    (exitCode == 132 && line == PROOT_SIGILL))) ||
                 // A plugin's ReferenceError is not evidence that a bundled file needs repair.
                 (line == WEB_IMPORT_MISSING &&
                     tail.getOrNull(index + 1)?.trimStart()?.startsWith("at file:///opt/dsh-go/local-web.mjs:") == true) ||

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/remote/secret_store.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -31,10 +32,12 @@ class _Secrets extends MemorySecretStore {
   String? failedKey;
   String failureCode = 'secrets_io';
   int mutations = 0;
+  final reads = <String>[];
 
   @override
   Future<String?> read(String key) async {
     await gate.future;
+    reads.add(key);
     if (key == failedKey) {
       throw PlatformException(code: failureCode, message: 'synthetic credential read failure');
     }
@@ -114,7 +117,77 @@ class _Rig {
 }
 
 void main() {
+  for (final auth in [SshAuthMethod.privateKey, SshAuthMethod.password]) {
+    test('#4551 connection can retry an unreadable ${auth.name} without treating it as absent', () async {
+      final host = _host.copyWith(auth: auth);
+      SharedPreferences.setMockInitialValues({HostsController.prefsKey: jsonEncode([host.toJson()])});
+      final secrets = _Secrets()..gate.complete();
+      final password = SshSecrets.passwordKey(host.id);
+      final privateKey = SshSecrets.privateKeyKey(host.id);
+      secrets.values[password] = 'synthetic-password';
+      secrets.failedKey = auth == SshAuthMethod.password ? password : privateKey;
+      var connections = 0;
+      final scope = ProviderContainer(overrides: [
+        secretStoreProvider.overrideWithValue(secrets),
+        networkKicksProvider.overrideWithValue(const Stream.empty()),
+        sshTransportFactoryProvider.overrideWithValue((params, verify) async {
+          connections++;
+          throw const HostLinkError(HostLinkErrorKind.hostKeyRejected, 'fixture reached transport');
+        }),
+      ]);
+      addTearDown(scope.dispose);
+      await scope.read(hostsProvider.notifier).ready;
+      final createLink = Provider((ref) => ref.read(sshLinkFactoryProvider)(ref, host));
+      final link = scope.read(createLink);
+      addTearDown(link.close);
+      await expectLater(link.open(), throwsA(isA<HostLinkError>()));
+      expect(link.status.error?.message, appL10n.remoteSshCredentialsReadFailed);
+      expect(link.status.error?.detail, isNull);
+      expect(connections, 0);
+      secrets.reads.clear();
+      secrets.failedKey = auth == SshAuthMethod.password ? privateKey : password;
+      await expectLater(link.open(), throwsA(isA<HostLinkError>().having((e) => e.kind, 'kind', HostLinkErrorKind.hostKeyRejected)));
+      expect(connections, 1);
+      expect(secrets.reads, auth == SshAuthMethod.password ? [password] : [privateKey, SshSecrets.passphraseKey(host.id)]);
+      expect(secrets.mutations, 0);
+    });
+  }
+
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('a saved replacement uses its own credentials and only DSH attach reads the token', () async {
+    final host = _host.copyWith(auth: SshAuthMethod.password, dshMode: SshDshMode.attachOnly);
+    SharedPreferences.setMockInitialValues({
+      HostsController.prefsKey: jsonEncode([
+        {...host.toJson(), 'alternateCredentials': true},
+      ]),
+    });
+    final slot = '${host.id}.alternate';
+    final password = SshSecrets.passwordKey(slot);
+    final token = SshSecrets.attachTokenKey(slot);
+    final secrets = _Secrets()..gate.complete();
+    secrets.values.addAll({password: 'saved', token: 'attach'});
+    final scope = ProviderContainer(overrides: [secretStoreProvider.overrideWithValue(secrets)]);
+    addTearDown(scope.dispose);
+    final hosts = scope.read(hostsProvider.notifier);
+    await hosts.ready;
+    final saved = scope.read(hostsProvider).ssh.single;
+    final loaded = await hosts.connectionSecrets(saved);
+    expect(loaded.password, 'saved');
+    expect(loaded.attachToken, 'attach');
+    expect(secrets.reads, [password, token]);
+
+    secrets.reads.clear();
+    secrets.failedKey = token;
+    final exec = await hosts.connectionSecrets(saved, includeAttachToken: false);
+    expect(exec.password, 'saved');
+    expect(exec.attachToken, isNull);
+    final file = await hosts.connectionSecrets(saved.copyWith(attachTokenFile: () => '/tmp/dsh-token'));
+    expect(file.attachToken, isNull);
+    expect(secrets.reads, [password, password]);
+    await expectLater(hosts.connectionSecrets(saved), throwsA(isA<HostLinkError>()));
+    expect(secrets.mutations, 0);
+  });
 
   testWidgets('a failed optional credential read cannot erase it during a name edit', (tester) async {
     final rig = _Rig();
@@ -283,7 +356,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('connection credential reads keep their existing partial-read behavior', () async {
+  test('explicit credential re-entry can still recover the readable fields', () async {
     SharedPreferences.setMockInitialValues({});
     final secrets = _Secrets()..failedKey = SshSecrets.passphraseKey(_host.id);
     secrets.gate.complete();

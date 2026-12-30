@@ -9,7 +9,7 @@ import '../common/app_dialog.dart';
 
 /// Transfer only text, never row identities, evidence, or instructions to
 /// overwrite a memory. Every imported line still goes through the editor.
-List<String> _lines(String input) {
+List<String> _lines(String input, List<MemoryRow> Function() readCards) {
   final Object? data;
   try {
     data = jsonDecode(input);
@@ -17,23 +17,38 @@ List<String> _lines(String input) {
     return const [];
   }
   final entries = switch (data) {
-    {'memories': final List values} || {'items': final List values} || final List values => values,
+    final List entries => entries,
+    final Map map when map.keys.any(const {'memories', 'items', 'gists'}.contains) => [
+      for (final key in const ['memories', 'items', 'gists'])
+        if (map[key] case final List values) ...values,
+    ],
     _ => [data],
   };
-  return [
-    for (final entry in entries)
-      if (entry case final String text || {'text': final String text})
-        if (text.trim().isNotEmpty) text.trim(),
-  ];
+  final seen = {for (final card in readCards()) normalizeMemoryText(card['text']! as String)};
+  final result = <String>[];
+  for (final entry in entries) {
+    if (entry is Map &&
+        (entry['collection'] == 'recent' ||
+            entry['topic_mode'] == 'never' ||
+            entry['status'] == 'withdrawn' ||
+            entry['eligible'] == false ||
+            (entry['source'] is Map && entry['source']['kind'] == 'notice'))) {
+      continue;
+    }
+    final value = switch (entry) {
+      final String text || {'text': final String text} || {'summary': final String text} => text.trim(),
+      _ => '',
+    };
+    if (value.isNotEmpty && seen.add(normalizeMemoryText(value))) result.add(value);
+  }
+  return result;
 }
 
 List<String> _export(List<MemoryRow> cards) {
   final now = DateTime.now().millisecondsSinceEpoch;
   return [
     for (final card in cards)
-      if (card['collection'] != 'recent' &&
-          card['status'] == 'current' &&
-          ((card['expires_at_ms'] as int?) ?? now + 1) > now)
+      if (card['collection'] != 'recent' && card['status'] == 'current' && isMemoryContextEligible(card, nowMs: now))
         card['text']! as String,
   ];
 }
@@ -101,7 +116,7 @@ Future<String?> exchangeCompanionMemory(BuildContext context, List<MemoryRow> Fu
             if (items == null)
               FilledButton(
                 onPressed: () {
-                  final values = _lines(input);
+                  final values = _lines(input, readCards);
                   if (values.length == 1) return Navigator.pop(dialog, values.single);
                   refresh(() {
                     if (values.isEmpty) {

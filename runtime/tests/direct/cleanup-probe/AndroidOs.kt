@@ -23,6 +23,11 @@ object Os {
 
     fun uname(): Utsname = Utsname(System.getProperty("os.version"))
 
+    fun sysconf(name: Int): Long {
+        check(name == OsConstants._SC_PAGESIZE)
+        return 4096L
+    }
+
     fun stat(path: String): Stat {
         val pid = Path.of(path).fileName.toString().toIntOrNull()
         beforeStat?.invoke(pid)
@@ -49,6 +54,7 @@ object Os {
 }
 
 object OsConstants {
+    const val _SC_PAGESIZE = 39
     const val EPERM = 1
     const val EACCES = 13
     const val ENOENT = 2

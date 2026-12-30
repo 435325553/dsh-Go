@@ -53,9 +53,8 @@ import '../../pets/pet_state.dart';
 import '../../speech/speech_settings.dart';
 import '../../speech/voice_cloud.dart';
 import '../../state/agent_backend_state.dart' show agentBackendChoiceProvider;
-import '../../state/android_features.dart' show operatingSystemProvider;
+import '../../state/android_features.dart' show operatingSystemProvider, remoteChatBuild;
 import '../../state/app_mode_state.dart';
-import '../../state/android_features.dart';
 import '../../state/attachments.dart';
 import '../../state/chat_state.dart';
 import '../../state/connection_state.dart';
@@ -115,6 +114,7 @@ import 'companion_hive_approval_card.dart';
 import 'companion_hive_dock.dart';
 import 'companion_hive_helpers.dart';
 import 'companion_hive_sheet.dart' show CompanionHiveSheet;
+import 'companion_host_chat.dart';
 import 'companion_keys.dart';
 import 'companion_receipt_inputs.dart';
 import 'companion_log.dart';
@@ -4546,7 +4546,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
             },
           ),
           // 她会留意你的通知: only Android has a notification listener.
-          if (ref.read(operatingSystemProvider) == 'android')
+          if (!remoteChatBuild && ref.read(operatingSystemProvider) == 'android')
             SettingsTile(
               tinted: false,
               key: const ValueKey('companion-notices'),
@@ -4644,7 +4644,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
         title: l10n.companionPanelTalk,
         margin: groupMargin,
         children: [
-          if (ref.watch(operatingSystemProvider) == 'android')
+          if (!remoteChatBuild && ref.watch(operatingSystemProvider) == 'android')
             SettingsTile(
               tinted: false,
               icon: AppIcons.companionVoice,
@@ -4696,12 +4696,13 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
             title: l10n.companionMemorySearchTitle,
             onTap: () => run(() => unawaited(_openMemorySearch())),
           ),
-          if (!light)
+          // A Host without the companion preset works directly from light mode.
+          if (!light || ref.read(companionRoomConnectionProvider) != null)
             SettingsTile(
               tinted: false,
               key: const ValueKey('companion-bind-session'),
               icon: AppIcons.conversations,
-              title: l10n.companionBindSessionTitle,
+              title: light ? l10n.companionHostChatOpen : l10n.companionBindSessionTitle,
               onTap: () => run(() => unawaited(_openBindSession())),
             ),
           if (hasLightEntries || (!light && _sessionId != null))
@@ -4750,6 +4751,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(action),
         content: Text(message),
         actions: [
@@ -4764,8 +4766,50 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   Future<void> _openBindSession() async {
     final l10n = context.l10n;
     final current = _currentRoom();
-    final picked = await showCompanionSessionBindSheet(context, sourceKey: _characterSourceKey);
+    final owner = ref.read(chatDraftOwnerProvider);
+    final client = ref.read(companionRoomConnectionProvider)?.client;
+    final picked = await showCompanionSessionBindSheet(context, sourceKey: _characterSourceKey, hostOnly: _light);
     if (picked == null || !mounted || !current()) return;
+    if (picked.hostPreset) {
+      final store = _store;
+      bool sameHost() =>
+          owner == ref.read(chatDraftOwnerProvider) &&
+          identical(client, ref.read(companionRoomConnectionProvider)?.client);
+      if (store == null || client == null || !sameHost()) {
+        _notice(l10n.companionHostChatChanged);
+        return;
+      }
+      final ok = await _confirm(picked.displayTitle(l10n), l10n.companionHostChatHint, confirm: l10n.commonContinue);
+      if (!ok || !mounted || !current() || !sameHost()) return;
+      final SessionProjections? projection;
+      try {
+        projection = await client.projections(picked.sessionId);
+      } on Object {
+        if (mounted && current()) _notice(l10n.companionBindSessionLoadFailed);
+        return;
+      }
+      if (!mounted || !current()) return;
+      if (!sameHost() || !picked.accepts(projection)) {
+        _notice(l10n.companionHostChatChanged);
+        return;
+      }
+      _hush();
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => CompanionHostChat(
+            candidate: picked,
+            client: client,
+            owner: owner,
+            isCurrent: current,
+            moves: _moves,
+            onOpenChat: () => unawaited(_openChat(picked.sessionId)),
+            stageBuilder: widget.stageBuilder ??
+                (controller, events) => CompanionStage(store: store, controller: controller, events: events),
+          ),
+        ),
+      );
+      return;
+    }
     final ok = await _confirm(
       l10n.companionBindSessionConfirmTitle,
       l10n.companionBindSessionConfirmBody(picked.displayTitle(l10n)),

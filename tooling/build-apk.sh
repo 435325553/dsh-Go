@@ -19,6 +19,7 @@
 #   --keep-daemon                    leave the Gradle daemon running afterwards
 #   --no-companion                   release without the licensed companion pack
 #   --remote-only                    skip the phone's Linux runtime and launch helpers (DSH_REMOTE_ONLY=1)
+#   --remote-chat                    separate remote-only app without phone control, overlays or APK installation
 #   --beta                           embed the beta channel token (internal builds only)
 #   --side                           test build that installs next to the released app
 #                                    (package ...dsh_app.test, named DSH Go 测试, own data)
@@ -49,6 +50,7 @@ die() { echo "build-apk: $*" >&2; exit 1; }
 flavor=arm64 mode=release target='' code='' name='' dry=0 keep_daemon=0 want_beta=0 side=0 run=0 companion=1 no_companion=0 star=1
 extra=()
 remote_only=0
+remote_chat=0
 [[ ${DSH_REMOTE_ONLY:-} == 1 ]] && remote_only=1
 while (($#)); do
   case "$1" in
@@ -68,6 +70,7 @@ while (($#)); do
     --no-star) star=0; shift ;;
     --no-companion) companion=0 no_companion=1; shift ;;
     --remote-only) remote_only=1; shift ;;
+    --remote-chat) remote_chat=1 remote_only=1; shift ;;
     --dry-run) dry=1; shift ;;
     -h | --help) usage; exit 0 ;;
     --) shift; extra=("$@"); break ;;
@@ -148,6 +151,7 @@ for f in "${flavors[@]}"; do
   [[ -n $target ]] && cmd+=(-t "$target")
   ((run)) && cmd+=("--dart-define=DSH_UPDATE_CHANNEL=run")
   ((remote_only)) && cmd+=("--dart-define=DSH_REMOTE_ONLY=true")
+  ((remote_chat)) && cmd+=("--dart-define=DSH_REMOTE_CHAT=true")
   ((beta)) && cmd+=("--dart-define-from-file=$beta_json")
   ((star_on)) && cmd+=("--dart-define-from-file=../tooling/star-prompt-on.json")
   cmd+=("${extra[@]}")
@@ -268,6 +272,14 @@ for i in "${!flavors[@]}"; do
     badge=$("$aapt2" dump badging "$apk" 2>/dev/null | sed -n '/^package:/p' || true)
     [[ $badge == *"versionCode='$code'"* && $badge == *"versionName='$name'"* ]] ||
       die "$f: APK says ${badge:-nothing}; expected versionName '$name' versionCode '$code'"
+    if ((remote_chat)); then
+      # Inspect the merged APK: dependencies can contribute services and permissions.
+      manifest=$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk") || die "$f: cannot inspect chat manifest"
+      [[ $badge == *".chat'"* ]] || die "$f: expected a separate chat package"
+      if grep -Ei 'BIND_ACCESSIBILITY_SERVICE|BIND_NOTIFICATION_LISTENER_SERVICE|FOREGROUND_SERVICE_MEDIA_PROJECTION|WRITE_SECURE_SETTINGS|SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|MANAGE_EXTERNAL_STORAGE|PACKAGE_USAGE_STATS|shizuku' <<<"$manifest"; then
+        die "$f: unexpected device access in remote chat APK"
+      fi
+    fi
   fi
   if [[ -n $apksigner ]]; then
     # At the app's minSdk 26 apksigner skips the v1 signature some OEM installers still read.

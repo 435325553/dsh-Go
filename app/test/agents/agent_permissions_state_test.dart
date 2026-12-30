@@ -5,16 +5,21 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dsh_app/state/agent_activity_state.dart';
 import 'package:dsh_app/state/agent_backend_state.dart';
 import 'package:dsh_app/state/agent_settings_state.dart';
 import 'package:dsh_app/state/agent_transcript_cache.dart';
+import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../chat/support/harness.dart' show tinyPng;
 
 class _AgentSocket extends StreamView<dynamic> implements WebSocket {
   _AgentSocket(_FakeAgentServer host) : this._(host, StreamController<dynamic>());
@@ -328,6 +333,84 @@ void main() {
     expect(asleepChat.pickedPending, 'bypassPermissions');
     expect(capturedRef.read(agentChatControlsProvider).view.mode, 'bypassPermissions');
     expect(capturedRef.read(agentChatDefaultsProvider('claude')).mode, 'default');
+  });
+
+  test('#4425 #4555 a screenshot stays bound through wake and a fast ACP reply before submit returns', () async {
+    const host = HostRef.ssh('pet-pc');
+    const backend = 'acp:opencode';
+    final tempDir = await Directory.systemTemp.createTemp('agent_pet_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    SharedPreferences.setMockInitialValues({});
+    final server = _FakeAgentServer();
+    final attachment = _attachment(backend, 'work:1');
+    (attachment['capabilities'] as Map)['images'] = {
+      'mediaTypes': ['image/png', 'image/jpeg'],
+      'maxImageBytes': 5 << 20,
+      'maxMessageImageBytes': 20 << 20,
+      'maxImagesPerMessage': 8,
+      'maxImageDimension': 8000,
+      'maxImagePixels': 32000000,
+    };
+    server.handlers['open'] = (req, s) => s.push({'id': req['id'], 'ok': true, 'result': attachment});
+    server.handlers['submit'] = (req, s) {
+      final input = req['input'] as Map;
+      s.push({
+        'op': 'events',
+        'key': attachment['key'],
+        'events': [
+          {'type': 'turn.start', 'turn': 1},
+          {'type': 'user.message', 'id': input['clientMessageId'], 'text': 'look'},
+          {
+            'type': 'assistant.message',
+            'attemptId': 'answer',
+            'blocks': [
+              {'type': 'text', 'text': 'Screen summary'},
+            ],
+          },
+          {
+            'type': 'turn.end',
+            'turn': 1,
+            'reason': {'kind': 'completed'},
+          },
+        ],
+      });
+      s.push({
+        'op': 'events',
+        'key': attachment['key'],
+        'events': [
+          {'type': 'session.title', 'title': 'Review'},
+        ],
+      });
+      s.push({'id': req['id'], 'ok': true, 'result': {'accepted': true}});
+    };
+    final client = server.client();
+    addTearDown(client.close);
+    final scope = ProviderContainer(
+      overrides: [
+        activeHostProvider.overrideWith(() => _FixedHost(host)),
+        agentBackendChoiceProvider.overrideWith(() => _FixedChoice(backend)),
+        agentTranscriptCacheProvider.overrideWithValue(AgentTranscriptCache(root: () async => tempDir)),
+        activeConnectionProvider.overrideWithValue(
+          AsyncData(HostConnection(client: client, isLocal: false, kind: host.kind, hostId: host.id, hasDsh: false)),
+        ),
+      ],
+    );
+    addTearDown(scope.dispose);
+    final replies = <String?>[];
+    scope.listen(agentActivityProvider, (previous, next) {
+      if (agentTurnEnd(previous, next) != null) replies.add(agentPetReply(scope.read(agentChatProvider)));
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    final chat = scope.read(agentChatProvider.notifier);
+    final image = DraftAttachment.sniff('screen.png', tinyPng);
+    expect(await chat.askFromPet('look', (view) => view.session == null, screenshot: image), isFalse);
+    expect(server.requests.where((req) => req['op'] == 'submit'), isEmpty);
+    expect(await chat.askFromPet('look', (view) => view.sessionId == 'work:1', screenshot: image), isTrue);
+    await scope.pump();
+    final request = server.requests.singleWhere((req) => req['op'] == 'submit');
+    expect(jsonEncode(request['input']), contains('image/png'));
+    expect(scope.read(agentActivityProvider)?.host, host);
+    expect(replies, ['Screen summary']);
   });
 
   test('create passes default mode, setMode surfaces errors, and allowForSession switches to bypass with fallback', () async {

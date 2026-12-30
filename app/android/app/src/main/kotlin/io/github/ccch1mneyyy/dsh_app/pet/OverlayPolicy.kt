@@ -157,14 +157,24 @@ internal enum class PetMenuMode {
 
 /** Invalidating an action must not release the visibility gate before the actual capture ends. */
 internal class PetCaptureState {
-    class Request internal constructor() { internal var valid = true }
+    class Request internal constructor() {
+        internal var valid = true
+        // The display has been captured, but a detached engine may never reply.
+        internal var discardWhileWaiting: (() -> Unit)? = null
+    }
     private var pending: Request? = null
     val inFlight: Boolean get() = pending != null
     fun begin(): Request? {
         if (inFlight) return null
         return Request().also { pending = it }
     }
-    fun invalidate() { pending?.valid = false }
+    fun invalidate() {
+        val request = pending ?: return
+        request.valid = false
+        val discard = request.discardWhileWaiting ?: return
+        pending = null
+        discard()
+    }
     fun finish(request: Request): Boolean {
         if (pending !== request) return false
         pending = null

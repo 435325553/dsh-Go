@@ -10,6 +10,7 @@ import '../../runtime/runtime_state.dart' show runtimeBridgeProvider;
 import '../../state/ohos_linux_state.dart';
 import '../common/app_dialog.dart';
 import '../common/status_chip.dart';
+import '../remote/remote_screen.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
@@ -253,7 +254,14 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: LinearProgressIndicator(value: fraction),
               ),
-            if (!missingAssets)
+            if (missingAssets)
+              SettingsTile(
+                icon: AppIcons.remoteHosts,
+                title: l10n.commonRemoteHost,
+                subtitle: l10n.remoteHostsIntro,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RemoteScreen())),
+              )
+            else
               SettingsTile(
                 key: const ValueKey('linux-reinstall'),
                 title: l10n.linuxReinstall,
@@ -264,49 +272,50 @@ class _LinuxEnvironmentPageState extends ConsumerState<LinuxEnvironmentPage> {
               ),
           ],
         ),
-        SettingsSection(
-          title: l10n.linuxProxyTitle,
-          footer: Text(l10n.linuxProxyFooter),
-          children: [
-            SettingsSegmentTile<OhosLinuxProxyMode>(
-              key: const ValueKey('linux-proxy-mode'),
-              title: l10n.linuxProxyMode,
-              segments: [
-                PillSegment(OhosLinuxProxyMode.inherit, l10n.linuxProxyInherit),
-                PillSegment(OhosLinuxProxyMode.direct, l10n.linuxProxyDirect),
-                PillSegment(OhosLinuxProxyMode.manual, l10n.linuxProxyManual),
+        if (!missingAssets)
+          SettingsSection(
+            title: l10n.linuxProxyTitle,
+            footer: Text(l10n.linuxProxyFooter),
+            children: [
+              SettingsSegmentTile<OhosLinuxProxyMode>(
+                key: const ValueKey('linux-proxy-mode'),
+                title: l10n.linuxProxyMode,
+                segments: [
+                  PillSegment(OhosLinuxProxyMode.inherit, l10n.linuxProxyInherit),
+                  PillSegment(OhosLinuxProxyMode.direct, l10n.linuxProxyDirect),
+                  PillSegment(OhosLinuxProxyMode.manual, l10n.linuxProxyManual),
+                ],
+                selected: proxy.mode,
+                onChanged: view.busy
+                    ? null
+                    : (mode) => unawaited(switch (mode) {
+                        OhosLinuxProxyMode.inherit => _linux.setProxy(const OhosLinuxProxyConfiguration.inherit()),
+                        OhosLinuxProxyMode.direct => _linux.setProxy(const OhosLinuxProxyConfiguration.direct()),
+                        OhosLinuxProxyMode.manual => _editManual(proxy, field: 'http'),
+                      }),
+              ),
+              if (proxy.mode == OhosLinuxProxyMode.manual) ...[
+                SettingsTile(
+                  key: const ValueKey('linux-proxy-http'),
+                  title: l10n.linuxProxyHttp,
+                  value: Text(_proxyAddress(proxy.httpProxy, l10n.linuxProxyUnset)),
+                  onTap: () => unawaited(_editManual(proxy, field: 'http')),
+                ),
+                SettingsTile(
+                  key: const ValueKey('linux-proxy-https'),
+                  title: l10n.linuxProxyHttps,
+                  value: Text(_proxyAddress(proxy.httpsProxy, l10n.linuxProxySameAsHttp)),
+                  onTap: () => unawaited(_editManual(proxy, field: 'https')),
+                ),
+                SettingsTile(
+                  key: const ValueKey('linux-proxy-no'),
+                  title: l10n.linuxProxyNoProxy,
+                  value: Text(proxy.noProxy ?? l10n.linuxProxyUnset),
+                  onTap: () => unawaited(_editManual(proxy, field: 'no')),
+                ),
               ],
-              selected: proxy.mode,
-              onChanged: view.busy
-                  ? null
-                  : (mode) => unawaited(switch (mode) {
-                      OhosLinuxProxyMode.inherit => _linux.setProxy(const OhosLinuxProxyConfiguration.inherit()),
-                      OhosLinuxProxyMode.direct => _linux.setProxy(const OhosLinuxProxyConfiguration.direct()),
-                      OhosLinuxProxyMode.manual => _editManual(proxy, field: 'http'),
-                    }),
-            ),
-            if (proxy.mode == OhosLinuxProxyMode.manual) ...[
-              SettingsTile(
-                key: const ValueKey('linux-proxy-http'),
-                title: l10n.linuxProxyHttp,
-                value: Text(_proxyAddress(proxy.httpProxy, l10n.linuxProxyUnset)),
-                onTap: () => unawaited(_editManual(proxy, field: 'http')),
-              ),
-              SettingsTile(
-                key: const ValueKey('linux-proxy-https'),
-                title: l10n.linuxProxyHttps,
-                value: Text(_proxyAddress(proxy.httpsProxy, l10n.linuxProxySameAsHttp)),
-                onTap: () => unawaited(_editManual(proxy, field: 'https')),
-              ),
-              SettingsTile(
-                key: const ValueKey('linux-proxy-no'),
-                title: l10n.linuxProxyNoProxy,
-                value: Text(proxy.noProxy ?? l10n.linuxProxyUnset),
-                onTap: () => unawaited(_editManual(proxy, field: 'no')),
-              ),
             ],
-          ],
-        ),
+          ),
         const SizedBox(height: 72),
       ],
     );

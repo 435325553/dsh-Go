@@ -320,9 +320,7 @@ internal object PetOverlay {
         loadRequest++
         loadingKey = null
         pendingSettings = false
-        pendingVoice = false
-        returnAsk = false
-        voiceHandoff++
+        clearVoiceHandoff()
         answerState.reset()
         askDraftState.resetProducer()
         machine.resetProducer()
@@ -702,7 +700,9 @@ internal object PetOverlay {
                     }
                     if (returnAsk) {
                         returnAsk = false
-                        main.post { if (!machine.appForeground && alive(petTicket)) showAsk(askFresh, askCompanion, askReply) }
+                        val shot = voiceScreenshot
+                        voiceScreenshot = null
+                        main.post { if (!machine.appForeground && alive(petTicket)) showAsk(askFresh, askCompanion, askReply, shot) }
                     }
                 }
             }
@@ -2258,13 +2258,15 @@ internal object PetOverlay {
         petView?.visibility = View.INVISIBLE
         speaksForResults = false
         publishStatus()
-        PetScreenshot.capture(app) { result ->
+        fun finish(result: PetScreenshot.Result) {
             val accepted = capture.finish(request) && alive(ticket) && interactive() && machine.enabled &&
                 started == 0 && !machine.appForeground && !machine.snoozed(now()) &&
                 // A phone task that began meanwhile keeps the screen; DSH Go doesn't jump in front of it.
                 PhoneControl.peek()?.foregroundLine() == null
             val path = result.path
-            if (accepted && path != null) {
+            if (accepted && result.ask != null) {
+                showAsk(result.ask.target.preferFresh, companion = false, screenshot = result.ask)
+            } else if (accepted && path != null) {
                 openIntent(EntryActivity.screenshot(app, path), null)
             } else {
                 if (path != null) PetScreenshot.discard(app, path)
@@ -2278,6 +2280,20 @@ internal object PetOverlay {
                 }), Toast.LENGTH_LONG).show()
             }
             evaluate()
+        }
+        PetScreenshot.capture(app) { result ->
+            val path = result.path
+            if (path == null || !request.valid) return@capture finish(result)
+            // The offer, not the frame, crosses first. DSH retains its protected unsent draft.
+            request.discardWhileWaiting = { PetScreenshot.discard(app, path) }
+            callDart("askTarget", mapOf("screenshot" to true)) { raw ->
+                if (!request.valid) return@callDart
+                request.discardWhileWaiting = null
+                val target = AskTarget.fromMap(raw)
+                if (target?.screenshot == true) {
+                    PetScreenshot.prepareAsk(app, path, target, ::finish)
+                } else finish(result)
+            }
         }
     }
 
@@ -2328,14 +2344,27 @@ internal object PetOverlay {
         set(value) { askDraftState.edit(value) }
     private var voiceHandoff = 0L
     private var pendingVoice = false
+    private var voiceScreenshot: PetScreenshot.Ask? = null
     private var returnAsk = false
     private var askRequest = 0L
+
+    private fun clearVoiceHandoff() {
+        pendingVoice = false
+        voiceScreenshot = null
+        returnAsk = false
+        voiceHandoff++
+    }
 
     /**
      * Opens the bar beside the docked pet ([fresh]: on 「新对话」), focused, the keyboard up; asks
      * Dart where a send would go meanwhile. The resident companion is talked to instead ([showTalk]).
      */
-    private fun showAsk(fresh: Boolean, companion: Boolean = menuMode.talksToCompanion && !fresh, reply: PetBubble? = null) {
+    private fun showAsk(
+        fresh: Boolean,
+        companion: Boolean = menuMode.talksToCompanion && !fresh,
+        reply: PetBubble? = null,
+        screenshot: PetScreenshot.Ask? = null,
+    ) {
         if (capture.inFlight || !interactive() || (companion && !companionResident)) return
         if (companion && talk != null) return
         removeAsk()
@@ -2343,6 +2372,7 @@ internal object PetOverlay {
         val pv = petView ?: return
         val f = loaded?.frames ?: return
         val ticket = windows.claim(OverlayWindowOwner.Role.ASK) ?: return
+        clearVoiceHandoff()
         askFresh = fresh
         askCompanion = companion
         askReply = reply
@@ -2354,7 +2384,7 @@ internal object PetOverlay {
         // Her float's window is just what she draws, so what is placed sits right beside her; the
         // pixel pet's keeps clear of every frame it may play.
         val pet = if (pv.companionGeometry != null) body else ScreenRect(at.x + pv.reach.left, body.top, at.x + pv.reach.right, body.bottom)
-        if (!(if (companion) showTalk(ctx, ticket, pet) else showBar(ctx, ticket, pet, area))) return
+        if (!(if (companion) showTalk(ctx, ticket, pet) else showBar(ctx, ticket, pet, area, screenshot))) return
         dismissMenu()
         if (reply != null && bubbleId == reply.id) machine.bubbles.dismiss()
         if (!companion) removeBubble()
@@ -2363,6 +2393,11 @@ internal object PetOverlay {
         view.input.requestFocus()
         view.input.post { if (askView === view) view.input.context.getSystemService(InputMethodManager::class.java)?.showSoftInput(view.input, 0) }
         evaluate()
+        if (screenshot != null) {
+            askTarget = screenshot.target
+            showTarget(view)
+            return
+        }
         val request = ++askRequest
         val args = if (reply == null) mapOf("fresh" to fresh)
             else mapOf("host" to reply.host, "sessionId" to reply.sessionId)
@@ -2398,8 +2433,10 @@ internal object PetOverlay {
         return true
     }
 
-    private fun showBar(ctx: Context, ticket: OverlayWindowOwner.Ticket, pet: ScreenRect, area: SafeArea): Boolean {
-        val view = AskBarView(ctx, askListener(ticket))
+    private fun showBar(
+        ctx: Context, ticket: OverlayWindowOwner.Ticket, pet: ScreenRect, area: SafeArea, screenshot: PetScreenshot.Ask?,
+    ): Boolean {
+        val view = AskBarView(ctx, askListener(ticket), screenshot)
         view.setTarget(null, switchShown = false, on = askFresh)
         val gap = ctx.dp(8f)
         val margin = edge(ctx)
@@ -2529,12 +2566,9 @@ internal object PetOverlay {
             evaluate()
         }
 
-        override fun onIme(overlap: Int, visible: Boolean) {
-            if (alive(ticket)) liftAsk(overlap, visible)
-        }
-
         override fun onKeyboard(top: Int?) {
-            if (alive(ticket)) followKeyboard(top)
+            if (!alive(ticket)) return
+            if (askView is TalkView) followKeyboard(top) else liftAsk(top)
         }
 
         override fun onOpenRoom() {
@@ -2546,18 +2580,11 @@ internal object PetOverlay {
     }
 
     /** Above the keyboard while it covers the bar, back in place once it goes. */
-    private fun liftAsk(overlap: Int, visible: Boolean) {
+    private fun liftAsk(top: Int?) {
         val v = askWindow ?: return
         val p = askParams ?: return
         val ctx = hostContext ?: return
-        // Use the laid-out position, not params.y (which may already contain a pending move).
-        val location = IntArray(2).also(v::getLocationOnScreen)
-        val gap = ctx.dp(8f)
-        val y = when {
-            overlap > 0 -> AskPlace.lift(askY, location[1], overlap, gap, safeArea(), edge(ctx))
-            visible -> p.y
-            else -> askY
-        }
+        val y = AskPlace.lift(askY, v.height, top, ctx.dp(8f), safeArea(), edge(ctx))
         if (y == p.y) return
         p.y = y
         update(v, p)
@@ -2581,7 +2608,11 @@ internal object PetOverlay {
         val talk = view as? TalkView
         val bubble = talk?.say(text)
         if (talk == null) view.setStatus(AppStrings.get(app, R.string.pet_ask_sending))
-        val args = if (companion) mapOf("text" to text) else mapOf("offer" to askTarget?.offer, "text" to text, "fresh" to (chat?.sessionId == null), "sessionId" to chat?.sessionId, "host" to chat?.host)
+        val screenshot = (view as? AskBarView)?.screenshot
+        val args = if (companion) mapOf("text" to text) else mapOf(
+            "offer" to askTarget?.offer, "text" to text, "fresh" to (chat?.sessionId == null),
+            "sessionId" to chat?.sessionId, "host" to chat?.host, "screenshot" to screenshot?.bytes,
+        )
         callDart(if (companion) "companionAsk" else "ask", args) { raw ->
             val r = raw as? Map<*, *>
             val completion = askDraftState.finish(send, accepted = r?.get("sent") == true) ?: return@callDart
@@ -2603,7 +2634,7 @@ internal object PetOverlay {
                     askDraft = text
                     prefs.edit().putString("ask_draft", text).apply()
                 }
-                current && r == null && view is AskBarView -> view.offerDraft { draft ->
+                current && r == null && view is AskBarView && screenshot == null -> view.offerDraft { draft ->
                     if (askView === view) {
                         removeAsk()
                         openIntent(EntryActivity.newChat(app).putExtra(EntryActivity.EXTRA_TEXT, draft), null)
@@ -2699,6 +2730,7 @@ internal object PetOverlay {
         stopRecording()
         // Keep the overlay draft until the app accepts the handoff. A vendor
         // may block Activity launch and notifications at the same time.
+        voiceScreenshot = (view as? AskBarView)?.screenshot
         removeAsk()
         evaluate()
         pendingVoice = true
@@ -2891,7 +2923,7 @@ internal object PetOverlay {
             val generation = ++voiceHandoff
             callDart("voiceFallback", mapOf("text" to askDraft)) { raw ->
                 if (listener !== owner || generation != voiceHandoff) return@callDart
-                val text = (raw as? Map<*, *>)?.get("text") as? String ?: return@callDart
+                val text = (raw as? Map<*, *>)?.get("text") as? String ?: return@callDart clearVoiceHandoff()
                 val limit = AskBarView.MAX_TEXT
                 val cut = if (text.length > limit && text[limit - 1].isHighSurrogate() && text[limit].isLowSurrogate()) limit - 1 else limit
                 askDraft = text.take(cut)

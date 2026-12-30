@@ -51,6 +51,7 @@ try:
         'default-unknown', 'safe-unknown', 'l2s-fallback-unknown', 'direct-unknown',
         'default-owned', 'default-captured-unknown', 'default-owned-reaped',
         'fresh-default-alias', 'prior-direct-alias', 'carried-direct-alias', 'symlink-config-no-alias',
+        'trace-x21', 'trace-native', 'trace-retry',
     ]]
     cases += [('PidHintProbeKt', case) for case in ['stale-hint', 'captured-hidden', 'visible-owned']]
     cases += [('StartupObservationProbeKt', case) for case in [

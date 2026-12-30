@@ -82,11 +82,12 @@ class _AgentResult extends Notifier<AlertKind?> {
       notifyPrefsProvider.select((p) => (p.live && p.allows(AlertKind.done), p.live && p.allows(AlertKind.failed))),
     );
     if (!done && !failed) return null;
+    ref.watch(notifyPrefsProvider.select((p) => p.mutedResults));
     Timer? expiry;
     ref.onDispose(() => expiry?.cancel());
     ref.listen(agentActivityProvider, (before, after) {
       final result = agentTurnEnd(before, after);
-      if (result == null && before?.id == after?.id && after?.running == false) return;
+      if (result == null && sameAgent(before, after) && after?.running == false) return;
       expiry?.cancel();
       state = ref.read(appForegroundProvider) ? null : result;
       if (state != null) expiry = Timer(const Duration(seconds: 6), () => state = null);
@@ -138,7 +139,7 @@ LiveActivity? _agentCard(AgentActivity? agent, AlertKind? result, NotifyPrefs pr
     chip: chip,
     focusChip: focus,
     mood: mood,
-    target: PetTarget(HostRef.local, agent.id),
+    target: PetTarget(agent.host, agent.id),
     since: phase == LiveKind.running && !prefs.liveChipStatus ? agent.start : null,
     hasActiveRuns: agent.running,
   );
@@ -158,7 +159,13 @@ final liveActivityProvider = Provider<LiveActivity?>((ref) {
       (pet.state == PetStateName.attention || pet.state == PetStateName.error) &&
       resultMuted(ref, target.host, target.sessionId);
   final android = ref.watch(operatingSystemProvider) == 'android';
-  final agent = _agentCard(ref.watch(agentActivityProvider), ref.watch(_agentResultProvider), prefs);
+  final activity = ref.watch(agentActivityProvider);
+  final result = ref.watch(_agentResultProvider);
+  final agent = _agentCard(
+    activity,
+    activity != null && result != null && resultMuted(ref, activity.host, activity.id) ? null : result,
+    prefs,
+  );
   final regular = liveActivityOf(
     pet: pet,
     runs: signals.runs,
@@ -174,7 +181,9 @@ final liveActivityProvider = Provider<LiveActivity?>((ref) {
     allowInboxCard: android,
     showStatusChip: android && prefs.liveChipStatus,
   );
-  if (regular?.kind == LiveKind.waiting || agent == null) return regular;
+  if (agent == null) return regular;
+  if (agent.kind == LiveKind.waiting && regular?.target == agent.target) return agent;
+  if (regular?.kind == LiveKind.waiting) return regular;
   if (agent.kind == LiveKind.waiting || agent.kind == LiveKind.running) return agent;
   return regular ?? agent;
 });

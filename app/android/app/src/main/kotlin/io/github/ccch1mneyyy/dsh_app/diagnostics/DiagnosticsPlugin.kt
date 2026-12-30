@@ -10,8 +10,10 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.github.ccch1mneyyy.dsh_app.MainActivity
+import io.github.ccch1mneyyy.dsh_app.BuildConfig
 import io.github.ccch1mneyyy.dsh_app.voice.VoiceDiagnostics
 import io.github.ccch1mneyyy.dsh_app.runtime.RuntimeManifest
+import io.github.ccch1mneyyy.dsh_app.runtime.RuntimeController
 import io.github.ccch1mneyyy.dsh_app.update.ApkInstaller
 import org.json.JSONObject
 import java.io.File
@@ -33,7 +35,7 @@ import kotlin.concurrent.thread
  *
  * - `info.evidence` contains bounded persisted app errors/voice stages and this app's
  *   system exit metadata, with per-source availability. No exception bodies or exit traces.
- * - `appProcessMemory` → current app process only, in KiB. Separate from automatic `info`.
+ * - `appProcessMemory` → current app and optional local runtime RSS samples in KiB. Separate from automatic `info`.
  * - `appStorage` → this app's storage in bytes, on demand only. Data already includes cache.
  *   Optional `openDeletedBytes` estimates blocks retained by visible open descriptors.
  * - `recordAppError` / `recordVoiceStage` validate fixed fields and acknowledge after
@@ -68,7 +70,9 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "appProcessMemory" -> background(result) { AppProcessMemory.read() }
+            "appProcessMemory" -> background(result) {
+                AppProcessMemory.read() + RuntimeController.peek()?.processMemoryKb().orEmpty()
+            }
             "appStorage" -> background(result) { appStorage(context) }
             "info" -> {
                 val refresh = MainActivity.current?.get()?.refreshRateFacts().orEmpty()
@@ -81,7 +85,7 @@ class DiagnosticsPlugin : FlutterPlugin, io.flutter.embedding.engine.plugins.act
             }
             "recordAppError" -> DiagnosticsEvidence.record(context, "appErrors", call.arguments, result)
             "recordVoiceStage" -> DiagnosticsEvidence.record(context, "voiceStages", call.arguments, result)
-            "collectSystemIme" -> systemIme.collect(result)
+            "collectSystemIme" -> if (BuildConfig.DSH_REMOTE_CHAT) result.notImplemented() else systemIme.collect(result)
             "cancelSystemIme" -> { systemIme.cancel(); result.success(null) }
             "engineLog" -> {
                 val maxBytes = (call.argument<Int>("maxBytes") ?: DEFAULT_LOG_BYTES).coerceIn(1024, MAX_LOG_BYTES)

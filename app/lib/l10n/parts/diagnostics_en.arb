@@ -61,5 +61,9 @@
   "diagnosticsIssueDraft": "Draft a GitHub issue",
   "diagnosticsIssueDraftHint": "Edit and copy locally. Nothing is submitted automatically. Check for personal details before sharing.",
   "diagnosticsIssueDraftTemplate": "# Title\n\n## Problem or feature request\n\n## Steps to reproduce or use case\n\n## Expected result\n\n## Environment",
-  "diagnosticsIssueCopyAndOpen": "Copy and open GitHub"
+  "diagnosticsIssueCopyAndOpen": "Copy and open GitHub",
+  "diagnosticsRuntimeHint": "RSS includes shared pages and can overlap between processes. Only visible local engine processes are sampled.",
+  "diagnosticsEngineRss": "Local engine RSS",
+  "diagnosticsHelpersRss": "Other runtime processes RSS",
+  "diagnosticsReleaseEngine": "Stop local engine to free memory"
 }

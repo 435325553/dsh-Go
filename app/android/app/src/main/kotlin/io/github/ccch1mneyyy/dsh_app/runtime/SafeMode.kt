@@ -87,16 +87,16 @@ object SafePolicy {
      * with PRoot instead of failing. Says nothing about plugins, so it never reaches [onFailure].
      */
     fun directLaunchFailed(failure: RunFailure, direct: Boolean): Boolean =
-        direct && failure.kind == FailureKind.LAUNCH_FAILED
+        direct && CrashClassifier.isLauncherFailure(failure)
 
     /**
      * Before readiness, a launcher error or unexpected exit can justify a fallback. The app itself
-     * stops the child after a token deadline, so that exit alone says nothing about tawcroot.
+     * stops the child after a token or port deadline, so that exit alone says nothing about tawcroot.
      */
     fun tawcLaunchFailed(
-        failure: RunFailure, tawc: Boolean, launchAttempted: Boolean, startupTokenTimedOut: Boolean = false,
+        failure: RunFailure, tawc: Boolean, launchAttempted: Boolean, startupTimedOut: Boolean = false,
     ): Boolean = tawc && launchAttempted &&
-        (failure.kind == FailureKind.LAUNCH_FAILED || (failure.kind == FailureKind.KILLED && !startupTokenTimedOut))
+        (CrashClassifier.isLauncherFailure(failure) || (failure.kind == FailureKind.KILLED && !startupTimedOut))
 
     /**
      * A synchronous exception during process setup should mark tawcroot as failed only once

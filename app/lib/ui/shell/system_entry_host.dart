@@ -35,13 +35,14 @@ import '../../links/app_links.dart';
 import '../../links/launcher_entries.dart';
 import '../../links/share_intake.dart';
 import '../../pets/pet_prefs.dart';
+import '../../state/agent_activity_state.dart' show agentTarget;
 import '../../state/agent_backend_state.dart' show activeAgentBackendProvider;
 import '../../state/android_features.dart';
 import '../../state/attachments.dart';
 import '../../state/compose_inbox.dart';
 import '../../state/draft_store.dart';
 import '../../state/hosts_state.dart';
-import '../../state/notify_state.dart' show voiceCallOpenProvider;
+import '../../state/notify_state.dart' show chatAlertsProvider, voiceCallOpenProvider;
 import '../../state/phone_skill_draft_target.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
@@ -333,6 +334,10 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
             ref.read(composeInboxProvider.notifier).push(ComposeRequest(problems: [problem]));
             return;
           }
+        }
+        if (draftId == null && agentTarget(host, sessionId) != null) {
+          ref.read(chatAlertsProvider.notifier).open(host, sessionId);
+          return;
         }
         // Always select the host: it also stops a pending restore of the last
         // one from switching away on a cold start (as notification taps do).

@@ -19,5 +19,15 @@
   "a11yRestorePause": "Disable DSH accessibility and pause restoration",
   "a11yRestorePaused": "Automatic restoration paused",
   "a11yRestoreResume": "Restore DSH accessibility",
-  "a11yRestorePauseHint": "Tasks that use this service will stop. Other accessibility services stay on. Come back here to restore it manually."
+  "a11yRestorePauseHint": "Tasks that use this service will stop. Other accessibility services stay on. Come back here to restore it manually.",
+  "a11yRestoreProfile": "Current Android user ID is {userId}. Permission applies only to this user. If DSH Phone Control is missing from the list, check whether this profile allows accessibility services.",
+  "@a11yRestoreProfile": {
+    "placeholders": {
+      "userId": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yRestoreUnlisted": "Automatic restoration has permission. Android hasn’t enabled the DSH accessibility service yet.",
+  "a11yRestoreManualResume": "Automatic restoration lost permission. After resuming, turn on the DSH accessibility service in system settings."
 }

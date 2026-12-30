@@ -518,5 +518,6 @@
   "chatTranslateNewRepliesOff": "Выключить автоперевод",
   "chatSaveAs": "Сохранить как…",
   "chatMediaOnly": "Только изображения, аудио и видео",
-  "chatCommandViewSummary": "Показать сводку сжатия"
+  "chatCommandViewSummary": "Показать сводку сжатия",
+  "agentWakeForImages": "Пробудить чат для просмотра изображений"
 }

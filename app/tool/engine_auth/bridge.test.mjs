@@ -477,6 +477,7 @@ test('unknown provider and unknown attempt', async () => {
 
 test('official OpenAI is published only with its own adapter and preserves the old routes', async () => {
   const callback = deferred()
+  const exchanged = deferred()
   const revocation = deferred()
   let status = { signedIn: false }
   let invalidations = 0
@@ -489,9 +490,11 @@ test('official OpenAI is published only with its own adapter and preserves the o
     invalidate: () => invalidations++,
     oauth: {
       status: async () => status,
-      signIn: async ({ notify }) => {
+      signIn: async ({ notify, onCallback }) => {
         notify('https://auth.openai.com/authorize?state=private-test-state')
         await callback.promise
+        onCallback()
+        await exchanged.promise
         status = { signedIn: true, planEnabled: false, account: { email: 'openai@example.invalid', subject: 'private-subject' } }
       },
       signOut: async () => {
@@ -505,6 +508,8 @@ test('official OpenAI is published only with its own adapter and preserves the o
   const { attemptId } = await bridge.begin('openai-siwc')
   assert.equal(new URL((await waitFor(bridge, attemptId, phase('open'))).url).origin, 'https://auth.openai.com')
   callback.resolve()
+  assert.deepEqual(await waitFor(bridge, attemptId, phase('starting')), { phase: 'starting', message: COPY.finishing })
+  exchanged.resolve()
   await waitFor(bridge, attemptId, phase('done'))
   assert.deepEqual((await bridge.list()).providers.at(-1), {
     id: 'openai-siwc', signedIn: true, planEnabled: false, account: 'openai@example.invalid',
@@ -519,6 +524,20 @@ test('official OpenAI is published only with its own adapter and preserves the o
   revocation.resolve()
   await signedOut
   assert.doesNotMatch(logs.join(' '), /private-test-state|private-subject|private-upstream-error/)
+})
+
+test('OpenAI returns actionable failures without exposing provider details', async () => {
+  for (const [code, error] of [
+    ['siwc_challenge_expired', ERRORS.expired],
+    ['siwc_invalid_grant', ERRORS.expired],
+    ['siwc_timeout', ERRORS.timeout],
+  ]) {
+    const { bridge } = setup({ siwc: () => ({
+      oauth: { signIn: async () => { throw Object.assign(new Error('private-upstream-error'), { code }) } },
+    }) })
+    const { attemptId } = await bridge.begin('openai-siwc')
+    assert.deepEqual(await waitFor(bridge, attemptId, phase('failed')), { phase: 'failed', error })
+  }
 })
 
 test('an unreadable OpenAI vault exposes the existing explicit sign-out recovery', async () => {

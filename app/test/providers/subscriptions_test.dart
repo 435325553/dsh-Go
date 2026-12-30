@@ -289,6 +289,7 @@ void main() {
       bridge.delayedCancel = stopping.future;
       final restart = tester.getCenter(find.text('重新发起授权'));
       await tester.tapAt(restart);
+      await tester.tapAt(restart); // Before the first frame replaces the button.
       await tester.pump(const Duration(milliseconds: 30));
       await tester.tapAt(restart);
       await tester.pump();
@@ -300,6 +301,50 @@ void main() {
       await tester.tap(find.byTooltip('关闭'));
       await settle(tester);
       expect(bridge.calls, contains('cancel:att-2'));
+    });
+
+    testWidgets('a replacement OpenAI URL waits for explicit consent, then opens only the new page', (tester) async {
+      const renewed = 'https://auth.example.com/oauth/authorize?state=renewed';
+      final bridge = FakeSubscriptionBackend(
+        statuses: const [_signedOutOfficial],
+        steps: const [LoginStep(phase: LoginPhase.open, url: _url)],
+      );
+      final browser = FakeBrowser();
+      final copied = _mockClipboard(tester);
+      await _pump(tester, const ProvidersPage(), [
+        ...providerOverrides(FakeProviderBackend(), subscriptions: bridge),
+        operatingSystemProvider.overrideWithValue('android'),
+        accountBrowserProvider.overrideWithValue(browser),
+      ]);
+      final openAi = find.widgetWithText(ListPageRow, 'OpenAI');
+      await tester.tap(find.descendant(of: openAi, matching: find.widgetWithText(FilledButton, '登录')));
+      await settle(tester);
+      expect(browser.opened, [Uri.parse(_url)]);
+      bridge.steps = const [LoginStep(phase: LoginPhase.starting)];
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text(appL10n.engineAccountFinishingSignIn), findsOneWidget);
+      expect(find.text(appL10n.engineSubscriptionReopen), findsNothing);
+      expect(find.text(appL10n.commonCopyLink), findsNothing);
+
+      bridge.steps = const [LoginStep(phase: LoginPhase.open, url: renewed)];
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(browser.opened, [Uri.parse(_url)]);
+      expect(find.text(appL10n.engineSubscriptionLinkReplaced), findsOneWidget);
+      await tester.tap(find.text(appL10n.commonCopyLink));
+      await tester.pump();
+      expect(copied, [renewed]);
+      await tester.tap(find.widgetWithText(OutlinedButton, appL10n.commonOpen));
+      await tester.pump();
+      expect(browser.opened, [Uri.parse(_url), Uri.parse(renewed)]);
+      expect(bridge.calls.where((call) => call.startsWith('begin:')), ['begin:openai-siwc']);
+      bridge.steps = const [LoginStep(phase: LoginPhase.done)];
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(SubscriptionLoginSheet.doneDwell);
+      await settle(tester);
+      expect(find.byType(SubscriptionLoginSheet), findsNothing);
+      expect(bridge.calls, isNot(contains('cancel:att-1')));
     });
 
     for (final (button, expected) in [
@@ -461,6 +506,44 @@ void main() {
   });
 
   group('sheet', () {
+    testWidgets('dismissing a login retires a pending browser launch before the exit animation ends', (tester) async {
+      final delayed = Completer<LoginStep>();
+      final bridge = _CancellationBridge()..delayedPoll = delayed.future;
+      final browser = FakeBrowser();
+      await _pump(tester, const _Opener(), [
+        subscriptionBackendProvider.overrideWithValue(bridge),
+        accountBrowserProvider.overrideWithValue(browser),
+      ], animations: true);
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      expect(bridge.polls, 1);
+      await tester.tap(find.byTooltip('关闭'));
+      await tester.pump();
+      delayed.complete(const LoginStep(phase: LoginPhase.open, url: _url));
+      await settle(tester);
+      expect(browser.opened, isEmpty);
+      expect(bridge.calls.where((c) => c.startsWith('cancel:')), ['cancel:att-1']);
+      expect(find.text('result: false'), findsOneWidget);
+    });
+
+    testWidgets('switching to a disconnected host retires the old login immediately', (tester) async {
+      final first = FakeSubscriptionBackend(steps: const [LoginStep(phase: LoginPhase.prompt)]);
+      var selected = HostRef.local;
+      await _pump(tester, const _Opener(), [
+        activeHostProvider.overrideWithBuild((ref, _) => selected),
+        subscriptionBackendProvider.overrideWith((ref) => ref.watch(activeHostProvider).isLocal ? first : null),
+      ]);
+      await tester.tap(find.text('open'));
+      await settle(tester);
+      final scope = ProviderScope.containerOf(tester.element(find.byType(SubscriptionLoginSheet)), listen: false);
+      selected = const HostRef.ssh('offline');
+      scope.invalidate(activeHostProvider);
+      await settle(tester);
+      expect(first.calls.where((c) => c.startsWith('cancel:')), ['cancel:att-1']);
+      expect(find.byType(SubscriptionLoginSheet), findsNothing);
+      expect(find.text('result: false'), findsOneWidget);
+    });
+
     testWidgets('switching hosts cancels a pending login on the old host only', (tester) async {
       final first = FakeSubscriptionBackend(steps: const [LoginStep(phase: LoginPhase.prompt)]);
       final second = FakeSubscriptionBackend();

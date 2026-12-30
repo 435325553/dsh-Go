@@ -4,7 +4,7 @@ import 'dart:math';
 /// A running DSH Web instance. The endpoint is immutable for a host id so
 /// drafts, cached conversations and authentication never move to a new server.
 class DirectHost {
-  const DirectHost({required this.id, required this.name, required this.url});
+  const DirectHost({required this.id, required this.name, required this.url, this.loginRevision = 0});
 
   factory DirectHost.create(String name, Uri url) {
     final random = Random.secure();
@@ -15,6 +15,8 @@ class DirectHost {
   final String id;
   final String name;
   final Uri url;
+  // The endpoint id survives a new login. Offline copies belong to one login.
+  final int loginRevision;
 
   static Uri? parseUrl(String input) {
     try {
@@ -29,12 +31,19 @@ class DirectHost {
     }
   }
 
-  Map<String, String> toJson() => {'id': id, 'name': name, 'url': url.toString()};
+  Map<String, Object> toJson() => {
+    'id': id,
+    'name': name,
+    'url': url.toString(),
+    if (loginRevision != 0) 'loginRevision': loginRevision,
+  };
 
   static DirectHost? fromJson(Object? raw) {
     if (raw case {'id': final String id, 'name': final String name, 'url': final String address}) {
       final url = parseUrl(address);
-      if (url != null) return DirectHost(id: id, name: name, url: url);
+      if (url != null) {
+        return DirectHost(id: id, name: name, url: url, loginRevision: raw['loginRevision'] as int? ?? 0);
+      }
     }
     return null;
   }

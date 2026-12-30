@@ -659,11 +659,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                       key: const Key('phone-a11y-restore'),
                       icon: AppIcons.keepAlive,
                       spot: Spots.phoneA11yRestore,
-                      subtitle: status.a11yKeeper.paused
-                          ? l10n.a11yRestorePaused
-                          : status.a11yKeeper.granted
-                          ? l10n.phoneEnabled
-                          : l10n.a11yRestoreNeedsGrant,
+                      subtitle: _restoreSubtitle(status),
                       onTap: () => showA11yRestoreSheet(context),
                     ),
                     ListPageRow(
@@ -855,6 +851,14 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     return (v) => unawaited(_onToggle(v));
   }
 
+  String _restoreSubtitle(PhoneStatus status) {
+    final l10n = context.l10n;
+    if (status.a11yKeeper.paused) return l10n.a11yRestorePaused;
+    if (!status.a11yKeeper.granted) return l10n.a11yRestoreNeedsGrant;
+    if (!status.a11y.enabled) return l10n.a11yRestoreUnlisted;
+    return status.a11y.serviceConnected ? l10n.phoneEnabled : l10n.skydiveAccessDisconnected;
+  }
+
   /// The overview's one line: what state it is in, or the one thing left.
   String _statusLine(PhoneState state, RuntimeStatus runtime, PhoneBlocker? blocker) {
     final s = state.status;
@@ -865,6 +869,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
     if (blocker == PhoneBlocker.remoteHost) return context.l10n.phoneControlLocalOnly;
     if (runtime.runtimeMissing) return context.l10n.localEnvPhoneNeedsRuntime;
     if (runtime.phase != RuntimePhase.running) return context.l10n.phoneControlAfterEngineStarts;
+    if (s.a11yKeeper.paused && !s.a11y.ok) return context.l10n.a11yRestorePaused;
     if (!s.a11y.enabled) return context.l10n.phoneControlNeedsAccessibility;
     if (!s.a11y.serviceConnected) return context.l10n.skydiveAccessDisconnected;
     if (!s.bridgeListening) return context.l10n.phoneControlBridgeUnavailable;
@@ -875,7 +880,8 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
   List<Widget> _setup(PhoneStatus status) {
     final a11y = status.a11y;
     final confirmationReady = status.confirmationReady;
-    final showRestricted = !a11y.enabled && status.device.mayNeedRestrictedSettings;
+    final paused = status.a11yKeeper.paused;
+    final showRestricted = !paused && !a11y.enabled && status.device.mayNeedRestrictedSettings;
     return [
       if (!a11y.ok || !confirmationReady)
         ListPageCard(
@@ -887,14 +893,16 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 done: false,
                 title: context.l10n.phoneControlAccessibilityService,
                 subtitleMaxLines: a11y.enabled ? 5 : 2,
-                subtitle: a11y.enabled
+                subtitle: paused
+                    ? context.l10n.a11yRestorePaused
+                    : a11y.enabled
                     ? context.l10n.phoneControlAccessibilityReconnect
                     : _accessWarning && !showRestricted
                     ? context.l10n.phoneControlAccessLost
                     : context.l10n.phoneControlAccessibilityHint,
                 trailing: FixButton(
                   label: a11y.enabled ? context.l10n.phoneControlGoSettings : context.l10n.phoneControlGoEnable,
-                  onPressed: _openA11y,
+                  onPressed: paused ? () => showA11yRestoreSheet(context) : _openA11y,
                 ),
               ),
             if (showRestricted)

@@ -66,6 +66,7 @@ Future<void> openChatCall(
   required String title,
   required Future<String?> Function() session,
   String? existingSession,
+  bool Function()? isCurrent,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   // Following an existing session claims its replies immediately. A second
@@ -74,7 +75,7 @@ Future<void> openChatCall(
   await openVoiceCall(
     context,
     title: title,
-    conversation: ChatCallConversation(container, session, existingSession: existingSession),
+    conversation: ChatCallConversation(container, session, existingSession: existingSession, isCurrent: isCurrent),
   );
 }
 

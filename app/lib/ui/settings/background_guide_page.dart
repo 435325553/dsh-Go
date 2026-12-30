@@ -413,18 +413,44 @@ class _SuspendedPageState extends _ProtectionPageState<_SuspendedPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _notifications(String hint) {
     final l10n = context.l10n;
-    final protection = ref.watch(backgroundProtectionProvider);
-    final actual = protection.value;
-    final os = ref.watch(operatingSystemProvider);
-    if (actual != null && actual.supported && (os == 'ios' || os == 'ohos')) {
-      return _protectionPage(actual, readFailed: protection.hasError, ios: os == 'ios');
-    }
     final system = ref.watch(notifySystemStatusProvider).value;
     // Unknown (not answered, or it couldn't tell): no value rather than a wrong one.
     final notifications = system == null || !system.native ? null : system.allOpen;
+    return SettingsSection(
+      footer: Text(hint),
+      children: [
+        SettingsTile(
+          key: const ValueKey('background-notifications'),
+          title: l10n.pluginsNotifications,
+          value: notifications == null
+              ? null
+              : Text(
+                  notifications ? l10n.accessStateOn : l10n.accessStateOff,
+                  style: notifications ? null : TextStyle(color: DshColors.of(context).warning),
+                ),
+          onTap: () => unawaited(_openNotifications()),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final os = ref.watch(operatingSystemProvider);
+    if (remoteChatBuild && os == 'android') {
+      return AppPage.list(
+        title: l10n.pluginsBackgroundTitle,
+        children: [const _RemoteBackgroundSection(), _notifications(l10n.accessNotifyWhy)],
+      );
+    }
+    final protection = ref.watch(backgroundProtectionProvider);
+    final actual = protection.value;
+    if (actual != null && actual.supported && (os == 'ios' || os == 'ohos')) {
+      return _protectionPage(actual, readFailed: protection.hasError, ios: os == 'ios');
+    }
     final longTask = ref.watch(localRuntimeProvider.select((s) => s.status.longTaskEligible));
     return AppPage.list(
       title: l10n.pluginsBackgroundTitle,
@@ -448,22 +474,7 @@ class _SuspendedPageState extends _ProtectionPageState<_SuspendedPage> {
             SettingsTile(title: l10n.harmonyBackgroundUseRemote),
           ],
         ),
-        SettingsSection(
-          footer: Text(l10n.harmonyNotifyWhy),
-          children: [
-            SettingsTile(
-              key: const ValueKey('background-notifications'),
-              title: l10n.pluginsNotifications,
-              value: notifications == null
-                  ? null
-                  : Text(
-                      notifications ? l10n.accessStateOn : l10n.accessStateOff,
-                      style: notifications ? null : TextStyle(color: DshColors.of(context).warning),
-                    ),
-              onTap: () => unawaited(_openNotifications()),
-            ),
-          ],
-        ),
+        _notifications(l10n.harmonyNotifyWhy),
       ],
     );
   }

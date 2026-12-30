@@ -1525,9 +1525,15 @@
   "companionTouchReply": "触摸时让模型回应",
   "companionTouchReplyHint": "使用当前伙伴模型，每天最多 20 次，可能产生费用。未开启或不可用时使用预设台词。",
   "companionMemoryExchange": "记忆导入与导出",
-  "companionMemoryExchangeHint": "只交换记忆正文，不含通知、对话或身份信息字段。粘贴 JSON 后，选择一条核对再保存。",
+  "companionMemoryExchangeHint": "只复制可用记忆的正文，不含通知、对话和身份字段。可粘贴含 memories、items 或 gists 的 JSON，选一条核对。保存后本机角色共享这条记忆。",
   "companionMemoryCopyJson": "复制记忆 JSON",
-  "companionMemoryInvalidJson": "没有可导入的记忆。请检查 JSON 里的 memories 和 text 字段。",
+  "companionMemoryInvalidJson": "没有可导入的记忆。请检查 text 或 summary 字段，重复内容会跳过。",
   "companionRecoverChats": "找回已移除伙伴的对话",
-  "companionRecoverChatsHint": "这台手机已没有伙伴素材。要解除这台手机保存的所有伙伴会话绑定吗？对话会回到各自主机的列表中，已归档的对话仍在归档里。"
+  "companionRecoverChatsHint": "这台手机已没有伙伴素材。要解除这台手机保存的所有伙伴会话绑定吗？对话会回到各自主机的列表中，已归档的对话仍在归档里。",
+  "companionHostChatTitle": "沿用主机会话的预设",
+  "companionHostChatHint": "用当前形象在原会话里继续聊，沿用主机的人设、记忆和工具权限。小屋不会附加人设、手机记忆或手机工具。返回后仍是原来的小屋。要和 QQ 共用对话，请连接运行 QQ 插件的同一个 DSH 服务。",
+  "companionHostChatSearch": "搜索工作区、会话或预设",
+  "companionHostChatEmpty": "这台主机上没有匹配的其他会话。要共用 QQ 对话，请连接运行 QQ 插件的 DSH 服务。",
+  "companionHostChatChanged": "主机连接或会话预设已变化，请返回重新选择。",
+  "companionHostChatOpen": "在主机已有会话中聊天"
 }

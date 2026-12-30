@@ -691,6 +691,42 @@ void main() {
       expect(relay.disconnectedHosts, ['r-study']);
     });
 
+    for (final phase in [RelayConnectionState.reconnecting, RelayConnectionState.failed]) {
+      test('a paired fallback cannot publish a false connection after an immediate ${phase.name}', () async {
+        final host = RelayHost(id: 'r-study', name: computerA.name, online: true, identityKey: keyA);
+        const error = HostLinkError(HostLinkErrorKind.unreachable, 'lost after ready', retryable: true);
+        late final _MultiHostFakeRelay relay;
+        relay = _MultiHostFakeRelay(
+          user: sampleRelayUser,
+          hosts: [host],
+          clientFactory: (_) {
+            relay.lastOnState!(RelayConnectionState.connected, null);
+            relay.lastOnState!(phase, error);
+            return _RetryClient();
+          },
+        );
+        final link = UnifiedComputerLink(
+          primary: ComputerLink(road: _FakeRoad(null), name: host.name, retryFirstOpen: false),
+          computerKey: keyA,
+          resolveFallback: () async => (backend: relay, host: host),
+          backoff: Backoff(maxAttempts: 0),
+        );
+        addTearDown(link.close);
+        final states = <HostLinkPhase>[];
+        final sub = link.statuses.listen((status) => states.add(status.phase));
+        addTearDown(sub.cancel);
+        final client = await link.open();
+        expect(link.currentClient, isNull);
+        expect(link.status.error, same(error));
+        expect(link.status.phase.name, phase.name);
+        expect(states, isNot(contains(HostLinkPhase.connected)));
+        relay.lastOnState!(RelayConnectionState.connected, null);
+        expect(link.currentClient, same(client));
+        expect(link.status.isConnected, isTrue);
+        expect(relay.connected, [host.id]);
+      });
+    }
+
     test('reconnect handoff switches from dropped Gateway LAN to DSH Remote fallback', () async {
       await HttpOverrides.runWithHttpOverrides(() async {
         final host = await _FakeHostHttp.start(hasDsh: false);

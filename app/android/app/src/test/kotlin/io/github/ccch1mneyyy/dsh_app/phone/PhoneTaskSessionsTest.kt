@@ -1636,14 +1636,17 @@ class PhoneTaskSessionsTest {
         }
         val old = pool.submit<ToolOutput> { screen("A", background = true) }
         assertTrue(reading.await(5, TimeUnit.SECONDS))
+        val slot = checkNotNull(record.runningAdmission)
         val admission = checkNotNull(sessions.admitTakeover(record, owner) { moved.incrementAndGet(); "Example moved" })
         handoff = { HandoffResult.CONTINUE }
         val fresh = pool.submit<ToolOutput> { sessions.run(admission, PhoneToolCatalog.HANDOFF, mapOf("reason" to "Edit")) }
         try {
             assertTrue(interrupted.await(5, TimeUnit.SECONDS))
+            // The original caller has already returned, but the device body still owns the slot.
+            assertTrue(old.get(5, TimeUnit.SECONDS).isError)
+            assertSame(slot, record.runningAdmission)
             assertEquals(0L, moved.get())
         } finally { release.countDown() }
-        old.get(5, TimeUnit.SECONDS)
         val result = fresh.get(5, TimeUnit.SECONDS)
         assertFalse(result.text, result.isError)
         assertEquals(1L, moved.get())

@@ -75,6 +75,17 @@ class L10nJa extends L10n {
   String get a11yRestorePauseHint => 'このサービスを使用するタスクを停止します。他のユーザー補助サービスには影響しません。再開するときはここで復元してください。';
 
   @override
+  String a11yRestoreProfile(int userId) {
+    return '現在の Android ユーザー ID は $userId です。権限はこのユーザーにのみ適用されます。一覧に DSH のスマホ操作がない場合は、このプロファイルでユーザー補助サービスが許可されているか確認してください。';
+  }
+
+  @override
+  String get a11yRestoreUnlisted => '自動復元の権限は付与されていますが、Android で DSH のユーザー補助サービスがまだ有効になっていません。';
+
+  @override
+  String get a11yRestoreManualResume => '自動復元の権限が取り消されました。再開後、システム設定で DSH のユーザー補助サービスを手動で有効にしてください。';
+
+  @override
   String get accessPickTitle => 'DSH Goに手伝ってほしい機能を選ぶ';
 
   @override
@@ -2461,6 +2472,15 @@ class L10nJa extends L10n {
 
   @override
   String get agentOpenCwdMissing => 'ホストの作業ディレクトリが見つからないか、アクセスできません。ディレクトリを復元して再試行してください。';
+
+  @override
+  String agentRemoveNpm(String name) {
+    return '$name の npm コンポーネントをアンインストール';
+  }
+
+  @override
+  String get agentRemoveNpmConfirm =>
+      'このホストに DSH Go がインストールしたグローバル npm パッケージだけを削除します。他のアプリやデバイスからもこれらのコマンドを使えなくなります。別途インストールしたコンポーネント、ログイン情報、会話履歴は残ります。';
 
   @override
   String get channelOfficial => '公式ログイン';
@@ -8263,6 +8283,9 @@ class L10nJa extends L10n {
   String get chatCommandViewSummary => '圧縮の要約を表示';
 
   @override
+  String get agentWakeForImages => '会話を再開して画像を表示';
+
+  @override
   String get commonCancel => 'キャンセル';
 
   @override
@@ -11378,13 +11401,14 @@ class L10nJa extends L10n {
   String get companionMemoryExchange => '記憶の読み込みと書き出し';
 
   @override
-  String get companionMemoryExchangeHint => '記憶の本文だけを扱います。通知、会話、識別情報の項目は含みません。JSON を貼り付け、1 件選んで確認してから保存してください。';
+  String get companionMemoryExchangeHint =>
+      '利用可能な記憶の本文だけをコピーします。通知、会話、識別情報の項目は含みません。memories、items、gists のいずれかを含む JSON を貼り付け、1 件選んで確認してください。保存すると端末のキャラクター間で共有されます。';
 
   @override
   String get companionMemoryCopyJson => '記憶を JSON でコピー';
 
   @override
-  String get companionMemoryInvalidJson => '読み込める記憶がありません。JSON の memories と text を確認してください。';
+  String get companionMemoryInvalidJson => '読み込める記憶がありません。text または summary を確認してください。重複はスキップされます。';
 
   @override
   String get companionRecoverChats => '削除したパートナーの会話を復元';
@@ -11392,6 +11416,25 @@ class L10nJa extends L10n {
   @override
   String get companionRecoverChatsHint =>
       'この端末にはパートナー素材がありません。端末に保存されたパートナーとの会話の紐付けをすべて解除しますか？会話は各ホストの一覧に戻ります。アーカイブ済みの会話はそのまま残ります。';
+
+  @override
+  String get companionHostChatTitle => 'ホストの会話のプリセットを使う';
+
+  @override
+  String get companionHostChatHint =>
+      '今の姿で元の会話を続けます。ホストの人格、記憶、ツール権限を使い、小屋の人格やスマホの記憶、ツールは追加しません。戻ると元の小屋に戻ります。QQ と会話を共有するには、QQ プラグインが動作する同じ DSH サービスに接続してください。';
+
+  @override
+  String get companionHostChatSearch => 'ワークスペース、会話、プリセットを検索';
+
+  @override
+  String get companionHostChatEmpty => 'このホストには条件に合う他の会話がありません。QQ の会話を共有するには、QQ プラグインを実行中の DSH サービスに接続してください。';
+
+  @override
+  String get companionHostChatChanged => 'ホスト接続または会話のプリセットが変わりました。戻って会話を選び直してください。';
+
+  @override
+  String get companionHostChatOpen => 'ホストの既存の会話で話す';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -12841,6 +12884,18 @@ class L10nJa extends L10n {
   String get diagnosticsIssueCopyAndOpen => 'コピーして GitHub を開く';
 
   @override
+  String get diagnosticsRuntimeHint => 'RSS は共有ページを含み、プロセス間で重複する場合があります。確認できたローカルエンジン関連のプロセスのみを表示します。';
+
+  @override
+  String get diagnosticsEngineRss => 'ローカルエンジン RSS';
+
+  @override
+  String get diagnosticsHelpersRss => '他のランタイムプロセスの RSS';
+
+  @override
+  String get diagnosticsReleaseEngine => 'ローカルエンジンを停止してメモリを解放';
+
+  @override
   String get engineNewChatDefaultsLast => '新しいチャットのデフォルト（前回の選択）';
 
   @override
@@ -14166,7 +14221,7 @@ class L10nJa extends L10n {
 
   @override
   String get engineProotTraceFailed =>
-      'PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。';
+      'PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。再試行時には標準の追跡方式を使用します。再び失敗した場合は、診断情報をエクスポートするか、リモートホストに接続してください。';
 
   @override
   String get engineWebPluginKeys => '外部サービスのキーは各プラグインで設定します。';
@@ -14247,6 +14302,13 @@ class L10nJa extends L10n {
 
   @override
   String get engineSubscriptionFreshHint => '認証が繰り返される場合は、前のページを閉じてからやり直してください。古いリンクは無効になります。';
+
+  @override
+  String get engineGuestLibcMissing =>
+      '実行環境が /usr/bin/env の起動時に libc.so.6 を見つけられませんでした。必要なファイルが揃っているか、システムがこのバージョンのライブラリを読み込めるかを確認してください。';
+
+  @override
+  String get engineSubscriptionLinkReplaced => '前の認証は期限切れです。前のページを閉じ、新しいリンクを開いて続行してください。';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -20057,6 +20119,15 @@ class L10nJa extends L10n {
 
   @override
   String get mcpJsonInvalid => '設定を確認してください。stdio は command、HTTP は url が必要です。';
+
+  @override
+  String get mcpPlaywrightProfile => 'ブラウザのプロファイルディレクトリ（任意）';
+
+  @override
+  String get mcpPlaywrightProfileHint => '空欄の場合、ブラウザを閉じるとログイン状態が消えます。保持するには個人用プロファイルを避け、ホスト上の専用ディレクトリを指定してください。';
+
+  @override
+  String get mcpPlaywrightOutput => 'ホスト上の出力ディレクトリ（任意）';
 
   @override
   String get mediaGenerateTile => '生成';
@@ -29026,6 +29097,15 @@ class L10nJa extends L10n {
   String get searchKwEngine => 'エンジン,実行環境,起動,停止,再起動,DSH';
 
   @override
+  String get searchKwEngineHeapCap => '低メモリ,ヒープサイズ,メモリ上限,Node';
+
+  @override
+  String get searchKwReleaseEngine => 'メモリ解放,エンジン停止,ローカルエンジンを終了';
+
+  @override
+  String get searchKwSidebarBrowser => 'サイドバー,ブラウザ,URLを開く,アプリ内ブラウザ';
+
+  @override
   String get searchKwBackground => 'バックグラウンド,常駐,バッテリー最適化,自動起動,タスクキル,省電力';
 
   @override
@@ -29569,6 +29649,33 @@ class L10nJa extends L10n {
 
   @override
   String get backupNoNewMessages => '選択したチャットのバックアップは最新です。';
+
+  @override
+  String get backupOfflineTitle => 'オフラインの会話';
+
+  @override
+  String get backupOfflineSave => 'オフラインの会話を保存・更新';
+
+  @override
+  String get backupOfflineHint => '会話を1つ選ぶと、質問と回答のテキストだけをこの端末に暗号化して保存します。パソコンの電源を切っても読め、再接続後に手動で更新できます。';
+
+  @override
+  String get backupOfflineDelete => 'この端末のオフラインコピーを削除しますか？ホストの会話は残ります。';
+
+  @override
+  String get backupOfflineUpdated => 'オフラインの会話は最新です。';
+
+  @override
+  String get backupOfflineFailed => 'オフラインコピーを読めません。元のホストに再接続して更新してください。';
+
+  @override
+  String get backupOfflineSearch => '質問と回答を検索';
+
+  @override
+  String get backupOfflineNoMatch => '一致するメッセージがありません';
+
+  @override
+  String get backupOfflineAssistant => 'アシスタント';
 
   @override
   String get shellDeletePermanently => '完全に削除';
@@ -41094,6 +41201,12 @@ class L10nJa extends L10n {
 
   @override
   String get webPluginBootSlow => 'ウェブプラグインの読み込みがしばらく進んでいません。このまま待つか、再試行してください。';
+
+  @override
+  String get webSidebarBrowser => '内蔵ブラウザを使う';
+
+  @override
+  String get webSidebarBrowserHint => 'チャットのサイドバーで入力した URL をアプリ内で開きます。アカウントの認証には引き続きシステムブラウザを使います。';
 
   @override
   String get workshopTitle => 'ワークショップ';

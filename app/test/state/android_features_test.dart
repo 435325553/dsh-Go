@@ -107,6 +107,8 @@ const _rows = {
   'feel-sounds',
   'feel-launch-sound',
   'keep-screen-on',
+  'engine-heap-cap',
+  'release-engine',
 };
 
 final _zh = lookupL10n(AppLocale.zhCN);

@@ -32,11 +32,13 @@ class SpeechChannelContract(unittest.TestCase):
             'dsh/picture_shortcut', 'dsh/secrets', 'dsh/streaming_asr', 'dsh/update', 'dsh/web-files',
             'dsh/companion_reminders', 'dsh/companion_maps', 'dsh/companion_embeddings',
             'dsh/companion/always_on', 'dsh/companion_screen/state', 'dsh/companion', 'dsh/phone/trace',
-            'dsh/phone/settings_observing', 'dsh/phone/skydive', 'dsh/phone/skydive/events', 'dsh/desktop',
+            'dsh/phone/skydive', 'dsh/phone/skydive/events', 'dsh/desktop',
             'dsh/root', 'dsh/root/events',
         }
-        self.assertFalse(dart_channels - ios_channels - exceptions,
-                         sorted(dart_channels - ios_channels - exceptions))
+        self.assertEqual(dart_channels - ios_channels, exceptions)
+        coverage = (ROOT / 'tooling/ios/CHANNEL_COVERAGE.md').read_text()
+        documented = set(re.findall(r'^\| `(dsh/[^`]+)` \|', coverage, re.M))
+        self.assertEqual(documented, exceptions)
 
     def test_storage_card_uses_android_diagnostics_only(self):
         card = (ROOT / 'app/lib/ui/settings/app_storage_section.dart').read_text()
@@ -244,6 +246,11 @@ class IOSProjectSourceContract(unittest.TestCase):
         audio_safe = find('PBXFileReference', 'path', 'DshAudioSafe.m')
         self.assertIn(audio_safe, app_sources)
         self.assertNotIn(audio_safe, unit_sources)
+        # The standalone simulator capture compiles the same localized pet views as Runner.
+        localizer = find('PBXFileReference', 'path', 'AppLocalizer.swift')
+        self.assertIn(localizer, app_sources)
+        capture = (ROOT / 'tooling/ios/pet-overlay-tests/capture-simulator.sh').read_text()
+        self.assertIn('app/ios/Runner/AppLocalizer.swift', capture)
 
     def test_audio_safe_objc_wrapper_is_bridged_and_wired_into_voice_channel(self):
         bridging = (ROOT / 'app/ios/Runner/Runner-Bridging-Header.h').read_text(encoding='utf-8')

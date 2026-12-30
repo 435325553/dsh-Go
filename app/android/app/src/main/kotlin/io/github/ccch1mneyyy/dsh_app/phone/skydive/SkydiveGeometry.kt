@@ -6,6 +6,13 @@ import kotlin.math.abs
 
 data class StreamSize(val width: Int, val height: Int)
 
+internal data class MainScreenGeometry(val width: Int, val height: Int, val rotation: Int) {
+    fun projection(maxLongEdge: Int): GeometrySnapshot {
+        val wire = computeStreamSize(width, height, maxLongEdge)
+        return GeometrySnapshot(wire.width, wire.height, width, height, displayRotation = rotation)
+    }
+}
+
 private fun align16(v: Int): Int = (v and 15.inv()).coerceAtLeast(16)
 
 fun computeStreamSize(physicalW: Int, physicalH: Int, maxLongEdge: Int = 1056): StreamSize {
@@ -38,7 +45,11 @@ data class GeometrySnapshot(
     val videoW: Int,
     val videoH: Int,
     val rotationEpoch: Long = 0,
+    val displayRotation: Int = 0,
 ) {
+    internal fun matches(display: MainScreenGeometry): Boolean =
+        videoW == display.width && videoH == display.height && displayRotation == display.rotation
+
     fun mapPoint(mx: Double, my: Double): Pair<Int, Int> {
         if (wireW <= 0 || wireH <= 0 || videoW <= 0 || videoH <= 0) return 0 to 0
         val vx = if (mx.isFinite()) {
@@ -74,12 +85,12 @@ class GeometryTracker(initial: GeometrySnapshot) {
 
     /** Encoded size and touch bounds belong to one frame and must change atomically. */
     fun updateProjection(frame: GeometrySnapshot): Boolean {
-        fun sameSize(old: GeometrySnapshot) = old.videoW == frame.videoW && old.videoH == frame.videoH &&
-            old.wireW == frame.wireW && old.wireH == frame.wireH
+        fun sameFrame(old: GeometrySnapshot) = old.videoW == frame.videoW && old.videoH == frame.videoH &&
+            old.wireW == frame.wireW && old.wireH == frame.wireH && old.displayRotation == frame.displayRotation
         val previous = ref.getAndUpdate { old ->
-            if (sameSize(old)) old else frame.copy(rotationEpoch = old.rotationEpoch + 1)
+            if (sameFrame(old)) old else frame.copy(rotationEpoch = old.rotationEpoch + 1)
         }
-        return !sameSize(previous)
+        return !sameFrame(previous)
     }
 
     fun updateVideoSize(videoW: Int, videoH: Int) {

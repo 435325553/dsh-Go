@@ -229,6 +229,24 @@ abstract class L10n {
   /// **'会停止依赖此服务的操控任务。其他无障碍服务不受影响。要恢复时，请回到这里手动开启。'**
   String get a11yRestorePauseHint;
 
+  /// No description provided for @a11yRestoreProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前 Android 用户为 {userId}。授权只对当前用户生效。如果列表中没有“DSH 手机操控”，请检查此空间是否允许使用无障碍服务。'**
+  String a11yRestoreProfile(int userId);
+
+  /// No description provided for @a11yRestoreUnlisted.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动恢复已获授权，系统尚未启用 DSH 无障碍服务。'**
+  String get a11yRestoreUnlisted;
+
+  /// No description provided for @a11yRestoreManualResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动恢复权限已撤销。解除暂停后，请在系统设置中手动启用 DSH 无障碍服务。'**
+  String get a11yRestoreManualResume;
+
   /// No description provided for @accessPickTitle.
   ///
   /// In zh, this message translates to:
@@ -4602,6 +4620,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'主机上的工作目录不存在或无法访问。请恢复目录后重试。'**
   String get agentOpenCwdMissing;
+
+  /// No description provided for @agentRemoveNpm.
+  ///
+  /// In zh, this message translates to:
+  /// **'卸载 {name} 的 npm 组件'**
+  String agentRemoveNpm(String name);
+
+  /// No description provided for @agentRemoveNpmConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'只卸载 DSH Go 在这台主机上安装的全局 npm 包。其他应用和设备也会失去这些命令。独立安装的组件、登录信息和历史会话都会保留。'**
+  String get agentRemoveNpmConfirm;
 
   /// No description provided for @channelOfficial.
   ///
@@ -15133,6 +15163,12 @@ abstract class L10n {
   /// **'查看压缩摘要'**
   String get chatCommandViewSummary;
 
+  /// No description provided for @agentWakeForImages.
+  ///
+  /// In zh, this message translates to:
+  /// **'唤醒会话查看图片'**
+  String get agentWakeForImages;
+
   /// No description provided for @commonCancel.
   ///
   /// In zh, this message translates to:
@@ -21002,7 +21038,7 @@ abstract class L10n {
   /// No description provided for @companionMemoryExchangeHint.
   ///
   /// In zh, this message translates to:
-  /// **'只交换记忆正文，不含通知、对话或身份信息字段。粘贴 JSON 后，选择一条核对再保存。'**
+  /// **'只复制可用记忆的正文，不含通知、对话和身份字段。可粘贴含 memories、items 或 gists 的 JSON，选一条核对。保存后本机角色共享这条记忆。'**
   String get companionMemoryExchangeHint;
 
   /// No description provided for @companionMemoryCopyJson.
@@ -21014,7 +21050,7 @@ abstract class L10n {
   /// No description provided for @companionMemoryInvalidJson.
   ///
   /// In zh, this message translates to:
-  /// **'没有可导入的记忆。请检查 JSON 里的 memories 和 text 字段。'**
+  /// **'没有可导入的记忆。请检查 text 或 summary 字段，重复内容会跳过。'**
   String get companionMemoryInvalidJson;
 
   /// No description provided for @companionRecoverChats.
@@ -21028,6 +21064,42 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'这台手机已没有伙伴素材。要解除这台手机保存的所有伙伴会话绑定吗？对话会回到各自主机的列表中，已归档的对话仍在归档里。'**
   String get companionRecoverChatsHint;
+
+  /// No description provided for @companionHostChatTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'沿用主机会话的预设'**
+  String get companionHostChatTitle;
+
+  /// No description provided for @companionHostChatHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'用当前形象在原会话里继续聊，沿用主机的人设、记忆和工具权限。小屋不会附加人设、手机记忆或手机工具。返回后仍是原来的小屋。要和 QQ 共用对话，请连接运行 QQ 插件的同一个 DSH 服务。'**
+  String get companionHostChatHint;
+
+  /// No description provided for @companionHostChatSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索工作区、会话或预设'**
+  String get companionHostChatSearch;
+
+  /// No description provided for @companionHostChatEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'这台主机上没有匹配的其他会话。要共用 QQ 对话，请连接运行 QQ 插件的 DSH 服务。'**
+  String get companionHostChatEmpty;
+
+  /// No description provided for @companionHostChatChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机连接或会话预设已变化，请返回重新选择。'**
+  String get companionHostChatChanged;
+
+  /// No description provided for @companionHostChatOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'在主机已有会话中聊天'**
+  String get companionHostChatOpen;
 
   /// No description provided for @companionHiveLineDecide.
   ///
@@ -23693,6 +23765,30 @@ abstract class L10n {
   /// **'复制并打开 GitHub'**
   String get diagnosticsIssueCopyAndOpen;
 
+  /// No description provided for @diagnosticsRuntimeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'RSS 包括共享页，各进程的数值可能重叠。仅统计本次可读取的本机引擎和相关进程。'**
+  String get diagnosticsRuntimeHint;
+
+  /// No description provided for @diagnosticsEngineRss.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机引擎 RSS'**
+  String get diagnosticsEngineRss;
+
+  /// No description provided for @diagnosticsHelpersRss.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他运行时进程 RSS'**
+  String get diagnosticsHelpersRss;
+
+  /// No description provided for @diagnosticsReleaseEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'停止本机引擎，释放内存'**
+  String get diagnosticsReleaseEngine;
+
   /// No description provided for @engineNewChatDefaultsLast.
   ///
   /// In zh, this message translates to:
@@ -26126,7 +26222,7 @@ abstract class L10n {
   /// No description provided for @engineProotTraceFailed.
   ///
   /// In zh, this message translates to:
-  /// **'PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。'**
+  /// **'PRoot 跟踪系统调用时中断，可能与当前内核不兼容。重试时会使用标准跟踪方式。如果仍然失败，可导出诊断或连接远程主机。'**
   String get engineProotTraceFailed;
 
   /// No description provided for @engineWebPluginKeys.
@@ -26278,6 +26374,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'浏览器反复要求授权？先关闭旧页面，再重新发起授权。旧链接将失效。'**
   String get engineSubscriptionFreshHint;
+
+  /// No description provided for @engineGuestLibcMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'运行环境在启动 /usr/bin/env 时找不到 libc.so.6。请检查运行时文件是否完整，以及当前系统能否加载该版本的库。'**
+  String get engineGuestLibcMissing;
+
+  /// No description provided for @engineSubscriptionLinkReplaced.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次授权已失效。关闭旧页面，打开新链接继续登录。'**
+  String get engineSubscriptionLinkReplaced;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -36922,6 +37030,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'配置格式不匹配。请填写带 command 的 stdio 或带 url 的 HTTP 服务器。'**
   String get mcpJsonInvalid;
+
+  /// No description provided for @mcpPlaywrightProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'浏览器数据目录（可选）'**
+  String get mcpPlaywrightProfile;
+
+  /// No description provided for @mcpPlaywrightProfileHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空则关闭浏览器后清除登录状态。要保留登录状态，请填主机上的专用目录，避免使用个人浏览器目录。'**
+  String get mcpPlaywrightProfileHint;
+
+  /// No description provided for @mcpPlaywrightOutput.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机上的输出目录（可选）'**
+  String get mcpPlaywrightOutput;
 
   /// No description provided for @mediaGenerateTile.
   ///
@@ -53075,6 +53201,24 @@ abstract class L10n {
   /// **'引擎,运行环境,启动,停止,重启,DSH'**
   String get searchKwEngine;
 
+  /// No description provided for @searchKwEngineHeapCap.
+  ///
+  /// In zh, this message translates to:
+  /// **'低内存,堆大小,内存上限,限制内存,Node'**
+  String get searchKwEngineHeapCap;
+
+  /// No description provided for @searchKwReleaseEngine.
+  ///
+  /// In zh, this message translates to:
+  /// **'释放内存,清理内存,停止引擎,关闭本机引擎'**
+  String get searchKwReleaseEngine;
+
+  /// No description provided for @searchKwSidebarBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'侧栏浏览器,网页,打开网址,内置浏览器'**
+  String get searchKwSidebarBrowser;
+
   /// No description provided for @searchKwBackground.
   ///
   /// In zh, this message translates to:
@@ -54112,6 +54256,60 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'所选对话的备份已是最新。'**
   String get backupNoNewMessages;
+
+  /// No description provided for @backupOfflineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线对话'**
+  String get backupOfflineTitle;
+
+  /// No description provided for @backupOfflineSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存或更新离线对话'**
+  String get backupOfflineSave;
+
+  /// No description provided for @backupOfflineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择一条对话，只在本机加密保存提问和回复的文字。电脑关机后也能读，重新连接后可手动更新。'**
+  String get backupOfflineHint;
+
+  /// No description provided for @backupOfflineDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除本机上的离线副本？主机上的对话会保留。'**
+  String get backupOfflineDelete;
+
+  /// No description provided for @backupOfflineUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'离线对话已是最新。'**
+  String get backupOfflineUpdated;
+
+  /// No description provided for @backupOfflineFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取离线副本，请连回原主机更新。'**
+  String get backupOfflineFailed;
+
+  /// No description provided for @backupOfflineSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索提问和回复'**
+  String get backupOfflineSearch;
+
+  /// No description provided for @backupOfflineNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有匹配的消息'**
+  String get backupOfflineNoMatch;
+
+  /// No description provided for @backupOfflineAssistant.
+  ///
+  /// In zh, this message translates to:
+  /// **'助手'**
+  String get backupOfflineAssistant;
 
   /// No description provided for @shellDeletePermanently.
   ///
@@ -74724,6 +74922,18 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'网页插件加载进度长时间没有变化。可以继续等待或重试。'**
   String get webPluginBootSlow;
+
+  /// No description provided for @webSidebarBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用内置浏览器'**
+  String get webSidebarBrowser;
+
+  /// No description provided for @webSidebarBrowserHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在应用内打开对话侧栏输入的网址。账号授权仍使用系统浏览器。'**
+  String get webSidebarBrowserHint;
 
   /// No description provided for @workshopTitle.
   ///

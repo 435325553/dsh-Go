@@ -31,7 +31,9 @@ To prepare a text report, tap **Draft a GitHub issue**. The template includes th
 
 When the current chat is still loaded, a manual ZIP export adds its latest turn status, duration, model request count and sync state to `latestTurn` in `summary.json`. For example, `max-tokens` means the output limit was reached, `aborted` means the turn stopped and `interrupted` indicates an engine interruption. This section omits the chat ID, messages and raw host errors.
 
-On Android, tap **Refresh** under **App process memory** to take another sample. PSS counts a proportional share of shared memory, while RSS counts it in full. Don’t add the two. Both exclude the separate engine and child processes. Manual ZIP exports take a fresh sample and store available measurements in KiB under `appProcessMemory` in `summary.json`.
+On Android, tap **Refresh** under **App process memory** to take another sample. PSS counts a proportional share of shared memory, while RSS counts it in full. Don’t add the two. When the local engine runs, the page also shows separate RSS readings for the engine and its other visible runtime processes. Shared pages can appear in multiple readings. Manual ZIP exports take a fresh sample and store available measurements in KiB under `appProcessMemory` in `summary.json`.
+
+When you’re done with the local engine, go to **Performance** and tap **Stop local engine to free memory**. Confirming interrupts running local tasks. The engine memory setting applies to the Node old-generation heap on the next start.
 
 If the Android layout stays offset after leaving a floating window, manually export a ZIP while the issue is still visible. Mention the window mode and whether the keyboard is open. When available, `flutterWindow` in `summary.json` records the current window size, pixel ratio, safe area and obscured insets on all four sides. Sizes are in physical pixels. It contains no screen content or history of window changes.
 

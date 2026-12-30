@@ -72,7 +72,6 @@ class RemoteRpcClient {
   final StreamController<RemoteEvent> _events = StreamController.broadcast(sync: true);
   final Completer<SecureChannelClosed> _done = Completer();
   int _eventDispatchDepth = 0;
-  final Stopwatch _sinceInbound = Stopwatch()..start();
 
   /// Events in arrival order (synchronous broadcast: subscribe before the
   /// RPC that triggers them).
@@ -85,8 +84,8 @@ class RemoteRpcClient {
 
   SecureChannel get channel => _channel;
 
-  /// Time since the Host last sent anything (a reply, event or stream frame).
-  Duration get sinceInbound => _sinceInbound.elapsed;
+  /// Includes progress on replies or stream frames still being reassembled.
+  Duration get sinceInbound => _channel.sinceInbound;
 
   /// A timed-out request has already left this set when its caller resumes.
   bool get hasPendingCalls => _pending.isNotEmpty;
@@ -153,7 +152,6 @@ class RemoteRpcClient {
   }
 
   void _onMessage(Uint8List bytes) {
-    _sinceInbound.reset();
     final RemoteMessage message;
     try {
       message = RemoteMessage.decode(bytes);

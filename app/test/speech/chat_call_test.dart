@@ -24,6 +24,9 @@ class _NoBargeIn extends CallSettingsController {
 class _QueuedChat extends FakeChatController {
   _QueuedChat(String id) : super(id, const ChatState(loading: false, running: true));
 
+  Completer<void>? holdDelivery;
+  bool prepared = false;
+
   @override
   Future<bool> send(
     String text, {
@@ -35,11 +38,49 @@ class _QueuedChat extends FakeChatController {
     bool Function()? deliveryAllowed,
   }) async {
     if (beforeDeliver != null && !await beforeDeliver('voice-id')) return false;
+    prepared = true;
+    if (holdDelivery != null) await holdDelivery!.future;
+    if (deliveryAllowed != null && !deliveryAllowed()) return false;
     return super.send(text, mode: mode);
   }
 }
 
 void main() {
+  testWidgets('a call on a borrowed session cannot deliver or interrupt after its target changes', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        activeHostProvider.overrideWith(FakeCallHost.new),
+        callSettingsProvider.overrideWith(_NoBargeIn.new),
+        chatProvider.overrideWith2(_QueuedChat.new),
+      ],
+    );
+    final chat = container.read(chatProvider('one').notifier) as _QueuedChat;
+    chat.holdDelivery = Completer<void>();
+    var current = true;
+    final conversation = ChatCallConversation(
+      container,
+      () async => 'one',
+      existingSession: 'one',
+      isCurrent: () => current,
+    );
+    try {
+      final send = conversation.send('待发送的语音');
+      await tester.pump();
+      expect(chat.prepared, isTrue);
+      current = false;
+      chat.holdDelivery!.complete();
+      expect(await send, isFalse);
+      expect(conversation.sessionId, isNull);
+      expect(await conversation.send('切换后的语音'), isFalse);
+      await conversation.interrupt();
+      expect(chat.sent, isEmpty);
+      expect(chat.cancels, 0);
+    } finally {
+      conversation.dispose();
+      container.dispose();
+    }
+  });
+
   for (final interrupt in [false, true]) {
     testWidgets('a delayed chat opening cannot reclaim an utterance after ${interrupt ? 'stop' : 'replacement'}', (
       tester,

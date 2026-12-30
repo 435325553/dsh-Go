@@ -23,15 +23,34 @@ class FoldClockTest {
 
     @Test fun aScreenshotDefersAutoFoldWithoutChangingTheControlOrRefusingManualActions() {
         val c = open(auto = true)
-        c.captureUntil = 4_800
+        c.capturing = true
         assertEquals(Tick.NONE, c.tick(fold))
-        assertEquals(4_800L, c.nextAt)
+        assertNull(c.nextAt)
         assertEquals(Form.CAPSULE, c.form)
-        assertEquals(Tick.FOLD, c.tick(4_800))
-        assertTrue(c.unfold(4_801))
-        c.captureUntil = 9_601
-        assertTrue(c.foldByHand(4_802))
-        assertEquals(Tick.DIM, c.tick(4_802 + dim))
+        c.capturing = false
+        assertEquals(fold, c.nextAt)
+        assertEquals(Tick.FOLD, c.tick(fold + 1))
+        assertTrue(c.unfold(fold + 2))
+        c.capturing = true
+        assertTrue(c.foldByHand(fold + 3))
+        assertEquals(Tick.DIM, c.tick(fold + 3 + dim))
+    }
+
+    @Test fun shortReadsDoNotPostponeAnIdleFoldAndARebuiltCardWaitsForTheSameCapture() {
+        val c = open(auto = true)
+        repeat(3) {
+            c.capturing = true
+            c.capturing = false
+            assertEquals(fold, c.nextAt)
+        }
+        assertEquals(Tick.FOLD, c.tick(fold))
+        c.capturing = true
+        c.reset()
+        c.start(fold)
+        assertTrue(c.expand(fold))
+        assertEquals(Tick.NONE, c.tick(fold + card))
+        c.capturing = false
+        assertEquals(Tick.COLLAPSE, c.tick(fold + card))
     }
 
     @Test fun itStartsAsTheCapsuleAndFadesWhenLeftAlone() {

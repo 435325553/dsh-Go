@@ -364,7 +364,7 @@ function chosenProtocolOf(channel, backendId) {
 }
 
 /** Read-only summary of the active channel for `hub.list()`, without opening the credential store. */
-export function activeChannelSummary(file, dirOf, backendId) {
+export function activeChannelSummary(file, dirOf, backendId, { includeModels = false } = {}) {
   let store;
   try {
     const parsed = JSON.parse(readFileSync(file, 'utf8'));
@@ -414,6 +414,7 @@ export function activeChannelSummary(file, dirOf, backendId) {
     protocol,
     host,
     ...(fallbackModel ? { fallbackModel } : {}),
+    ...(includeModels && Array.isArray(channel.models) ? { models: channel.models, modelSlots: channel.modelSlots } : {}),
   };
 }
 

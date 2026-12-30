@@ -19,7 +19,8 @@ import '../state/bots_state.dart' show dsBotSessionFilterProvider;
 import '../state/chat_state.dart';
 import '../state/connection_state.dart';
 import '../state/hosts_state.dart';
-import '../state/notify_state.dart' show FlagController, appForegroundProvider, chatOnScreenProvider;
+import '../state/notify_state.dart'
+    show FlagController, agentActivityProvider, appForegroundProvider, chatOnScreenProvider, notifyPrefsProvider;
 import '../state/run_activity.dart';
 import '../state/run_pulse.dart';
 import '../state/session_attention_state.dart';
@@ -829,9 +830,19 @@ final petCarryingProvider = NotifierProvider<FlagController, bool>(() => FlagCon
 /// All level signals, excluding DS Bot's private sessions (DS Bot owns its own
 /// inbox and notifications).
 final petSignalsProvider = Provider<PetSignals>((ref) {
+  final agent = ref.watch(agentActivityProvider);
   final rawFocus = ref.watch(petFocusProvider);
   final skipDsBot = ref.watch(dsBotSessionFilterProvider);
-  final focus = rawFocus != null && skipDsBot(rawFocus.host, rawFocus.sessionId) ? null : rawFocus;
+  final focus = agent != null
+      ? PetFocus(
+          host: agent.host,
+          sessionId: agent.id,
+          title: agent.title,
+          activity: agent.running ? PetActivity.working : PetActivity.none,
+        )
+      : rawFocus != null && skipDsBot(rawFocus.host, rawFocus.sessionId)
+      ? null
+      : rawFocus;
   final runs = [
     for (final r in ref.watch(petRunsProvider))
       if (!skipDsBot(r.host, r.sessionId) && !skipDsBot(r.host, r.root)) r,
@@ -839,6 +850,17 @@ final petSignalsProvider = Provider<PetSignals>((ref) {
   final pending = [
     for (final p in ref.watch(petPendingProvider))
       if (!skipDsBot(p.host, p.sessionId)) p,
+    // Agent requests open the owning conversation. A DSH decision token
+    // must never be manufactured for an external permission or question.
+    if (agent?.waiting case final waiting? when ref.watch(notifyPrefsProvider).allows(waiting.kind))
+      PetPending(
+        host: agent!.host,
+        sessionId: agent.id,
+        key: 'agent:${waiting.id}',
+        question: waiting.kind == AlertKind.question,
+        approvable: false,
+        syntheticKey: true,
+      ),
   ];
   return PetSignals(
     focus: focus,

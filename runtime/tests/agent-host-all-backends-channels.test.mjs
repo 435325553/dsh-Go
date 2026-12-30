@@ -1056,6 +1056,32 @@ for (const transport of ['direct', 'gateway']) {
   });
 }
 
+test('#4495 a saved Codex menu cannot resurrect removed models from a live direct session', async t => {
+  const f = fixture(t, {
+    async onOpen(session, host, options) {
+      const store = vendor.fileCodexChannels(host.dataDir).read();
+      const profile = store.channels.find(c => c.id === store.active);
+      const models = Object.values(profile.models);
+      await options.modelCatalog({ baseUrl: profile.baseUrl, models, home: process.env.CODEX_HOME });
+      session.capabilities.models = { list: async () => [], current: () => ({ model: models[0] }) };
+    },
+  });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ data: [] }));
+  const route = { name: 'One', endpoints: { responses: 'https://one.invalid/v1' } };
+  const start = () => f.hub.start({ backendId: 'codex', target: { kind: 'create', cwd: f.root } });
+  const menu = async () => (await f.hub.modelMenu('codex')).models?.options.map(row => row.id) ?? [];
+  await f.hub.saveChannel({ ...route, key: KEY_A, models: ['old'] });
+  await f.hub.useChannel('one', 'codex', true);
+  const old = await start();
+  await f.hub.capabilities(old);
+  assert.deepEqual(await menu(), ['old']);
+  await f.hub.saveChannel({ ...route, channelId: 'one', models: ['next'] });
+  assert.deepEqual(await menu(), []);
+  await f.hub.capabilities(await start());
+  assert.deepEqual((await f.hub.capabilities(old)).models.options.map(row => row.id), ['old']);
+  assert.deepEqual(await menu(), ['next']);
+});
+
 test('refreshing an active Codex gateway keeps the model chosen after the initial channel switch', async t => {
   const f = fixture(t);
   const create = async (name, models) => {
@@ -1176,10 +1202,11 @@ async function codexCatalogFixture(t, limits, { beforeProfile, beforeProbe } = {
   const probe = t.mock.fn(async () => Response.json({ data: [{ id: models[0], max_input_tokens: limits.shift() }] }));
   const f = fixture(t, {
     gatewayOpts: { fetchCodexModels: probe },
-    async onOpen(_session, host, options) {
+    async onOpen(session, host, options) {
       await beforeProfile?.();
       const store = vendor.fileCodexChannels(host.dataDir).read();
       const profile = store.channels.find(c => c.id === store.active);
+      session.capabilities.models = { list: async () => [], current: () => ({ model: models[0] }) };
       await beforeProbe?.();
       const bundled = { models: [{ slug: 'built-in', supported_in_api: true, model_messages: {} }] };
       const file = await options.modelCatalog({
@@ -1294,6 +1321,24 @@ test('a Codex gateway compares the effective discovery headers, including accoun
   await edit({ 'x-version': 'v1', 'x-team': 'first' }, KEY_B, 'x-api-key');
   assert.deepEqual(Object.keys((await activate()).restartInstances).sort(), [first, second].sort());
   assert.equal(probe.mock.callCount(), 2);
+});
+
+test('#4495 a gateway edit during Codex startup updates its menu without replacing the catalog origin', async t => {
+  const entered = Promise.withResolvers(), release = Promise.withResolvers();
+  const { f, start } = await codexCatalogFixture(t, [128000], {
+    beforeProbe: () => { entered.resolve(); return release.promise; },
+  });
+  await f.hub.useChannel('one', 'codex', true);
+  const pending = start();
+  await entered.promise;
+  await f.hub.saveChannel({
+    channelId: 'one', name: 'one', models: ['replacement'], transport: 'gateway',
+    endpoints: { responses: 'https://one.invalid/v1' },
+  });
+  release.resolve();
+  const key = await pending;
+  assert.deepEqual((await f.hub.capabilities(key)).models.options.map(model => model.id), ['replacement']);
+  assert.deepEqual(Object.keys((await f.hub.useChannel('one', 'codex', true)).restartInstances), [key]);
 });
 
 test('a Codex endpoint edited during launch is identified by the actual probe', async t => {
@@ -1441,4 +1486,49 @@ test('#4547 model discovery keeps only declared fields and saved details follow 
   assert.deepEqual((await lookup()).modelDetails, { example: detail });
   await f.run({ ...save, channelId, models: ['bare'] });
   assert.equal((await lookup()).modelDetails, undefined);
+});
+
+test('#4626 offline Codex previews clean request failures without changing the saved conversation', async t => {
+  const f = fixture(t);
+  const hub = new AgentHub({ dataRoot: join(f.root, 'preview'), load: async () => vendor });
+  t.after(() => hub.dispose());
+  const message = 'Denied at https://example.invalid/private?key=hidden Bearer fixture-only';
+  const entries = [
+    { type: 'session_meta', payload: { id: 'saved', cwd: f.root } },
+    { type: 'event_msg', payload: { type: 'turn_started', turn_id: 'one' } },
+    { type: 'event_msg', payload: { type: 'user_message', message } },
+    { type: 'event_msg', payload: { type: 'turn_complete', turn_id: 'one', error: { message } } },
+  ];
+  mkdirSync(join(f.codexHome, 'sessions'));
+  writeFileSync(join(f.codexHome, 'sessions', 'rollout-test.jsonl'), entries.map(row => JSON.stringify(row)).join('\n'));
+  const { events } = await hub.preview('codex', 'saved');
+  assert.equal(events.find(event => event.type === 'user.message').text, message);
+  assert.equal(events.find(event => event.type === 'turn.end').reason.message, 'Denied at https://example.invalid Bearer [redacted]');
+});
+
+test('#4626 Codex failure details keep the upstream reason without forwarding private request data', async t => {
+  const failure = {
+    type: 'turn.end', turn: 1,
+    reason: { kind: 'error', category: 'unauthorized', message: 'Denied at https://example.invalid/private?key=hidden Bearer fixture-only' },
+  };
+  const retry = { type: 'notice', level: 'warning', key: 'retry:1', text: failure.reason.message };
+  let send;
+  const f = fixture(t, {
+    onOpen(session) {
+      session.history = async () => [retry, failure];
+      session.subscribe = listener => { send = listener; return () => {}; };
+    },
+  });
+  const key = await f.hub.start({ backendId: 'codex', target: { kind: 'create', cwd: f.root } });
+  const live = [];
+  const snapshot = f.hub.attach(key, batch => live.push(...batch.events));
+  send([retry, failure]);
+  snapshot.detach();
+  for (const events of [snapshot.events, live]) {
+    const reason = events.find(event => event.type === 'turn.end').reason;
+    assert.equal(reason.category, 'unauthorized');
+    assert.match(reason.message, /Denied at https:\/\/example.invalid/);
+    assert.doesNotMatch(reason.message, /fixture-only|hidden|private/);
+    assert.equal(events.find(event => event.key === 'retry:1').text, reason.message);
+  }
 });

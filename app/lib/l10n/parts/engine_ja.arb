@@ -404,7 +404,7 @@
   "engineModelsNotListedHint": "一覧は一部のみの場合があります。削除するモデルにチェックを入れ、プロバイダーを保存してください。",
   "engineBundledOverlayInvalid": "内蔵 DSH のウェブ設定を読み取れません。エンジン層のみ再インストールすると、ワークスペース、個人設定、プラグインを保持できます。Linux の初期化は不要です。",
   "engineProviderVertexHint": "Vertex Express は API キーを使用します。global を使う場合はプロジェクト ID、他のリージョンは完全なベース URL を入力してください。モデルは手動で追加します。",
-  "engineProotTraceFailed": "PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。診断情報をエクスポートするか、リモートホストに接続して作業を続けてください。",
+  "engineProotTraceFailed": "PRoot がシステムコールの追跡中に停止しました。現在のカーネルと互換性がない可能性があります。再試行時には標準の追跡方式を使用します。再び失敗した場合は、診断情報をエクスポートするか、リモートホストに接続してください。",
   "engineWebPluginKeys": "外部サービスのキーは各プラグインで設定します。",
   "engineWebNotRegistered": "このサービスはホストに登録されていません",
   "engineExitSignalHint": "PRoot が終了シグナルを記録しました。シグナルだけでは送信元を特定できません。再試行し、繰り返す場合は「診断」からログをエクスポートしてください。",
@@ -429,5 +429,7 @@
   "engineIllegalInstruction": "ローカルエンジンの起動時に不正な命令（SIGILL）が発生しました。仮想マシンの場合、CPU アーキテクチャと命令変換の互換性を確認してください。ホスト端末で実行するか、リモートホストに接続することもできます。",
   "engineLocalScriptInvalid": "起動スクリプトで existsSync が見つかりません。設定とワークスペースを残して、エンジン層のみ再インストールできます。",
   "engineSubscriptionFreshLogin": "新しく認証を開始",
-  "engineSubscriptionFreshHint": "認証が繰り返される場合は、前のページを閉じてからやり直してください。古いリンクは無効になります。"
+  "engineSubscriptionFreshHint": "認証が繰り返される場合は、前のページを閉じてからやり直してください。古いリンクは無効になります。",
+  "engineGuestLibcMissing": "実行環境が /usr/bin/env の起動時に libc.so.6 を見つけられませんでした。必要なファイルが揃っているか、システムがこのバージョンのライブラリを読み込めるかを確認してください。",
+  "engineSubscriptionLinkReplaced": "前の認証は期限切れです。前のページを閉じ、新しいリンクを開いて続行してください。"
 }

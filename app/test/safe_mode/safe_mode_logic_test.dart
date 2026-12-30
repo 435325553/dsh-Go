@@ -126,7 +126,7 @@ void main() {
     });
 
     test('#1120 a PRoot trace assertion explains kernel compatibility unless tawcroot can recover', () {
-      for (final line in [704, 714]) {
+      for (final line in [704, 714, 723]) {
         final failure = RuntimeFailure(
           kind: FailureKind.launchFailed,
           at: failedAt,
@@ -135,6 +135,7 @@ void main() {
         final card = FailureCardModel.of(failure, lkgUseful: false);
         expect(card.body, contains('PRoot'));
         expect(card.body, contains('内核'));
+        expect(card.body, contains('标准跟踪'));
         expect(card.detail, failure.summary);
         expect(card.secondary, contains(FailureAction.remote));
         final recovery = FailureCardModel.of(failure, lkgUseful: false, tawcRecoveryAvailable: true);
@@ -166,8 +167,23 @@ void main() {
       expect(card.body, contains('SIGILL'));
       expect(card.body, contains('虚拟机'));
       expect(card.detail, signal);
+      expect(card.primary, FailureAction.remote);
+      expect(card.secondary, contains(FailureAction.retry));
+      expect(card.secondary, isNot(contains(FailureAction.reinstallEngine)));
       expect(card.secondary, isNot(contains(FailureAction.enterSafe)));
       expect(card.body, isNot(contains('内存不足')));
+      final wrongExit = RuntimeFailure(kind: FailureKind.launchFailed, at: failedAt, exitCode: 1, summary: signal);
+      expect(FailureCardModel.of(wrongExit, lkgUseful: false).body, isNot(contains('SIGILL')));
+    });
+
+    test('the guest loader explains a missing libc separately from an illegal instruction', () {
+      const summary =
+          '/usr/bin/env: error while loading shared libraries: libc.so.6: cannot open shared object file: No such file or directory';
+      final failure = RuntimeFailure(kind: FailureKind.launchFailed, at: failedAt, exitCode: 127, summary: summary);
+      final card = FailureCardModel.of(failure, lkgUseful: false, engineRepairAvailable: true);
+      expect(card.body, contains('libc.so.6'));
+      expect(card.body, isNot(contains('SIGILL')));
+      expect(card.secondary, contains(FailureAction.reinstallEngine));
     });
 
     test('a missing import in the packaged script offers repair only when available', () {

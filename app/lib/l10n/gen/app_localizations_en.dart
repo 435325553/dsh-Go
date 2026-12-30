@@ -77,6 +77,19 @@ class L10nEn extends L10n {
       'Tasks that use this service will stop. Other accessibility services stay on. Come back here to restore it manually.';
 
   @override
+  String a11yRestoreProfile(int userId) {
+    return 'Current Android user ID is $userId. Permission applies only to this user. If DSH Phone Control is missing from the list, check whether this profile allows accessibility services.';
+  }
+
+  @override
+  String get a11yRestoreUnlisted =>
+      'Automatic restoration has permission. Android hasn’t enabled the DSH accessibility service yet.';
+
+  @override
+  String get a11yRestoreManualResume =>
+      'Automatic restoration lost permission. After resuming, turn on the DSH accessibility service in system settings.';
+
+  @override
   String get accessPickTitle => 'What should DSH Go help with?';
 
   @override
@@ -2548,6 +2561,15 @@ class L10nEn extends L10n {
   @override
   String get agentOpenCwdMissing =>
       'The working directory on the host is missing or inaccessible. Restore access and try again.';
+
+  @override
+  String agentRemoveNpm(String name) {
+    return 'Uninstall $name npm components';
+  }
+
+  @override
+  String get agentRemoveNpmConfirm =>
+      'Uninstall only global npm packages that DSH Go installed on this host. Other apps and devices will also lose access to those commands. Independently installed components, sign-ins and chat history will stay.';
 
   @override
   String get channelOfficial => 'Official sign-in';
@@ -8666,6 +8688,9 @@ class L10nEn extends L10n {
   String get chatCommandViewSummary => 'View compaction summary';
 
   @override
+  String get agentWakeForImages => 'Wake chat to view images';
+
+  @override
   String get commonCancel => 'Cancel';
 
   @override
@@ -11932,13 +11957,14 @@ class L10nEn extends L10n {
 
   @override
   String get companionMemoryExchangeHint =>
-      'Only memory text is exchanged. Notifications, chats and identity fields are excluded. Paste JSON and select one item to review before saving.';
+      'Only available memory text is copied, excluding notifications, chats and identity fields. Paste JSON containing memories, items or gists and review one entry. Once saved, it’s shared by characters on this device.';
 
   @override
   String get companionMemoryCopyJson => 'Copy memories as JSON';
 
   @override
-  String get companionMemoryInvalidJson => 'No memories found. Check the memories and text fields in the JSON.';
+  String get companionMemoryInvalidJson =>
+      'No new memories to import. Check the text or summary fields. Duplicates are skipped.';
 
   @override
   String get companionRecoverChats => 'Recover chats from removed companions';
@@ -11946,6 +11972,27 @@ class L10nEn extends L10n {
   @override
   String get companionRecoverChatsHint =>
       'This phone has no companion packs left. Remove all companion chat bindings saved on this phone? Chats return to each host’s list. Archived chats stay archived.';
+
+  @override
+  String get companionHostChatTitle => 'Use the host session’s preset';
+
+  @override
+  String get companionHostChatHint =>
+      'Chat as this character in the original session, using the host’s persona, memory and tool permissions. The room adds no persona, phone memories or phone tools. Go back to return to your usual room. To share a QQ chat, connect to the same DSH service that runs the QQ plugin.';
+
+  @override
+  String get companionHostChatSearch => 'Search workspaces, chats or presets';
+
+  @override
+  String get companionHostChatEmpty =>
+      'No other chats match on this host. To share a QQ chat, connect to the DSH service running the QQ plugin.';
+
+  @override
+  String get companionHostChatChanged =>
+      'The host connection or session preset changed. Go back and select the chat again.';
+
+  @override
+  String get companionHostChatOpen => 'Chat in an existing host session';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -13446,6 +13493,19 @@ class L10nEn extends L10n {
   String get diagnosticsIssueCopyAndOpen => 'Copy and open GitHub';
 
   @override
+  String get diagnosticsRuntimeHint =>
+      'RSS includes shared pages and can overlap between processes. Only visible local engine processes are sampled.';
+
+  @override
+  String get diagnosticsEngineRss => 'Local engine RSS';
+
+  @override
+  String get diagnosticsHelpersRss => 'Other runtime processes RSS';
+
+  @override
+  String get diagnosticsReleaseEngine => 'Stop local engine to free memory';
+
+  @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
 
   @override
@@ -14819,7 +14879,7 @@ class L10nEn extends L10n {
 
   @override
   String get engineProotTraceFailed =>
-      'PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working.';
+      'PRoot stopped while tracing system calls. This kernel may be incompatible. Retrying uses standard tracing. If it still fails, export diagnostics or connect to a remote host.';
 
   @override
   String get engineWebPluginKeys => 'Configure keys for third-party services in their respective plugins.';
@@ -14906,6 +14966,14 @@ class L10nEn extends L10n {
   @override
   String get engineSubscriptionFreshHint =>
       'If the browser keeps asking for permission, close the old page and start again. The previous link will expire.';
+
+  @override
+  String get engineGuestLibcMissing =>
+      'The runtime couldn’t find libc.so.6 when starting /usr/bin/env. Check that the runtime files are complete and that the system can load this version of the library.';
+
+  @override
+  String get engineSubscriptionLinkReplaced =>
+      'The previous authorization expired. Close the old page and open the new link to continue.';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -20979,6 +21047,16 @@ class L10nEn extends L10n {
 
   @override
   String get mcpJsonInvalid => 'Check the configuration. Use command for stdio or url for HTTP.';
+
+  @override
+  String get mcpPlaywrightProfile => 'Browser profile directory (optional)';
+
+  @override
+  String get mcpPlaywrightProfileHint =>
+      'Leave blank to forget sign-ins on close. To keep them, use a dedicated directory on the host. Avoid your personal browser profile.';
+
+  @override
+  String get mcpPlaywrightOutput => 'Output directory on the host (optional)';
 
   @override
   String get mediaGenerateTile => 'Create';
@@ -30370,6 +30448,15 @@ class L10nEn extends L10n {
   String get searchKwEngine => 'engine,runtime,start,stop,restart,DSH';
 
   @override
+  String get searchKwEngineHeapCap => 'low memory,heap size,memory limit,Node';
+
+  @override
+  String get searchKwReleaseEngine => 'free memory,release memory,stop engine,shut down local engine';
+
+  @override
+  String get searchKwSidebarBrowser => 'sidebar browser,web page,open URL,in-app browser';
+
+  @override
   String get searchKwBackground => 'keep alive,background activity,battery optimization,autostart,killed';
 
   @override
@@ -30928,6 +31015,34 @@ class L10nEn extends L10n {
 
   @override
   String get backupNoNewMessages => 'The selected chat backups are up to date.';
+
+  @override
+  String get backupOfflineTitle => 'Offline chats';
+
+  @override
+  String get backupOfflineSave => 'Save or update offline chat';
+
+  @override
+  String get backupOfflineHint =>
+      'Choose one chat to save just the text of your questions and replies, encrypted on this device. Read it with your computer off and update it manually after reconnecting.';
+
+  @override
+  String get backupOfflineDelete => 'Delete the offline copy from this device? The original chat stays on the host.';
+
+  @override
+  String get backupOfflineUpdated => 'The offline chat is up to date.';
+
+  @override
+  String get backupOfflineFailed => 'Can’t read this offline copy. Reconnect to the original host and update it.';
+
+  @override
+  String get backupOfflineSearch => 'Search questions and replies';
+
+  @override
+  String get backupOfflineNoMatch => 'No matching messages';
+
+  @override
+  String get backupOfflineAssistant => 'Assistant';
 
   @override
   String get shellDeletePermanently => 'Delete permanently';
@@ -43036,6 +43151,13 @@ class L10nEn extends L10n {
 
   @override
   String get webPluginBootSlow => 'Web plugins haven’t made progress in a while. You can keep waiting or retry.';
+
+  @override
+  String get webSidebarBrowser => 'Use the built-in browser';
+
+  @override
+  String get webSidebarBrowserHint =>
+      'Open addresses entered in the chat sidebar inside the app. Account sign-in still uses the system browser.';
 
   @override
   String get workshopTitle => 'Workshop';

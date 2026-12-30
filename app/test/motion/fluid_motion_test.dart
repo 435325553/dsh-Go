@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:dsh_app/ui/chat/widgets/stream_motion.dart';
 import 'package:dsh_app/ui/common/app_dialog.dart';
@@ -902,6 +903,10 @@ void main() {
   });
 
   group('the page underneath', () {
+    // Run this group with --dart-define=DSH_OHOS_BUILD=true on the Skia test engine too.
+    const hap = bool.fromEnvironment('DSH_OHOS_BUILD');
+    final useSnapshots = !hap || ui.ImageFilter.isShaderFilterSupported;
+
     Widget home() => Builder(
       builder: (context) => Scaffold(
         key: const Key('below'),
@@ -925,15 +930,34 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
-      expect(snapshotting(tester), isTrue);
+      expect(snapshotting(tester), useSnapshots);
       await tester.pumpAndSettle();
       expect(snapshotting(tester), isFalse, reason: 'a covered page holds no full-screen image');
       tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
-      expect(snapshotting(tester), isTrue);
+      expect(snapshotting(tester), useSnapshots);
       await tester.pumpAndSettle();
       expect(snapshotting(tester), isFalse);
+    });
+
+    testWidgets('a delegated transition respects snapshot permission changes while moving', (tester) async {
+      final motion = AnimationController(vsync: tester, duration: const Duration(seconds: 1));
+      addTearDown(motion.dispose);
+      final transition = const AppPageTransitionsBuilder.fluid().delegatedTransition!;
+      Widget page(bool allow) => shell(
+        Builder(builder: (context) => transition(context, kAlwaysCompleteAnimation, motion, allow, const SizedBox())!),
+        fluid: true,
+      );
+      await tester.pumpWidget(page(false));
+      motion.forward();
+      await tester.pump();
+      expect(snapshotting(tester), isFalse);
+      await tester.pumpWidget(page(true));
+      expect(snapshotting(tester), useSnapshots);
+      await tester.pumpWidget(page(false));
+      expect(snapshotting(tester), isFalse);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('is always live on the standard tier', (tester) async {

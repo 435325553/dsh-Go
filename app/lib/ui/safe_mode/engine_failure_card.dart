@@ -45,9 +45,16 @@ class FailureCardModel {
   final List<FailureAction> secondary;
   final StatusTone tone;
 
-  static String _launchHint(String summary, {required bool tawcRecoveryAvailable, required bool engineRepairAvailable}) {
+  static String _launchHint(
+    String summary, {
+    required bool tawcRecoveryAvailable,
+    required bool engineRepairAvailable,
+  }) {
     if (tawcRecoveryAvailable) return appL10n.phoneFailureTawcHint;
-    if (summary == 'proot info: vpid 1: terminated with signal 4') return appL10n.engineIllegalInstruction;
+    if (summary ==
+        '/usr/bin/env: error while loading shared libraries: libc.so.6: cannot open shared object file: No such file or directory') {
+      return appL10n.engineGuestLibcMissing;
+    }
     if (engineRepairAvailable && summary == 'ReferenceError: existsSync is not defined') {
       return appL10n.engineLocalScriptInvalid;
     }
@@ -87,6 +94,15 @@ class FailureCardModel {
     }
     switch (f.kind) {
       case FailureKind.launchFailed:
+        if (f.exitCode == 132 && f.summary == 'proot info: vpid 1: terminated with signal 4') {
+          return FailureCardModel(
+            title: appL10n.phoneFailureLaunch,
+            body: appL10n.engineIllegalInstruction,
+            detail: f.summary,
+            primary: FailureAction.remote,
+            secondary: const [FailureAction.retry, FailureAction.showLog],
+          );
+        }
         return FailureCardModel(
           title: appL10n.phoneFailureLaunch,
           body: _launchHint(

@@ -51,6 +51,23 @@ class SkydiveGeometryTest {
         assertEquals(listOf(ResolvedAction.Tap(600, 1335)), planner.plan(SkydiveCommand.Click("left", null, null)))
     }
 
+    @Test fun oppositeLandscapeRotationsHaveTheSameSizeButCannotShareADrag() {
+        val left = MainScreenGeometry(2670, 1200, rotation = 1)
+        val right = left.copy(rotation = 3)
+        val tracker = GeometryTracker(left.projection(1056))
+        val planner = SkydiveActionPlanner(tracker)
+        val down = planner.plan(SkydiveCommand.Drag(SkydiveCoord.Absolute(200.0), SkydiveCoord.Absolute(250.0))).single()
+        planner.dispatched(down, tracker.load().rotationEpoch)
+        assertFalse(tracker.load().matches(right))
+        assertTrue(tracker.updateProjection(right.projection(1056)))
+        assertTrue(tracker.load().matches(right))
+        assertEquals(1L, tracker.load().rotationEpoch)
+        assertTrue(planner.cancelStaleDrag())
+        assertEquals(ResolvedAction.NoOp, planner.plan(SkydiveCommand.Release).single())
+        assertFalse(tracker.updateProjection(right.projection(1056)))
+        assertEquals(1335 to 600, tracker.load().mapPoint(528.0, 232.0))
+    }
+
     @Test fun rotationCancelsOnlyTheDispatchedDragAndNeverItsReplacement() {
         val portrait = GeometrySnapshot.passthrough(480, 1056)
         val landscape = GeometrySnapshot.passthrough(1056, 480)

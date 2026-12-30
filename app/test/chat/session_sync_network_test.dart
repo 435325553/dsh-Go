@@ -133,6 +133,34 @@ void main() {
     });
   }
 
+  test('#4567 manual SSH retry can replace a half-open mux even without a network notification', () async {
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final h = await SyncHarness.start(
+        initialSnapshot: false,
+        overrides: [
+          activeHostProvider.overrideWith(_SshHost.new),
+          hostLinkProvider.overrideWith((_, _) => null),
+          networkKicksProvider.overrideWithValue(const Stream<void>.empty()),
+        ],
+      );
+      try {
+        h.container.read(currentSessionProvider.notifier).select('S');
+        final generation = h.client.mux.generation;
+        final recovery = h.chat.resync();
+        await waitSync(() => h.follows.length == 2, 'a fresh follow first tries the existing socket');
+        expect(h.client.mux.generation, same(generation));
+        h.followMode = 'snapshot';
+        expect(await recovery, isTrue);
+        expect(h.client.mux.generation!.number, 2);
+        expect(h.follows, hasLength(3));
+        expect(h.state.controlReady, isTrue);
+        expect(h.methods, isEmpty);
+      } finally {
+        await h.close();
+      }
+    }, RealSyncHttp());
+  });
+
   test('#4567 a smaller SSH follow gets a fresh deadline without incrementing retry', () async {
     await HttpOverrides.runWithHttpOverrides(() async {
       final kicks = StreamController<void>.broadcast(sync: true);
@@ -164,7 +192,8 @@ void main() {
         final old = h.state.syncProgress!.epoch;
         capture = true;
         kicks.add(null);
-        expect(deadlines.single.isActive, isTrue);
+        kicks.add(null);
+        expect(deadlines.single.isActive, isTrue, reason: 'repeat connectivity events cannot postpone recovery');
         first.socket.send({
           'type': 'error',
           'streamId': first.id,

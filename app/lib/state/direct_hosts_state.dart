@@ -83,7 +83,7 @@ class DirectHosts extends AsyncNotifier<List<DirectHost>> {
     final display = name.trim().isEmpty ? url.authority : name.trim();
     final host = existing == null
         ? DirectHost.create(display, url)
-        : DirectHost(id: existing.id, name: display, url: url);
+        : DirectHost(id: existing.id, name: display, url: url, loginRevision: existing.loginRevision + 1);
     await _persist([for (final item in hosts) item == existing ? host : item, if (existing == null) host], () {
       if (existing != null) ref.read(readListCredentialEpochProvider.notifier).advance();
       return ref

@@ -518,5 +518,6 @@
   "chatTranslateNewRepliesOff": "自動翻訳を停止",
   "chatSaveAs": "名前を付けて保存…",
   "chatMediaOnly": "画像・音声・動画のみ",
-  "chatCommandViewSummary": "圧縮の要約を表示"
+  "chatCommandViewSummary": "圧縮の要約を表示",
+  "agentWakeForImages": "会話を再開して画像を表示"
 }

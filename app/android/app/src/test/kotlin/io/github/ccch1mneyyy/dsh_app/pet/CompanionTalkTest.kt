@@ -27,13 +27,25 @@ class CompanionTalkTest {
 
     @Test fun losingOverlapAfterTheLiftDoesNotDropThePetOntoTheVisibleKeyboard() {
         val pet = ScreenRect(930, 1500, 1253, 2180)
-        val top = talkKeyboardTop(true, 380, pet.bottom, null)
+        val top = overlayKeyboardTop(true, 380, pet.bottom, null)
         val up = place(pet, Side.RIGHT, top)
         assertEquals(1800, top)
         assertTrue(up.lift > 0)
-        val next = talkKeyboardTop(true, 0, up.bottom, top)
+        val next = overlayKeyboardTop(true, 0, up.bottom, top)
         assertEquals(up, place(pet, Side.RIGHT, next))
-        assertEquals(0, place(pet, Side.RIGHT, talkKeyboardTop(false, 0, up.bottom, next)).lift)
+        assertEquals(0, place(pet, Side.RIGHT, overlayKeyboardTop(false, 0, up.bottom, next)).lift)
+    }
+
+    @Test fun displayInsetsKeepThePetSteadyWhenTheSmallWindowLosesImeVisibility() {
+        val pet = ScreenRect(930, 1500, 1253, 2180)
+        val top = overlayKeyboardTop(true, 192, pet.bottom, null, displayTop = 1800)
+        val up = place(pet, Side.RIGHT, top)
+        assertEquals(1800 - gap, up.bottom)
+        val next = overlayKeyboardTop(false, 0, up.bottom, top, displayTop = 1800)
+        assertEquals(up, place(pet, Side.RIGHT, next))
+        val lower = overlayKeyboardTop(true, 0, up.bottom, next, displayTop = 2100)
+        assertEquals(2100 - gap, place(pet, Side.RIGHT, lower).bottom)
+        assertNull(overlayKeyboardTop(false, 0, up.bottom, lower))
     }
 
     @Test fun theKeyboardTakesBothUpAndNothingElseMovesThem() {

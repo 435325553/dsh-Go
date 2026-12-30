@@ -29,6 +29,10 @@ class ProotLaunchFailureTest {
         val signal = "proot info: vpid 1: terminated with signal 4"
         val report = listOf("proot warning: can't sanitize binding /dev/urandom", signal)
         val failure = classify(report, exitCode = 132)
+        assertTrue(CrashClassifier.illegalInstruction(failure))
+        assertFalse(CrashClassifier.keepForClassification("stdout", signal))
+        assertTrue(CrashClassifier.keepForClassification("stderr", signal))
+        assertFalse(CrashClassifier.retryWithStandardTrace(failure, "proot"))
         assertEquals(FailureKind.LAUNCH_FAILED, failure.kind)
         assertEquals(signal, failure.summary)
         assertFalse(failure.kind.counts)
@@ -41,6 +45,32 @@ class ProotLaunchFailureTest {
         assertEquals(FailureKind.NO_SPACE, classify(report + "ENOSPC", exitCode = 132).kind)
     }
 
+    @Test fun theGuestLoaderNeedsItsOwnExitAndDoesNotExplainTheFollowingProotRun() {
+        val loader = "/usr/bin/env: error while loading shared libraries: libc.so.6: cannot open shared object file: No such file or directory"
+        val failure = classify(listOf(loader), exitCode = 127)
+        assertEquals(FailureKind.LAUNCH_FAILED, failure.kind)
+        assertEquals(loader, failure.summary)
+        assertFalse(CrashClassifier.keepForClassification("stdout", loader))
+        assertFalse(CrashClassifier.retryWithStandardTrace(failure, "tawcroot"))
+        assertEquals(FailureKind.KILLED, classify(listOf(loader), exitCode = 132).kind)
+        assertEquals(FailureKind.KILLED, classify(listOf(loader), readyAt = 1, exitCode = 127).kind)
+        assertEquals(FailureKind.KILLED, classify(listOf(loader), exitCode = 127, direct = true).kind)
+        assertEquals(FailureKind.KILLED, classify(listOf("plugin: $loader"), exitCode = 127).kind)
+    }
+
+    @Test fun standardTracingRequiresTheCurrentProotAssertionNotOtherLaunchErrorsOrPluginOutput() {
+        val failure = classify(listOf(prootAssertion))
+        assertTrue(CrashClassifier.retryWithStandardTrace(failure, "proot"))
+        assertFalse(CrashClassifier.retryWithStandardTrace(failure, "tawcroot"))
+        assertFalse(CrashClassifier.retryWithStandardTrace(failure, "direct"))
+        assertFalse(CrashClassifier.retryWithStandardTrace(classify(listOf(traceDenied)), "proot"))
+        assertFalse(CrashClassifier.retryWithStandardTrace(classify(listOf(prootAssertion), readyAt = 1), "proot"))
+        assertFalse(CrashClassifier.keepForClassification("stdout", prootAssertion))
+        assertFalse(CrashClassifier.keepForClassification("system", prootAssertion))
+        assertTrue(CrashClassifier.keepForClassification("stderr", prootAssertion))
+        assertTrue(CrashClassifier.keepForClassification("stdout", "dsh: startup failed: bad plugin"))
+    }
+
     @Test fun aMissingImportInTheBundledLocalWebScriptCanBeRepairedFromThePackage() {
         val error = "ReferenceError: existsSync is not defined"
         val report = listOf(error, "    at file:///opt/dsh-go/local-web.mjs:76:3", "Node.js v24.22.3")
@@ -49,6 +79,8 @@ class ProotLaunchFailureTest {
             assertEquals(FailureKind.LAUNCH_FAILED, failure.kind)
             assertEquals(error, failure.summary)
             assertFalse(failure.kind.counts)
+            assertFalse(SafePolicy.tawcLaunchFailed(failure, tawc = true, launchAttempted = true))
+            assertFalse(SafePolicy.directLaunchFailed(classify(report, safe = safe, direct = true), direct = true))
         }
         assertEquals(FailureKind.KILLED, classify(listOf(error)).kind)
         val plugin = listOf(error, "    at file:///tmp/local-web.mjs:76:3")

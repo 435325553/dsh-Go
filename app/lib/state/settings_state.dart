@@ -27,6 +27,7 @@ class AppSettings {
     this.phoneStorage = false,
     this.webPhoneLayout = true,
     this.webHybridComposition = false,
+    this.sidebarBrowser = false,
     this.chooseShareChat = false,
     this.chatSuggestions = true,
     this.showMessageTimes = false,
@@ -89,6 +90,7 @@ class AppSettings {
   /// official layout untouched, e.g. to check a plugin that restyles it.
   final bool webPhoneLayout;
   final bool webHybridComposition;
+  final bool sidebarBrowser;
 
   /// Ask which native chat draft receives a regular share or opened file.
   final bool chooseShareChat;
@@ -187,6 +189,7 @@ class AppSettings {
     bool? phoneStorage,
     bool? webPhoneLayout,
     bool? webHybridComposition,
+    bool? sidebarBrowser,
     bool? chooseShareChat,
     bool? chatSuggestions,
     bool? showMessageTimes,
@@ -216,7 +219,7 @@ class AppSettings {
     Set<String>? customProviderIds,
     String? companionLightModel,
     CompanionMind? Function()? companionPicked,
-    CompanionMind? companionTyped,
+    CompanionMind? Function()? companionTyped,
     bool? loaded,
   }) => AppSettings(
     apiKey: apiKey ?? this.apiKey,
@@ -229,6 +232,7 @@ class AppSettings {
     phoneStorage: phoneStorage ?? this.phoneStorage,
     webPhoneLayout: webPhoneLayout ?? this.webPhoneLayout,
     webHybridComposition: webHybridComposition ?? this.webHybridComposition,
+    sidebarBrowser: sidebarBrowser ?? this.sidebarBrowser,
     chooseShareChat: chooseShareChat ?? this.chooseShareChat,
     chatSuggestions: chatSuggestions ?? this.chatSuggestions,
     showMessageTimes: showMessageTimes ?? this.showMessageTimes,
@@ -258,7 +262,7 @@ class AppSettings {
     customProviderIds: customProviderIds ?? this.customProviderIds,
     companionLightModel: companionLightModel ?? this.companionLightModel,
     companionPicked: companionPicked == null ? this.companionPicked : companionPicked(),
-    companionTyped: companionTyped ?? this.companionTyped,
+    companionTyped: companionTyped == null ? this.companionTyped : companionTyped(),
     loaded: loaded ?? this.loaded,
   );
 }
@@ -290,6 +294,7 @@ class SettingsController extends Notifier<AppSettings> {
   static const _phoneStorageKey = 'phone_storage';
   static const _webPhoneLayoutKey = 'web_phone_layout';
   static const _webHybridKey = 'web_hybrid_composition';
+  static const _sidebarBrowserKey = 'sidebar_browser';
   static const _chooseShareChatKey = 'choose_share_chat';
   static const _chatSuggestionsKey = 'chat_suggestions';
   static const _showMessageTimesKey = 'show_message_times';
@@ -336,8 +341,17 @@ class SettingsController extends Notifier<AppSettings> {
     return const AppSettings(autoStartLocalExplicit: false);
   }
 
-  static CompanionMind? _mind(String? stored, Map<String, String> providerKeys) =>
-      stored == null ? null : CompanionMind.fromJson(jsonDecode(stored) as Map<String, Object?>, providerKeys);
+  // A damaged profile should not discard unrelated credentials or block startup.
+  static CompanionMind? _mind(String? stored, Map<String, String> providerKeys) {
+    if (stored == null) return null;
+    try {
+      return CompanionMind.fromJson(jsonDecode(stored) as Map<String, Object?>, providerKeys);
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
 
   Future<_Credentials> _readCredentials(ProviderKeyVault vault) async {
     if (vault is SecureProviderKeyVault && vault.sharesAppSecureStorage) {
@@ -409,6 +423,7 @@ class SettingsController extends Notifier<AppSettings> {
       phoneStorage: prefs?.getBool(_phoneStorageKey) ?? false,
       webPhoneLayout: prefs?.getBool(_webPhoneLayoutKey) ?? true,
       webHybridComposition: prefs?.getBool(_webHybridKey) ?? false,
+      sidebarBrowser: prefs?.getBool(_sidebarBrowserKey) ?? false,
       chooseShareChat: prefs?.getBool(_chooseShareChatKey) ?? false,
       chatSuggestions: prefs?.getBool(_chatSuggestionsKey) ?? true,
       showMessageTimes: prefs?.getBool(_showMessageTimesKey) ?? false,
@@ -459,7 +474,7 @@ class SettingsController extends Notifier<AppSettings> {
       apiKey: creds.apiKey,
       customProviderIds: creds.providerIds,
       companionPicked: () => creds.picked,
-      companionTyped: creds.typed,
+      companionTyped: () => creds.typed,
     );
   }
 
@@ -571,7 +586,7 @@ class SettingsController extends Notifier<AppSettings> {
     final stored = jsonEncode(mind.toJson());
     await _secure.write(key: _companionPickedKey, value: stored);
     if (typed) await _secure.write(key: _companionTypedKey, value: stored);
-    state = state.copyWith(companionPicked: () => mind, companionTyped: typed ? mind : null);
+    state = state.copyWith(companionPicked: () => mind, companionTyped: typed ? () => mind : null);
   }
 
   Future<bool> setAssistantStyle(ThemeAssistantStyle style) async {
@@ -702,6 +717,13 @@ class SettingsController extends Notifier<AppSettings> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_webHybridKey, value);
     if (ref.mounted) state = state.copyWith(webHybridComposition: value);
+  }
+
+  Future<void> setSidebarBrowser(bool value) async {
+    await _loaded;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_sidebarBrowserKey, value);
+    if (ref.mounted) state = state.copyWith(sidebarBrowser: value);
   }
 
   Future<bool> setStartNewChat(bool value) async {

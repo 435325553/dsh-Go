@@ -404,7 +404,7 @@
   "engineModelsNotListedHint": "La lista puede estar incompleta. Marca los modelos que quieras quitar al guardar el proveedor.",
   "engineBundledOverlayInvalid": "No se pudo leer la configuración web de DSH incluida. Prueba a reinstalar solo el motor para conservar tus espacios de trabajo, ajustes y complementos. No hace falta restablecer Linux.",
   "engineProviderVertexHint": "Vertex Express usa una clave de API. Introduce un ID de proyecto para la ubicación global o una URL base completa con la ubicación. Añade los modelos manualmente.",
-  "engineProotTraceFailed": "PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando.",
+  "engineProotTraceFailed": "PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Al reintentar se usará el rastreo estándar. Si vuelve a fallar, exporta el diagnóstico o conéctate a un host remoto.",
   "engineWebPluginKeys": "Configura las claves de los servicios externos en sus respectivos complementos.",
   "engineWebNotRegistered": "Este servicio no está registrado en el equipo",
   "engineExitSignalHint": "PRoot registró una señal que detuvo el motor. La señal por sí sola no identifica al emisor. Vuelve a intentarlo y, si se repite, exporta los registros desde Diagnóstico.",
@@ -429,5 +429,7 @@
   "engineIllegalInstruction": "El motor local encontró una instrucción no válida (SIGILL) al iniciarse. Si usas una máquina virtual, comprueba la arquitectura de la CPU y la traducción de instrucciones. También puedes ejecutarlo en el dispositivo anfitrión o conectarte a un host remoto.",
   "engineLocalScriptInvalid": "El script de inicio local no encontró existsSync. Prueba a reinstalar solo el motor para conservar los ajustes y el espacio de trabajo.",
   "engineSubscriptionFreshLogin": "Iniciar sesión de nuevo",
-  "engineSubscriptionFreshHint": "Si el navegador vuelve a pedir autorización, cierra la página anterior y empieza de nuevo. El enlace anterior dejará de funcionar."
+  "engineSubscriptionFreshHint": "Si el navegador vuelve a pedir autorización, cierra la página anterior y empieza de nuevo. El enlace anterior dejará de funcionar.",
+  "engineGuestLibcMissing": "El entorno de ejecución no encontró libc.so.6 al iniciar /usr/bin/env. Comprueba que estén todos los archivos y que el sistema pueda cargar esta versión de la biblioteca.",
+  "engineSubscriptionLinkReplaced": "La autorización anterior caducó. Cierra la página anterior y abre el nuevo enlace para continuar."
 }

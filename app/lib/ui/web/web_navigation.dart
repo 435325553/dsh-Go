@@ -29,3 +29,12 @@ String? dshSessionDownload(Uri target) {
     return null;
   }
 }
+
+bool hasSidebarWebView(String os) => os == 'android' || os == 'ios' || os == 'ohos';
+
+/// The same address rule applies to the initial entry, redirects and external handoff.
+Uri? sidebarBrowserUrl(String address) {
+  final uri = Uri.tryParse(address);
+  if (uri == null || uri.host.isEmpty || uri.userInfo.isNotEmpty) return null;
+  return uri.isScheme('http') || uri.isScheme('https') ? uri : null;
+}

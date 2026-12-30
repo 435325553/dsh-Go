@@ -6,6 +6,7 @@ import 'package:dsh_app/runtime/ohos_linux_runtime.dart';
 import 'package:dsh_app/runtime/runtime_state.dart' show runtimeBridgeProvider;
 import 'package:dsh_app/secrets/secure_storage.dart';
 import 'package:dsh_app/state/ohos_linux_state.dart';
+import 'package:dsh_app/ui/remote/remote_screen.dart';
 import 'package:dsh_app/ui/settings/linux_environment_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -235,6 +236,20 @@ void main() {
     expect(find.textContaining('ERR_OHOS_LINUX_RECOVERY_REQUIRED'), findsOneWidget);
     expect(find.textContaining('旧的 Linux 数据已不兼容'), findsNothing);
     expect(find.byKey(const ValueKey('linux-reopen')), findsNothing);
+    expect(runtime.calls, ['getStatus']);
+  });
+
+  testWidgets('a build without Linux offers remote hosts before the first install', (tester) async {
+    final runtime = _Runtime(
+      _snapshot({'state': 'unavailable', 'attemptId': null, 'lastErrorCode': 'ERR_OHOS_LINUX_ASSETS_UNAVAILABLE'}),
+    );
+    await _pump(tester, runtime, _Secrets());
+    expect(find.byKey(const ValueKey('linux-reinstall')), findsNothing);
+    expect(find.byKey(const ValueKey('linux-proxy-mode')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('linux-switch')));
+    await tester.tap(find.text('远程主机'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RemoteScreen), findsOneWidget);
     expect(runtime.calls, ['getStatus']);
   });
 

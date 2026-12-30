@@ -77,6 +77,19 @@ class L10nEs extends L10n {
       'Se detendrán las tareas que usan este servicio. Los demás servicios de accesibilidad seguirán activos. Vuelve aquí para restaurarlo.';
 
   @override
+  String a11yRestoreProfile(int userId) {
+    return 'El ID de usuario de Android actual es $userId. El permiso solo se aplica a este usuario. Si el control del teléfono de DSH no aparece en la lista, comprueba si este perfil permite los servicios de accesibilidad.';
+  }
+
+  @override
+  String get a11yRestoreUnlisted =>
+      'La restauración automática tiene permiso. Android aún no ha activado el servicio de accesibilidad de DSH.';
+
+  @override
+  String get a11yRestoreManualResume =>
+      'Se ha revocado el permiso de restauración automática. Al reanudar, activa el servicio de accesibilidad de DSH en los ajustes del sistema.';
+
+  @override
   String get accessPickTitle => '¿En qué quieres que te ayude DSH Go?';
 
   @override
@@ -2580,6 +2593,15 @@ class L10nEs extends L10n {
   @override
   String get agentOpenCwdMissing =>
       'El directorio de trabajo del host no existe o no está disponible. Restablece el acceso y vuelve a intentarlo.';
+
+  @override
+  String agentRemoveNpm(String name) {
+    return 'Desinstalar los componentes de npm de $name';
+  }
+
+  @override
+  String get agentRemoveNpmConfirm =>
+      'Se desinstalarán solo los paquetes globales de npm que DSH Go instaló en este host. Otras aplicaciones y dispositivos también perderán el acceso a estos comandos. Se conservarán los componentes instalados por separado, los datos de acceso y el historial de chats.';
 
   @override
   String get channelOfficial => 'Acceso oficial';
@@ -8773,6 +8795,9 @@ class L10nEs extends L10n {
   String get chatCommandViewSummary => 'Ver resumen de la compactación';
 
   @override
+  String get agentWakeForImages => 'Reactivar el chat para ver las imágenes';
+
+  @override
   String get commonCancel => 'Cancelar';
 
   @override
@@ -12083,14 +12108,14 @@ class L10nEs extends L10n {
 
   @override
   String get companionMemoryExchangeHint =>
-      'Solo se intercambia el texto de los recuerdos. Se excluyen notificaciones, chats y campos de identificación. Pega JSON y elige un elemento para revisarlo antes de guardar.';
+      'Solo se copia el texto de recuerdos disponibles, sin notificaciones, chats ni campos de identidad. Pega JSON con memories, items o gists y revisa una entrada. Al guardarla, la compartirán los personajes de este dispositivo.';
 
   @override
   String get companionMemoryCopyJson => 'Copiar recuerdos como JSON';
 
   @override
   String get companionMemoryInvalidJson =>
-      'No hay recuerdos para importar. Revisa los campos memories y text del JSON.';
+      'No hay recuerdos nuevos para importar. Revisa los campos text o summary. Se omiten duplicados.';
 
   @override
   String get companionRecoverChats => 'Recuperar chats de acompañantes eliminados';
@@ -12098,6 +12123,27 @@ class L10nEs extends L10n {
   @override
   String get companionRecoverChatsHint =>
       'No quedan paquetes de acompañantes en este teléfono. ¿Desvincular todos sus chats guardados en este teléfono? Volverán a la lista de cada host. Los chats archivados seguirán en el archivo.';
+
+  @override
+  String get companionHostChatTitle => 'Usar el perfil del chat del host';
+
+  @override
+  String get companionHostChatHint =>
+      'Continúa el chat original con este aspecto y con la personalidad, la memoria y los permisos del host. La sala no añade su personalidad ni recuerdos o herramientas del teléfono. Al volver, tu sala seguirá igual. Para compartir un chat de QQ, conéctate al mismo servicio DSH que ejecuta el complemento de QQ.';
+
+  @override
+  String get companionHostChatSearch => 'Buscar espacios, chats o perfiles';
+
+  @override
+  String get companionHostChatEmpty =>
+      'No hay otros chats que coincidan en este host. Para compartir un chat de QQ, conéctate al servicio DSH que ejecuta el complemento de QQ.';
+
+  @override
+  String get companionHostChatChanged =>
+      'Ha cambiado la conexión al host o el perfil del chat. Vuelve y selecciona el chat de nuevo.';
+
+  @override
+  String get companionHostChatOpen => 'Continuar un chat del host';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -13608,6 +13654,19 @@ class L10nEs extends L10n {
   String get diagnosticsIssueCopyAndOpen => 'Copiar y abrir GitHub';
 
   @override
+  String get diagnosticsRuntimeHint =>
+      'RSS incluye páginas compartidas que pueden repetirse entre procesos. Solo se muestran los procesos visibles del motor local.';
+
+  @override
+  String get diagnosticsEngineRss => 'RSS del motor local';
+
+  @override
+  String get diagnosticsHelpersRss => 'RSS de otros procesos del entorno';
+
+  @override
+  String get diagnosticsReleaseEngine => 'Detener el motor local para liberar memoria';
+
+  @override
   String get engineNewChatDefaultsLast => 'Valores por defecto para nuevos chats (última elección)';
 
   @override
@@ -14989,7 +15048,7 @@ class L10nEs extends L10n {
 
   @override
   String get engineProotTraceFailed =>
-      'PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Exporta el diagnóstico o conéctate a un host remoto para seguir trabajando.';
+      'PRoot se detuvo al rastrear las llamadas al sistema. Puede que no sea compatible con este núcleo. Al reintentar se usará el rastreo estándar. Si vuelve a fallar, exporta el diagnóstico o conéctate a un host remoto.';
 
   @override
   String get engineWebPluginKeys => 'Configura las claves de los servicios externos en sus respectivos complementos.';
@@ -15076,6 +15135,14 @@ class L10nEs extends L10n {
   @override
   String get engineSubscriptionFreshHint =>
       'Si el navegador vuelve a pedir autorización, cierra la página anterior y empieza de nuevo. El enlace anterior dejará de funcionar.';
+
+  @override
+  String get engineGuestLibcMissing =>
+      'El entorno de ejecución no encontró libc.so.6 al iniciar /usr/bin/env. Comprueba que estén todos los archivos y que el sistema pueda cargar esta versión de la biblioteca.';
+
+  @override
+  String get engineSubscriptionLinkReplaced =>
+      'La autorización anterior caducó. Cierra la página anterior y abre el nuevo enlace para continuar.';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -21228,6 +21295,16 @@ class L10nEs extends L10n {
 
   @override
   String get mcpJsonInvalid => 'Revisa la configuración. Usa command para stdio o url para HTTP.';
+
+  @override
+  String get mcpPlaywrightProfile => 'Directorio del perfil del navegador (opcional)';
+
+  @override
+  String get mcpPlaywrightProfileHint =>
+      'Déjalo vacío para borrar las sesiones al cerrar el navegador. Para conservarlas, usa un directorio exclusivo en el equipo. Evita usar tu perfil personal.';
+
+  @override
+  String get mcpPlaywrightOutput => 'Directorio de salida en el equipo (opcional)';
 
   @override
   String get mediaGenerateTile => 'Generar';
@@ -30764,6 +30841,15 @@ class L10nEs extends L10n {
   String get searchKwEngine => 'motor,entorno,iniciar,detener,reiniciar,DSH';
 
   @override
+  String get searchKwEngineHeapCap => 'poca memoria,tamaño de heap,límite de memoria,Node';
+
+  @override
+  String get searchKwReleaseEngine => 'liberar memoria,detener motor,apagar motor local';
+
+  @override
+  String get searchKwSidebarBrowser => 'navegador lateral,página web,abrir URL,navegador integrado';
+
+  @override
   String get searchKwBackground => 'mantener activo,segundo plano,optimización de batería,inicio automático,cerrado';
 
   @override
@@ -31331,6 +31417,36 @@ class L10nEs extends L10n {
 
   @override
   String get backupNoNewMessages => 'Las copias de los chats seleccionados están al día.';
+
+  @override
+  String get backupOfflineTitle => 'Chats sin conexión';
+
+  @override
+  String get backupOfflineSave => 'Guardar o actualizar el chat sin conexión';
+
+  @override
+  String get backupOfflineHint =>
+      'Elige un chat para guardar solo las preguntas y respuestas en texto, cifradas en este dispositivo. Léelo con el ordenador apagado y actualízalo manualmente al reconectar.';
+
+  @override
+  String get backupOfflineDelete =>
+      '¿Eliminar la copia sin conexión de este dispositivo? El chat original se conservará en el servidor.';
+
+  @override
+  String get backupOfflineUpdated => 'El chat sin conexión está al día.';
+
+  @override
+  String get backupOfflineFailed =>
+      'No se puede leer la copia sin conexión. Vuelve a conectarte al servidor original y actualízala.';
+
+  @override
+  String get backupOfflineSearch => 'Buscar en preguntas y respuestas';
+
+  @override
+  String get backupOfflineNoMatch => 'No hay mensajes que coincidan';
+
+  @override
+  String get backupOfflineAssistant => 'Asistente';
 
   @override
   String get shellDeletePermanently => 'Eliminar permanentemente';
@@ -43770,6 +43886,13 @@ class L10nEs extends L10n {
   @override
   String get webPluginBootSlow =>
       'La carga de los complementos web lleva un rato sin avanzar. Puedes seguir esperando o volver a intentarlo.';
+
+  @override
+  String get webSidebarBrowser => 'Usar el navegador integrado';
+
+  @override
+  String get webSidebarBrowserHint =>
+      'Abre en la aplicación las direcciones introducidas en la barra lateral del chat. Para iniciar sesión se seguirá usando el navegador del sistema.';
 
   @override
   String get workshopTitle => 'Taller';

@@ -58,6 +58,7 @@ class WebViewPage extends StatefulWidget {
     this.lightBackground = const Color(0xFFFFFFFF),
     this.darkBackground = const Color(0xFF151517),
     this.dshWeb = false,
+    this.sidebarBrowser = false,
     this.mobileEnterSends = false,
     this.phoneLayout = true,
     this.hybridComposition = false,
@@ -97,6 +98,9 @@ class WebViewPage extends StatefulWidget {
   /// in the page's header row; from there up the official layout stays, with
   /// the way back above its sidebar.
   final bool dshWeb;
+
+  /// User-entered web pages show their current origin without any DSH bridges.
+  final bool sidebarBrowser;
 
   /// Only the bundled DSH editor reads this opt-in.
   final bool mobileEnterSends;
@@ -657,6 +661,7 @@ class _WebViewPageState extends State<WebViewPage> {
   late final AppLifecycleListener _lifecycle;
   late final WebViewGuard _guard = WebViewGuard(onGone: _onRendererGone);
   final _files = WebFileChooser();
+  String? _browserOrigin;
   int _progress = 0;
   Timer? _navigationWait;
   bool _stalled = false;
@@ -763,6 +768,7 @@ class _WebViewPageState extends State<WebViewPage> {
           : null,
     );
     _error = null;
+    if (widget.sidebarBrowser) _browserOrigin = widget.url.origin;
     _beginNavigation();
     _appliedInsets = null;
     _sidebarOpen = false;
@@ -799,12 +805,18 @@ class _WebViewPageState extends State<WebViewPage> {
       _files.attach(controller).catchError((_) {}),
       controller.setNavigationDelegate(
         NavigationDelegate(
-          // DSH Web keeps to its own origin; other pages open in the browser.
-          onNavigationRequest: widget.dshWeb
-              ? (request) => current() ? _onDshWebNavigation(request) : NavigationDecision.prevent
+          onNavigationRequest: widget.dshWeb || widget.sidebarBrowser
+              ? (request) {
+                  if (!current()) return NavigationDecision.prevent;
+                  if (widget.dshWeb) return _onDshWebNavigation(request);
+                  return sidebarBrowserUrl(request.url) != null
+                      ? NavigationDecision.navigate
+                      : NavigationDecision.prevent;
+                }
               : null,
-          onPageStarted: (_) {
+          onPageStarted: (url) {
             if (!current()) return;
+            if (widget.sidebarBrowser) _browserOrigin = sidebarBrowserUrl(url)?.origin;
             _files.invalidate();
             _error = null;
             _set(_beginNavigation);
@@ -814,8 +826,9 @@ class _WebViewPageState extends State<WebViewPage> {
             _watchNavigation();
             _set(() => _progress = p);
           },
-          onPageFinished: (_) {
+          onPageFinished: (url) {
             if (!current()) return;
+            if (widget.sidebarBrowser) _browserOrigin = sidebarBrowserUrl(url)?.origin;
             _set(_finishNavigation);
             if (_error != null) return;
             _appliedInsets = null;
@@ -1317,8 +1330,11 @@ class _WebViewPageState extends State<WebViewPage> {
 
   Future<void> _openExternal() async {
     final current = _gone ? null : await _controller.currentUrl();
-    final uri = Uri.tryParse(current ?? '') ?? widget.url;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final address = current ?? widget.url.toString();
+    final uri = widget.sidebarBrowser ? sidebarBrowserUrl(address) : Uri.tryParse(address);
+    if (uri == null) return;
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (!opened && mounted) showBriefNotice(context, context.l10n.webBrowserUnavailable);
   }
 
   @override
@@ -1639,7 +1655,7 @@ class _WebViewPageState extends State<WebViewPage> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       child: Text.rich(
                         TextSpan(
-                          text: widget.title,
+                          text: _browserOrigin ?? widget.title,
                           style: theme.textTheme.titleSmall,
                           children: [
                             if (widget.subtitle case final sub?)

@@ -358,6 +358,25 @@ class HostsController extends Notifier<HostsState> {
     );
   }
 
+  /// Only read credentials used by this connection. A locked store is not
+  /// evidence of a missing key, and the raw platform error may contain secrets.
+  Future<SshSecrets> connectionSecrets(SshHostConfig host, {bool includeAttachToken = true}) async {
+    final id = _keySet(host.id, _alternate.contains(host.id));
+    final store = _secrets;
+    final key = host.auth == SshAuthMethod.privateKey;
+    final token = includeAttachToken && host.dshMode == SshDshMode.attachOnly && host.attachTokenFile == null;
+    try {
+      return SshSecrets(
+        password: host.auth == SshAuthMethod.password ? await store.read(SshSecrets.passwordKey(id)) : null,
+        privateKey: key ? await store.read(SshSecrets.privateKeyKey(id)) : null,
+        passphrase: key ? await store.read(SshSecrets.passphraseKey(id)) : null,
+        attachToken: token ? await store.read(SshSecrets.attachTokenKey(id)) : null,
+      );
+    } catch (_) {
+      throw HostLinkError(HostLinkErrorKind.unavailable, appL10n.remoteSshCredentialsReadFailed);
+    }
+  }
+
   /// Editors need a complete read before writing the loaded credentials back.
   Future<SshSecrets> loadSecrets(String hostId, {bool throwOnReadError = false}) async {
     final id = _keySet(hostId, _alternate.contains(hostId));

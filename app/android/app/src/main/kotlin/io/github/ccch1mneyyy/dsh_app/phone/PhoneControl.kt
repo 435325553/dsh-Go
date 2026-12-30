@@ -1289,7 +1289,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
      * The keeper observes the pause before Android disconnects us, including after app restart. */
     fun setAccessibilityPaused(paused: Boolean): Boolean {
         synchronized(keeperSwitchLock) {
-            if (!isEnabled() || !A11yKeeper.granted(app)) return false
+            // Clearing a persisted pause is local. If permission was revoked, Android handles re-enabling.
+            if (!isEnabled() || (paused && !A11yKeeper.granted(app))) return false
             val service = PhoneA11yService.instance
             if (paused && service == null) return false
             if (!prefs.edit().putBoolean(K_A11Y_PAUSED, paused).commit()) return false
@@ -1313,6 +1314,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     /** 自动恢复无障碍: whether it may work (the permission), the one-tap way to it, the command for the other. */
     private fun keeperStatus(snapshot: BackgroundControl.StatusSnapshot? = null): Map<String, Any?> {
         val granted = A11yKeeper.granted(app)
+        val userId = android.os.Process.myUid() / 100_000
         val path = when {
             granted -> SecureSettingsGrant.GRANTED
             snapshot != null -> SecureSettingsGrant.path(false, snapshot.shizuku, snapshot.adb)
@@ -1322,7 +1324,8 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
             "granted" to granted,
             "paused" to prefs.getBoolean(K_A11Y_PAUSED, false),
             "path" to path,
-            "command" to SecureSettingsGrant.command(app.packageName, android.os.Process.myUid() / 100_000),
+            "userId" to userId,
+            "command" to SecureSettingsGrant.command(app.packageName, userId),
         )
     }
 

@@ -29,8 +29,8 @@ import io.github.ccch1mneyyy.dsh_app.notify.LiveActivity
  *
  * Here → Dart: `status {…}` when it changes; `openSettings` after 「宠物设置」 in the pet's menu; and
  * what the bar, the bubble and the menu ask, each answered by Dart (`lib/pets/pet_overlay_actions.dart`):
- * - `askTarget {fresh} | {sessionId, host}` → `{offer, current?: {sessionId, host, line}, fresh?: {host, line}, problem?, voice}`;
- * - `ask {offer, text, fresh, sessionId?, host?}` → `{sent: true}` | `{problem}`;
+ * - `askTarget {fresh} | {sessionId, host} | {screenshot: true}` → `{offer, current?: {sessionId, host, line}, fresh?: {host, line}, problem?, voice, screenshot?, preferFresh?}`;
+ * - `ask {offer, text, fresh, sessionId?, host?, screenshot?: bytes}` → `{sent: true}` | `{problem}`;
  * - `answer {host, sessionId, eventId, token, kind, decision?: allow|reject, choice?}` → `{result: handled|gone|failed}`;
  * - `transcribe {wav}` → `{text}` | `{problem}`; `stop {host, sessionId}`; `switchHost {host}`.
  * - `voiceFallback {text}` → `{text}` after foreground offline recording, then return to the overlay.

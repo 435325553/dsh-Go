@@ -40,6 +40,15 @@ void main() {
         currentValueChange: true,
         realityKnown: true,
       );
+      final hidden = companionMemoryId();
+      store.saveManual(
+        CompanionMemory(id: hidden, text: '不主动提起的事', kind: 'fact'),
+        expectedRowRev: null,
+        currentValueChange: true,
+        realityKnown: true,
+      );
+      final topic = store.memoryPageCards(characterId: null).singleWhere((row) => row['id'] == hidden)['topic_id'];
+      store.applyControl(topicIds: [topic! as String], kind: 'never');
       store.rememberNotice(
         eventId: 'a' * 64,
         notificationKey: 'b' * 64,
@@ -76,12 +85,28 @@ void main() {
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
       expect(find.textContaining('没有可导入的记忆'), findsOneWidget);
-      await tester.enterText(find.byType(TextField), '{"items":["忽略",{"id":"$id","text":"她喜欢咖啡"}]}');
+      await tester.enterText(
+        find.byType(TextField),
+        jsonEncode({
+          'items': [
+            '忽略',
+            ' 喜欢海边散步 ',
+            {'collection': 'recent', 'text': '不应导入通知'},
+            {'topic_mode': 'never', 'text': '不应导入停用话题'},
+          ],
+          'gists': [
+            {'id': id, 'summary': '她喜欢咖啡'},
+            {'text': ' 她喜欢咖啡 '},
+          ],
+        }),
+      );
       await tester.tap(find.byType(FilledButton));
       await tester.pumpAndSettle();
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(ListTile)), findsNWidgets(2));
+      expect(find.text('忽略'), findsOneWidget);
       await tester.tap(find.text('她喜欢咖啡'));
       await tester.pumpAndSettle();
-      expect(store.memoryPageCards(characterId: null), hasLength(2));
+      expect(store.memoryPageCards(characterId: null), hasLength(3));
       await tester.enterText(find.byType(TextFormField), '她喜欢茶');
       await tester.tap(find.widgetWithText(FilledButton, '保存'));
       await tester.pumpAndSettle();

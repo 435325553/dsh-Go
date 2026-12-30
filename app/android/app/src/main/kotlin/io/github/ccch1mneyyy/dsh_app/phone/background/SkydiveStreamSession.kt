@@ -32,6 +32,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import io.github.ccch1mneyyy.dsh_app.phone.skydive.SkydiveAppAliases
+import io.github.ccch1mneyyy.dsh_app.phone.skydive.mainScreenGeometry
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
@@ -1313,21 +1314,8 @@ internal class SkydiveStreamSession(private val context: Context) {
         return defaultDisplaySize()
     }
 
-    private fun defaultDisplaySize(): Pair<Int, Int> {
-        val disp = displays.getDisplay(Display.DEFAULT_DISPLAY)
-        if (disp != null) {
-            val mode = disp.mode
-            if (mode != null && mode.physicalWidth > 0 && mode.physicalHeight > 0) {
-                val rot = disp.rotation
-                return if (rot == Surface.ROTATION_90 || rot == Surface.ROTATION_270) {
-                    mode.physicalHeight to mode.physicalWidth
-                } else {
-                    mode.physicalWidth to mode.physicalHeight
-                }
-            }
-        }
-        return 1080 to 2400
-    }
+    private fun defaultDisplaySize(): Pair<Int, Int> =
+        displays.mainScreenGeometry()?.let { it.width to it.height } ?: (1080 to 2400)
 
     @SuppressLint("PrivateApi")
     private fun clipboardService(): Any? {

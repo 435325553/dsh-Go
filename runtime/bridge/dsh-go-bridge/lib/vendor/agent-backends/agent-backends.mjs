@@ -53,7 +53,7 @@ var require_identity = __commonJS({
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
     var isMap2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
-    var isScalar = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
+    var isScalar2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
     var isSeq2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
@@ -75,7 +75,7 @@ var require_identity = __commonJS({
         }
       return false;
     }
-    var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
+    var hasAnchor = (node) => (isScalar2(node) || isCollection(node)) && !!node.anchor;
     exports.ALIAS = ALIAS;
     exports.DOC = DOC;
     exports.MAP = MAP;
@@ -90,7 +90,7 @@ var require_identity = __commonJS({
     exports.isMap = isMap2;
     exports.isNode = isNode;
     exports.isPair = isPair;
-    exports.isScalar = isScalar;
+    exports.isScalar = isScalar2;
     exports.isSeq = isSeq2;
   }
 });
@@ -103,7 +103,7 @@ var require_visit = __commonJS({
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
     var REMOVE = /* @__PURE__ */ Symbol("remove node");
-    function visit(node, visitor) {
+    function visit2(node, visitor) {
       const visitor_ = initVisitor(visitor);
       if (identity.isDocument(node)) {
         const cd = visit_(null, node.contents, visitor_, Object.freeze([node]));
@@ -112,9 +112,9 @@ var require_visit = __commonJS({
       } else
         visit_(null, node, visitor_, Object.freeze([]));
     }
-    visit.BREAK = BREAK;
-    visit.SKIP = SKIP;
-    visit.REMOVE = REMOVE;
+    visit2.BREAK = BREAK;
+    visit2.SKIP = SKIP;
+    visit2.REMOVE = REMOVE;
     function visit_(key, node, visitor, path) {
       const ctrl = callVisitor(key, node, visitor, path);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
@@ -248,7 +248,7 @@ var require_visit = __commonJS({
         throw new Error(`Cannot replace node with ${pt} parent`);
       }
     }
-    exports.visit = visit;
+    exports.visit = visit2;
     exports.visitAsync = visitAsync;
   }
 });
@@ -258,7 +258,7 @@ var require_directives = __commonJS({
   "../repo/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var visit = require_visit();
+    var visit2 = require_visit();
     var escapeChars = {
       "!": "%21",
       ",": "%2C",
@@ -402,7 +402,7 @@ var require_directives = __commonJS({
         let tagNames;
         if (doc && tagEntries.length > 0 && identity.isNode(doc.contents)) {
           const tags = {};
-          visit.visit(doc.contents, (_key, node) => {
+          visit2.visit(doc.contents, (_key, node) => {
             if (identity.isNode(node) && node.tag)
               tags[node.tag] = true;
           });
@@ -429,7 +429,7 @@ var require_anchors = __commonJS({
   "../repo/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var visit = require_visit();
+    var visit2 = require_visit();
     function anchorIsValid(anchor) {
       if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
         const sa = JSON.stringify(anchor);
@@ -440,7 +440,7 @@ var require_anchors = __commonJS({
     }
     function anchorNames(root) {
       const anchors = /* @__PURE__ */ new Set();
-      visit.visit(root, {
+      visit2.visit(root, {
         Value(_key, node) {
           if (node.anchor)
             anchors.add(node.anchor);
@@ -620,7 +620,7 @@ var require_Alias = __commonJS({
   "../repo/node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
-    var visit = require_visit();
+    var visit2 = require_visit();
     var identity = require_identity();
     var Node = require_Node();
     var toJS = require_toJS();
@@ -646,7 +646,7 @@ var require_Alias = __commonJS({
           nodes = ctx.aliasResolveCache;
         } else {
           nodes = [];
-          visit.visit(doc, {
+          visit2.visit(doc, {
             Node: (_key, node) => {
               if (identity.isAlias(node) || identity.hasAnchor(node))
                 nodes.push(node);
@@ -1111,18 +1111,18 @@ ${indent}${text2.slice(fold + 1, end2)}`;
     }
     function consumeMoreIndentedLines(text2, i, indent) {
       let end = i;
-      let start = i + 1;
-      let ch = text2[start];
+      let start2 = i + 1;
+      let ch = text2[start2];
       while (ch === " " || ch === "	") {
-        if (i < start + indent) {
+        if (i < start2 + indent) {
           ch = text2[++i];
         } else {
           do {
             ch = text2[++i];
           } while (ch && ch !== "\n");
           end = i;
-          start = i + 1;
-          ch = text2[start];
+          start2 = i + 1;
+          ch = text2[start2];
         }
       }
       return end;
@@ -1153,12 +1153,12 @@ var require_stringifyString = __commonJS({
       const strLen = str4.length;
       if (strLen <= limit)
         return false;
-      for (let i = 0, start = 0; i < strLen; ++i) {
+      for (let i = 0, start2 = 0; i < strLen; ++i) {
         if (str4[i] === "\n") {
-          if (i - start > limit)
+          if (i - start2 > limit)
             return true;
-          start = i + 1;
-          if (strLen - start <= limit)
+          start2 = i + 1;
+          if (strLen - start2 <= limit)
             return false;
         }
       }
@@ -1172,19 +1172,19 @@ var require_stringifyString = __commonJS({
       const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
       const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
       let str4 = "";
-      let start = 0;
+      let start2 = 0;
       for (let i = 0, ch = json[i]; ch; ch = json[++i]) {
         if (ch === " " && json[i + 1] === "\\" && json[i + 2] === "n") {
-          str4 += json.slice(start, i) + "\\ ";
+          str4 += json.slice(start2, i) + "\\ ";
           i += 1;
-          start = i;
+          start2 = i;
           ch = "\\";
         }
         if (ch === "\\")
           switch (json[i + 1]) {
             case "u":
               {
-                str4 += json.slice(start, i);
+                str4 += json.slice(start2, i);
                 const code = json.substr(i + 2, 4);
                 switch (code) {
                   case "0000":
@@ -1218,14 +1218,14 @@ var require_stringifyString = __commonJS({
                       str4 += json.substr(i, 6);
                 }
                 i += 5;
-                start = i + 1;
+                start2 = i + 1;
               }
               break;
             case "n":
               if (implicitKey || json[i + 2] === '"' || json.length < minMultiLineLength) {
                 i += 1;
               } else {
-                str4 += json.slice(start, i) + "\n\n";
+                str4 += json.slice(start2, i) + "\n\n";
                 while (json[i + 2] === "\\" && json[i + 3] === "n" && json[i + 4] !== '"') {
                   str4 += "\n";
                   i += 2;
@@ -1234,14 +1234,14 @@ var require_stringifyString = __commonJS({
                 if (json[i + 2] === " ")
                   str4 += "\\";
                 i += 1;
-                start = i + 1;
+                start2 = i + 1;
               }
               break;
             default:
               i += 1;
           }
       }
-      str4 = start ? str4 + json.slice(start) : json;
+      str4 = start2 ? str4 + json.slice(start2) : json;
       return implicitKey ? str4 : foldFlowLines.foldFlowLines(str4, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
     }
     function singleQuotedString(value, ctx) {
@@ -1320,10 +1320,10 @@ ${indent}`) + "'";
         else
           break;
       }
-      let start = value.substring(0, startNlPos < startEnd ? startNlPos + 1 : startEnd);
-      if (start) {
-        value = value.substring(start.length);
-        start = start.replace(/\n+/g, `$&${indent}`);
+      let start2 = value.substring(0, startNlPos < startEnd ? startNlPos + 1 : startEnd);
+      if (start2) {
+        value = value.substring(start2.length);
+        start2 = start2.replace(/\n+/g, `$&${indent}`);
       }
       const indentSize = indent ? "2" : "1";
       let header = (startWithSpace ? indentSize : "") + chomp;
@@ -1341,14 +1341,14 @@ ${indent}`) + "'";
             literalFallback = true;
           };
         }
-        const body = foldFlowLines.foldFlowLines(`${start}${foldedValue}${end}`, indent, foldFlowLines.FOLD_BLOCK, foldOptions);
+        const body = foldFlowLines.foldFlowLines(`${start2}${foldedValue}${end}`, indent, foldFlowLines.FOLD_BLOCK, foldOptions);
         if (!literalFallback)
           return `>${header}
 ${indent}${body}`;
       }
       value = value.replace(/\n+/g, `$&${indent}`);
       return `|${header}
-${indent}${start}${value}${end}`;
+${indent}${start2}${value}${end}`;
     }
     function plainString(item, ctx, onComment, onChompKeep) {
       const { type, value } = item;
@@ -1979,23 +1979,23 @@ ${indent}${line}` : "\n";
         lines2.push(str4);
         linesAtValue = lines2.length;
       }
-      const { start, end } = flowChars;
+      const { start: start2, end } = flowChars;
       if (lines2.length === 0) {
-        return start + end;
+        return start2 + end;
       } else {
         if (!reqNewline) {
           const len = lines2.reduce((sum, line) => sum + line.length + 2, 2);
           reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
         }
         if (reqNewline) {
-          let str4 = start;
+          let str4 = start2;
           for (const line of lines2)
             str4 += line ? `
 ${indentStep}${indent}${line}` : "\n";
           return `${str4}
 ${indent}${end}`;
         } else {
-          return `${start}${fcPadding}${lines2.join(" ")}${fcPadding}${end}`;
+          return `${start2}${fcPadding}${lines2.join(" ")}${fcPadding}${end}`;
         }
       }
     }
@@ -3790,7 +3790,7 @@ var require_resolve_props = __commonJS({
       let newlineAfterProp = null;
       let comma = null;
       let found = null;
-      let start = null;
+      let start2 = null;
       for (const token of tokens) {
         if (reqSpace) {
           if (token.type !== "space" && token.type !== "newline" && token.type !== "comma")
@@ -3842,7 +3842,7 @@ var require_resolve_props = __commonJS({
             if (token.source.endsWith(":"))
               onError(token.offset + token.source.length - 1, "BAD_ALIAS", "Anchor ending in : is ambiguous", true);
             anchor = token;
-            start ?? (start = token.offset);
+            start2 ?? (start2 = token.offset);
             atNewline = false;
             hasSpace = false;
             reqSpace = true;
@@ -3851,7 +3851,7 @@ var require_resolve_props = __commonJS({
             if (tag)
               onError(token, "MULTIPLE_TAGS", "A node can have at most one tag");
             tag = token;
-            start ?? (start = token.offset);
+            start2 ?? (start2 = token.offset);
             atNewline = false;
             hasSpace = false;
             reqSpace = true;
@@ -3899,7 +3899,7 @@ var require_resolve_props = __commonJS({
         tag,
         newlineAfterProp,
         end,
-        start: start ?? end
+        start: start2 ?? end
       };
     }
     exports.resolveProps = resolveProps;
@@ -4001,8 +4001,8 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep: sep2, value } = collItem;
-        const keyProps = resolveProps.resolveProps(start, {
+        const { start: start2, key, sep: sep2, value } = collItem;
+        const keyProps = resolveProps.resolveProps(start2, {
           indicator: "explicit-key-ind",
           next: key ?? sep2?.[0],
           offset,
@@ -4029,14 +4029,14 @@ var require_resolve_block_map = __commonJS({
             continue;
           }
           if (keyProps.newlineAfterProp || utilContainsNewline.containsNewline(key)) {
-            onError(key ?? start[start.length - 1], "MULTILINE_IMPLICIT_KEY", "Implicit keys need to be on a single line");
+            onError(key ?? start2[start2.length - 1], "MULTILINE_IMPLICIT_KEY", "Implicit keys need to be on a single line");
           }
         } else if (keyProps.found?.indent !== bm.indent) {
           onError(offset, "BAD_INDENT", startColMsg);
         }
         ctx.atKey = true;
         const keyStart = keyProps.end;
-        const keyNode = key ? composeNode(ctx, key, keyProps, onError) : composeEmptyNode(ctx, keyStart, start, null, keyProps, onError);
+        const keyNode = key ? composeNode(ctx, key, keyProps, onError) : composeEmptyNode(ctx, keyStart, start2, null, keyProps, onError);
         if (ctx.schema.compat)
           utilFlowIndentCheck.flowIndentCheck(bm.indent, key, onError);
         ctx.atKey = false;
@@ -4106,8 +4106,8 @@ var require_resolve_block_seq = __commonJS({
         ctx.atKey = false;
       let offset = bs.offset;
       let commentEnd = null;
-      for (const { start, value } of bs.items) {
-        const props = resolveProps.resolveProps(start, {
+      for (const { start: start2, value } of bs.items) {
+        const props = resolveProps.resolveProps(start2, {
           indicator: "seq-item-ind",
           next: value,
           offset,
@@ -4128,7 +4128,7 @@ var require_resolve_block_seq = __commonJS({
             continue;
           }
         }
-        const node = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, start, null, props, onError);
+        const node = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, start2, null, props, onError);
         if (ctx.schema.compat)
           utilFlowIndentCheck.flowIndentCheck(bs.indent, value, onError);
         offset = node.range[2];
@@ -4212,8 +4212,8 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i = 0; i < fc.items.length; ++i) {
         const collItem = fc.items[i];
-        const { start, key, sep: sep2, value } = collItem;
-        const props = resolveProps.resolveProps(start, {
+        const { start: start2, key, sep: sep2, value } = collItem;
+        const props = resolveProps.resolveProps(start2, {
           flow: fcName,
           indicator: "explicit-key-ind",
           next: key ?? sep2?.[0],
@@ -4253,7 +4253,7 @@ var require_resolve_flow_collection = __commonJS({
             onError(props.start, "MISSING_CHAR", `Missing , between ${fcName} items`);
           if (props.comment) {
             let prevItemComment = "";
-            loop: for (const st of start) {
+            loop: for (const st of start2) {
               switch (st.type) {
                 case "comma":
                 case "space":
@@ -4286,7 +4286,7 @@ var require_resolve_flow_collection = __commonJS({
         } else {
           ctx.atKey = true;
           const keyStart = props.end;
-          const keyNode = key ? composeNode(ctx, key, props, onError) : composeEmptyNode(ctx, keyStart, start, null, props, onError);
+          const keyNode = key ? composeNode(ctx, key, props, onError) : composeEmptyNode(ctx, keyStart, start2, null, props, onError);
           if (isBlock(key))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
@@ -4449,10 +4449,10 @@ var require_resolve_block_scalar = __commonJS({
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
-      const start = scalar.offset;
+      const start2 = scalar.offset;
       const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
       if (!header)
-        return { value: "", type: null, comment: "", range: [start, start, start] };
+        return { value: "", type: null, comment: "", range: [start2, start2, start2] };
       const type = header.mode === ">" ? Scalar.Scalar.BLOCK_FOLDED : Scalar.Scalar.BLOCK_LITERAL;
       const lines2 = scalar.source ? splitLines(scalar.source) : [];
       let chompStart = lines2.length;
@@ -4465,10 +4465,10 @@ var require_resolve_block_scalar = __commonJS({
       }
       if (chompStart === 0) {
         const value2 = header.chomp === "+" && lines2.length > 0 ? "\n".repeat(Math.max(1, lines2.length - 1)) : "";
-        let end2 = start + header.length;
+        let end2 = start2 + header.length;
         if (scalar.source)
           end2 += scalar.source.length;
-        return { value: value2, type, comment: header.comment, range: [start, end2, end2] };
+        return { value: value2, type, comment: header.comment, range: [start2, end2, end2] };
       }
       let trimIndent = scalar.indent + header.indent;
       let offset = scalar.offset + header.length;
@@ -4549,8 +4549,8 @@ var require_resolve_block_scalar = __commonJS({
         default:
           value += "\n";
       }
-      const end = start + header.length + scalar.source.length;
-      return { value, type, comment: header.comment, range: [start, end, end] };
+      const end = start2 + header.length + scalar.source.length;
+      return { value, type, comment: header.comment, range: [start2, end, end] };
     }
     function parseBlockScalarHeader({ offset, props }, strict, onError) {
       if (props[0].type !== "block-scalar-header") {
@@ -5072,7 +5072,7 @@ var require_compose_doc = __commonJS({
     var composeNode = require_compose_node();
     var resolveEnd = require_resolve_end();
     var resolveProps = require_resolve_props();
-    function composeDoc(options, directives, { offset, start, value, end }, onError) {
+    function composeDoc(options, directives, { offset, start: start2, value, end }, onError) {
       const opts = Object.assign({ _directives: directives }, options);
       const doc = new Document.Document(void 0, opts);
       const ctx = {
@@ -5082,7 +5082,7 @@ var require_compose_doc = __commonJS({
         options: doc.options,
         schema: doc.schema
       };
-      const props = resolveProps.resolveProps(start, {
+      const props = resolveProps.resolveProps(start2, {
         indicator: "doc-start",
         next: value ?? end?.[0],
         offset,
@@ -5095,7 +5095,7 @@ var require_compose_doc = __commonJS({
         if (value && (value.type === "block-map" || value.type === "block-seq") && !props.hasNewline)
           onError(props.end, "MISSING_CHAR", "Block collection cannot start on same line with directives-end marker");
       }
-      doc.contents = value ? composeNode.composeNode(ctx, value, props, onError) : composeNode.composeEmptyNode(ctx, props.end, start, null, props, onError);
+      doc.contents = value ? composeNode.composeNode(ctx, value, props, onError) : composeNode.composeEmptyNode(ctx, props.end, start2, null, props, onError);
       const contentEnd = doc.contents.range[2];
       const re = resolveEnd.resolveEnd(end, contentEnd, false, onError);
       if (re.comment)
@@ -5544,9 +5544,9 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep: sep2, value }) {
+    function stringifyItem({ start: start2, key, sep: sep2, value }) {
       let res = "";
-      for (const st of start)
+      for (const st of start2)
         res += st.source;
       if (key)
         res += stringifyToken(key);
@@ -5568,15 +5568,15 @@ var require_cst_visit = __commonJS({
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
     var REMOVE = /* @__PURE__ */ Symbol("remove item");
-    function visit(cst, visitor) {
+    function visit2(cst, visitor) {
       if ("type" in cst && cst.type === "document")
         cst = { start: cst.start, value: cst.value };
       _visit(Object.freeze([]), cst, visitor);
     }
-    visit.BREAK = BREAK;
-    visit.SKIP = SKIP;
-    visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path) => {
+    visit2.BREAK = BREAK;
+    visit2.SKIP = SKIP;
+    visit2.REMOVE = REMOVE;
+    visit2.itemAtPath = (cst, path) => {
       let item = cst;
       for (const [field, index] of path) {
         const tok = item?.[field];
@@ -5587,8 +5587,8 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path) => {
-      const parent = visit.itemAtPath(cst, path.slice(0, -1));
+    visit2.parentCollection = (cst, path) => {
+      const parent = visit2.itemAtPath(cst, path.slice(0, -1));
       const field = path[path.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
@@ -5619,7 +5619,7 @@ var require_cst_visit = __commonJS({
       }
       return typeof ctrl === "function" ? ctrl(item, path) : ctrl;
     }
-    exports.visit = visit;
+    exports.visit = visit2;
   }
 });
 
@@ -5635,7 +5635,7 @@ var require_cst = __commonJS({
     var FLOW_END = "";
     var SCALAR = "";
     var isCollection = (token) => !!token && "items" in token;
-    var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
+    var isScalar2 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
     function prettyToken(token) {
       switch (token) {
         case BOM:
@@ -5719,7 +5719,7 @@ var require_cst = __commonJS({
     exports.FLOW_END = FLOW_END;
     exports.SCALAR = SCALAR;
     exports.isCollection = isCollection;
-    exports.isScalar = isScalar;
+    exports.isScalar = isScalar2;
     exports.prettyToken = prettyToken;
     exports.tokenType = tokenType;
   }
@@ -6336,8 +6336,8 @@ var require_line_counter = __commonJS({
             return { line: low + 1, col: 1 };
           if (low === 0)
             return { line: 0, col: offset };
-          const start = this.lineStarts[low - 1];
-          return { line: low, col: offset - start + 1 };
+          const start2 = this.lineStarts[low - 1];
+          return { line: low, col: offset - start2 + 1 };
         };
       }
     };
@@ -6717,7 +6717,7 @@ var require_parser = __commonJS({
       *scalar(scalar) {
         if (this.type === "map-value-ind") {
           const prev = getPrevProps(this.peek(2));
-          const start = getFirstKeyStartProps(prev);
+          const start2 = getFirstKeyStartProps(prev);
           let sep2;
           if (scalar.end) {
             sep2 = scalar.end;
@@ -6729,7 +6729,7 @@ var require_parser = __commonJS({
             type: "block-map",
             offset: scalar.offset,
             indent: scalar.indent,
-            items: [{ start, key: scalar, sep: sep2 }]
+            items: [{ start: start2, key: scalar, sep: sep2 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -6804,7 +6804,7 @@ var require_parser = __commonJS({
         if (this.indent >= map.indent) {
           const atMapIndent = !this.onKeyLine && this.indent === map.indent;
           const atNextItem = atMapIndent && (it.sep || it.explicitKey) && this.type !== "seq-item-ind";
-          let start = [];
+          let start2 = [];
           if (atNextItem && it.sep && !it.value) {
             const nl = [];
             for (let i = 0; i < it.sep.length; ++i) {
@@ -6824,14 +6824,14 @@ var require_parser = __commonJS({
               }
             }
             if (nl.length >= 2)
-              start = it.sep.splice(nl[1]);
+              start2 = it.sep.splice(nl[1]);
           }
           switch (this.type) {
             case "anchor":
             case "tag":
               if (atNextItem || it.value) {
-                start.push(this.sourceToken);
-                map.items.push({ start });
+                start2.push(this.sourceToken);
+                map.items.push({ start: start2 });
                 this.onKeyLine = true;
               } else if (it.sep) {
                 it.sep.push(this.sourceToken);
@@ -6844,8 +6844,8 @@ var require_parser = __commonJS({
                 it.start.push(this.sourceToken);
                 it.explicitKey = true;
               } else if (atNextItem || it.value) {
-                start.push(this.sourceToken);
-                map.items.push({ start, explicitKey: true });
+                start2.push(this.sourceToken);
+                map.items.push({ start: start2, explicitKey: true });
               } else {
                 this.stack.push({
                   type: "block-map",
@@ -6862,12 +6862,12 @@ var require_parser = __commonJS({
                   if (includesToken(it.start, "newline")) {
                     Object.assign(it, { key: null, sep: [this.sourceToken] });
                   } else {
-                    const start2 = getFirstKeyStartProps(it.start);
+                    const start3 = getFirstKeyStartProps(it.start);
                     this.stack.push({
                       type: "block-map",
                       offset: this.offset,
                       indent: this.indent,
-                      items: [{ start: start2, key: null, sep: [this.sourceToken] }]
+                      items: [{ start: start3, key: null, sep: [this.sourceToken] }]
                     });
                   }
                 } else if (it.value) {
@@ -6877,10 +6877,10 @@ var require_parser = __commonJS({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start, key: null, sep: [this.sourceToken] }]
+                    items: [{ start: start2, key: null, sep: [this.sourceToken] }]
                   });
                 } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
-                  const start2 = getFirstKeyStartProps(it.start);
+                  const start3 = getFirstKeyStartProps(it.start);
                   const key = it.key;
                   const sep2 = it.sep;
                   sep2.push(this.sourceToken);
@@ -6890,10 +6890,10 @@ var require_parser = __commonJS({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep: sep2 }]
+                    items: [{ start: start3, key, sep: sep2 }]
                   });
-                } else if (start.length > 0) {
-                  it.sep = it.sep.concat(start, this.sourceToken);
+                } else if (start2.length > 0) {
+                  it.sep = it.sep.concat(start2, this.sourceToken);
                 } else {
                   it.sep.push(this.sourceToken);
                 }
@@ -6901,7 +6901,7 @@ var require_parser = __commonJS({
                 if (!it.sep) {
                   Object.assign(it, { key: null, sep: [this.sourceToken] });
                 } else if (it.value || atNextItem) {
-                  map.items.push({ start, key: null, sep: [this.sourceToken] });
+                  map.items.push({ start: start2, key: null, sep: [this.sourceToken] });
                 } else if (includesToken(it.sep, "map-value-ind")) {
                   this.stack.push({
                     type: "block-map",
@@ -6921,7 +6921,7 @@ var require_parser = __commonJS({
             case "double-quoted-scalar": {
               const fs = this.flowScalar(this.type);
               if (atNextItem || it.value) {
-                map.items.push({ start, key: fs, sep: [] });
+                map.items.push({ start: start2, key: fs, sep: [] });
                 this.onKeyLine = true;
               } else if (it.sep) {
                 this.stack.push(fs);
@@ -6945,7 +6945,7 @@ var require_parser = __commonJS({
                     return;
                   }
                 } else if (atMapIndent) {
-                  map.items.push({ start });
+                  map.items.push({ start: start2 });
                 }
                 this.stack.push(bv);
                 return;
@@ -7082,7 +7082,7 @@ var require_parser = __commonJS({
             yield* this.step();
           } else if (this.type === "map-value-ind" && parent.type !== "flow-collection") {
             const prev = getPrevProps(parent);
-            const start = getFirstKeyStartProps(prev);
+            const start2 = getFirstKeyStartProps(prev);
             fixFlowSeqItems(fc);
             const sep2 = fc.end.splice(1, fc.end.length);
             sep2.push(this.sourceToken);
@@ -7090,7 +7090,7 @@ var require_parser = __commonJS({
               type: "block-map",
               offset: fc.offset,
               indent: fc.indent,
-              items: [{ start, key: fc, sep: sep2 }]
+              items: [{ start: start2, key: fc, sep: sep2 }]
             };
             this.onKeyLine = true;
             this.stack[this.stack.length - 1] = map;
@@ -7149,35 +7149,35 @@ var require_parser = __commonJS({
           case "explicit-key-ind": {
             this.onKeyLine = true;
             const prev = getPrevProps(parent);
-            const start = getFirstKeyStartProps(prev);
-            start.push(this.sourceToken);
+            const start2 = getFirstKeyStartProps(prev);
+            start2.push(this.sourceToken);
             return {
               type: "block-map",
               offset: this.offset,
               indent: this.indent,
-              items: [{ start, explicitKey: true }]
+              items: [{ start: start2, explicitKey: true }]
             };
           }
           case "map-value-ind": {
             this.onKeyLine = true;
             const prev = getPrevProps(parent);
-            const start = getFirstKeyStartProps(prev);
+            const start2 = getFirstKeyStartProps(prev);
             return {
               type: "block-map",
               offset: this.offset,
               indent: this.indent,
-              items: [{ start, key: null, sep: [this.sourceToken] }]
+              items: [{ start: start2, key: null, sep: [this.sourceToken] }]
             };
           }
         }
         return null;
       }
-      atIndentedComment(start, indent) {
+      atIndentedComment(start2, indent) {
         if (this.type !== "comment")
           return false;
         if (this.indent <= indent)
           return false;
-        return start.every((st) => st.type === "newline" || st.type === "space");
+        return start2.every((st) => st.type === "newline" || st.type === "space");
       }
       *documentEnd(docEnd) {
         if (this.type !== "doc-mode") {
@@ -7335,7 +7335,7 @@ var require_dist = __commonJS({
     var lineCounter = require_line_counter();
     var parser = require_parser();
     var publicApi = require_public_api();
-    var visit = require_visit();
+    var visit2 = require_visit();
     exports.Composer = composer.Composer;
     exports.Document = Document.Document;
     exports.Schema = Schema.Schema;
@@ -7363,8 +7363,8 @@ var require_dist = __commonJS({
     exports.parseAllDocuments = publicApi.parseAllDocuments;
     exports.parseDocument = publicApi.parseDocument;
     exports.stringify = publicApi.stringify;
-    exports.visit = visit.visit;
-    exports.visitAsync = visit.visitAsync;
+    exports.visit = visit2.visit;
+    exports.visitAsync = visit2.visitAsync;
   }
 });
 
@@ -9476,7 +9476,7 @@ var require_extension = __commonJS({
       let inQuotes = false;
       let extensionName;
       let paramName;
-      let start = -1;
+      let start2 = -1;
       let code = -1;
       let end = -1;
       let i = 0;
@@ -9484,45 +9484,45 @@ var require_extension = __commonJS({
         code = header.charCodeAt(i);
         if (extensionName === void 0) {
           if (end === -1 && tokenChars[code] === 1) {
-            if (start === -1) start = i;
+            if (start2 === -1) start2 = i;
           } else if (i !== 0 && (code === 32 || code === 9)) {
-            if (end === -1 && start !== -1) end = i;
+            if (end === -1 && start2 !== -1) end = i;
           } else if (code === 59 || code === 44) {
-            if (start === -1) {
+            if (start2 === -1) {
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
             if (end === -1) end = i;
-            const name = header.slice(start, end);
+            const name = header.slice(start2, end);
             if (code === 44) {
               push(offers, name, params);
               params = /* @__PURE__ */ Object.create(null);
             } else {
               extensionName = name;
             }
-            start = end = -1;
+            start2 = end = -1;
           } else {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
         } else if (paramName === void 0) {
           if (end === -1 && tokenChars[code] === 1) {
-            if (start === -1) start = i;
+            if (start2 === -1) start2 = i;
           } else if (code === 32 || code === 9) {
-            if (end === -1 && start !== -1) end = i;
+            if (end === -1 && start2 !== -1) end = i;
           } else if (code === 59 || code === 44) {
-            if (start === -1) {
+            if (start2 === -1) {
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
             if (end === -1) end = i;
-            push(params, header.slice(start, end), true);
+            push(params, header.slice(start2, end), true);
             if (code === 44) {
               push(offers, extensionName, params);
               params = /* @__PURE__ */ Object.create(null);
               extensionName = void 0;
             }
-            start = end = -1;
-          } else if (code === 61 && start !== -1 && end === -1) {
-            paramName = header.slice(start, i);
-            start = end = -1;
+            start2 = end = -1;
+          } else if (code === 61 && start2 !== -1 && end === -1) {
+            paramName = header.slice(start2, i);
+            start2 = end = -1;
           } else {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
@@ -9531,13 +9531,13 @@ var require_extension = __commonJS({
             if (tokenChars[code] !== 1) {
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
-            if (start === -1) start = i;
+            if (start2 === -1) start2 = i;
             else if (!mustUnescape) mustUnescape = true;
             isEscaping = false;
           } else if (inQuotes) {
             if (tokenChars[code] === 1) {
-              if (start === -1) start = i;
-            } else if (code === 34 && start !== -1) {
+              if (start2 === -1) start2 = i;
+            } else if (code === 34 && start2 !== -1) {
               inQuotes = false;
               end = i;
             } else if (code === 92) {
@@ -9548,15 +9548,15 @@ var require_extension = __commonJS({
           } else if (code === 34 && header.charCodeAt(i - 1) === 61) {
             inQuotes = true;
           } else if (end === -1 && tokenChars[code] === 1) {
-            if (start === -1) start = i;
-          } else if (start !== -1 && (code === 32 || code === 9)) {
+            if (start2 === -1) start2 = i;
+          } else if (start2 !== -1 && (code === 32 || code === 9)) {
             if (end === -1) end = i;
           } else if (code === 59 || code === 44) {
-            if (start === -1) {
+            if (start2 === -1) {
               throw new SyntaxError(`Unexpected character at index ${i}`);
             }
             if (end === -1) end = i;
-            let value = header.slice(start, end);
+            let value = header.slice(start2, end);
             if (mustUnescape) {
               value = value.replace(/\\/g, "");
               mustUnescape = false;
@@ -9568,17 +9568,17 @@ var require_extension = __commonJS({
               extensionName = void 0;
             }
             paramName = void 0;
-            start = end = -1;
+            start2 = end = -1;
           } else {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
         }
       }
-      if (start === -1 || inQuotes || code === 32 || code === 9) {
+      if (start2 === -1 || inQuotes || code === 32 || code === 9) {
         throw new SyntaxError("Unexpected end of input");
       }
       if (end === -1) end = i;
-      const token = header.slice(start, end);
+      const token = header.slice(start2, end);
       if (extensionName === void 0) {
         push(offers, token, params);
       } else {
@@ -10653,34 +10653,34 @@ var require_subprotocol = __commonJS({
     var { tokenChars } = require_validation();
     function parse2(header) {
       const protocols = /* @__PURE__ */ new Set();
-      let start = -1;
+      let start2 = -1;
       let end = -1;
       let i = 0;
       for (i; i < header.length; i++) {
         const code = header.charCodeAt(i);
         if (end === -1 && tokenChars[code] === 1) {
-          if (start === -1) start = i;
+          if (start2 === -1) start2 = i;
         } else if (i !== 0 && (code === 32 || code === 9)) {
-          if (end === -1 && start !== -1) end = i;
+          if (end === -1 && start2 !== -1) end = i;
         } else if (code === 44) {
-          if (start === -1) {
+          if (start2 === -1) {
             throw new SyntaxError(`Unexpected character at index ${i}`);
           }
           if (end === -1) end = i;
-          const protocol2 = header.slice(start, end);
+          const protocol2 = header.slice(start2, end);
           if (protocols.has(protocol2)) {
             throw new SyntaxError(`The "${protocol2}" subprotocol is duplicated`);
           }
           protocols.add(protocol2);
-          start = end = -1;
+          start2 = end = -1;
         } else {
           throw new SyntaxError(`Unexpected character at index ${i}`);
         }
       }
-      if (start === -1 || end !== -1) {
+      if (start2 === -1 || end !== -1) {
         throw new SyntaxError("Unexpected end of input");
       }
-      const protocol = header.slice(start, i);
+      const protocol = header.slice(start2, i);
       if (protocols.has(protocol)) {
         throw new SyntaxError(`The "${protocol}" subprotocol is duplicated`);
       }
@@ -11724,11 +11724,11 @@ function sessionPreview(events, limit, hasEarlier) {
   const starts = [];
   const results = /* @__PURE__ */ new Map();
   const key = (event) => JSON.stringify([event.parentCallId ?? null, event.callId]);
-  let start = 0;
+  let start2 = 0;
   for (let i = 0; i < events.length; i += 1) {
     const event = events[i];
-    if (event.type === "turn.start") start = i;
-    starts.push(start);
+    if (event.type === "turn.start") start2 = i;
+    starts.push(start2);
     if (event.type === "tool.result") results.set(key(event), i);
   }
   let cut = starts[Math.max(0, events.length - limit)];
@@ -16154,7 +16154,25 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
   const files = credentialStoreFiles(home);
   const filesFor = (ref) => ref.startsWith("CHANNEL_") ? [path] : files;
   const parse2 = (text2) => {
-    const doc = (0, import_yaml.parseDocument)(text2);
+    const doc = (0, import_yaml.parseDocument)(text2, { uniqueKeys: false });
+    let duplicate = false;
+    if (!doc.errors.length) (0, import_yaml.visit)(doc, {
+      Map(_, map) {
+        const seen = /* @__PURE__ */ new Set();
+        for (const { key } of map.items) {
+          const value = (0, import_yaml.isScalar)(key) ? key.value : key;
+          if (seen.has(value) && !Number.isNaN(value)) {
+            duplicate = true;
+            return import_yaml.visit.BREAK;
+          }
+          seen.add(value);
+        }
+      }
+    });
+    if (duplicate) {
+      debug("dsh-tui: duplicate key in channel token store; refusing to touch it");
+      return void 0;
+    }
     if (doc.errors.length > 0) {
       debug("dsh-tui: channel token store is not valid YAML (" + doc.errors.length + " parse errors); refusing to touch it");
       return void 0;
@@ -16179,7 +16197,7 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
     if (refs === void 0) return void 0;
     return (0, import_yaml.isMap)(refs) ? refs : null;
   };
-  const refsAt = (file) => {
+  const refsAt = (file, checked2) => {
     let fd;
     try {
       fd = openSync3(file, "r");
@@ -16196,14 +16214,14 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
         }
       }
       const text2 = readFileSync6(fd, "utf8");
-      const doc = parse2(text2);
+      const doc = checked2?.text === text2 ? checked2.doc : parse2(text2);
       if (!doc) return void 0;
       const refs = refsOf(doc);
       if (!refs) refsWindows.set(file, { stamp, offset: 0, length: 0 });
       else if (refs.range && !doc.directives?.yaml.explicit) {
         const [first, end] = refs.range;
-        const start = refs.flow ? first : text2.lastIndexOf("\n", first - 1) + 1;
-        refsWindows.set(file, { stamp, offset: Buffer.byteLength(text2.slice(0, start)), length: Buffer.byteLength(text2.slice(start, end)) });
+        const start2 = refs.flow ? first : text2.lastIndexOf("\n", first - 1) + 1;
+        refsWindows.set(file, { stamp, offset: Buffer.byteLength(text2.slice(0, start2)), length: Buffer.byteLength(text2.slice(start2, end)) });
       }
       return refs ?? void 0;
     } catch (error) {
@@ -16215,9 +16233,12 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
     }
   };
   const commit = (next) => {
+    const doc = parse2(next);
+    if (!doc || !next) return;
     try {
       writeFileAtomic(home, FILE3, next);
       refsWindows.delete(path);
+      refsAt(path, { text: next, doc });
     } catch (error) {
       debug("dsh-tui: channel token write failed (" + (error instanceof Error ? error.message : String(error)) + ")");
     }
@@ -16231,6 +16252,7 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
       return void 0;
     },
     write: (ref, value) => {
+      if (refsWindows.has(path) && refsAt(path)?.get(ref) === value) return;
       const doc = load(path);
       if (doc === void 0) return;
       const refs = refsOf(doc);
@@ -16238,16 +16260,13 @@ function fileChannelTokens(home = dshHomeDir(), debug = () => void 0) {
         debug("dsh-tui: channel token store refs is not a mapping; refusing to write");
         return;
       }
+      if (refs?.get(ref) === value) return;
       if (refs === void 0) doc.set("refs", { [ref]: value });
       else refs.set(ref, value);
-      const next = doc.toString({ lineWidth: 0 });
-      if ((0, import_yaml.parseDocument)(next).errors.length > 0) {
-        debug("dsh-tui: channel token write self-check failed; refusing to commit");
-        return;
-      }
-      if (next !== "") commit(next);
+      commit(doc.toString({ lineWidth: 0 }));
     },
     erase: (ref) => {
+      if (refsWindows.has(path) && !refsAt(path)?.has(ref)) return;
       const doc = load(path);
       if (doc === void 0) return;
       const refs = refsOf(doc);
@@ -17540,13 +17559,13 @@ function createClaudePermissionBridge(deps) {
 import { statSync as statSync6 } from "node:fs";
 function createClaudeTranscriptHistory(deps) {
   const debug = deps.debug ?? (() => void 0);
-  const sessionIdOf = () => typeof deps.sessionId === "function" ? deps.sessionId() : deps.sessionId;
-  let boundId = sessionIdOf();
+  const sessionIdOf2 = () => typeof deps.sessionId === "function" ? deps.sessionId() : deps.sessionId;
+  let boundId = sessionIdOf2();
   let path;
   let cursor = deps.compactedFrom === void 0 ? "done" : "start";
   let parsed;
   const follow = () => {
-    const id = sessionIdOf();
+    const id = sessionIdOf2();
     if (id === boundId) return;
     boundId = id;
     path = void 0;
@@ -18360,16 +18379,16 @@ function readTaskOutputTail(reported, taskId, roots = taskOutputRoots()) {
     const stat2 = fstatSync3(fd);
     if (!stat2.isFile()) throw new Error(claudeText("claude-task-output-refused", { id: taskId }));
     const length = Math.min(stat2.size, TASK_OUTPUT_TAIL_BYTES);
-    const start = stat2.size - length;
+    const start2 = stat2.size - length;
     const buffer = Buffer.alloc(length);
     let read = 0;
     while (read < length) {
-      const n = readSync4(fd, buffer, read, length - read, start + read);
+      const n = readSync4(fd, buffer, read, length - read, start2 + read);
       if (n === 0) break;
       read += n;
     }
     const text2 = buffer.subarray(0, read).toString("utf8");
-    if (start === 0) return text2;
+    if (start2 === 0) return text2;
     const newline = text2.indexOf("\n");
     return newline === -1 ? "" : text2.slice(newline + 1);
   } finally {
@@ -19140,15 +19159,15 @@ function channelStartNotices(channel, settingsEnv) {
   }
   return notices2;
 }
-function startModeNotices(start, prefs) {
+function startModeNotices(start2, prefs) {
   const notices2 = [];
-  if (start.downgradedFrom !== void 0) notices2.push(claudeText("claude-start-mode-downgraded", { mode: start.downgradedFrom }));
-  if (start.source === "env") notices2.push(claudeText("claude-start-mode-env", { mode: start.mode }));
-  if (start.bypassNotCarried === true) {
+  if (start2.downgradedFrom !== void 0) notices2.push(claudeText("claude-start-mode-downgraded", { mode: start2.downgradedFrom }));
+  if (start2.source === "env") notices2.push(claudeText("claude-start-mode-env", { mode: start2.mode }));
+  if (start2.bypassNotCarried === true) {
     prefs.write({ permissionMode: null });
     notices2.push(claudeText("claude-start-mode-bypass-not-carried"));
   }
-  if (start.ignoredOverride !== void 0) notices2.push(claudeText("claude-start-mode-env-ignored", { mode: start.ignoredOverride }));
+  if (start2.ignoredOverride !== void 0) notices2.push(claudeText("claude-start-mode-env-ignored", { mode: start2.ignoredOverride }));
   return notices2;
 }
 async function loadClaudeTranscript(sdk, target, fallbackCwd, debug = () => void 0) {
@@ -19390,7 +19409,7 @@ ${found.hint}`,
     const cwd = resumed?.cwd ?? (target.kind === "create" ? target.cwd : host.cwd);
     const prefs = host.dataDir === void 0 ? memoryClaudePrefs() : fileClaudePrefs(host.dataDir, (message) => host.debug(message));
     const effectiveEnv = hostClaudeEnv(host);
-    const [executable, start] = await Promise.all([
+    const [executable, start2] = await Promise.all([
       resolveClaudeExecutable(effectiveEnv, {
         ...host.executableOverride === void 0 ? {} : { executableOverride: host.executableOverride },
         cwd,
@@ -19436,7 +19455,7 @@ ${found.hint}`,
       startNotices.push(refreshFailedNotice(error));
       plan = await resolveClaudeAuth(baseEnv, void 0, { settings });
     }
-    startNotices.push(...startModeNotices(start, prefs));
+    startNotices.push(...startModeNotices(start2, prefs));
     if (sdkVersionDrift(sdkVersion) !== void 0) startNotices.push(claudeText("claude-sdk-drift", { version: sdkVersion ?? "", validated: VALIDATED_SDK_VERSION }));
     return openClaudeSession({
       sdk,
@@ -19444,7 +19463,7 @@ ${found.hint}`,
       cwd,
       sessionId: target.kind === "resume" ? target.sessionId : randomUUID2(),
       ...resumed === void 0 ? {} : { resume: resumed.replay },
-      start,
+      start: start2,
       executable,
       env: baseEnv,
       auth: {
@@ -20782,7 +20801,7 @@ function warningNotice(method, params) {
   const body = details === void 0 ? message : `${message} ${details}`;
   return { type: "notice", level: "warning", key: `${method}:${digest(message)}`, text: body };
 }
-function turnEndReason(turn) {
+function turnEndReason(turn, terminal) {
   switch (str3(turn.status)) {
     case "completed":
       return { kind: "completed" };
@@ -20790,8 +20809,9 @@ function turnEndReason(turn) {
       return { kind: "interrupted" };
     case "failed": {
       const error = rec4(turn.error);
-      const category = errorCategory(error?.codexErrorInfo);
-      return { kind: "error", message: str3(error?.message) ?? codexText("codex-turn-failed"), ...category === void 0 ? {} : { category } };
+      const category = errorCategory(error?.codexErrorInfo ?? terminal?.codexErrorInfo);
+      const message = str3(error?.message)?.trim() || str3(terminal?.message)?.trim() || str3(error?.additionalDetails)?.trim() || str3(terminal?.additionalDetails)?.trim() || codexText("codex-turn-failed");
+      return { kind: "error", message, ...category === void 0 ? {} : { category } };
     }
     default:
       return { kind: "other", label: str3(turn.status) ?? "unknown" };
@@ -21646,15 +21666,15 @@ function replayTurns(turns, ctx) {
     if (id !== void 0) ctx.turnId = id;
     const startedAt = num3(turn.startedAt);
     const completedAt = num3(turn.completedAt);
-    const start = startedAt === void 0 ? ctx.now() : startedAt * 1e3;
-    const end = completedAt === void 0 ? start : completedAt * 1e3;
+    const start2 = startedAt === void 0 ? ctx.now() : startedAt * 1e3;
+    const end = completedAt === void 0 ? start2 : completedAt * 1e3;
     const running = str3(turn.status) === "inProgress";
     for (const entry of arr3(turn.items)) {
       const item = rec4(entry);
       if (item === void 0) continue;
-      out.push(...itemEvents(item, "started", ctx, start));
+      out.push(...itemEvents(item, "started", ctx, start2));
       if (running && str3(item.status) === "inProgress") continue;
-      out.push(...itemEvents(item, "completed", ctx, start));
+      out.push(...itemEvents(item, "completed", ctx, start2));
     }
     if (!running) closeTurn(ctx, out, turnEndReason(turn), end);
   }
@@ -22685,10 +22705,10 @@ function createLineSplitter(onLine, onOversize, maxLine = MAX_LINE_BYTES) {
   let skipping = false;
   return {
     push(chunk) {
-      let start = 0;
-      for (let index = chunk.indexOf("\n"); index !== -1; index = chunk.indexOf("\n", start)) {
-        const piece = chunk.slice(start, index);
-        start = index + 1;
+      let start2 = 0;
+      for (let index = chunk.indexOf("\n"); index !== -1; index = chunk.indexOf("\n", start2)) {
+        const piece = chunk.slice(start2, index);
+        start2 = index + 1;
         if (skipping) {
           skipping = false;
           partial = "";
@@ -22701,7 +22721,7 @@ function createLineSplitter(onLine, onOversize, maxLine = MAX_LINE_BYTES) {
         else if (trimmed !== "") onLine(trimmed);
       }
       if (skipping) return;
-      partial += chunk.slice(start);
+      partial += chunk.slice(start2);
       if (partial.length > maxLine) {
         onOversize(partial.length);
         partial = "";
@@ -22916,10 +22936,10 @@ function createCodexHub(settings, deps = {}) {
     }
     return void 0;
   };
-  const eachSink = (visit) => {
+  const eachSink = (visit2) => {
     for (const sink of [...new Set(sinks.values())]) {
       try {
-        visit(sink);
+        visit2(sink);
       } catch (error) {
         debug(`codex hub: sink callback threw (${errorText2(error)})`);
       }
@@ -23312,10 +23332,12 @@ function todoStatus(status) {
 }
 function createLiveTranslator(ctx, settings, sandboxAvailable) {
   let contextWindow;
+  let terminal;
   const turnNumbers = /* @__PURE__ */ new Map();
   const closedTurns = /* @__PURE__ */ new Set();
   const markClosed = (id) => {
     if (id === void 0 || id === "") return;
+    if (terminal?.id === id) terminal = void 0;
     closedTurns.add(id);
     if (closedTurns.size > 64) closedTurns.delete(closedTurns.values().next().value);
   };
@@ -23342,7 +23364,7 @@ function createLiveTranslator(ctx, settings, sandboxAvailable) {
         const id = str3(turn.id);
         if (id !== void 0 && closedTurns.has(id)) return out;
         if (id !== void 0 && !ctx.turnOpen) ctx.turnId = id;
-        closeTurn(ctx, out, turnEndReason(turn), now2);
+        closeTurn(ctx, out, turnEndReason(turn, terminal && terminal.id === id ? terminal.error : void 0), now2);
         if (id !== void 0) {
           turnNumbers.set(id, ctx.turn);
           if (turnNumbers.size > 64) turnNumbers.delete(turnNumbers.keys().next().value);
@@ -23486,6 +23508,8 @@ function createLiveTranslator(ctx, settings, sandboxAvailable) {
         return out;
       }
       case NOTIFY.error: {
+        const error = rec4(params.error);
+        if (params.willRetry === false && turnOf && error) terminal = { id: turnOf, error };
         const notice = retryNotice(params);
         if (notice !== void 0) out.push(notice);
         return out;
@@ -24217,7 +24241,7 @@ function createCodexControls(deps) {
   }
   const models = async ({ refresh = false } = {}) => {
     if (refresh) catalog.rows = void 0;
-    catalog.rows ??= (async () => {
+    const request = catalog.rows ??= (async () => {
       const collected = [];
       let cursor;
       do {
@@ -24226,11 +24250,13 @@ function createCodexControls(deps) {
         cursor = str3(answer?.nextCursor) ?? void 0;
       } while (cursor !== void 0 && cursor !== "");
       return collected;
-    })().catch((error) => {
-      catalog.rows = void 0;
+    })();
+    const result = await request.catch((error) => {
+      if (catalog.rows === request) catalog.rows = void 0;
       throw error;
     });
-    rows = await catalog.rows;
+    if (catalog.rows !== request) return catalog.rows ? models() : [];
+    rows = result;
     const options = rows.filter((row) => row.hidden !== true).flatMap((row) => {
       const id = str3(row.model) ?? str3(row.id);
       return id === void 0 ? [] : [{ id, label: str3(row.displayName) ?? id, ...str3(row.description) === void 0 ? {} : { description: str3(row.description) } }];
@@ -24909,7 +24935,7 @@ function createCodexSideQuery(deps) {
           };
           detach = deps.hub.attach(childId, sink);
           timer = deps.clock.setTimeout(abort, 12e4);
-          const start = rec4(await deps.hub.call(CLIENT.turnStart, {
+          const start2 = rec4(await deps.hub.call(CLIENT.turnStart, {
             threadId: childId,
             clientUserMessageId: randomUUID6(),
             input: [{ type: "text", text: prompt, text_elements: [] }],
@@ -24919,7 +24945,7 @@ function createCodexSideQuery(deps) {
             effort: deps.settings.effort,
             collaborationMode: { mode: "default", settings: { model: deps.settings.model, reasoning_effort: deps.settings.effort, developer_instructions: "Answer only; do not use tools or execute the plan." } }
           }));
-          turnId ??= str3(rec4(start?.turn)?.id);
+          turnId ??= str3(rec4(start2?.turn)?.id);
           if (signal.aborted || closed || deps.closed()) abort();
           return await result;
         } catch (error) {
@@ -27289,21 +27315,21 @@ function lines(onLine) {
   let partial = "";
   let dropping = false;
   return (chunk) => {
-    let start = 0;
+    let start2 = 0;
     let at = chunk.indexOf("\n");
     while (at >= 0) {
-      const line = !dropping && partial.length + at - start <= MAX_LINE ? (partial + chunk.slice(start, at)).trim() : "";
+      const line = !dropping && partial.length + at - start2 <= MAX_LINE ? (partial + chunk.slice(start2, at)).trim() : "";
       partial = "";
       dropping = false;
       if (line !== "") onLine(line);
-      start = at + 1;
-      at = chunk.indexOf("\n", start);
+      start2 = at + 1;
+      at = chunk.indexOf("\n", start2);
     }
     if (!dropping) {
-      if (partial.length + chunk.length - start > MAX_LINE) {
+      if (partial.length + chunk.length - start2 > MAX_LINE) {
         partial = "";
         dropping = true;
-      } else partial += chunk.slice(start);
+      } else partial += chunk.slice(start2);
     }
   };
 }
@@ -27586,7 +27612,8 @@ function createAcpCatalog(backendId, agentKey, getContext) {
         if (supportsAcpList(init)) borrowed = { connection, init };
       }
       if (borrowed === void 0 && (live2 || discovery.init !== void 0 && !supportsAcpList(discovery.init))) return Promise.resolve([]);
-      return withAcpAgent({ ...launch, env }, host, async (connection, init, signal) => {
+      return withAcpAgent({ ...launch, env }, host, async (connection, init, timeout) => {
+        const signal = discovery.login ? AbortSignal.any([timeout, discovery.login.signal]) : timeout;
         discovery.init = init;
         if (!supportsAcpList(init)) return [];
         const cwd = scope.allProjects === true ? void 0 : scope.cwd ?? host.cwd;
@@ -27631,6 +27658,129 @@ function createAcpCatalog(backendId, agentKey, getContext) {
 // src/backends/acp/session.ts
 import { randomUUID as randomUUID9 } from "node:crypto";
 import { homedir as homedir8 } from "node:os";
+
+// src/backends/acp/agy-pool.ts
+import { isDeepStrictEqual } from "node:util";
+var pools = /* @__PURE__ */ new WeakMap();
+var sessionIdOf = (params) => {
+  const id = params?.sessionId;
+  return typeof id === "string" ? id : "";
+};
+function start(pool, launch, owner, method) {
+  const routes = /* @__PURE__ */ new Set();
+  const find = (id) => [...routes].find((route) => route.id === id);
+  const rpc = new AcpConnection(launch, {
+    notification(name, params) {
+      if (name !== "session/update") return;
+      const id = sessionIdOf(params);
+      const route = id && find(id);
+      if (route) route.handlers.notification(name, params);
+      else if (id) find("")?.early.push(params);
+    },
+    request(name, params) {
+      const id = sessionIdOf(params);
+      const route = id ? find(id) : routes.size === 1 ? routes.values().next().value : void 0;
+      if (route) return route.handlers.request(name, params);
+      if (name === "elicitation/create") return Promise.resolve({ action: "cancel" });
+      if (name === "session/request_permission") return Promise.resolve({ outcome: { outcome: "cancelled" } });
+      return Promise.reject(new AcpRpcError(-32601, "Unsupported ACP request"));
+    },
+    stderr: (line) => routes.values().next().value?.handlers.stderr(line),
+    exit(info) {
+      pool.delete(worker);
+      for (const route of routes) route.handlers.exit(info);
+      routes.clear();
+    }
+  });
+  const worker = { launch, owner, method, rpc, routes };
+  return worker;
+}
+function leaseAgy(discovery, launch, host, method, id, handlers, loggedOut) {
+  const pool = pools.get(discovery) ?? /* @__PURE__ */ new Set();
+  pools.set(discovery, pool);
+  const owner = host.dataDir ?? host;
+  const worker = [...pool].find((w) => w.owner === owner && w.method === method && w.rpc.alive && isDeepStrictEqual(w.launch, launch) && ![...w.routes].some((route2) => route2.id === id)) ?? start(pool, launch, owner, method);
+  const { rpc, routes } = worker;
+  const route = {
+    id,
+    handlers,
+    loggedOut,
+    early: [],
+    opened: false,
+    forget: () => discovery.connections?.delete(client)
+  };
+  routes.add(route);
+  const retire = () => {
+    pool.delete(worker);
+    worker.retired = true;
+    for (const session of routes) session.forget();
+  };
+  const stop = new AbortController();
+  let closing;
+  const release = async () => {
+    if (!routes.has(route)) return;
+    stop.abort();
+    handlers.exit({ code: null, signal: null });
+    if (routes.size === 1) pool.delete(worker);
+    if (route.opened && worker.init && rpc.alive) {
+      try {
+        await rpc.request("session/close", { sessionId: route.id }, void 0, void 0, AbortSignal.timeout(4e3));
+      } catch {
+        retire();
+        host.warn("agy: session/close failed, retiring shared process");
+      }
+    }
+    routes.delete(route);
+    if (routes.size === 0) await rpc.close();
+  };
+  const client = {
+    get alive() {
+      return !stop.signal.aborted && rpc.alive;
+    },
+    request(name, params, receive, reject, signal) {
+      return rpc.request(name, params, (result) => {
+        if (name === "session/new" || name === "session/load" || name === "session/resume") {
+          const returned = sessionIdOf(result);
+          if (returned && (route.id && route.id !== returned || [...routes].some((r) => r !== route && r.id === returned))) {
+            throw new Error("agy returned a different or already open session id");
+          }
+          route.id ||= returned;
+          route.opened = !!route.id;
+          for (const update of route.early) if (sessionIdOf(update) === route.id) handlers.notification("session/update", update);
+          route.early.length = 0;
+        }
+        if (name === "logout") {
+          retire();
+          for (const other of routes) if (other !== route) other.loggedOut();
+        }
+        receive?.(result);
+      }, reject, signal ? AbortSignal.any([signal, stop.signal]) : stop.signal);
+    },
+    notify(name, params) {
+      if (client.alive) rpc.notify(name, params);
+    },
+    close() {
+      return closing ??= release();
+    },
+    finish(info) {
+      handlers.exit(info);
+    }
+  };
+  return {
+    client,
+    init: worker.init,
+    ready(init) {
+      if (worker.retired) return false;
+      const close = init.agentCapabilities?.sessionCapabilities?.close;
+      if (close && typeof close === "object" && !Array.isArray(close) && client.alive) {
+        worker.init = init;
+        pool.add(worker);
+      }
+      return true;
+    },
+    retire
+  };
+}
 
 // src/backends/acp/images.ts
 import { createHash as createHash6 } from "node:crypto";
@@ -27749,10 +27899,10 @@ function diffHeading(call, label, diffs, paths) {
     const escaped = path.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
     const matches = description.matchAll(new RegExp(String.raw`(^|[\s"'\x60(\[{=:])${escaped}(?=$|[\s"'\x60)\]},;:!?])`, "gu"));
     for (const match of matches) {
-      const start = match.index + match[1].length;
-      const quote = quoted.find((part) => start > part.index && start < part.index + part[0].length);
-      if (quote !== void 0 && (start !== quote.index + 1 || path.length !== quote[2].length)) continue;
-      return { title: description.slice(0, start) + filePath + description.slice(start + path.length), filePath };
+      const start2 = match.index + match[1].length;
+      const quote = quoted.find((part) => start2 > part.index && start2 < part.index + part[0].length);
+      if (quote !== void 0 && (start2 !== quote.index + 1 || path.length !== quote[2].length)) continue;
+      return { title: description.slice(0, start2) + filePath + description.slice(start2 + path.length), filePath };
     }
   }
   return { title: `${acpToolName(call)} ${filePath}${call.title ? ` \xB7 ${call.title}` : ""}`, filePath };
@@ -29060,8 +29210,13 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
   };
   const stderr = (line) => host.stderr ? host.stderr(line) : host.debug(`${backendId}: ${line}`);
   let connection;
-  const startConnection = (next) => {
-    const agent = new AcpConnection(next, {
+  let lease;
+  const login = discovery.login?.signal;
+  const clearUsage = () => {
+    if (usageSource) emit([switchUsage()]);
+  };
+  const startConnection = (next, share = false) => {
+    const handlers = {
       notification: (method, params) => {
         if (connection === agent) notification(method, params);
       },
@@ -29070,6 +29225,7 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
       exit(info) {
         discovery.connections?.delete(agent);
         if (connection !== agent) return;
+        login?.removeEventListener("abort", clearUsage);
         clearCancel();
         authentication?.dispose();
         if (status === "disposed") return;
@@ -29079,10 +29235,15 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
         const message = info.error?.message ?? `agent process exited (${info.signal ?? info.code ?? "unknown"})`;
         emit([...settleAll(), ...translator.promptFailed(message), { type: "notice", level: "error", text: message }, { type: "session.status", status: "disposed" }]);
       }
+    };
+    if (share) lease = leaseAgy(discovery, next, host, savedMethod, sessionId, handlers, () => {
+      authentication?.required();
+      emit([switchUsage()]);
     });
+    const agent = share ? lease.client : new AcpConnection(next, handlers);
     return agent;
   };
-  connection = startConnection(initialLaunch);
+  connection = startConnection(initialLaunch, agy && !launch.args.includes("--process-per-session"));
   const disposed = () => status === "disposed";
   function settleForm(id, answers) {
     const answer = forms.get(id);
@@ -29117,28 +29278,37 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
     env: Object.entries(server.env ?? {}).map(([name, value]) => ({ name, value }))
   }));
   try {
-    init = await initialize(connection);
+    init = lease?.init ?? await initialize(connection);
     discovery.init = init;
-    if (agy && savedMethod === "gemini-api-key") {
+    if (agy && !lease?.init && savedMethod === "gemini-api-key") {
       requireAgyAuthMethod(init, savedMethod);
       await withTimeout(connection.request("authenticate", { methodId: savedMethod }), SETUP_TIMEOUT_MS, "authenticate");
     }
     const open = async (method, params, receive) => {
-      const canRetry = agy && (!savedMethod || savedMethod === "oauth-personal") && acpAuthMethods(init.authMethods).some((m) => m.id === "oauth-personal" && supportsAcpAuthenticate(m));
+      const canRetry = agy && (!savedMethod || savedMethod === "oauth-personal" || savedMethod === "none") && acpAuthMethods(init.authMethods).some((m) => m.id === "oauth-personal" && supportsAcpAuthenticate(m));
       if (canRetry) setupUpdates = [];
-      const start = () => withTimeout(connection.request(method, params, (state) => {
+      const start2 = () => withTimeout(connection.request(method, params, (state) => {
         const pending = setupUpdates;
         setupUpdates = void 0;
         pending?.forEach(deliver);
         receive(state);
       }), SETUP_TIMEOUT_MS, method);
       try {
-        await start();
+        await start2();
       } catch (error) {
         setupUpdates = void 0;
         if (!canRetry || !isAcpAuthRequired(error) || await agyCommand(initialLaunch, "login") === void 0) throw error;
+        if (lease?.init) {
+          lease.retire();
+          const previous = connection;
+          connection = startConnection(initialLaunch, true);
+          await previous.close();
+          init = await initialize(connection);
+          requireAgyAuthMethod(init, "oauth-personal");
+        }
         await withTimeout(connection.request("authenticate", { methodId: "oauth-personal" }), SETUP_TIMEOUT_MS, "authenticate");
-        await start();
+        await start2();
+        usageSource = initialLaunch;
       }
     };
     if (target.kind === "create") {
@@ -29209,6 +29379,8 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
           if (disposed()) throw new Error("The session is closed");
           if (state.sessionId !== void 0 && state.sessionId !== sessionId) throw new Error("The agent returned a different session");
           const releaseQuestion = confirmed();
+          lease?.retire();
+          lease = void 0;
           previous = connection;
           candidates.add(previous);
           discovery.connections?.delete(previous);
@@ -29319,10 +29491,12 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
       return config.effort;
     }
   };
-  if (connection.alive) {
+  if (connection.alive && lease?.ready(init) !== false) {
     discovery.connections ??= /* @__PURE__ */ new Map();
     discovery.connections.set(connection, { init, host, env: initialLaunch.env });
   }
+  if (login?.aborted) clearUsage();
+  else if (connection.alive) login?.addEventListener("abort", clearUsage, { once: true });
   return {
     ref: { backendId, sessionId },
     cwd,
@@ -29372,6 +29546,7 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
         emit([...settled, ...events, { type: "session.status", status: "idle" }]);
       };
       const failed = (error) => {
+        if (disposed()) return;
         if (!isAcpAuthRequired(error)) return finish(translator.promptFailed(errorText3(error)));
         authentication?.required();
         const message = acpText(host.locale(), authentication === void 0 ? "auth-open-required" : "auth-required");
@@ -29395,7 +29570,7 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
           cancelTimer = setTimeout(() => {
             cancelTimer = void 0;
             if (connection !== agent || status === "disposed") return;
-            host.warn(`${backendId}: session/cancel timed out; terminating agent`);
+            host.warn(`${backendId}: session/cancel timed out; closing session`);
             void agent.close().catch((error) => agent.finish({
               code: null,
               signal: null,
@@ -29410,6 +29585,7 @@ async function openAcpSession(backendId, launch, target, host, agentKey, discove
     },
     async dispose() {
       clearCancel();
+      login?.removeEventListener("abort", clearUsage);
       discovery.connections?.delete(connection);
       if (status !== "disposed") {
         authentication?.dispose();
@@ -29551,13 +29727,14 @@ function createAcpBackend(spec, hostId) {
   let context;
   const catalog = createAcpCatalog(id, spec.key, () => context);
   let selection = 0;
+  let openingAgy = Promise.resolve();
   let detected;
   const discoveries = /* @__PURE__ */ new Map();
   const discovery = (command, version) => {
     const key = JSON.stringify([command, version]);
     let cached = discoveries.get(key);
     if (cached === void 0) {
-      cached = {};
+      cached = spec.key === "agy" ? { login: new AbortController() } : {};
       discoveries.set(key, cached);
     }
     return cached;
@@ -29565,6 +29742,14 @@ function createAcpBackend(spec, hostId) {
   return {
     id,
     descriptor: { label: spec.label },
+    // A host login can change the account without changing the launch env.
+    // Existing chats keep their processes, but nothing new may borrow one.
+    ...spec.key === "agy" ? { resetAgyLogin() {
+      ++selection;
+      context = void 0;
+      for (const cached of discoveries.values()) cached.login?.abort();
+      discoveries.clear();
+    } } : {},
     get catalog() {
       return context === void 0 ? void 0 : catalog;
     },
@@ -29676,7 +29861,12 @@ function createAcpBackend(spec, hostId) {
       const launchEnv = launchEnvFor(host, spec);
       const launch = { command, args: spec.args, cwd, ...launchEnv ? { env: launchEnv } : {} };
       const shared = discovery(command, version);
-      const session = await openAcpSession(id, launch, target, host, spec.key, shared);
+      const open = () => openAcpSession(id, launch, target, host, spec.key, shared);
+      const opening = spec.key === "agy" ? openingAgy.then(open) : open();
+      if (spec.key === "agy") openingAgy = opening.then(() => {
+      }, () => {
+      });
+      const session = await opening;
       if (current === selection) context = { launch, host, discovery: shared };
       return session;
     }

@@ -1,6 +1,6 @@
 # iOS 原生通道核对
 
-Flutter 的 `MethodChannel` 即使 iOS 未注册同名通道也能编译通过。当前 `app/lib` 直接声明的 59 条 `dsh/*` 通道中，iOS 注册或显式提供空事件流的有 36 条，其余 23 条按来源归类如下。`tooling/ios/test-channel-contract.py` 自动校验语音方法与 iOS 分发器一致，并要求任何新增共享通道在 iOS 注册或于下表及脚本例外集中明确登记。
+Flutter 的 `MethodChannel` 即使 iOS 未注册同名通道也能编译通过。`tooling/ios/test-channel-contract.py` 对照 `app/lib` 直接声明的 `dsh/*` 通道和 iOS 注册代码，并核对语音与附件播放方法。新增共享通道须在 iOS 注册，或在下表及脚本例外集中明确登记。
 
 下表按源码调用路径记录没有同名 iOS 通道的情况：
 
@@ -28,10 +28,10 @@ Flutter 的 `MethodChannel` 即使 iOS 未注册同名通道也能编译通过�
 | `dsh/secrets` | iOS 使用 Keychain 的 FlutterSecureStorage | 无需移植 OHOS 密钥接口 |
 | `dsh/streaming_asr` | 仅 OHOS（`operatingSystemProvider == 'ohos'`）：系统流式识别做实时字幕；iOS 走 `dsh/voice` 与模型 | 无需移植 |
 | `dsh/update` | Android 应用内安装器 | iOS 更新入口需单独设计，不能复用 APK 安装 |
-| `dsh/web-files` | 仅 Android WebView 显式连接此选择器 | 核对 iOS WebKit 文件上传实际行为 |
+| `dsh/web-files` | Android 和鸿蒙的 WebView 通过 `WebFileChooser.attach` 连接文件选择器，iOS 不调用此通道 | 核对 iOS WebKit 文件上传实际行为 |
 | `dsh/desktop` | 仅 Windows 与 macOS 桌面端的原生宿主（托盘或菜单栏、剪贴板附件、拖拽、开机自启、防火墙提权）；`hasRunnerChannel` 与 `Platform.isWindows` 门控 | 无需移植 |
 
-同名通道的**方法**也需核对：`dsh/media` 的 `saveVideoFile` 已补成 iOS 相册写入（编译和静态契约已验证，实际相册写入尚未做）；`dsh/voice` 的 `streamingPcm` 仍缺少 iOS 原生实时 PCM 帧（调用方捕获失败后回退到原来的识别方式）；`dsh/pet_overlay` 的 `configureCompanion` 和 `reloadPack` 在 iOS 宠物画中画中尚无对应处理，因此 iOS 设置不再提供网页伙伴悬浮渲染选择，控制器也不会启动该路线。App 内伙伴页面不受此限制。`dsh/notify/actions` 在 iOS 注册为空事件流，不属于缺失通道。`dsh/phone` 的 `androidShellStatus` / `configureAndroidShell` 新增 Android 专属的 `root` 后端与状态字段、`dsh/update` 的安装路线新增 `root`；两者在 iOS 都走不到（Android Shell 页与 APK 安装器只在 Android 展示，Root 选项还需本机 Root 插件解锁），Swift 不改。
+同名通道的**方法**也需核对：`dsh/media` 的 `saveVideoFile` 已补成 iOS 相册写入（编译和静态契约已验证，实际相册写入尚未做）；`dsh/voice` 的 `streamingPcm` 仍缺少 iOS 原生实时 PCM 帧（调用方捕获失败后回退到原来的识别方式）；`dsh/pet_overlay` 的 `configureCompanion` 和 `reloadPack` 在 iOS 宠物画中画中尚无对应处理，因此 iOS 设置不再提供网页伙伴悬浮渲染选择，控制器也不会启动该路线。App 内伙伴页面不受此限制。`dsh/notify/actions` 通过 `NotifyActions` 投递通知和实时活动中的审批操作，冷启动时先缓存，等 Flutter 订阅后再送达。`dsh/phone` 的 `androidShellStatus` / `configureAndroidShell` 新增 Android 专属的 `root` 后端与状态字段、`dsh/update` 的安装路线新增 `root`；两者在 iOS 都走不到（Android Shell 页与 APK 安装器只在 Android 展示，Root 选项还需本机 Root 插件解锁），Swift 不改。
 
 `dsh/diagnostics` 的 `appStorage` 只在 Android 诊断页请求，返回当前应用的 `appBytes`、`dataBytes` 和 `cacheBytes`。缓存已计入数据；此卡片的 `dsh/phone.openAppDetails` 只按用户点击打开系统应用信息。iOS 不显示卡片，也不请求这两个方法。
 

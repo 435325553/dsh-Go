@@ -534,17 +534,25 @@ class PhoneDevice {
 }
 
 class A11yKeeperStatus {
-  const A11yKeeperStatus({this.granted = false, this.paused = false, this.path = 'setup', this.command = ''});
+  const A11yKeeperStatus({
+    this.granted = false,
+    this.paused = false,
+    this.userId,
+    this.path = 'setup',
+    this.command = '',
+  });
 
   factory A11yKeeperStatus.fromMap(Map<Object?, Object?> m) => A11yKeeperStatus(
     granted: _flag(m['granted']),
     paused: _flag(m['paused']),
+    userId: _int(m['userId']),
     path: _text(m['path']) ?? 'setup',
     command: _text(m['command']) ?? '',
   );
 
   final bool granted;
   final bool paused;
+  final int? userId;
   final String path;
   final String command;
 }

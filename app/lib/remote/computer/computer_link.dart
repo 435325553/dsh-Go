@@ -86,6 +86,7 @@ class ComputerLink implements HostLink {
   bool _dshInstalled = false;
   bool _dshStartSkipped = false;
   Future<DshClient>? _opening, _recovery;
+  HostLinkError? _setupLoss;
   Future<void>? _dshRecovery, _usingDsh;
   Timer? _probe;
   int _missed = 0;
@@ -128,6 +129,7 @@ class ComputerLink implements HostLink {
 
   void _checkOpen() {
     if (_closed) throw StateError('link closed');
+    if (_setupLoss case final reason?) throw reason;
   }
 
   void _connected() {
@@ -203,6 +205,7 @@ class ComputerLink implements HostLink {
 
   /// One full attempt: the way to the host, the host itself, then the DSH if there is one.
   Future<DshClient> _connectOnce() async {
+    _setupLoss = null;
     var step = _status.withStep(HostLinkStep.connect);
     void at(HostLinkStep s, {String? detail}) {
       step = step.withStep(s, detail: detail);
@@ -247,6 +250,7 @@ class ComputerLink implements HostLink {
         try {
           at(HostLinkStep.tunnel, detail: '127.0.0.1:${dsh.port}');
           final base = await _road.dshAddress(dsh.port!);
+          _checkOpen();
           at(HostLinkStep.login);
           client = await _useDsh(base, dsh);
         } catch (_) {
@@ -255,11 +259,11 @@ class ComputerLink implements HostLink {
           _road.dropDsh();
         }
       }
-      client ??= _useAgentsOnly(address);
       _checkOpen();
+      client ??= _useAgentsOnly(address);
       _connected();
-      _road.onConnected();
       _startProbe();
+      _road.onConnected();
       return client;
     } catch (e) {
       if (!identical(_agents, agents)) agents.close();
@@ -503,7 +507,15 @@ class ComputerLink implements HostLink {
   }
 
   void _lost(HostLinkError reason) {
-    if (_closed || _recovery != null || _status.phase != HostLinkPhase.connected) return;
+    if (_closed) return;
+    if (_status.isBusy || _recovery != null) {
+      // The existing attempt must observe a broken gateway before it can
+      // interpret a failed DSH probe as a healthy agents-only connection.
+      _setupLoss = reason;
+      _teardown();
+      return;
+    }
+    if (!_status.isConnected) return;
     _teardown();
     unawaited(_recover(reason).then((_) {}, onError: (_) {}));
   }
@@ -545,6 +557,7 @@ class ComputerLink implements HostLink {
         if (_closed) break;
         try {
           final client = await _connectOnce();
+          _checkOpen();
           _backoff.reset();
           return client;
         } on HostLinkError catch (e) {

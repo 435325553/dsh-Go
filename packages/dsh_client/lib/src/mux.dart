@@ -160,6 +160,10 @@ class DshMux {
   Timer? _readyTimer;
   Object? _lastError;
 
+  /// True as soon as [close] retires this mux, even while the socket is
+  /// finishing its close handshake and [states] has not emitted closed yet.
+  bool get isClosed => _closed;
+
   DshConnectionState get state => _state;
   Stream<DshConnectionState> get states => _states.stream;
 

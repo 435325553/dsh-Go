@@ -4,6 +4,24 @@ package io.github.ccch1mneyyy.dsh_app.phone.a11y
 internal object WindowContent {
     enum class RootGap { FRONT, PARTIAL }
 
+    /** Some hosts return just the keyboard, status bar or our overlay through getWindows().
+     * Prefer one complete snapshot. Don't lose a known occluder or mix displays on a retry. */
+    fun <W> mainWindows(
+        direct: List<W>?, onMain: (W) -> Boolean, app: (W) -> Boolean, id: (W) -> Int,
+        fromDisplays: () -> List<W>?,
+    ): List<W>? {
+        val first = direct?.filter(onMain)
+        if (first?.any(app) == true) return first
+        val retry = fromDisplays()?.filter(onMain) ?: return first
+        if (first.isNullOrEmpty()) return retry
+        val ids = retry.mapTo(mutableSetOf(), id)
+        return if (first.all { id(it) in ids }) retry else first
+    }
+
+    /** An individual active root can identify an app, never the rest of the window stack. */
+    fun activeMainApp(rootId: Int, windowId: Int, main: Boolean, app: Boolean, active: Boolean): Boolean =
+        rootId >= 0 && rootId == windowId && main && app && active
+
     /** A missing lower root must not hide an already readable dialog. */
     fun rootGap(readableWindows: List<UiWindow>): RootGap =
         if (readableWindows.isEmpty()) RootGap.FRONT else RootGap.PARTIAL

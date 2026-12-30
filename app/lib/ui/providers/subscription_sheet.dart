@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../state/account_state.dart' show accountBrowserProvider;
 import '../../state/app_foreground.dart';
+import '../../state/hosts_state.dart' show activeHostProvider;
 import '../../state/subscriptions_state.dart';
 import '../common/app_sheet.dart';
 import '../common/field_paste.dart';
@@ -66,7 +67,7 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
   String? _opened;
   bool _browserFailed = false;
 
-  /// Which button just copied (its label reads 「已复制」 for a moment).
+  /// A copy of the old URL must not mark a replacement as already copied.
   String? _copied;
   Timer? _copiedTimer;
   Timer? _doneTimer;
@@ -83,14 +84,20 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
       interval: widget.interval,
     )..addListener(_onStep);
     _session = session;
-    // Opening the browser can temporarily suspend the connection. Only
-    // retire the attempt when a different client takes over the sheet.
-    Object? owner(SubscriptionBackend? bridge) => bridge is ClientSubscriptionBackend ? bridge.client : bridge;
-    ref.listenManual(subscriptionBackendProvider.select(owner), (_, next) {
-      if (next == null || identical(owner(backend), next)) return;
+    void retire() {
       session.close();
       _doneTimer?.cancel();
       scheduleMicrotask(() => _finish(false));
+    }
+
+    // A host switch matters even if the next host is offline. Opening a
+    // browser can briefly disconnect the same host without changing owners.
+    ref.listenManual(activeHostProvider, (previous, next) {
+      if (previous != next) retire();
+    });
+    Object? owner(SubscriptionBackend? bridge) => bridge is ClientSubscriptionBackend ? bridge.client : bridge;
+    ref.listenManual(subscriptionBackendProvider.select(owner), (_, next) {
+      if (next != null && !identical(owner(backend), next)) retire();
     });
     unawaited(session.start());
   }
@@ -106,10 +113,15 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
     super.dispose();
   }
 
+  // SIWC can replace a consumed authorization code once in the same attempt.
+  // Let the user leave the old browser tab before opening another.
+  bool _replacement(LoginStep step) =>
+      widget.subscription == Subscription.chatgptOfficial && _opened != null && step.url != _opened;
+
   void _onStep() {
     if (!mounted) return;
     final step = _session!.step;
-    if (step.phase == LoginPhase.open && step.url != null && step.url != _opened) {
+    if (step.phase == LoginPhase.open && step.url != null && step.url != _opened && !_replacement(step)) {
       unawaited(_open(step.url!));
     }
     if (step.phase == LoginPhase.done && _doneTimer == null) {
@@ -144,17 +156,19 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
     if (mounted && _opened == url) setState(() => _browserFailed = !ok);
   }
 
-  Future<void> _copy(String id, String text) async {
+  Future<void> _copy(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     _copiedTimer?.cancel();
-    setState(() => _copied = id);
+    setState(() => _copied = text);
     _copiedTimer = Timer(const Duration(milliseconds: 1500), () {
       if (mounted) setState(() => _copied = null);
     });
   }
 
   void _retry() {
+    // A second tap can arrive before the first frame hides the restart button.
+    if (_session?.step.phase == LoginPhase.starting) return;
     _copiedTimer?.cancel();
     _copiedTimer = null;
     _copied = null;
@@ -173,22 +187,23 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
     final Widget body = switch (step.phase) {
       LoginPhase.starting => _Waiting(
         key: const ValueKey('starting'),
-        label: l10n.engineSubscriptionPreparing,
+        label: _opened == null ? l10n.engineSubscriptionPreparing : l10n.engineAccountFinishingSignIn,
         tall: true,
       ),
       LoginPhase.open => _OpenBody(
         key: const ValueKey('open'),
         browserFailed: _browserFailed,
+        replacement: _replacement(step),
         onRestart: widget.subscription == Subscription.chatgptOfficial ? _retry : null,
-        copied: _copied == 'link',
+        copied: _copied != null && _copied == step.url,
         onReopen: step.url == null ? null : () => unawaited(_open(step.url!)),
-        onCopy: step.url == null ? null : () => unawaited(_copy('link', step.url!)),
+        onCopy: step.url == null ? null : () => unawaited(_copy(step.url!)),
       ),
       LoginPhase.device => _DeviceBody(
         key: const ValueKey('device'),
         code: step.userCode ?? '',
-        copied: _copied == 'code',
-        onCopy: step.userCode == null ? null : () => unawaited(_copy('code', step.userCode!)),
+        copied: _copied != null && _copied == step.userCode,
+        onCopy: step.userCode == null ? null : () => unawaited(_copy(step.userCode!)),
         onOpen: step.url == null ? null : () => unawaited(_open(step.url!)),
       ),
       LoginPhase.prompt => _PromptBody(
@@ -210,7 +225,7 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
         onRetry: session == null ? null : _retry,
       ),
     };
-    return SafeArea(
+    final sheet = SafeArea(
       top: false,
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -246,6 +261,13 @@ class _SubscriptionLoginSheetState extends ConsumerState<SubscriptionLoginSheet>
           ],
         ),
       ),
+    );
+    return PopScope<bool>(
+      onPopInvokedWithResult: (didPop, _) {
+        // A pending poll can still request a browser launch during the exit animation.
+        if (didPop) session?.close();
+      },
+      child: sheet,
     );
   }
 }
@@ -348,6 +370,7 @@ class _OpenBody extends StatelessWidget {
   const _OpenBody({
     super.key,
     required this.browserFailed,
+    required this.replacement,
     required this.copied,
     required this.onReopen,
     required this.onRestart,
@@ -355,6 +378,7 @@ class _OpenBody extends StatelessWidget {
   });
 
   final bool browserFailed;
+  final bool replacement;
   final bool copied;
   final VoidCallback? onReopen;
   final VoidCallback? onRestart;
@@ -372,7 +396,13 @@ class _OpenBody extends StatelessWidget {
         _Head(
           badge: const _Badge(icon: AppIcons.browser),
           title: l10n.engineAccountFinishInBrowser,
-          line: browserFailed
+          line: replacement
+              ? Text(
+                  l10n.engineSubscriptionLinkReplaced,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium,
+                )
+              : browserFailed
               ? Text(
                   l10n.engineAccountBrowserFailed,
                   textAlign: TextAlign.center,
@@ -382,10 +412,13 @@ class _OpenBody extends StatelessWidget {
         ),
         const SizedBox(height: 28),
         _Pair(
-          left: OutlinedButton(onPressed: onReopen, child: Text(l10n.engineSubscriptionReopen)),
+          left: OutlinedButton(
+            onPressed: onReopen,
+            child: Text(replacement ? l10n.commonOpen : l10n.engineSubscriptionReopen),
+          ),
           right: OutlinedButton(onPressed: onCopy, child: Text(copied ? l10n.commonCopied : l10n.commonCopyLink)),
         ),
-        if (onRestart != null) ...[
+        if (!replacement && onRestart != null) ...[
           const SizedBox(height: 16),
           Text(l10n.engineSubscriptionFreshHint, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
           TextButton(onPressed: onRestart, child: Text(l10n.engineSubscriptionFreshLogin)),

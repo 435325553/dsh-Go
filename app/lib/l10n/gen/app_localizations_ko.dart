@@ -75,6 +75,17 @@ class L10nKo extends L10n {
   String get a11yRestorePauseHint => '이 서비스를 사용하는 작업이 중지됩니다. 다른 접근성 서비스에는 영향이 없습니다. 복원하려면 여기로 돌아오세요.';
 
   @override
+  String a11yRestoreProfile(int userId) {
+    return '현재 Android 사용자 ID는 $userId입니다. 권한은 이 사용자에게만 적용됩니다. 목록에 DSH 휴대전화 제어가 없으면 이 프로필에서 접근성 서비스를 허용하는지 확인하세요.';
+  }
+
+  @override
+  String get a11yRestoreUnlisted => '자동 복원 권한은 있지만 Android에서 DSH 접근성 서비스를 아직 사용 설정하지 않았습니다.';
+
+  @override
+  String get a11yRestoreManualResume => '자동 복원 권한이 취소되었습니다. 일시중지를 해제한 후 시스템 설정에서 DSH 접근성 서비스를 직접 켜세요.';
+
+  @override
   String get accessPickTitle => 'DSH Go가 어떤 일을 도와드릴까요?';
 
   @override
@@ -2461,6 +2472,15 @@ class L10nKo extends L10n {
 
   @override
   String get agentOpenCwdMissing => '호스트의 작업 디렉터리가 없거나 접근할 수 없습니다. 접근 권한을 복구한 후 다시 시도하세요.';
+
+  @override
+  String agentRemoveNpm(String name) {
+    return '$name npm 구성 요소 제거';
+  }
+
+  @override
+  String get agentRemoveNpmConfirm =>
+      'DSH Go가 이 호스트에 설치한 전역 npm 패키지만 제거합니다. 다른 앱과 기기에서도 해당 명령을 사용할 수 없게 됩니다. 별도로 설치한 구성 요소, 로그인 정보, 대화 기록은 유지됩니다.';
 
   @override
   String get channelOfficial => '공식 로그인';
@@ -8281,6 +8301,9 @@ class L10nKo extends L10n {
   String get chatCommandViewSummary => '압축 요약 보기';
 
   @override
+  String get agentWakeForImages => '대화를 깨워 이미지 보기';
+
+  @override
   String get commonCancel => '취소';
 
   @override
@@ -11405,13 +11428,13 @@ class L10nKo extends L10n {
 
   @override
   String get companionMemoryExchangeHint =>
-      '기억 본문만 가져오거나 내보냅니다. 알림, 대화 및 식별 필드는 제외됩니다. JSON을 붙여 넣고 항목 하나를 선택한 뒤 확인하고 저장하세요.';
+      '사용 가능한 기억의 본문만 복사합니다. 알림, 대화, 식별 필드는 제외됩니다. memories, items 또는 gists가 포함된 JSON을 붙여 넣고 한 항목을 선택해 확인하세요. 저장하면 이 기기의 캐릭터들이 이 기억을 공유합니다.';
 
   @override
   String get companionMemoryCopyJson => '기억을 JSON으로 복사';
 
   @override
-  String get companionMemoryInvalidJson => '가져올 기억이 없습니다. JSON의 memories와 text 필드를 확인하세요.';
+  String get companionMemoryInvalidJson => '가져올 새 기억이 없습니다. text 또는 summary 필드를 확인하세요. 중복된 항목은 건너뜁니다.';
 
   @override
   String get companionRecoverChats => '삭제한 친구의 대화 복구';
@@ -11419,6 +11442,25 @@ class L10nKo extends L10n {
   @override
   String get companionRecoverChatsHint =>
       '이 휴대전화에는 친구 팩이 없습니다. 이 기기에 저장된 친구 대화 연결을 모두 해제할까요? 대화는 각 호스트 목록으로 돌아가며 보관한 대화는 보관함에 남습니다.';
+
+  @override
+  String get companionHostChatTitle => '호스트 대화의 프리셋 사용';
+
+  @override
+  String get companionHostChatHint =>
+      '지금의 모습으로 기존 대화를 이어 갑니다. 호스트의 페르소나, 기억, 도구 권한을 사용하며 방의 페르소나나 휴대폰 기억, 도구를 추가하지 않습니다. 뒤로 가면 원래 방으로 돌아갑니다. QQ 대화를 공유하려면 QQ 플러그인이 실행 중인 동일한 DSH 서비스에 연결하세요.';
+
+  @override
+  String get companionHostChatSearch => '작업 공간, 대화 또는 프리셋 검색';
+
+  @override
+  String get companionHostChatEmpty => '이 호스트에 일치하는 다른 대화가 없습니다. QQ 대화를 공유하려면 QQ 플러그인이 실행 중인 DSH 서비스에 연결하세요.';
+
+  @override
+  String get companionHostChatChanged => '호스트 연결 또는 대화 프리셋이 변경되었습니다. 돌아가서 대화를 다시 선택하세요.';
+
+  @override
+  String get companionHostChatOpen => '호스트의 기존 대화에서 이야기하기';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -12867,6 +12909,18 @@ class L10nKo extends L10n {
   String get diagnosticsIssueCopyAndOpen => '복사 후 GitHub 열기';
 
   @override
+  String get diagnosticsRuntimeHint => 'RSS에는 여러 프로세스가 함께 쓰는 페이지가 중복될 수 있습니다. 확인 가능한 로컬 엔진 관련 프로세스만 표시합니다.';
+
+  @override
+  String get diagnosticsEngineRss => '로컬 엔진 RSS';
+
+  @override
+  String get diagnosticsHelpersRss => '기타 런타임 프로세스 RSS';
+
+  @override
+  String get diagnosticsReleaseEngine => '로컬 엔진을 중지하여 메모리 확보';
+
+  @override
   String get engineNewChatDefaultsLast => '새 채팅 기본값 (마지막 선택)';
 
   @override
@@ -14194,7 +14248,7 @@ class L10nKo extends L10n {
 
   @override
   String get engineProotTraceFailed =>
-      'PRoot가 시스템 호출을 추적하는 중에 중단되었습니다. 현재 커널과 호환되지 않을 수 있습니다. 진단 정보를 내보내거나 원격 호스트에 연결해 작업을 계속하세요.';
+      'PRoot가 시스템 호출을 추적하는 중에 중단되었습니다. 현재 커널과 호환되지 않을 수 있습니다. 다시 시도하면 표준 추적 방식을 사용합니다. 그래도 실패하면 진단 정보를 내보내거나 원격 호스트에 연결하세요.';
 
   @override
   String get engineWebPluginKeys => '외부 서비스의 키는 해당 플러그인에서 설정하세요.';
@@ -14275,6 +14329,13 @@ class L10nKo extends L10n {
 
   @override
   String get engineSubscriptionFreshHint => '브라우저에서 인증이 반복되면 이전 페이지를 닫고 다시 시작하세요. 이전 링크는 만료됩니다.';
+
+  @override
+  String get engineGuestLibcMissing =>
+      '런타임이 /usr/bin/env 실행 중 libc.so.6을 찾지 못했습니다. 런타임 파일이 모두 있고 시스템에서 이 버전의 라이브러리를 로드할 수 있는지 확인하세요.';
+
+  @override
+  String get engineSubscriptionLinkReplaced => '이전 인증이 만료되었습니다. 이전 페이지를 닫고 새 링크를 열어 계속하세요.';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -20089,6 +20150,15 @@ class L10nKo extends L10n {
 
   @override
   String get mcpJsonInvalid => '구성을 확인하세요. stdio에는 command가, HTTP에는 url이 필요합니다.';
+
+  @override
+  String get mcpPlaywrightProfile => '브라우저 프로필 디렉터리(선택 사항)';
+
+  @override
+  String get mcpPlaywrightProfileHint => '비워 두면 브라우저를 닫을 때 로그인 상태가 사라집니다. 유지하려면 개인 프로필 대신 호스트의 전용 디렉터리를 지정하세요.';
+
+  @override
+  String get mcpPlaywrightOutput => '호스트의 출력 디렉터리(선택 사항)';
 
   @override
   String get mediaGenerateTile => '생성';
@@ -29079,6 +29149,15 @@ class L10nKo extends L10n {
   String get searchKwEngine => '엔진,런타임,시작,중지,재시작,DSH,engine';
 
   @override
+  String get searchKwEngineHeapCap => '저메모리,힙 크기,메모리 한도,Node';
+
+  @override
+  String get searchKwReleaseEngine => '메모리 확보,메모리 해제,엔진 중지,로컬 엔진 종료';
+
+  @override
+  String get searchKwSidebarBrowser => '사이드바,웹 페이지,URL 열기,내장 브라우저';
+
+  @override
   String get searchKwBackground => '백그라운드 유지,백그라운드,배터리 최적화,자동 시작,강제 종료,절전,background';
 
   @override
@@ -29625,6 +29704,34 @@ class L10nKo extends L10n {
 
   @override
   String get backupNoNewMessages => '선택한 대화의 백업이 최신 상태입니다.';
+
+  @override
+  String get backupOfflineTitle => '오프라인 대화';
+
+  @override
+  String get backupOfflineSave => '오프라인 대화 저장 또는 업데이트';
+
+  @override
+  String get backupOfflineHint =>
+      '대화 하나를 선택하면 질문과 답변의 텍스트만 이 기기에 암호화해 저장합니다. 컴퓨터가 꺼져 있어도 읽을 수 있고 다시 연결한 뒤 직접 업데이트할 수 있습니다.';
+
+  @override
+  String get backupOfflineDelete => '이 기기의 오프라인 사본을 삭제할까요? 호스트의 원본 대화는 유지됩니다.';
+
+  @override
+  String get backupOfflineUpdated => '오프라인 대화가 최신 상태입니다.';
+
+  @override
+  String get backupOfflineFailed => '오프라인 사본을 읽을 수 없습니다. 원래 호스트에 다시 연결한 뒤 업데이트하세요.';
+
+  @override
+  String get backupOfflineSearch => '질문과 답변 검색';
+
+  @override
+  String get backupOfflineNoMatch => '일치하는 메시지가 없습니다';
+
+  @override
+  String get backupOfflineAssistant => '어시스턴트';
 
   @override
   String get shellDeletePermanently => '영구 삭제';
@@ -41161,6 +41268,12 @@ class L10nKo extends L10n {
 
   @override
   String get webPluginBootSlow => '웹 플러그인 로딩이 한동안 진행되지 않았습니다. 계속 기다리거나 다시 시도하세요.';
+
+  @override
+  String get webSidebarBrowser => '내장 브라우저 사용';
+
+  @override
+  String get webSidebarBrowserHint => '채팅 사이드바에 입력한 주소를 앱 내에서 엽니다. 계정 인증에는 계속 시스템 브라우저를 사용합니다.';
 
   @override
   String get workshopTitle => '워크숍';

@@ -20,19 +20,23 @@ import 'companion_screen_origins.dart';
 /// Full mode's preset, declared in runtime/bridge/dsh-go-bridge/cordis.patch.yml.
 const companionPresetId = 'dsh-go-companion-full';
 
-/// Reads the authoritative archived-session set from one `workspace/follow`
-/// baseline (or replace) frame on [client], then cancels the stream.
-Future<Set<String>> readCompanionArchivedSessionIds(
+/// The picker needs names and archive flags from the same Host snapshot.
+Future<WorkspaceBaseline> readCompanionWorkspaces(
   DshClient client, {
   Duration timeout = const Duration(seconds: 8),
 }) async {
   await for (final update in client.watchWorkspaces().timeout(timeout)) {
     final full = update is WorkspaceBaseline ? update : workspaceReplaceFrame(update);
-    if (full != null) return full.archivedSessionIds.toSet();
-    if (update is WorkspaceArchivedUpdate) return update.archivedSessionIds.toSet();
+    if (full != null) return full;
+    if (update is WorkspaceArchivedUpdate) return WorkspaceBaseline(const [], update.archivedSessionIds, const []);
   }
   throw const DshTransportException('Workspace stream ended before baseline');
 }
+
+Future<Set<String>> readCompanionArchivedSessionIds(
+  DshClient client, {
+  Duration timeout = const Duration(seconds: 8),
+}) async => (await readCompanionWorkspaces(client, timeout: timeout)).archivedSessionIds.toSet();
 
 const _sessionsKey = 'companion_sessions';
 const _lastSeenKey = 'companion_last_seen';
@@ -138,7 +142,7 @@ String _bindingKey(HostRef host, String? sourceKey) =>
 final companionScreenOriginsProvider = Provider((ref) => CompanionScreenOrigins());
 
 // During a reconnect the previous client may already be disposed.
-final _roomConnection = activeConnectionProvider.select((value) {
+final companionRoomConnectionProvider = activeConnectionProvider.select((value) {
   final connection = value.unwrapPrevious().value;
   return connection?.hasDsh == true ? connection : null;
 });
@@ -215,7 +219,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
     ref.listen(activeHostProvider, (previous, next) {
       if (previous != next) _ownershipEpoch++;
     });
-    ref.listen(_roomConnection, (previous, next) {
+    ref.listen(companionRoomConnectionProvider, (previous, next) {
       if (!identical(previous?.client, next?.client)) _ownershipEpoch++;
     });
     _loaded = _load();
@@ -332,7 +336,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
     final owner = ref;
     final epoch = _ownershipEpoch;
     final host = owner.read(activeHostProvider);
-    final conn = owner.read(_roomConnection);
+    final conn = owner.read(companionRoomConnectionProvider);
     if (conn == null) throw const DshClosedException('not connected');
     final key = _bindingKey(host, sourceKey);
     final slot = (key, epoch);
@@ -343,7 +347,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         owner.mounted &&
         epoch == _ownershipEpoch &&
         owner.read(activeHostProvider) == host &&
-        identical(owner.read(_roomConnection)?.client, conn.client);
+        identical(owner.read(companionRoomConnectionProvider)?.client, conn.client);
     void checkCurrent() {
       if (!current()) throw const DshClosedException('companion selection changed');
     }
@@ -455,7 +459,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
     final owner = ref;
     final epoch = _ownershipEpoch;
     final host = owner.read(activeHostProvider);
-    final conn = owner.read(_roomConnection);
+    final conn = owner.read(companionRoomConnectionProvider);
     if (conn == null) throw const DshClosedException('not connected');
     final key = _bindingKey(host, sourceKey);
     final slot = (key, epoch);
@@ -466,7 +470,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         owner.mounted &&
         epoch == _ownershipEpoch &&
         owner.read(activeHostProvider) == host &&
-        identical(owner.read(_roomConnection)?.client, conn.client);
+        identical(owner.read(companionRoomConnectionProvider)?.client, conn.client);
     void checkCurrent() {
       if (!current()) throw const DshClosedException('companion selection changed');
     }

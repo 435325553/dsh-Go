@@ -219,5 +219,8 @@
   "mcpPlaywrightHint": "需在主机上预装 Playwright MCP 和浏览器。后台运行，关闭浏览器后不保留登录状态。",
   "mcpJsonImport": "从 JSON 导入",
   "mcpJsonHint": "粘贴 mcpServers 或单个服务器配置。保存前请核对命令和密钥。",
-  "mcpJsonInvalid": "配置格式不匹配。请填写带 command 的 stdio 或带 url 的 HTTP 服务器。"
+  "mcpJsonInvalid": "配置格式不匹配。请填写带 command 的 stdio 或带 url 的 HTTP 服务器。",
+  "mcpPlaywrightProfile": "浏览器数据目录（可选）",
+  "mcpPlaywrightProfileHint": "留空则关闭浏览器后清除登录状态。要保留登录状态，请填主机上的专用目录，避免使用个人浏览器目录。",
+  "mcpPlaywrightOutput": "主机上的输出目录（可选）"
 }

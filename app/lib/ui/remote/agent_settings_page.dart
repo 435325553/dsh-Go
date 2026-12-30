@@ -151,20 +151,22 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
 
   bool _removing = false;
 
+  ({String title, String message}) _removalText(L10n l10n, AgentBackendInfo backend) => switch (backend.id) {
+    'claude' => (title: l10n.agentRemoveSdk, message: l10n.agentRemoveSdkConfirm),
+    'acp:agy' => (title: l10n.agentRemoveAgy, message: l10n.agentRemoveAgyConfirm),
+    _ => (title: l10n.agentRemoveNpm(backend.label), message: l10n.agentRemoveNpmConfirm),
+  };
+
   Future<void> _confirmChange(AgentBackendInfo backend, {bool remove = false}) async {
     final connection = ref.read(agentBackendsConnectionProvider);
     if (connection == null) return;
     final l10n = context.l10n;
-    final agy = backend.id == 'acp:agy';
+    final removal = _removalText(l10n, backend);
     final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(remove ? (agy ? l10n.agentRemoveAgy : l10n.agentRemoveSdk) : l10n.agentCodexReinstall),
-        content: Text(
-          remove
-              ? (agy ? l10n.agentRemoveAgyConfirm : l10n.agentRemoveSdkConfirm)
-              : l10n.agentCodexReinstallConfirm(backend.installVersion!),
-        ),
+        title: Text(remove ? removal.title : l10n.agentCodexReinstall),
+        content: Text(remove ? removal.message : l10n.agentCodexReinstallConfirm(backend.installVersion!)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
           FilledButton(
@@ -496,7 +498,7 @@ class _AgentSettingsPageState extends ConsumerState<AgentSettingsPage> {
                   ListPageRow(
                     key: const ValueKey('agent-remove-component'),
                     icon: AppIcons.delete,
-                    title: _id == 'acp:agy' ? l10n.agentRemoveAgy : l10n.agentRemoveSdk,
+                    title: _removalText(l10n, backend).title,
                     trailing: _removing ? const AgentRowSpinner() : null,
                     chevron: false,
                     onTap: installing || _removing ? null : () => unawaited(_confirmChange(backend, remove: true)),

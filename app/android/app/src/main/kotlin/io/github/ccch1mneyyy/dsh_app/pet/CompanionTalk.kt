@@ -62,14 +62,6 @@ internal data class TalkPlace(val left: Int, val width: Int, val bottom: Int, va
     }
 }
 
-/** IME insets describe the overlap with this moving window, not necessarily keyboard height.
- * Once the window moves above a visible keyboard, zero overlap must not send it straight back down. */
-internal fun talkKeyboardTop(visible: Boolean, overlap: Int, bottom: Int, last: Int?): Int? = when {
-    !visible -> null
-    overlap > 0 -> bottom - overlap
-    else -> last
-}
-
 /** Let the opening bubble fly in, but never draw history over the transparent part of the window. */
 internal fun allowTalkOverflow(opening: Boolean, historyRows: Int, rowCount: Int): Boolean =
     opening && historyRows == 0 && rowCount == 1
@@ -638,14 +630,12 @@ internal class TalkView(
         var moving = false
         val ime = WindowInsets.Type.ime()
         fun follow(insets: WindowInsets, animated: Boolean) {
-            val root = rootView
-            val bottom = IntArray(2).also(root::getLocationOnScreen)[1] + root.height
-            val target = talkKeyboardTop(insets.isVisible(ime), insets.getInsets(ime).bottom, bottom, keyboardTarget)
+            val target = keyboardTopOf(insets, keyboardTarget, moving)
             if (target == keyboardTarget && (keyboardMove?.isRunning == true || keyboardTop == target)) return
             keyboardTarget = target
             keyboardMove?.cancel()
             if (!motion || !isLaidOut || !animated) return keyboardAt(target)
-            val start = keyboardTop ?: bottom
+            val start = keyboardTop ?: rootView.let { IntArray(2).also(it::getLocationOnScreen)[1] + it.height }
             val end = target ?: resources.displayMetrics.heightPixels
             keyboardMove = ValueAnimator.ofInt(start, end).apply {
                 duration = 240L

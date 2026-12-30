@@ -23,7 +23,21 @@ function snapshot(data) {
   }
   // Bind header admission and full decode to the same bytes. The bridge makes
   // its own native snapshot and retains that storage until confirmed close.
-  return Buffer.from(data);
+  const bytes = Buffer.from(data);
+  // The OH picker can prepend Exif to a JFIF JPEG. The older HAP scanner
+  // requires APP0 first. Swap just those two intact segments in our snapshot
+  // so inspect, full decode and encode see the same orientation and pixels.
+  if (bytes.length < 12 || bytes.readUInt32BE(0) !== 0xffd8ffe1 ||
+      bytes.toString('latin1', 6, 12) !== 'Exif\0\0') return bytes;
+  const jfif = 4 + bytes.readUInt16BE(4);
+  if (jfif < 12 || jfif + 18 > bytes.length || bytes.readUInt16BE(jfif) !== 0xffe0 ||
+      bytes.toString('latin1', jfif + 4, jfif + 9) !== 'JFIF\0') return bytes;
+  const end = jfif + 2 + bytes.readUInt16BE(jfif + 2);
+  if (end < jfif + 18 || end > bytes.length) return bytes;
+  const app0 = Buffer.from(bytes.subarray(jfif, end));
+  bytes.copyWithin(2 + app0.length, 2, jfif);
+  bytes.set(app0, 2);
+  return bytes;
 }
 
 function dimensions(facts) {
@@ -208,11 +222,15 @@ if (process.platform === 'openharmony') {
         try {
           return await encode('jpeg');
         } catch (error) {
-          // Fall back only for a rejected JPEG container or an explicit
-          // encoder failure. Leave size, resource and cleanup errors intact.
-          const rejected = error?.stage === 'output-container' ||
-            (error?.stage === 'pack-data' && error.nativeStatus === IMAGE_ENCODE_FAILED);
-          if (error?.code !== 'ATTACHMENT_WRITE_FAILED' || !rejected) throw error;
+          // verify_output also reports a rejected JPEG as INVALID_IMAGE or
+          // UNAVAILABLE when scanning the packer's bytes. Never retry a bad input.
+          const rejected = error?.code === 'ATTACHMENT_WRITE_FAILED' &&
+            (error.stage === 'output-container' ||
+              (error.stage === 'pack-data' && error.nativeStatus === IMAGE_ENCODE_FAILED));
+          const scanFailed = (error?.code === 'INVALID_IMAGE' && error.stage === 'output-container-scan') ||
+            (error?.code === 'OHOS_IMAGE_CODEC_UNAVAILABLE' &&
+              (error.stage === 'output-container-scan' || error.stage === 'output-container-facts-unknown'));
+          if (!rejected && !scanFailed) throw error;
           return encode('webp');
         }
       });

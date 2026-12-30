@@ -43,12 +43,13 @@ class TawcFallbackAttributionTest {
         assertFalse(SafePolicy.tawcStartExceptionFailed(noSpaceWrapped, tawc = true, launchAttempted = true))
     }
 
-    @Test fun anAppEnforcedTokenDeadlineAloneDoesNotDisableTawcrootForTheRuntime() {
-        for (code in listOf(137, 143, 0)) {
-            val exit = classify(listOf("ordinary plugin progress", "[dsh-app] start failed: no startup token received within 180s"), code = code)
+    @Test fun appEnforcedTokenAndPortDeadlinesAloneDoNotDisableTawcrootForTheRuntime() {
+        val deadlines = listOf("no startup token received within 180s", "token seen but port 4000 never accepted connections")
+        for (deadline in deadlines) for (code in listOf(137, 143, 0)) {
+            val exit = classify(listOf("ordinary plugin progress", "[dsh-app] start failed: $deadline"), code = code)
             assertEquals(FailureKind.KILLED, exit.kind)
-            assertFalse(SafePolicy.tawcLaunchFailed(exit, tawc = true, launchAttempted = true, startupTokenTimedOut = true))
-            assertFalse(CrashClassifier.classifyAfterTokenTimeout(true, exit))
+            assertFalse(SafePolicy.tawcLaunchFailed(exit, tawc = true, launchAttempted = true, startupTimedOut = true))
+            assertFalse(CrashClassifier.classifyAfterStartupTimeout(true, exit))
             assertTrue(SafePolicy.tawcLaunchFailed(exit, tawc = true, launchAttempted = true))
         }
     }
@@ -56,12 +57,12 @@ class TawcFallbackAttributionTest {
     @Test fun aTokenDeadlineStillHonorsIndependentLauncherAndStartupEvidence() {
         val exec = classify(listOf("/bin/sh: 1: exec: /usr/local/bin/dsh: Permission denied"), code = 137)
         assertEquals(FailureKind.LAUNCH_FAILED, exec.kind)
-        assertTrue(SafePolicy.tawcLaunchFailed(exec, tawc = true, launchAttempted = true, startupTokenTimedOut = true))
+        assertTrue(SafePolicy.tawcLaunchFailed(exec, tawc = true, launchAttempted = true, startupTimedOut = true))
         val fatal = classify(listOf("dsh: fatal load failure: Error: initialization failed"), code = 143)
         val full = classify(listOf("ENOSPC: no space"), code = 137)
         for (failure in listOf(fatal, full)) {
-            assertTrue(CrashClassifier.classifyAfterTokenTimeout(true, failure))
-            assertFalse(SafePolicy.tawcLaunchFailed(failure, tawc = true, launchAttempted = true, startupTokenTimedOut = true))
+            assertTrue(CrashClassifier.classifyAfterStartupTimeout(true, failure))
+            assertFalse(SafePolicy.tawcLaunchFailed(failure, tawc = true, launchAttempted = true, startupTimedOut = true))
         }
     }
 

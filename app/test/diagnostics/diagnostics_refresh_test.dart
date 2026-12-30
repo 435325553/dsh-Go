@@ -356,7 +356,16 @@ void main() {
     final calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(native, (call) async {
       calls.add(call.method);
-      return {'rssKb': 32000, 'pssKb': 25000, 'javaHeapKb': 3000, 'codeKb': -1, 'pid': 31, 'path': 'private'};
+      return {
+        'rssKb': 32000,
+        'pssKb': 25000,
+        'javaHeapKb': 3000,
+        'engineRssKb': 81000,
+        'helpersRssKb': 4096,
+        'codeKb': -1,
+        'pid': 31,
+        'path': 'private',
+      };
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(native, null));
     final f = _Fixture(extra: [operatingSystemProvider.overrideWithValue('android')]);
@@ -367,7 +376,13 @@ void main() {
     expect(calls, ['appProcessMemory']);
     final summary = DiagnosticsBundle.entries(snapshot).singleWhere((e) => e.name == 'summary.json');
     final json = jsonDecode(utf8.decode(summary.bytes)) as Map;
-    expect(json['appProcessMemory'], {'rssKb': 32000, 'pssKb': 25000, 'javaHeapKb': 3000});
+    expect(json['appProcessMemory'], {
+      'rssKb': 32000,
+      'pssKb': 25000,
+      'javaHeapKb': 3000,
+      'engineRssKb': 81000,
+      'helpersRssKb': 4096,
+    });
     expect(diagnosticsSections(snapshot)['summary'], isNot(contains('appProcessMemory')));
     expect(diagnosticsAnalysisFacts(snapshot), isNot(contains('appProcessMemory')));
     final other = _Fixture(extra: [operatingSystemProvider.overrideWithValue('ios')]);

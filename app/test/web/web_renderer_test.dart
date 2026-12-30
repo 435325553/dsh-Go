@@ -10,11 +10,13 @@ import 'dart:convert';
 import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
+import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/ui/features/session_export_page.dart';
 import 'package:dsh_app/ui/chat/render/mermaid_preview.dart';
 import 'package:dsh_app/ui/plugins/islands/island_platform.dart';
+import 'package:dsh_app/ui/session/conversation_panel.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
 import 'package:dsh_app/ui/web/local_web_screen.dart';
 import 'package:dsh_app/ui/web/web_target.dart';
@@ -163,6 +165,55 @@ void main() {
     // The guard wraps the client the navigation delegate sets: after it.
     expect(page.calls.indexOf('setNavigationDelegate'), lessThan(page.calls.indexOf('loadRequest')));
     expect(page.loads, [_url]);
+  });
+
+  testWidgets('the sidebar browser remembers opt-in and follows web origins without DSH privileges', (tester) async {
+    usePhoneView(tester);
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+    final prefs = ProviderContainer.test();
+    final settings = prefs.read(settingsProvider.notifier);
+    await settings.ready;
+    expect(prefs.read(settingsProvider).sidebarBrowser, isFalse);
+    await settings.setSidebarBrowser(true);
+    await tester.pumpWidget(
+      testApp(
+        const Scaffold(body: BrowserPanelKey()),
+        overrides: [operatingSystemProvider.overrideWithValue('android')],
+      ),
+    );
+    final scope = ProviderScope.containerOf(tester.element(find.byType(BrowserPanelKey)), listen: false);
+    await scope.read(settingsProvider.notifier).ready;
+    expect(scope.read(settingsProvider).sidebarBrowser, isTrue);
+    await tester.tap(find.byTooltip('浏览器'));
+    await pumpFrames(tester);
+    const address = 'https://example.org/docs?q=one';
+    await tester.enterText(find.byType(TextField), address);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await pumpFrames(tester);
+    await _settle(tester);
+    final page = _web.controller;
+    expect(page.loads, [Uri.parse(address)]);
+    page.finish();
+    await _settle(tester);
+    expect(page.channels, isEmpty);
+    expect(page.scripts, isEmpty);
+    expect(find.text('https://example.org'), findsOneWidget);
+    const next = 'https://other.example.org/new?private=hidden';
+    Future<NavigationDecision> visit(String url) async =>
+        await page.delegate!.navigate!(NavigationRequest(url: url, isMainFrame: true));
+    for (final url in ['file:///private/file', 'custom://app/action', 'https://user@example.org/']) {
+      expect(await visit(url), NavigationDecision.prevent);
+    }
+    expect(await visit(next), NavigationDecision.navigate);
+    page.delegate!.onPageFinished!(next);
+    await tester.pump();
+    expect(find.text('https://other.example.org'), findsOneWidget);
+    expect(find.textContaining('private=hidden'), findsNothing);
+    expect(page.channels, isEmpty);
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester);
+    expect(find.byType(BrowserPanelKey), findsOneWidget);
   });
 
   testWidgets('Web display compatibility replaces the local view and survives restart', (tester) async {

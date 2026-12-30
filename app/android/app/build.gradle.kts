@@ -30,13 +30,14 @@ val runBuild = providers.environmentVariable("DSH_RUN_BUILD").orNull == "1"
 // source sets and the runtime channel's answer from one decision.
 val dartDefines = providers.gradleProperty("dart-defines").orNull.orEmpty().split(',')
 fun dartFlag(name: String) = Base64.getEncoder().encodeToString("$name=true".toByteArray()) in dartDefines
-val remoteOnly = providers.environmentVariable("DSH_REMOTE_ONLY").orNull == "1" || dartFlag("DSH_REMOTE_ONLY")
+val remoteChat = dartFlag("DSH_REMOTE_CHAT")
+val remoteOnly = remoteChat || providers.environmentVariable("DSH_REMOTE_ONLY").orNull == "1" || dartFlag("DSH_REMOTE_ONLY")
 check(!(sideBuild && runBuild)) { "DSH_SIDE_BUILD and DSH_RUN_BUILD cannot both be 1" }
 val variantSuffix = when {
     runBuild -> ".run"
     sideBuild -> ".test"
     else -> ""
-}
+} + if (remoteChat) ".chat" else ""
 // Static shortcuts name their target package literally; side/run
 // resources get a copy naming their own, and run builds also get a distinct
 // warm amber adaptive-icon background (registered further down).
@@ -128,9 +129,11 @@ android {
         // The device suite uses the platform test libraries declared above.
         testInstrumentationRunner = "android.test.InstrumentationTestRunner"
         buildConfigField("boolean", "DSH_REMOTE_ONLY", remoteOnly.toString())
+        buildConfigField("boolean", "DSH_REMOTE_CHAT", remoteChat.toString())
         applicationId = "io.github.ccch1mneyyy.dsh_app"
         if (variantSuffix.isNotEmpty()) applicationIdSuffix = variantSuffix
         manifestPlaceholders["appLabel"] = when {
+            remoteChat -> "DSH Go Chat"
             runBuild -> "DSH Run"
             sideBuild -> "DSH Go 测试"
             else -> "DSH Go"
@@ -157,6 +160,13 @@ android {
     }
 
     sourceSets {
+        // Keep the ABI manifest (including the optional x64 renderer) independent.
+        // Debug/profile otherwise only repeat main's INTERNET permission.
+        if (remoteChat) {
+            matching { it.name in setOf("debug", "profile", "release") }.configureEach {
+                manifest.srcFile("src/remoteChat/AndroidManifest.xml")
+            }
+        }
         // Some x86_64 Vulkan drivers corrupt embedded WebGL surfaces. Leave
         // the engine default untouched on normal x64 builds and on arm64.
         if (dartFlag("DSH_X64_SKIA")) {

@@ -157,28 +157,67 @@ internal object TreeCapture {
         }
     }
 
-    /** Some services report no windows through the default getter. Keep the same display
-     * and complete window list for the tree, safety checks and screenshot verification. */
-    private fun mainWindows(service: AccessibilityService): List<AccessibilityWindowInfo>? {
+    /** Caller owns the selected list. All consumers use the same main-display selection. */
+    fun mainWindows(service: AccessibilityService): List<AccessibilityWindowInfo>? {
         val windows = try { service.windows } catch (_: Exception) { null }
-        if (!windows.isNullOrEmpty() || Build.VERSION.SDK_INT < 30) return windows
-        val displays = try { service.windowsOnAllDisplays } catch (_: Exception) { return windows }
-        if (Build.VERSION.SDK_INT < 33) {
-            for (i in 0 until displays.size()) {
-                if (displays.keyAt(i) == Display.DEFAULT_DISPLAY) continue
-                @Suppress("DEPRECATION")
-                displays.valueAt(i).forEach { runCatching { it.recycle() } }
+        if (Build.VERSION.SDK_INT < 30) return windows
+        var retry: List<AccessibilityWindowInfo>? = null
+        val selected = WindowContent.mainWindows(windows, { it.displayId == Display.DEFAULT_DISPLAY },
+            { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }, { it.id }) {
+            val displays = try { service.windowsOnAllDisplays } catch (_: Exception) { null }
+            if (displays != null) {
+                retry = displays[Display.DEFAULT_DISPLAY]
+                if (Build.VERSION.SDK_INT < 33) for (i in 0 until displays.size()) {
+                    if (displays.keyAt(i) != Display.DEFAULT_DISPLAY) displays.valueAt(i).forEach(::releaseWindow)
+                }
             }
+            retry
         }
-        return displays[Display.DEFAULT_DISPLAY] ?: windows
+        if (Build.VERSION.SDK_INT < 33) {
+            for (w in windows.orEmpty() + retry.orEmpty()) if (selected.orEmpty().none { it === w }) releaseWindow(w)
+        }
+        return selected
+    }
+
+    @Suppress("DEPRECATION")
+    fun releaseWindow(window: AccessibilityWindowInfo) {
+        if (Build.VERSION.SDK_INT < 33) runCatching { window.recycle() }
+    }
+
+    inline fun <T> withMainWindows(service: AccessibilityService, read: (List<AccessibilityWindowInfo>) -> T): T? {
+        val windows = mainWindows(service) ?: return null
+        try { return read(windows) }
+        finally { if (Build.VERSION.SDK_INT < 33) windows.forEach(::releaseWindow) }
+    }
+
+    /** When enumeration fails, the service can still expose the active window by its exact id. */
+    private fun activeMainApp(service: AccessibilityService): AccessibilityWindowInfo? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        val root = try { service.rootInActiveWindow } catch (_: Exception) { null } ?: return null
+        try {
+            if (!root.isVisibleToUser || root.packageName.isNullOrBlank()) return null
+            val window = try { root.window } catch (_: Exception) { null } ?: return null
+            if (WindowContent.activeMainApp(root.windowId, window.id, window.displayId == Display.DEFAULT_DISPLAY,
+                    window.type == AccessibilityWindowInfo.TYPE_APPLICATION, window.isActive)) return window
+            releaseWindow(window)
+            return null
+        } finally {
+            release(root)
+        }
     }
 
     fun capture(service: AccessibilityService, screen: Box, ownPackage: String, budgetMs: Long, typedTransitions: Long? = null,
                 typedEvents: Long? = null, imageTransitions: Long? = null, driverGeneration: Long? = null): Capture {
         val st = State(SystemClock.uptimeMillis() + budgetMs, typedTransitions, typedEvents, (service as? PhoneA11yService)?.eventTexts)
         val all = mainWindows(service)
-        val allWindowIds = all?.let { windows -> IntArray(windows.size) { windows[it].id } }
-        val sorted = all.orEmpty().sortedByDescending { it.layer }
+        val active = if (all.isNullOrEmpty()) activeMainApp(service) else null
+        val allWindowIds = all?.takeIf { active == null }?.let { windows -> IntArray(windows.size) { windows[it].id } }
+        val sorted = if (active == null) all.orEmpty().sortedByDescending { it.layer } else listOf(active)
+        if (active != null) {
+            // Text only. Never infer keyboard, image sources, or complete targets from one root.
+            st.partial = true
+            st.typedFresh = false
+        }
         // Scan every window before the content loop can stop at an opaque app window.
         val keyboard = WindowContent.keyboardShown(all?.map { it.type }, AccessibilityWindowInfo.TYPE_INPUT_METHOD)
         // Conservative whole-window facts. Only our own confirmed overlay is ignored; small
@@ -273,8 +312,7 @@ internal object TreeCapture {
                 if (emptyFront || share >= 0.8) break // do not read through an unreadable front window
             }
         } finally {
-            @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT < 33) all.orEmpty().forEach { runCatching { it.recycle() } }
+            if (Build.VERSION.SDK_INT < 33) sorted.forEach(::releaseWindow)
         }
         val allTargetWindowsRead = all != null && chosen.isNotEmpty() && chosen.size == st.contentWindows
         return Capture(
@@ -297,7 +335,7 @@ internal object TreeCapture {
             typedTransitions = st.typedTransitions.takeIf { st.typedFresh },
             typedEvents = st.typedEvents.takeIf { st.typedFresh },
             visitedNodes = st.visitedNodes,
-            imageTransitions = imageTransitions,
+            imageTransitions = imageTransitions.takeIf { active == null },
             driverGeneration = driverGeneration,
             targetComplete = allTargetWindowsRead &&
                 !st.truncated && !st.partial && hidden == null && unreadable == null,
@@ -320,8 +358,7 @@ internal object TreeCapture {
               catch (_: Exception) { null }
             return packages to st.visitedNodes
         } finally {
-            @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT < 33) all.forEach { runCatching { it.recycle() } }
+            if (Build.VERSION.SDK_INT < 33) all.forEach(::releaseWindow)
         }
     }
 
@@ -352,20 +389,21 @@ internal object TreeCapture {
 
     /** Package of the top-most application / full-screen system window, without reading the tree. */
     fun foregroundPackage(service: AccessibilityService, screen: Box): String? {
-        val all = mainWindows(service) ?: return null
+        val windows = mainWindows(service)
+        val all = if (windows.isNullOrEmpty()) listOfNotNull(activeMainApp(service)) else windows
         val rect = Rect()
         try {
             for (w in all.sortedByDescending { it.layer }) {
                 if (w.type != AccessibilityWindowInfo.TYPE_APPLICATION && w.type != AccessibilityWindowInfo.TYPE_SYSTEM) continue
                 w.getBoundsInScreen(rect)
                 val share = Box(rect.left, rect.top, rect.right, rect.bottom).intersect(screen).area.toDouble() / screen.area.coerceAtLeast(1)
+                if (share <= 0) continue
                 if (w.type == AccessibilityWindowInfo.TYPE_SYSTEM && share < 0.5) continue
                 val root = w.root ?: (if (w.isActive || w.isFocused) activeRoot(service, w.id) else null) ?: continue
                 try { return root.packageName?.toString() } finally { release(root) }
             }
         } finally {
-            @Suppress("DEPRECATION")
-            if (Build.VERSION.SDK_INT < 33) all.forEach { runCatching { it.recycle() } }
+            if (Build.VERSION.SDK_INT < 33) all.forEach(::releaseWindow)
         }
         return null
     }

@@ -30,6 +30,7 @@ void main() {
     final status = PhoneStatus.fromMap(native(granted: true).status);
     expect(status.copyWith(enabled: false).a11yKeeper.granted, isTrue);
     expect(status.a11yKeeper.command, command);
+    expect(status.a11yKeeper.userId, isNull);
     expect(PhoneResult.fromMap({'ok': false, 'pending': true}).pending, isTrue);
   });
 
@@ -153,6 +154,38 @@ void main() {
     expect(n.callsOf('setAccessibilityPaused'), hasLength(2));
     expect(pause, findsOneWidget);
     expect(n.callsOf('setEnabled'), isEmpty);
+    expect(n.callsOf('grantSecureSettings'), isEmpty);
+  });
+
+  testWidgets('#4505 a profile grant is distinct from a listed service', (tester) async {
+    final n = native(granted: true);
+    n.status['a11yKeeper'] = {'granted': true, 'userId': 666};
+    await pumpPhone(tester, sheet, native: n);
+    expect(find.textContaining('当前 Android 用户为 666'), findsOneWidget);
+    expect(find.textContaining('系统尚未启用'), findsOneWidget);
+    expect(find.text('已开启'), findsNothing);
+    expect(find.byKey(const Key('a11y-restore-grant')), findsNothing);
+    await tester.tap(find.byKey(const Key('a11y-restore-open-settings')));
+    await settlePhone(tester);
+    expect(n.callsOf('openAccessibilitySettings'), hasLength(1));
+    expect(n.callsOf('grantSecureSettings'), isEmpty);
+  });
+
+  testWidgets('#4475 the setup step can clear a pause after the grant has been revoked', (tester) async {
+    final n = native();
+    n.status['a11yKeeper'] = {'granted': false, 'paused': true};
+    await pumpPhone(tester, const PhoneControlScreen(), native: n);
+    final row = find.ancestor(of: find.text('无障碍服务'), matching: find.byType(ListPageRow)).first;
+    final open = find.descendant(of: row, matching: find.text('去开启'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('自动恢复权限已撤销'), findsOneWidget);
+    expect(n.callsOf('openAccessibilitySettings'), isEmpty);
+    await tester.tap(find.byKey(const Key('a11y-resume')));
+    await settlePhone(tester);
+    expect(n.callsOf('setAccessibilityPaused'), hasLength(1));
+    expect(n.callsOf('openAccessibilitySettings'), hasLength(1));
     expect(n.callsOf('grantSecureSettings'), isEmpty);
   });
 

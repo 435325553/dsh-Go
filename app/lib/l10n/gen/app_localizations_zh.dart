@@ -73,6 +73,17 @@ class L10nZh extends L10n {
   String get a11yRestorePauseHint => '会停止依赖此服务的操控任务。其他无障碍服务不受影响。要恢复时，请回到这里手动开启。';
 
   @override
+  String a11yRestoreProfile(int userId) {
+    return '当前 Android 用户为 $userId。授权只对当前用户生效。如果列表中没有“DSH 手机操控”，请检查此空间是否允许使用无障碍服务。';
+  }
+
+  @override
+  String get a11yRestoreUnlisted => '自动恢复已获授权，系统尚未启用 DSH 无障碍服务。';
+
+  @override
+  String get a11yRestoreManualResume => '自动恢复权限已撤销。解除暂停后，请在系统设置中手动启用 DSH 无障碍服务。';
+
+  @override
   String get accessPickTitle => '想让 DSH Go 帮你做哪些事';
 
   @override
@@ -2456,6 +2467,14 @@ class L10nZh extends L10n {
 
   @override
   String get agentOpenCwdMissing => '主机上的工作目录不存在或无法访问。请恢复目录后重试。';
+
+  @override
+  String agentRemoveNpm(String name) {
+    return '卸载 $name 的 npm 组件';
+  }
+
+  @override
+  String get agentRemoveNpmConfirm => '只卸载 DSH Go 在这台主机上安装的全局 npm 包。其他应用和设备也会失去这些命令。独立安装的组件、登录信息和历史会话都会保留。';
 
   @override
   String get channelOfficial => '官方登录';
@@ -8238,6 +8257,9 @@ class L10nZh extends L10n {
   String get chatCommandViewSummary => '查看压缩摘要';
 
   @override
+  String get agentWakeForImages => '唤醒会话查看图片';
+
+  @override
   String get commonCancel => '取消';
 
   @override
@@ -11339,19 +11361,39 @@ class L10nZh extends L10n {
   String get companionMemoryExchange => '记忆导入与导出';
 
   @override
-  String get companionMemoryExchangeHint => '只交换记忆正文，不含通知、对话或身份信息字段。粘贴 JSON 后，选择一条核对再保存。';
+  String get companionMemoryExchangeHint =>
+      '只复制可用记忆的正文，不含通知、对话和身份字段。可粘贴含 memories、items 或 gists 的 JSON，选一条核对。保存后本机角色共享这条记忆。';
 
   @override
   String get companionMemoryCopyJson => '复制记忆 JSON';
 
   @override
-  String get companionMemoryInvalidJson => '没有可导入的记忆。请检查 JSON 里的 memories 和 text 字段。';
+  String get companionMemoryInvalidJson => '没有可导入的记忆。请检查 text 或 summary 字段，重复内容会跳过。';
 
   @override
   String get companionRecoverChats => '找回已移除伙伴的对话';
 
   @override
   String get companionRecoverChatsHint => '这台手机已没有伙伴素材。要解除这台手机保存的所有伙伴会话绑定吗？对话会回到各自主机的列表中，已归档的对话仍在归档里。';
+
+  @override
+  String get companionHostChatTitle => '沿用主机会话的预设';
+
+  @override
+  String get companionHostChatHint =>
+      '用当前形象在原会话里继续聊，沿用主机的人设、记忆和工具权限。小屋不会附加人设、手机记忆或手机工具。返回后仍是原来的小屋。要和 QQ 共用对话，请连接运行 QQ 插件的同一个 DSH 服务。';
+
+  @override
+  String get companionHostChatSearch => '搜索工作区、会话或预设';
+
+  @override
+  String get companionHostChatEmpty => '这台主机上没有匹配的其他会话。要共用 QQ 对话，请连接运行 QQ 插件的 DSH 服务。';
+
+  @override
+  String get companionHostChatChanged => '主机连接或会话预设已变化，请返回重新选择。';
+
+  @override
+  String get companionHostChatOpen => '在主机已有会话中聊天';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -12790,6 +12832,18 @@ class L10nZh extends L10n {
   String get diagnosticsIssueCopyAndOpen => '复制并打开 GitHub';
 
   @override
+  String get diagnosticsRuntimeHint => 'RSS 包括共享页，各进程的数值可能重叠。仅统计本次可读取的本机引擎和相关进程。';
+
+  @override
+  String get diagnosticsEngineRss => '本机引擎 RSS';
+
+  @override
+  String get diagnosticsHelpersRss => '其他运行时进程 RSS';
+
+  @override
+  String get diagnosticsReleaseEngine => '停止本机引擎，释放内存';
+
+  @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
 
   @override
@@ -14106,7 +14160,7 @@ class L10nZh extends L10n {
   String get engineProviderVertexHint => 'Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。';
 
   @override
-  String get engineProotTraceFailed => 'PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。';
+  String get engineProotTraceFailed => 'PRoot 跟踪系统调用时中断，可能与当前内核不兼容。重试时会使用标准跟踪方式。如果仍然失败，可导出诊断或连接远程主机。';
 
   @override
   String get engineWebPluginKeys => '第三方服务的密钥请在对应插件中配置。';
@@ -14185,6 +14239,12 @@ class L10nZh extends L10n {
 
   @override
   String get engineSubscriptionFreshHint => '浏览器反复要求授权？先关闭旧页面，再重新发起授权。旧链接将失效。';
+
+  @override
+  String get engineGuestLibcMissing => '运行环境在启动 /usr/bin/env 时找不到 libc.so.6。请检查运行时文件是否完整，以及当前系统能否加载该版本的库。';
+
+  @override
+  String get engineSubscriptionLinkReplaced => '上次授权已失效。关闭旧页面，打开新链接继续登录。';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -19972,6 +20032,15 @@ class L10nZh extends L10n {
 
   @override
   String get mcpJsonInvalid => '配置格式不匹配。请填写带 command 的 stdio 或带 url 的 HTTP 服务器。';
+
+  @override
+  String get mcpPlaywrightProfile => '浏览器数据目录（可选）';
+
+  @override
+  String get mcpPlaywrightProfileHint => '留空则关闭浏览器后清除登录状态。要保留登录状态，请填主机上的专用目录，避免使用个人浏览器目录。';
+
+  @override
+  String get mcpPlaywrightOutput => '主机上的输出目录（可选）';
 
   @override
   String get mediaGenerateTile => '生成';
@@ -28892,6 +28961,15 @@ class L10nZh extends L10n {
   String get searchKwEngine => '引擎,运行环境,启动,停止,重启,DSH';
 
   @override
+  String get searchKwEngineHeapCap => '低内存,堆大小,内存上限,限制内存,Node';
+
+  @override
+  String get searchKwReleaseEngine => '释放内存,清理内存,停止引擎,关闭本机引擎';
+
+  @override
+  String get searchKwSidebarBrowser => '侧栏浏览器,网页,打开网址,内置浏览器';
+
+  @override
   String get searchKwBackground => '后台保活,保活,后台,电池优化,自启动,被杀,杀后台,省电';
 
   @override
@@ -29431,6 +29509,33 @@ class L10nZh extends L10n {
 
   @override
   String get backupNoNewMessages => '所选对话的备份已是最新。';
+
+  @override
+  String get backupOfflineTitle => '离线对话';
+
+  @override
+  String get backupOfflineSave => '保存或更新离线对话';
+
+  @override
+  String get backupOfflineHint => '选择一条对话，只在本机加密保存提问和回复的文字。电脑关机后也能读，重新连接后可手动更新。';
+
+  @override
+  String get backupOfflineDelete => '删除本机上的离线副本？主机上的对话会保留。';
+
+  @override
+  String get backupOfflineUpdated => '离线对话已是最新。';
+
+  @override
+  String get backupOfflineFailed => '无法读取离线副本，请连回原主机更新。';
+
+  @override
+  String get backupOfflineSearch => '搜索提问和回复';
+
+  @override
+  String get backupOfflineNoMatch => '没有匹配的消息';
+
+  @override
+  String get backupOfflineAssistant => '助手';
 
   @override
   String get shellDeletePermanently => '永久删除';
@@ -40919,6 +41024,12 @@ class L10nZh extends L10n {
 
   @override
   String get webPluginBootSlow => '网页插件加载进度长时间没有变化。可以继续等待或重试。';
+
+  @override
+  String get webSidebarBrowser => '使用内置浏览器';
+
+  @override
+  String get webSidebarBrowserHint => '在应用内打开对话侧栏输入的网址。账号授权仍使用系统浏览器。';
 
   @override
   String get workshopTitle => '创意工坊';

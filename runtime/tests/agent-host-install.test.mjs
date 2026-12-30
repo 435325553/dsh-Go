@@ -28,7 +28,16 @@ if (args[0] === 'config') {
   console.log(args.at(-1) === 'registry' ? 'https://registry.npmjs.org/' : 'undefined');
   return;
 }
-if (args[0] === 'root') { console.log(path.join(root, 'global', 'node_modules')); return; }
+if (args[0] === 'root') { console.log(path.join(root, fs.existsSync(path.join(root, 'moved')) ? 'other' : 'global', 'node_modules')); return; }
+if (args[0] === 'uninstall') {
+  if (fs.existsSync(path.join(root, 'ignore-remove'))) return;
+  for (const pkg of args.slice(1).filter(arg => !arg.startsWith('-'))) {
+    const command = ({'@openai/codex': 'codex', '@minimax-ai/code': 'mcode', 'pi-acp': 'pi-acp'})[pkg] ?? 'pi';
+    fs.rmSync(path.join(root, 'global', 'node_modules', pkg), { recursive: true, force: true });
+    fs.rmSync(path.join(root, 'bin', command + (process.platform === 'win32' ? '.cmd' : '')), { force: true });
+  }
+  return;
+}
 const packages = args.filter(arg => ['@openai/codex@', '@earendil-works/pi-coding-agent@', 'pi-acp@', '@minimax-ai/code@'].some(prefix => arg.startsWith(prefix)));
 const id = packages.some(p => p.startsWith('@openai/')) ? 'codex' : 'pi';
 if (process.env.STUBBORN) {
@@ -169,6 +178,78 @@ for (const bridge of [false, true]) test(`${bridge ? 'bridge' : 'host'}: install
   assert.equal(result.after.installed, true);
   assert.equal(result.after.install, undefined);
   assert.ok(result.calls.find(call => call.args[0] === 'install').args.includes('@minimax-ai/code@0.9.4'));
+});
+
+for (const bridge of [false, true]) {
+  const label = bridge ? 'bridge' : 'host';
+  test(`#4421 ${label} removes only npm packages installed here, including undetectable CLIs`, async () => {
+    const result = await fixture(`
+      const rows = async () => (await hub.list()).filter(row => row.canRemoveComponent).map(row => row.id).sort();
+      const marker = join(dataRoot, 'preferences');
+      fs.mkdirSync(dataRoot, { recursive: true });
+      fs.writeFileSync(marker, 'keep');
+      const ids = ['acp:minimax', 'acp:pi', 'codex'];
+      for (const id of ids) await hub.install(id);
+      const before = await rows();
+      for (const id of ids) await hub.removeComponent(id);
+      console.log(JSON.stringify({ before, after: await rows(), kept: fs.readFileSync(marker, 'utf8') }));
+    `, { bridge, skipCommand: 'codex' });
+    assert.deepEqual(result.before, ['acp:minimax', 'acp:pi', 'codex']);
+    assert.deepEqual(result.after, []);
+    assert.equal(result.kept, 'keep');
+    const removes = result.calls.filter(({ args }) => args[0] === 'uninstall');
+    assert.deepEqual(removes.map(({ args }) => args.slice(1).filter(a => !a.startsWith('-'))), [
+      ['@minimax-ai/code'], ['@earendil-works/pi-coding-agent', 'pi-acp'], ['@openai/codex'],
+    ]);
+    assert.ok(removes.every(({ args }) => args.includes('--global') && args.includes('--ignore-scripts')));
+  });
+
+  test(`#4421 ${label} respects existing packages, replacements and a changed npm root`, async () => {
+    const result = await fixture(`
+      const pkg = name => join(root, 'global', 'node_modules', name);
+      const external = pkg('@earendil-works/pi-coding-agent');
+      fs.mkdirSync(external, { recursive: true });
+      fs.writeFileSync(join(external, 'package.json'), '{}');
+      await hub.install('acp:pi');
+      await hub.removeComponent('acp:pi');
+      const id = 'codex';
+      await hub.install(id);
+      await hub.install(id);
+      const managed = async () => !!(await hub.list()).find(row => row.id === id).canRemoveComponent;
+      const shown = await managed();
+      const refuse = () => hub.removeComponent(id).then(() => false, error => error.code === 'unsupported');
+      fs.writeFileSync(join(root, 'moved'), '');
+      const moved = await refuse();
+      fs.rmSync(join(root, 'moved'));
+      const file = join(pkg('@openai/codex'), 'package.json');
+      fs.renameSync(file, file + '.old');
+      fs.copyFileSync(file + '.old', file);
+      const replaced = await refuse();
+      const hidden = !await managed();
+      await hub.install(id);
+      const independent = !await managed();
+      console.log(JSON.stringify({ shown, moved, replaced, hidden, independent, kept: fs.existsSync(external) }));
+    `, { bridge });
+    const { calls, ...flags } = result;
+    assert.deepEqual(flags, { shown: true, moved: true, replaced: true, hidden: true, independent: true, kept: true });
+    const removes = calls.filter(({ args }) => args[0] === 'uninstall');
+    assert.equal(removes.length, 1);
+    assert.deepEqual(removes[0].args.slice(1).filter(a => !a.startsWith('-')), ['pi-acp']);
+  });
+}
+
+test('#4421 a successful npm exit with an unchanged package leaves removal available for retry', async () => {
+  const result = await fixture(`
+    await hub.install('codex');
+    const ignore = join(root, 'ignore-remove');
+    fs.writeFileSync(ignore, '');
+    const failed = await hub.removeComponent('codex').then(() => false, error => error.code === 'remove-failed');
+    fs.rmSync(ignore);
+    const retry = (await hub.list()).some(row => row.id === 'codex' && row.canRemoveComponent);
+    if (retry) await hub.removeComponent('codex');
+    console.log(JSON.stringify({ failed, retry, removed: !fs.existsSync(command('codex')) }));
+  `);
+  assert.ok(result.failed && result.retry && result.removed);
 });
 
 test('per-backend installs coalesce requests and isolate progress while refreshing detection', async () => {
@@ -319,6 +400,17 @@ for (const bridge of [false, true]) {
     assert.deepEqual(r.temp, []);
     assert.equal(r.row.installed, true);
     assert.equal(r.row.canRemoveComponent, true);
+  });
+
+  test(`#4421 ${name} does not uninstall an agent when shutdown overtakes its queued removal`, async t => {
+    const r = await fixture(`
+      await hub.install('acp:agy');
+      const removal = hub.removeComponent('acp:agy').then(() => null, error => error.code);
+      await hub.dispose();
+      console.log(JSON.stringify({ result: await removal, installed: fs.existsSync(join(agyDir, 'agy')) }));
+    `, { bridge, agy: await agyServer(t) });
+    assert.equal(r.result, 'disposed');
+    assert.equal(r.installed, true);
   });
 
   test(`${name} removes only the downloaded agy and rechecks ownership after detection`, async t => {

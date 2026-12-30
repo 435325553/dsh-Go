@@ -763,7 +763,7 @@
   "engineModelsNotListedHint": "渠道可能只返回部分模型。勾选要移除的模型，保存渠道后生效。",
   "engineBundledOverlayInvalid": "内置 DSH 的网页配置解析失败。可尝试仅重装引擎层，保留工作区、个人配置和插件。无需重置 Linux 环境。",
   "engineProviderVertexHint": "Vertex Express 使用 API Key。填写项目 ID 连接 global 区域，或填写含区域的完整 Base URL。请手动添加模型。",
-  "engineProotTraceFailed": "PRoot 在跟踪系统调用时中断，可能与当前内核不兼容。可导出诊断，或连接远程主机继续使用。",
+  "engineProotTraceFailed": "PRoot 跟踪系统调用时中断，可能与当前内核不兼容。重试时会使用标准跟踪方式。如果仍然失败，可导出诊断或连接远程主机。",
   "engineWebPluginKeys": "第三方服务的密钥请在对应插件中配置。",
   "engineWebNotRegistered": "主机未注册此服务",
   "engineExitSignalHint": "PRoot 记录了终止信号，无法据此判断谁发出了信号。请重试，若反复出现，可从「诊断」导出日志。",
@@ -804,5 +804,7 @@
   "engineIllegalInstruction": "本机引擎启动时遇到非法指令（SIGILL）。使用虚拟机时，请检查处理器架构和指令转译是否兼容。也可改在宿主设备上运行，或连接远程主机。",
   "engineLocalScriptInvalid": "本机启动脚本找不到 existsSync。可尝试仅重装引擎层，保留个人配置和工作区。",
   "engineSubscriptionFreshLogin": "重新发起授权",
-  "engineSubscriptionFreshHint": "浏览器反复要求授权？先关闭旧页面，再重新发起授权。旧链接将失效。"
+  "engineSubscriptionFreshHint": "浏览器反复要求授权？先关闭旧页面，再重新发起授权。旧链接将失效。",
+  "engineGuestLibcMissing": "运行环境在启动 /usr/bin/env 时找不到 libc.so.6。请检查运行时文件是否完整，以及当前系统能否加载该版本的库。",
+  "engineSubscriptionLinkReplaced": "上次授权已失效。关闭旧页面，打开新链接继续登录。"
 }

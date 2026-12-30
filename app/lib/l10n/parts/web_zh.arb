@@ -60,5 +60,7 @@
   "webPluginImportFailed": "网页插件加载失败。请重试，或在原生界面检查插件是否有更新。",
   "webReopenPage": "重新打开网页",
   "webReopenConfirm": "未发送的文字和附件可能会丢失。确定要重新打开当前网页吗？",
-  "webPluginBootSlow": "网页插件加载进度长时间没有变化。可以继续等待或重试。"
+  "webPluginBootSlow": "网页插件加载进度长时间没有变化。可以继续等待或重试。",
+  "webSidebarBrowser": "使用内置浏览器",
+  "webSidebarBrowserHint": "在应用内打开对话侧栏输入的网址。账号授权仍使用系统浏览器。"
 }

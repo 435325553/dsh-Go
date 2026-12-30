@@ -411,7 +411,7 @@
   "engineModelsNotListedHint": "The provider may return a partial list. Check models to remove them when you save the provider.",
   "engineBundledOverlayInvalid": "The bundled DSH web configuration could not be parsed. Try reinstalling only the engine layer to keep your workspaces, settings and plugins. You do not need to reset Linux.",
   "engineProviderVertexHint": "Vertex Express uses an API key. Enter a project ID for the global location or a full base URL with a location. Add models manually.",
-  "engineProotTraceFailed": "PRoot stopped while tracing system calls. It may be incompatible with this kernel. Export diagnostics or connect to a remote host to keep working.",
+  "engineProotTraceFailed": "PRoot stopped while tracing system calls. This kernel may be incompatible. Retrying uses standard tracing. If it still fails, export diagnostics or connect to a remote host.",
   "engineWebPluginKeys": "Configure keys for third-party services in their respective plugins.",
   "engineWebNotRegistered": "This service is not registered on the host",
   "engineExitSignalHint": "PRoot recorded a signal that stopped the engine. The signal alone does not identify the sender. Retry and export the logs from Diagnostics if it happens again.",
@@ -436,5 +436,7 @@
   "engineIllegalInstruction": "The local engine hit an illegal instruction (SIGILL) at startup. In a virtual machine, check CPU architecture and instruction translation. You can also run on the host device or connect to a remote host.",
   "engineLocalScriptInvalid": "The local startup script could not find existsSync. Try reinstalling just the engine layer to keep your settings and workspace.",
   "engineSubscriptionFreshLogin": "Start a new sign-in",
-  "engineSubscriptionFreshHint": "If the browser keeps asking for permission, close the old page and start again. The previous link will expire."
+  "engineSubscriptionFreshHint": "If the browser keeps asking for permission, close the old page and start again. The previous link will expire.",
+  "engineGuestLibcMissing": "The runtime couldn’t find libc.so.6 when starting /usr/bin/env. Check that the runtime files are complete and that the system can load this version of the library.",
+  "engineSubscriptionLinkReplaced": "The previous authorization expired. Close the old page and open the new link to continue."
 }

@@ -13,7 +13,7 @@ import '../notify/notify_channel.dart';
 import '../phone/phone_channel.dart';
 import '../phone/phone_approval.dart';
 import '../companion/companion_state.dart';
-import '../pets/pet_signals.dart' show petHearAlert, petOnScreenProvider, petEventBusProvider;
+import '../pets/pet_signals.dart' show petClockProvider, petHearAlert, petOnScreenProvider, petEventBusProvider;
 import 'agent_activity_state.dart';
 import 'agent_backend_state.dart';
 import 'app_info.dart';
@@ -25,6 +25,7 @@ import 'draft_store.dart' show sshDraftTarget;
 import 'hosts_state.dart';
 import 'phone_turn_end.dart';
 import 'phone_state.dart' show phoneChannelProvider;
+import 'read_list_identity.dart' show selectedHostConnection;
 import 'sessions_state.dart';
 
 export '../notify/chat_alerts.dart';
@@ -258,15 +259,32 @@ class CallChat extends Notifier<ChatTarget?> {
   void set(ChatTarget? target) => state = target;
 }
 
-// The selected local agent remains attached while a turn is running, even
+// The selected agent remains attached while a turn is running, even
 // when the app is in the background. Reuse that attachment. Opening another
 // feed would also wake idle sessions just to observe them.
-final agentActivityProvider = Provider<AgentActivity?>((ref) {
-  if (!ref.watch(activeHostProvider).isLocal || ref.watch(agentBackendChoiceProvider) == null) return null;
-  // Simultaneous requests share a card. A muted approval must not mask an enabled question.
-  final preferQuestion = ref.watch(notifyPrefsProvider.select((p) => !p.approval && p.question));
-  return ref.watch(agentChatProvider.select((view) => agentActivityOf(view, preferQuestion: preferQuestion)));
-});
+final agentActivityProvider = NotifierProvider<AgentActivityController, AgentActivity?>(AgentActivityController.new);
+
+class AgentActivityController extends Notifier<AgentActivity?> {
+  @override
+  AgentActivity? build() {
+    final host = ref.watch(activeHostProvider);
+    if (host.kind != HostKind.ssh && ref.watch(agentBackendChoiceProvider) == null) return null;
+    if (host.kind == HostKind.ssh || host.kind == HostKind.relay) {
+      // A retained client belongs to the previous host during a switch.
+      if (selectedHostConnection(ref.watch(activeConnectionProvider), host) == null) return null;
+    }
+    final backend = ref.watch(activeAgentBackendProvider);
+    if (backend == null) return null;
+    // Simultaneous requests share a card. A muted approval must not mask an enabled question.
+    final preferQuestion = ref.watch(notifyPrefsProvider.select((p) => !p.approval && p.question));
+    final activity = agentChatProvider.select(
+      (view) => view.backendId == backend ? agentActivityOf(view, host: host, preferQuestion: preferQuestion) : null,
+    );
+    // A new attachment, an entire turn and a title update can arrive before
+    // the next frame. Observe each transition, including while backgrounded.
+    return ref.listen(activity, (_, next) => state = next).read();
+  }
+}
 
 /// The conversation the person is looking at right now, or null. On a call,
 /// the call's: they hear it and speak to it, though the chat is under the call.
@@ -274,8 +292,8 @@ final viewedChatProvider = Provider<ChatTarget?>((ref) {
   if (!ref.watch(appForegroundProvider)) return null;
   if (ref.watch(callChatProvider) case final call?) return call;
   if (!ref.watch(chatOnScreenProvider)) return null;
-  final agent = ref.watch(agentActivityProvider.select((a) => a?.id));
-  if (agent != null) return (host: HostRef.local, sessionId: agent);
+  final agent = ref.watch(agentActivityProvider.select((a) => a == null ? null : (host: a.host, sessionId: a.id)));
+  if (agent != null) return agent;
   final session = ref.watch(currentSessionProvider);
   if (session == null) return null;
   return (host: ref.watch(activeHostProvider), sessionId: session);
@@ -477,15 +495,21 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       if (host != null) _attach(host, conn);
     }, fireImmediately: true);
     ref.listen(agentActivityProvider, (previous, next) {
-      if (previous?.waiting != null && (previous!.id != next?.id || previous.waiting != next?.waiting)) {
-        _onWithdraw(HostRef.local, previous.id, 'agent:${previous.waiting!.id}');
+      final same = sameAgent(previous, next);
+      final changed = !same || previous?.waiting != next?.waiting;
+      if (changed && previous?.waiting != null) {
+        _onWithdraw(previous!.host, previous.id, 'agent:${previous.waiting!.id}');
       }
       if (next == null) return;
+      if (next.running && previous?.running != true) _maybePromptIosNotificationPermission();
       final waiting = next.waiting;
-      if (waiting != null && (previous?.id != next.id || previous?.waiting != waiting)) {
+      if (waiting != null && changed) {
         _deliver(agentAlert(next, waiting.kind), agent: true);
       } else if (agentTurnEnd(previous, next) case final kind?) {
-        _deliver(agentAlert(next, kind), agent: true);
+        final reply = kind == AlertKind.done && !ref.read(notifyPrefsProvider).redact
+            ? agentPetReply(ref.read(agentChatProvider))
+            : null;
+        _deliver(agentAlert(next, kind, petReply: reply), agent: true);
       }
     });
     ref.listen(viewedChatProvider, (_, viewed) {
@@ -1058,7 +1082,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       return;
     }
     if (_muted(alert)) {
-      petHearAlert(ref, alert);
+      if (!agent) petHearAlert(ref, alert);
       return;
     }
     final prefs = ref.read(notifyPrefsProvider);
@@ -1072,7 +1096,11 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     );
     // The pet hears every alert (it moves for the one on screen too); it
     // speaks up for those that would have reached the person.
-    if (!agent) petHearAlert(ref, alert, bubble: delivery == AlertDelivery.pet || delivery == AlertDelivery.system);
+    if (!agent) {
+      petHearAlert(ref, alert, bubble: delivery == AlertDelivery.pet || delivery == AlertDelivery.system);
+    } else if (delivery == AlertDelivery.system && agentPetTurn(ref.read(agentChatProvider))) {
+      ref.read(petEventBusProvider).alert(alert, ref.read(petClockProvider)(), bubble: true, asked: true);
+    }
     switch (delivery) {
       case AlertDelivery.none:
         if (foreground &&
@@ -1182,7 +1210,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     ref.read(activeHostProvider.notifier).select(host);
     final current = ref.read(currentSessionProvider.notifier);
     final choice = ref.read(agentBackendChoiceProvider.notifier);
-    if (localAgentTarget(host, sessionId) case final agent?) {
+    if (agentTarget(host, sessionId) case final agent?) {
       current.cancelPendingRestore();
       unawaited(choice.select(agent.backend));
       ref.read(agentChatProvider.notifier).openNotification(agent.id);

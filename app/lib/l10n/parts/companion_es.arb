@@ -897,9 +897,15 @@
   "companionTouchReply": "Usar el modelo al tocar",
   "companionTouchReplyHint": "Usa el modelo actual hasta 20 veces al día. Puede tener coste. Si se desactiva o no está disponible, se usan frases predeterminadas.",
   "companionMemoryExchange": "Importar y exportar recuerdos",
-  "companionMemoryExchangeHint": "Solo se intercambia el texto de los recuerdos. Se excluyen notificaciones, chats y campos de identificación. Pega JSON y elige un elemento para revisarlo antes de guardar.",
+  "companionMemoryExchangeHint": "Solo se copia el texto de recuerdos disponibles, sin notificaciones, chats ni campos de identidad. Pega JSON con memories, items o gists y revisa una entrada. Al guardarla, la compartirán los personajes de este dispositivo.",
   "companionMemoryCopyJson": "Copiar recuerdos como JSON",
-  "companionMemoryInvalidJson": "No hay recuerdos para importar. Revisa los campos memories y text del JSON.",
+  "companionMemoryInvalidJson": "No hay recuerdos nuevos para importar. Revisa los campos text o summary. Se omiten duplicados.",
   "companionRecoverChats": "Recuperar chats de acompañantes eliminados",
-  "companionRecoverChatsHint": "No quedan paquetes de acompañantes en este teléfono. ¿Desvincular todos sus chats guardados en este teléfono? Volverán a la lista de cada host. Los chats archivados seguirán en el archivo."
+  "companionRecoverChatsHint": "No quedan paquetes de acompañantes en este teléfono. ¿Desvincular todos sus chats guardados en este teléfono? Volverán a la lista de cada host. Los chats archivados seguirán en el archivo.",
+  "companionHostChatTitle": "Usar el perfil del chat del host",
+  "companionHostChatHint": "Continúa el chat original con este aspecto y con la personalidad, la memoria y los permisos del host. La sala no añade su personalidad ni recuerdos o herramientas del teléfono. Al volver, tu sala seguirá igual. Para compartir un chat de QQ, conéctate al mismo servicio DSH que ejecuta el complemento de QQ.",
+  "companionHostChatSearch": "Buscar espacios, chats o perfiles",
+  "companionHostChatEmpty": "No hay otros chats que coincidan en este host. Para compartir un chat de QQ, conéctate al servicio DSH que ejecuta el complemento de QQ.",
+  "companionHostChatChanged": "Ha cambiado la conexión al host o el perfil del chat. Vuelve y selecciona el chat de nuevo.",
+  "companionHostChatOpen": "Continuar un chat del host"
 }

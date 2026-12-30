@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
@@ -159,7 +158,7 @@ class SkydiveController(
         @Volatile var safetyRule: String? = null
         @Volatile var safetyReason: String? = null
         @Volatile var lastActionSummary: String? = null
-        @Volatile var cachedConfigFrame: ByteArray? = null
+        val codecConfig = H264AnnexBPacker.CodecConfig()
         val lastIdrRequestMs = AtomicLong(-1L)
         @Volatile var readyGeneration = 0L
         @Volatile var readyTimeout: ScheduledFuture<*>? = null
@@ -455,18 +454,14 @@ class SkydiveController(
             return startFailure(SkydiveSafetyGuard.RULE_LOCKED, "设备当前锁屏或熄屏，请亮屏解锁后再启动") to null
         }
 
-        val (physW, physH) = physicalDisplaySize()
+        val display = physicalDisplaySize()
+        val (physW, physH) = display
         val streamSize = computeStreamSize(physW, physH, DEFAULT_MAX_LONG_EDGE)
         val geometrySnapshot = if (mode == MODE_BACKGROUND_VIRTUAL) {
             GeometrySnapshot.passthrough(streamSize.width, streamSize.height)
         } else {
             // Video frames are encoded at (streamW x streamH) while main-screen inputs use physical pixels.
-            GeometrySnapshot(
-                wireW = streamSize.width,
-                wireH = streamSize.height,
-                videoW = physW,
-                videoH = physH,
-            )
+            display.projection(DEFAULT_MAX_LONG_EDGE)
         }
         val geometry = GeometryTracker(geometrySnapshot)
         val planner = SkydiveActionPlanner(geometry)
@@ -1096,23 +1091,22 @@ class SkydiveController(
         height: Int,
     ) {
         if (session.stopping.get()) return
-        if (width > 0 && height > 0 && (width != session.currentStreamW || height != session.currentStreamH)) {
+        val resized = width > 0 && height > 0 && (width != session.currentStreamW || height != session.currentStreamH)
+        if (resized) {
             session.currentStreamW = width
             session.currentStreamH = height
-            session.cachedConfigFrame = null
             if (session.params.drawingEnabled || session.foregroundFeedback) {
                 annotationOverlay.updateStreamSize(width, height)
             }
         }
         val paused = session.safetyPaused
-        if (isConfig) {
-            // After rotation some encoders send SPS/PPS only once, separately from the next IDR.
-            H264AnnexBPacker.codecConfig(bytes)?.let { config ->
-                session.cachedConfigFrame = config
-                if (paused) session.transport.currentActive()?.first?.cacheH264Config(config, width, height)
+        if (resized || isConfig) {
+            // Rotation can send SPS/PPS only once. Preserve them even if a pause races frame submission.
+            session.codecConfig.update(bytes, width, height)?.let { config ->
+                session.transport.currentActive()?.first?.cacheH264Config(config, width, height)
             }
         }
-        if (paused) return
+        if (paused || session.safetyPaused) return
         if (isKeyFrame && !isConfig) {
             // Check black-frame / FLAG_SECURE suspect only after streaming is active.
             if (session.phase == PHASE_STREAMING && !session.safetyPaused) {
@@ -1167,10 +1161,10 @@ class SkydiveController(
             session.sessionId = handshake.sessionId
 
             // Keep codec parameters across reconnects, but only show newly captured content.
-            session.cachedConfigFrame?.let { cfg ->
-                webrtc.cacheH264Config(cfg, session.currentStreamW, session.currentStreamH)
+            val published = session.codecConfig.publish(webrtc::cacheH264Config) {
+                session.transport.publishInFlight(webrtc, transportGen)
             }
-            when (val published = session.transport.publishInFlight(webrtc, transportGen)) {
+            when (published) {
                 SkydiveTransportCoordinator.PublishResult.Stopped -> {
                     throw IllegalStateException("session_stopped")
                 }
@@ -2070,8 +2064,7 @@ class SkydiveController(
                 annotationOverlay.showPointer(shown, session.physW, session.physH)
             }
         }
-        if (session.usesProjection && (plannedSize != session.geometry.load() ||
-                physicalDisplaySize() != (plannedSize.videoW to plannedSize.videoH))) {
+        if (session.usesProjection && (plannedSize != session.geometry.load() || !plannedSize.matches(physicalDisplaySize()))) {
             cancelStaleDrag(session, epoch = null)
             if (showPointer) annotationOverlay.clearPointer()
             return ActionExecOutcome(false, "display_changed")
@@ -2755,20 +2748,16 @@ class SkydiveController(
         return (power != null && !power.isInteractive) || (keyguard != null && keyguard.isKeyguardLocked)
     }
 
-    @Suppress("DEPRECATION")
-    private fun physicalDisplaySize(): Pair<Int, Int> {
+    private fun physicalDisplaySize(): MainScreenGeometry {
+        appContext.getSystemService(DisplayManager::class.java)?.mainScreenGeometry()?.let { return it }
         if (Build.VERSION.SDK_INT >= 30) {
             val wm = appContext.getSystemService(WindowManager::class.java)
             if (wm != null) {
                 val b = wm.maximumWindowMetrics.bounds
-                if (b.width() > 0 && b.height() > 0) return b.width() to b.height()
+                if (b.width() > 0 && b.height() > 0) return MainScreenGeometry(b.width(), b.height(), 0)
             }
         }
-        val pt = Point()
-        appContext.getSystemService(DisplayManager::class.java)
-            ?.getDisplay(Display.DEFAULT_DISPLAY)
-            ?.getRealSize(pt)
-        return if (pt.x > 0 && pt.y > 0) pt.x to pt.y else 1080 to 2400
+        return MainScreenGeometry(1080, 2400, 0)
     }
 
     private fun normalizeReasoning(raw: String): String = when (raw.trim().lowercase()) {

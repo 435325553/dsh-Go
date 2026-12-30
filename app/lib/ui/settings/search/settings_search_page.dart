@@ -12,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../desktop/platform.dart';
 import '../../../l10n/l10n.dart';
 import '../../../performance/performance_state.dart';
+import '../../../runtime/runtime_bridge.dart' show RuntimePhase;
+import '../../../runtime/runtime_state.dart' show localRuntimeProvider;
 import '../../../state/android_features.dart';
 import '../../../state/ask_ai.dart' show askAiAvailableProvider;
 import '../../../state/engine_settings_state.dart';
@@ -90,6 +92,9 @@ String? unavailableReason(WidgetRef ref, SpotCondition? condition, L10n l10n) {
   final met = switch (condition) {
     null => true,
     SpotCondition.localHost => ref.watch(activeHostProvider).isLocal,
+    SpotCondition.localEngineBundled => !ref.watch(localRuntimeProvider.select((s) => s.status.remoteOnly)),
+    SpotCondition.localEngineRunning =>
+      ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.running && !s.status.remoteOnly)),
     SpotCondition.phoneControlOn => ref.watch(phoneProvider.select((s) => !s.loaded || s.status.enabled)),
     SpotCondition.liveUpdates => ref.watch(liveSystemStatusProvider.select((s) => s.value?.canPromote != false)),
     SpotCondition.nativeUi => ref.watch(askAiAvailableProvider),

@@ -89,6 +89,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     private val initialProbe = InitialProbeGate()
     internal val isInitialProbeReady: Boolean get() = initialProbe.isReady
     @Volatile private var process: DshProcess? = null
+    internal fun processMemoryKb(): Map<String, Long> = process?.memoryKb().orEmpty()
     @Volatile private var lastLaunch: LaunchDiagnostics? = null
     @Volatile private var tawcExit: TawcrootLaunch.Exit? = null
     /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
@@ -141,6 +142,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     /** The main profile as it was when the current normal run booted; becomes the LKG when healthy. */
     @Volatile private var bootProfile: ProfileSnapshot? = null
     private val runTail = RuntimeLogs.Tail<String>(CrashClassifier.TAIL_LINES) { it.length * 2L }
+    private val prootTraceKey by lazy { "${manifest.runtimeVersion}:${manifest.abi}:${android.system.Os.uname().release}" }
     private val networkAccess = NetworkAccess()
     private val dnsLog = DnsConfigLog()
 
@@ -872,7 +874,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                             }
 
                             override fun onLog(line: String, stream: String, storageLine: String) {
-                                if (stream != "system") {
+                                if (CrashClassifier.keepForClassification(stream, storageLine)) {
                                     synchronized(runTail) {
                                         if (gen == runGen) {
                                             runTail.add(
@@ -886,6 +888,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                             }
                         },
                         startupTimeoutMinutes = startupTimeoutMinutes,
+                        knownProotTraceFailure = prefs.getString(K_PROOT_TRACE, null) == prootTraceKey,
                     ).also {
                         launched = it
                         lastLaunch = it.launchDiagnostics
@@ -1464,7 +1467,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             val tail = synchronized(runTail) { runTail.takeLast() }
             var f = CrashClassifier.classify(code, readyAt, SystemClock.elapsedRealtime(), System.currentTimeMillis(), tail, runSafe, source.direct)
             if (readyAt == null && !expected && stopGen < runGen &&
-                SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted, source.startupTokenTimedOut)) {
+                SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted, source.startupTimedOut)) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
                 // no strike. A new runtime, or turning tawcroot on again, gives it another try.
                 tawcExit = TawcrootLaunch.Exit(manifest.runtimeVersion, code)
@@ -1477,10 +1480,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 return
             }
             val startupError = source.startupError
-            // A token deadline must not hide crash evidence already in the tail (#75); a silent
+            // A startup deadline must not hide crash evidence already in the tail (#75); a silent
             // loader or a STOP that followed still ends as a plain startup failure.
             val classifyStartup = startupError != null && !expected && stopGen < runGen &&
-                CrashClassifier.classifyAfterTokenTimeout(source.startupTokenTimedOut, f)
+                CrashClassifier.classifyAfterStartupTimeout(source.startupTimedOut, f)
             if (!classifyStartup && publishStartupFailure(startupError, ownerReleased = true)) {
                 // An accepted failure survives a later STOP. Reset still owns its final state.
                 // Neither a deadline nor a local launch error is evidence against a plugin.
@@ -1501,6 +1504,14 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 log("[dsh-app] direct launch failed (${f.summary}); starting again with compatible launch", "system")
                 scheduleRestart("with compatible launch")
                 return
+            }
+            if (CrashClassifier.retryWithStandardTrace(f, source.launchDiagnostics.selectedMode)) {
+                // On the next requested start only this runtime/kernel pair uses standard tracing.
+                prefs.edit().putString(K_PROOT_TRACE, prootTraceKey).apply()
+            }
+            if (CrashClassifier.illegalInstruction(f)) {
+                val kernel = android.system.Os.uname()
+                log("[dsh-app] startup SIGILL: runtime ${manifest.abi}, kernel ${kernel.machine} ${kernel.release}", "system")
             }
             if (!runSafe) f = f.copy(
                 recent = recentChanges(),
@@ -1613,6 +1624,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val K_DIRECT_FAILED = "directEngineFailedRuntime"
         /** Diagnostic detail for K_DIRECT_FAILED only. It never selects the launch method. */
         private const val K_DIRECT_FILTERED = "directEngineSyscallFiltered"
+        private const val K_PROOT_TRACE = "prootStandardTraceRuntimeKernel"
         private const val K_TAWC_ENGINE = "tawcEngine"
         /** Runtime version tawcroot failed to start DSH with. */
         private const val K_TAWC_FAILED = "tawcEngineFailedRuntime"

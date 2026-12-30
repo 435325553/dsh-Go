@@ -12,7 +12,7 @@
 // on the host when someone picks Claude Code.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -28,7 +28,8 @@ if (tuiAt < 0 || !args[tuiAt + 1]) {
   console.error('usage: vendor-agent-backends.mjs --tui <dsh-TUI checkout> [--check]');
   process.exit(2);
 }
-const tui = resolve(args[tuiAt + 1]);
+// esbuild resolves symlinks before onLoad. Use that same root for the overlay.
+const tui = realpathSync(args[tuiAt + 1]);
 const check = args.includes('--check');
 
 const git = (...argv) => execFileSync('git', ['-C', tui, ...argv], { encoding: 'utf8' }).trim();

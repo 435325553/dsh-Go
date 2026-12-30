@@ -389,11 +389,9 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
     _client = client;
     // Ready may have been followed by a loss before this continuation ran.
     if (latestState case (final state, final error)
-        when state == RelayConnectionState.reconnecting ||
-            state == RelayConnectionState.failed ||
-            state == RelayConnectionState.disconnected) {
+        when state == RelayConnectionState.failed || state == RelayConnectionState.disconnected) {
       _onRelayState(state, error);
-    } else {
+    } else if (latestState?.$1 != RelayConnectionState.reconnecting) {
       _emit(_connected(client));
     }
     if (_published) _clients.add(client);
@@ -401,8 +399,8 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
     return client;
   }
 
-  /// States from the relay client. Before [open] resolves they only move the
-  /// progress steps; afterwards the client's own reconnects drive the status.
+  /// The carrier can already be retrying before its first ready event.
+  /// Expose that state while [open] still owns the pending client.
   void _onRelayState(RelayConnectionState state, HostLinkError? error) {
     _networkEpoch++;
     // A reconnected client can keep the same identity but use a new ICE pair.
@@ -416,7 +414,7 @@ class RelayHostLink implements HostLink, NetworkInspectableHostLink {
       case RelayConnectionState.connected:
         if (opened) _emit(_connected(_client!));
       case RelayConnectionState.reconnecting:
-        if (opened) {
+        if (opened || _connecting) {
           _reconnects++;
           _emit(HostLinkStatus(HostLinkPhase.reconnecting, attempt: _reconnects, error: error));
         }

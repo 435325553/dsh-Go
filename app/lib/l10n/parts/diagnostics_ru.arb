@@ -61,5 +61,9 @@
   "diagnosticsIssueDraft": "Черновик обращения на GitHub",
   "diagnosticsIssueDraftHint": "Редактируйте и копируйте на устройстве. Автоматической отправки нет. Перед публикацией проверьте личные данные.",
   "diagnosticsIssueDraftTemplate": "# Заголовок\n\n## Проблема или пожелание\n\n## Шаги для воспроизведения или сценарий использования\n\n## Ожидаемый результат\n\n## Окружение",
-  "diagnosticsIssueCopyAndOpen": "Скопировать и открыть GitHub"
+  "diagnosticsIssueCopyAndOpen": "Скопировать и открыть GitHub",
+  "diagnosticsRuntimeHint": "RSS включает общие страницы, которые могут учитываться в нескольких процессах. Показаны только доступные процессы локального движка.",
+  "diagnosticsEngineRss": "RSS локального движка",
+  "diagnosticsHelpersRss": "RSS других процессов среды",
+  "diagnosticsReleaseEngine": "Остановить локальный движок и освободить память"
 }

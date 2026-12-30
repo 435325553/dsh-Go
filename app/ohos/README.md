@@ -30,11 +30,11 @@ DSH_OHOS_RUNTIME=/path/to/dsh-runtime-rawfile.zip \
 
 ## 安装包包含的可选组件
 
-当前公开 HAP 工作流（`.github/workflows/ohos-hap.yml`）选取的原生库含图片编解码器 `libdsh_image_codec.so`，未选取本机 Linux 和原生 Python 库。可以使用本机引擎的安装包也可能缺少这些可选组件。在设置里遇到 `ERR_OHOS_LINUX_ASSETS_UNAVAILABLE` 时，可换用带组件的安装包，或连接提供 Linux 环境的远程主机。重新签名、重启或删除 Linux 数据都补不齐缺失的文件。
+公开 HAP 工作流（`.github/workflows/ohos-hap.yml`）默认带图片编解码器 `libdsh_image_codec.so`，不含本机 Linux 和原生 Python 库。维护者可[显式选择可信来源包并复用其中的 Linux 组件](../../tooling/ohos/README.md)。缺少安装清单或原生库时，Linux 设置页首次打开就会显示 `ERR_OHOS_LINUX_ASSETS_UNAVAILABLE`，可直接进入远程主机管理，或换用带组件的安装包。重新签名、重启或删除 Linux 数据都补不齐缺失的文件。
 
 - 本机 Linux 需要两份构建输入。给 `runtime/ohos/native/build-hap-libs.py` 传 `--tinyemu-source` 生成 `libdsh_linux.so`，再给 `runtime/ohos/package/compose-runtime.py` 传 `--linux-assets`，指向 `tooling/ohos/build-linux-assets.py` 产出的六项安装资产。使用 `tooling/ohos/ci/package-hap.sh` 时将同一资产目录设为 `DSH_OHOS_LINUX_ASSETS`。构建后检查 `audit-hap.py` 的 `linuxAssets` 报告，只有原生库也无法安装。
 - 原生 Python 需配套 `libdsh_python.so`、`libpython3.14.so` 和 `compose-runtime.py --python-bundle` 的标准库。可执行的命令与受信任代码边界见 [原生 Python 说明](../../runtime/ohos/python/README.md)。
-- 本机图片附件使用原生编解码器。已确认不透明的图片优先压成 JPEG。JPEG 编码器明确失败或容器不符合要求时，尝试用同一帧生成 WebP。两种输出都要经过容器检查和解码验证。
+- 本机图片附件使用原生编解码器。若相册 JPEG 开头依次是 Exif 和 JFIF，兼容层把副本中的 JFIF 移到 Exif 前，保留方向信息供原生解码器处理。已确认不透明的图片优先压成 JPEG。JPEG 编码器明确失败或输出容器扫描不通过时，尝试用同一帧生成 WebP。两种输出都要经过容器检查和解码验证。
 
 ## 测试包
 

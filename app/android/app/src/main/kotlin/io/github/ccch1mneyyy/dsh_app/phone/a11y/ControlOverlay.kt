@@ -415,7 +415,17 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
         if (changed) SystemClock.sleep(80) // input windows update a frame after the layout
     }
 
-    fun deferAutoFold(until: Long) { fold.captureUntil = until }
+    /** MainScreenDriver serializes observations. Keep the original idle deadline, even on cancellation. */
+    fun <T> withStableForm(image: Boolean, observe: () -> T): T {
+        if (!image) return observe()
+        fold.capturing = true
+        try {
+            return observe()
+        } finally {
+            fold.capturing = false
+            main.post { if (fold.running && fold.autoFold) scheduleFold() }
+        }
+    }
 
     /** Paired hides for full-display screenshots; captures may overlap. */
     fun hideForCapture(hide: Boolean) { captureHiddenResult(hide, false) }
@@ -1109,9 +1119,11 @@ internal class ControlOverlay(private val service: AccessibilityService) : UserG
 
     /** The top of the keyboard window on screen, if one shows. */
     private fun imeWindowTop(): Int? = runCatching {
-        service.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.let { w ->
-            w.getBoundsInScreen(imeRect)
-            imeRect.top.takeIf { !imeRect.isEmpty }
+        TreeCapture.withMainWindows(service) { windows ->
+            windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.let { w ->
+                w.getBoundsInScreen(imeRect)
+                imeRect.top.takeIf { !imeRect.isEmpty }
+            }
         }
     }.getOrNull()
 

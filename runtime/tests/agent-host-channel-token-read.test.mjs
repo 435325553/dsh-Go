@@ -109,3 +109,47 @@ test('indexed YAML preserves scalar types, aliases and strict whole-document val
   assert.ok(messages.length > 0);
   assert.ok(messages.every(line => !line.includes('fixture-private')));
 });
+
+test('#4424 a gateway refresh does not rewrite or reparse an unchanged login journal', t => {
+  const { home, file, store } = fixture(t);
+  const before = [
+    'version: 1', 'records:', '  sample:', '    payload:', '      credentials:',
+    '        fixture-a: { device: 设备, revoked: false }', 'refs:', '  ' + ref + ': "same"', '',
+  ].join('\r\n');
+  fs.writeFileSync(file, before);
+  assert.equal(store.read(ref), 'same');
+  const full = t.mock.method(fs, 'readFileSync');
+  const rename = t.mock.method(fs, 'renameSync');
+  syncBuiltinESMExports();
+  try {
+    for (let i = 0; i < 3; i++) {
+      fileChannelTokens(home).write(ref, 'same');
+      store.erase('CHANNEL_ALREADY_GONE_TOKEN');
+      assert.equal(store.read(ref), 'same');
+    }
+    assert.equal(rename.mock.callCount(), 0);
+    assert.equal(full.mock.callCount(), 0);
+  } finally {
+    full.mock.restore();
+    rename.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+  fs.writeFileSync(file, before.replace('same', 'other'));
+  store.write(ref, 'same');
+  assert.equal(store.read(ref), 'same', 'external changes must invalidate an indexed value');
+  store.erase(ref);
+  assert.equal(store.declared(ref), false);
+});
+
+test('#4424 duplicate keys elsewhere in the document still block both updates and removals', t => {
+  const { file, store } = fixture(t);
+  for (const bad of ['{ a: 1, "a": 2 }', '[{ nested: true, nested: false }]', '{ 1: a, 01: b }']) {
+    const original = 'refs: { ' + ref + ': same }\nrecords: ' + bad + '\n';
+    fs.writeFileSync(file, original);
+    assert.equal(store.read(ref), undefined);
+    store.write(ref, 'changed');
+    store.erase(ref);
+    assert.equal(fs.readFileSync(file, 'utf8'), original);
+  }
+});

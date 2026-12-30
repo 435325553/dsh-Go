@@ -8,6 +8,7 @@ data class RuntimeProcessRecord(
     val argv: List<String>,
     val marker: String?,
     val cwd: String?,
+    val residentPages: Long? = null,
 ) {
     val proot: Boolean get() = argv.firstOrNull()?.substringAfterLast('/') in setOf("libproot.so", "proot")
 }
@@ -93,7 +94,8 @@ object RuntimeProcessOwnership {
             if (text.isFailure) { retiredAfterReadFailure(pid, "stat"); continue }
             val value = text.getOrThrow()
             if (value.substringAfterLast(") ", "").firstOrNull() in setOf('Z', 'X')) { retired += pid; continue }
-            val identity = stat(value)
+            val fields = statFields(value)
+            val identity = identity(fields)
             if (identity == null) { retiredAfterReadFailure(pid, "stat"); continue }
             var partial: String? = null
             fun field(name: String, read: () -> String): String? = try { read() } catch (_: Exception) {
@@ -105,7 +107,10 @@ object RuntimeProcessOwnership {
                 ?.firstOrNull { it.startsWith("DSH_GO_RUNTIME_ROOT=") }?.substringAfter('=')
             val cwd = field("cwd") { reader.cwd(pid) }
             if (partial?.let { retiredAfterReadFailure(pid, it) } == true) continue
-            records += RuntimeProcessRecord(pid, identity.first, identity.second, command, marker, cwd)
+            // RSS (field 24) and start time come from the same stat read. A
+            // missing memory field must never impact process ownership.
+            val rss = fields.getOrNull(21)?.toLongOrNull()?.takeIf { it > 0 }
+            records += RuntimeProcessRecord(pid, identity.first, identity.second, command, marker, cwd, rss)
         }
         return RuntimeProcessSnapshot(records, missing, retired, enumeration.isFailure)
     }
@@ -127,9 +132,25 @@ object RuntimeProcessOwnership {
         return records.filter { it.pid in owned }
     }
 
+    /** Only the visible, owned guest and its runtime peers. Never return PIDs or command lines. */
+    internal fun memoryKb(records: List<RuntimeProcessRecord>, roots: Set<String>, appPid: Int, guestPid: Int, pageBytes: Long): Map<String, Long> {
+        val processes = owned(records, roots, appPid)
+        val engine = processes.firstOrNull { it.pid == guestPid } ?: return emptyMap()
+        val pageKb = pageBytes / 1024
+        if (pageKb <= 0) return emptyMap()
+        return buildMap {
+            engine.residentPages?.let { put("engineRssKb", it * pageKb) }
+            val helpers = processes.sumOf { if (it.pid == guestPid) 0L else it.residentPages ?: 0L }
+            if (helpers > 0) put("helpersRssKb", helpers * pageKb)
+        }
+    }
+
     /** /proc/PID/stat: comm can contain spaces and parentheses. */
-    fun stat(text: String): Pair<Int, String>? {
-        val tail = text.substringAfterLast(") ", "").trim().split(Regex(" +"))
+    private fun statFields(text: String) = text.substringAfterLast(") ", "").trim().split(Regex(" +"))
+
+    fun stat(text: String): Pair<Int, String>? = identity(statFields(text))
+
+    private fun identity(tail: List<String>): Pair<Int, String>? {
         if (tail.size < 20) return null
         val parent = tail[1].toIntOrNull() ?: return null
         return parent to tail[19]

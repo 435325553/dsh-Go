@@ -136,6 +136,7 @@ class DirectLaunchTest {
         val argv = prefix + listOf("-b", "/apex") + guest
         for ((kernel, noSeccomp) in listOf(
             "3.18.120-g3c7026e" to "1", "4.4" to "1", "4.4.153-perf+" to "1",
+            "4.4-perf" to "1", "3.18+" to "1", "3.180" to null,
             "4.40.0" to null, "4.14.190" to null, "6.1.75-android14" to null,
         )) {
             val command = argv.toMutableList()
@@ -146,6 +147,10 @@ class DirectLaunchTest {
         }
         val modern = argv.toMutableList()
         DirectLaunch.prepareProotHost(modern, mutableMapOf(), "6.1.75", hasApex = true)
+        assertEquals(argv, modern)
+        val retryEnv = mutableMapOf<String, String>()
+        DirectLaunch.prepareProotHost(modern, retryEnv, "4.14.190", hasApex = true, knownTraceFailure = true)
+        assertEquals("1", retryEnv["PROOT_NO_SECCOMP"])
         assertEquals(argv, modern)
     }
 

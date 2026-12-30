@@ -344,7 +344,7 @@ class EngineActions extends ConsumerWidget {
   static const height = 44.0;
   static const gap = 10.0;
 
-  Future<void> _confirmStop(BuildContext context, WidgetRef ref) async {
+  static Future<void> confirmStop(BuildContext context, WidgetRef ref, RuntimePhase phase) async {
     final ok = await showAppDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
@@ -408,7 +408,7 @@ class EngineActions extends ConsumerWidget {
             icon: AppIcons.stop,
             label: l10n.commonStop,
             busy: phase == RuntimePhase.stopping,
-            onTap: canStop ? () => _confirmStop(context, ref) : null,
+            onTap: canStop ? () => confirmStop(context, ref, phase) : null,
           ),
         ),
         const SizedBox(width: gap),

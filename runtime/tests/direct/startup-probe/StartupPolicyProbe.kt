@@ -14,6 +14,11 @@ fun main(args: Array<String>) {
     check(AndroidProcess.myUid() != 0) { "use a real non-root UID" }
     val base = File(args[0])
     val case = args[1]
+    // AndroidOs.uname reads this test JVM's release. Each probe runs in its own JVM.
+    when (case) {
+        "trace-x21" -> System.setProperty("os.version", "4.4-perf")
+        "trace-native", "trace-retry" -> System.setProperty("os.version", "4.14.190")
+    }
     val root = Files.createTempDirectory(base.toPath(), "runtime-").toFile()
     val other = Files.createTempDirectory(base.toPath(), "other-").toFile()
     val owned = case in setOf("default-owned", "default-captured-unknown", "default-owned-reaped")
@@ -34,8 +39,10 @@ fun main(args: Array<String>) {
         else Files.createSymbolicLink(config.toPath(), File(other, "untrusted.json").apply { writeText("{}") }.toPath())
     }
     val recordedArgs = File(root, "actual-argv.txt")
+    val recordedTrace = File(root, "actual-proot-trace.txt")
     val launcher = File(root, "fixture-launcher").apply {
         writeText("#!/bin/sh\n: > '${recordedArgs.path}'\nfor arg in \"\$@\"; do printf '%s\\n' \"\$arg\" >> '${recordedArgs.path}'; done\n")
+        appendText("printf '%s' \"\$PROOT_NO_SECCOMP\" > '${recordedTrace.path}'\n")
         check(setExecutable(true, true))
     }
     val logs = Collections.synchronizedList(mutableListOf<String>())
@@ -64,7 +71,7 @@ fun main(args: Array<String>) {
         override fun onReady(source: DshProcess, baseUrl: String, token: String) {}
         override fun onStartupFailure(source: DshProcess) {}
         override fun onExit(source: DshProcess, code: Int, expected: Boolean) { exits += code; done.countDown() }
-    })
+    }, knownProotTraceFailure = case == "trace-retry")
     try {
         val failure = runCatching {
             runtime.start(emptyMap(), safe = safe, directEngine = requestedDirect, onLaunchMethod = { methods += it })
@@ -89,6 +96,11 @@ fun main(args: Array<String>) {
             expect(exits == listOf(0), "fixture launch did not exit successfully")
             expect(captured.contains(alias) == expectsAlias, "unexpected physical rootfs alias")
             expect(captured.contains("/fixture-storage:/mnt/storage"), "caller storage bind changed")
+            if (case.startsWith("trace-")) {
+                val expected = if (case == "trace-native") "" else "1"
+                expect(recordedTrace.readText() == expected, "wrong PRoot host tracing mode")
+                expect(captured.none { it.startsWith("PROOT_NO_SECCOMP=") }, "host tracing flag leaked into the guest")
+            }
             if (case == "l2s-fallback-unknown") expect(runtime.directFallbackReason == "incompatibleFiles", "fallback lost its reason")
         }
         if (!shouldLaunch) {

@@ -12,7 +12,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
@@ -63,11 +62,7 @@ class SkydiveProjectionService : Service() {
     @Volatile private var encoder: MediaCodec? = null
     @Volatile private var inputSurface: Surface? = null
 
-    private val projectionCallback = object : MediaProjection.Callback() {
-        override fun onStop() {
-            teardown("projection_stopped", captureGen.get())
-        }
-    }
+    private var projectionCallback: MediaProjection.Callback? = null
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -208,28 +203,32 @@ class SkydiveProjectionService : Service() {
             val mp = manager.getMediaProjection(resultCode, resultData)
                 ?: throw IllegalStateException("getMediaProjection returned null")
             projection = mp
-            mp.registerCallback(projectionCallback, worker)
 
             val displays = getSystemService(DisplayManager::class.java)
             var last: GeometrySnapshot? = null
             fun fitMainDisplay() {
                 if (stopped.get() || gen != captureGen.get() || projection !== mp) return
-                val bounds = Point()
-                @Suppress("DEPRECATION")
-                displays.getDisplay(Display.DEFAULT_DISPLAY)?.getRealSize(bounds)
-                if (bounds.x <= 0 || bounds.y <= 0) throw IllegalStateException("No main display")
-                val size = computeStreamSize(bounds.x, bounds.y, maxOf(width, height))
-                val next = GeometrySnapshot(size.width, size.height, bounds.x, bounds.y)
+                val screen = displays.mainScreenGeometry() ?: error("No main display")
+                val next = screen.projection(maxOf(width, height))
                 if (next == last) return
                 configureProjection(mp, session, gen, next, fps, bitrate)
                 last = next
             }
+            fun onResize() {
+                try { fitMainDisplay() } catch (_: Exception) { teardown("projection_resize_failed", gen) }
+            }
+            val callback = object : MediaProjection.Callback() {
+                // A queued callback can outlive its grant when a stopped session is replaced.
+                override fun onStop() = teardown("projection_stopped", gen)
+                override fun onCapturedContentResize(width: Int, height: Int) = onResize()
+            }
+            mp.registerCallback(callback, worker)
+            projectionCallback = callback
             val listener = object : DisplayManager.DisplayListener {
                 override fun onDisplayAdded(displayId: Int) = Unit
                 override fun onDisplayRemoved(displayId: Int) = Unit
                 override fun onDisplayChanged(displayId: Int) {
-                    if (displayId != Display.DEFAULT_DISPLAY) return
-                    try { fitMainDisplay() } catch (_: Exception) { teardown("projection_resize_failed", gen) }
+                    if (displayId == Display.DEFAULT_DISPLAY) onResize()
                 }
             }
             displays.registerDisplayListener(listener, worker)
@@ -394,9 +393,10 @@ class SkydiveProjectionService : Service() {
         virtualDisplay = null
         releaseEncoder()
         projection?.let { mp ->
-            runCatching { mp.unregisterCallback(projectionCallback) }
+            projectionCallback?.let { callback -> runCatching { mp.unregisterCallback(callback) } }
             runCatching { mp.stop() }
         }
+        projectionCallback = null
         projection = null
     }
 

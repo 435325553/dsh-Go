@@ -61,5 +61,9 @@
   "diagnosticsIssueDraft": "GitHub 이슈 초안 작성",
   "diagnosticsIssueDraftHint": "기기에서 편집하고 복사합니다. 자동으로 제출되지 않아요. 공유 전에 개인 정보를 확인하세요.",
   "diagnosticsIssueDraftTemplate": "# 제목\n\n## 문제 또는 기능 요청\n\n## 재현 단계 또는 사용 사례\n\n## 예상 결과\n\n## 환경",
-  "diagnosticsIssueCopyAndOpen": "복사 후 GitHub 열기"
+  "diagnosticsIssueCopyAndOpen": "복사 후 GitHub 열기",
+  "diagnosticsRuntimeHint": "RSS에는 여러 프로세스가 함께 쓰는 페이지가 중복될 수 있습니다. 확인 가능한 로컬 엔진 관련 프로세스만 표시합니다.",
+  "diagnosticsEngineRss": "로컬 엔진 RSS",
+  "diagnosticsHelpersRss": "기타 런타임 프로세스 RSS",
+  "diagnosticsReleaseEngine": "로컬 엔진을 중지하여 메모리 확보"
 }

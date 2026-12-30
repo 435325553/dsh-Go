@@ -545,6 +545,47 @@ void main() {
     expect(host.listCalls, 2);
   });
 
+  test('duplicate SSH running events keep the list, newer rows and turn completion still refresh it', () async {
+    host.rows = [_row('work', title: 'Plan')];
+    start();
+    await c.read(sessionsProvider.future);
+    await _settle();
+    Future<void> status(bool running) async {
+      host.carrier.link!.push({
+        'type': 'emit',
+        'event': 'api-session/status',
+        'args': ['work', running],
+      });
+      await _settle();
+    }
+
+    await status(true);
+    final started = c.read(sessionsProvider).value!;
+    expect(started.single.running, isTrue);
+    await status(true);
+    expect(c.read(sessionsProvider).value, same(started));
+
+    final newer = _row('work', title: 'Revised', updatedAt: 1793000060000);
+    host.carrier.link!.push({
+      'type': 'emit',
+      'event': 'api-session/added',
+      'args': [
+        {...newer, 'running': true},
+      ],
+    });
+    await _settle();
+    final row = c.read(sessionsProvider).value!.single;
+    expect(row.title, 'Revised');
+    expect(row.updatedAt.millisecondsSinceEpoch, 1793000060000);
+    expect(host.listCalls, 1);
+
+    host.rows = [newer];
+    await status(false);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(host.listCalls, 2);
+    expect(c.read(sessionsProvider).value!.single.running, isFalse);
+  });
+
   group('host events while the first list is read', () {
     /// Waits out the list's 400 ms debounce of host events.
     Future<void> debounce() => Future<void>.delayed(const Duration(milliseconds: 500));

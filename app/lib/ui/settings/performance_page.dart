@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../performance/performance_state.dart';
+import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/android_features.dart';
 import '../common/expand_reveal.dart';
 import '../common/row_marks.dart';
+import '../engine/engine_screen.dart' show EngineActions;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/typography.dart';
@@ -127,10 +129,10 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
                 value: prefs.keepScreenOn,
                 onChanged: (value) => unawaited(notifier.setKeepScreenOn(value)),
               ),
-              if (!ref.watch(localRuntimeProvider.select((s) => s.status.remoteOnly)))
+              if (!ref.watch(localRuntimeProvider.select((s) => s.status.remoteOnly))) ...[
                 SettingsSegmentTile<EngineHeapCap>(
                   key: const ValueKey('performance-engine-heap-cap'),
-                  title: l10n.performanceEngineHeapCap,
+                  spot: Spots.engineHeapCap,
                   subtitle: l10n.performanceEngineHeapHint,
                   segments: [
                     PillSegment(EngineHeapCap.auto, l10n.performanceAuto),
@@ -141,6 +143,13 @@ class _PerformancePageState extends ConsumerState<PerformancePage> {
                   selected: prefs.engineHeapCap,
                   onChanged: (cap) => unawaited(notifier.setEngineHeapCap(cap)),
                 ),
+                if (ref.watch(localRuntimeProvider.select((s) => s.status.phase)) == RuntimePhase.running)
+                  SettingsTile(
+                    icon: AppIcons.stop,
+                    spot: Spots.releaseEngine,
+                    onTap: () => EngineActions.confirmStop(context, ref, RuntimePhase.running),
+                  ),
+              ],
             ],
           ),
         if (ohos)

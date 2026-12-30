@@ -19,5 +19,6 @@ iOS 宠物画中画（PiP）原生实现（`app/ios/Runner/PetOverlay/`）的 `M
 
 ```sh
 bash tooling/ios/pet-overlay-tests/contract.sh
-python3 tooling/ios/pet-overlay-tests/audit-assets.py
+# 需安装 Pillow
+python3 tooling/ios/pet-overlay-tests/audit-assets.py --output "$(mktemp -d)"
 ```

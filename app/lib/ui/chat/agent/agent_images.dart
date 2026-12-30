@@ -13,9 +13,13 @@ import '../../theme/theme.dart';
 import '../dsh_ui/dsh_ui_blocks.dart' show ViewerPicture;
 import '../media/media_viewer.dart' show openPictureViewer;
 
-/// An agent image's bytes, fetched from the Host's bridge once per session.
+/// The Host registers image references on the live instance, not on the
+/// conversation. A restarted process can reuse both conversation and image IDs.
 final agentImageProvider = FutureProvider.autoDispose.family<Uint8List?, (String, String)>((ref, key) async {
-  if (ref.watch(agentChatProvider.select((v) => v.session?.key)) != key.$1) return null;
+  final (session, _, connected) = ref.watch(
+    agentChatProvider.select((v) => (v.session?.key, v.session?.instanceId, v.connected)),
+  );
+  if (session != key.$1 || !connected) return null;
   ref.watch(agentBackendsConnectionProvider.select((connection) => connection?.client));
   final bytes = await ref.read(agentChatProvider.notifier).image(key.$2);
   if (bytes == null || !ref.mounted) return null;
@@ -33,7 +37,25 @@ class AgentImageStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(agentChatProvider.select((v) => v.session?.key)) ?? '';
+    final (session, asleep, opening, connected) = ref.watch(
+      agentChatProvider.select((v) => (v.session?.key, v.asleep && v.error == null, v.opening, v.connected)),
+    );
+    if (!connected) return Text(context.l10n.chatReconnecting);
+    if (session == null) {
+      if (opening) return Text(context.l10n.agentOpeningSession);
+      // A disk preview has descriptors only. Leave starting the agent to an
+      // explicit action, just like the wake button above the composer.
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: asleep && ref.watch(agentBackendsConnectionProvider) != null
+            ? TextButton.icon(
+                icon: const Icon(AppIcons.image),
+                label: Text(context.l10n.agentWakeForImages),
+                onPressed: () => unawaited(ref.read(agentChatProvider.notifier).wake()),
+              )
+            : Text(context.l10n.agentAsleep),
+      );
+    }
     return SizedBox(
       height: _height,
       child: ListView.separated(

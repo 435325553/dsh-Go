@@ -23,6 +23,7 @@ class RuntimeProcessOwnershipTest {
         var exitOnField: String? = null
         var state = "S"
         var started = "100"
+        val memory = mutableMapOf<Int, String>()
         private fun read(pid: Int, field: String) {
             reads += "$pid/$field"
             if (exitOnField == field) rows.remove(pid)
@@ -37,11 +38,38 @@ class RuntimeProcessOwnershipTest {
             if (exitOnStat) rows.remove(pid)
             read(pid, "stat")
             val fields = MutableList(20) { "0" }.also { it[0] = state; it[1] = "1"; it[19] = started }
+            memory[pid]?.let { fields.addAll(listOf("512000", it)) }
             return "$pid (owned helper) " + fields.joinToString(" ")
         }
         override fun command(pid: Int): String { read(pid, "command"); return "sleep\u000030\u0000" }
         override fun environment(pid: Int): String { read(pid, "environment"); return "DSH_GO_RUNTIME_ROOT=/owned/root\u0000" }
         override fun cwd(pid: Int): String { read(pid, "cwd"); return "/owned/root" }
+    }
+
+    @Test fun memoryUsesOnlyVisibleOwnedPagesAndTheActualSystemPageSize() {
+        val reader = Reader().apply {
+            listed = listOf(10, 20, 10, 30)
+            rows[30] = 102
+            memory.putAll(mapOf(10 to "128", 20 to "10", 30 to "900"))
+        }
+        val records = RuntimeProcessOwnership.scan(reader, 101, 9, emptySet()).records + listOf(
+            RuntimeProcessRecord(40, 10, "42", listOf("worker"), null, null, 5),
+            RuntimeProcessRecord(50, 9, "42", listOf("other"), null, null, 3000),
+        )
+        fun sample(guest: Int, bytes: Long) =
+            RuntimeProcessOwnership.memoryKb(records, setOf("/owned/root"), 9, guest, bytes)
+        assertEquals(mapOf("engineRssKb" to 2048L, "helpersRssKb" to 240L), sample(10, 16384))
+        assertEquals(mapOf("engineRssKb" to 512L, "helpersRssKb" to 60L), sample(10, 4096))
+        assertTrue(sample(30, 4096).isEmpty())
+        assertTrue(sample(50, 4096).isEmpty())
+        assertTrue(sample(10, -1).isEmpty())
+    }
+
+    @Test fun unavailableRssDoesNotRemoveProcessesOrInventMemory() {
+        val reader = Reader().apply { memory[10] = "?" }
+        val records = RuntimeProcessOwnership.scan(reader, 101, 9, emptySet()).records
+        assertEquals(2, records.size)
+        assertTrue(RuntimeProcessOwnership.memoryKb(records, setOf("/owned/root"), 9, 10, 4096).isEmpty())
     }
 
     @Test fun statusFallbackRequiresAllFourUidsToAgree() {

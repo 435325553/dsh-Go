@@ -53,5 +53,7 @@
   "webPluginImportFailed": "No se pudo cargar un complemento web. Vuelve a intentarlo o busca actualizaciones del complemento en la aplicación nativa.",
   "webReopenPage": "Volver a abrir la página web",
   "webReopenConfirm": "Es posible que se pierdan el texto y los archivos adjuntos sin enviar. ¿Volver a abrir esta página?",
-  "webPluginBootSlow": "La carga de los complementos web lleva un rato sin avanzar. Puedes seguir esperando o volver a intentarlo."
+  "webPluginBootSlow": "La carga de los complementos web lleva un rato sin avanzar. Puedes seguir esperando o volver a intentarlo.",
+  "webSidebarBrowser": "Usar el navegador integrado",
+  "webSidebarBrowserHint": "Abre en la aplicación las direcciones introducidas en la barra lateral del chat. Para iniciar sesión se seguirá usando el navegador del sistema."
 }

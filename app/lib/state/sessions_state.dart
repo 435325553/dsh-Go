@@ -430,6 +430,8 @@ class SessionsController extends AsyncNotifier<List<SessionSummary>> {
       case SessionStatusEvent(:final sessionId, :final running):
         final listed = _all.where((s) => s.sessionId == sessionId).firstOrNull;
         if (listed == null || !(listed.isSubagent || running && !listed.blank)) return false;
+        // Replayed status events carry no new title or timestamp.
+        if (listed.running == running) return true;
         row = listed.copyWith(running: running);
       default:
         return false;

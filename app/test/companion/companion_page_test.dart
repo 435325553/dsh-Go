@@ -39,6 +39,7 @@ import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/ui/companion/companion_chrome.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart' show ComposerTray;
 import 'package:dsh_app/ui/companion/companion_composer.dart';
+import 'package:dsh_app/ui/companion/companion_host_chat.dart';
 import 'package:dsh_app/ui/companion/companion_log.dart';
 import 'package:dsh_app/ui/companion/companion_log_rows.dart' show CompanionYourWords;
 import 'package:dsh_app/ui/companion/companion_memory_page.dart';
@@ -69,7 +70,10 @@ import 'package:dsh_client/dsh_client.dart'
         WatchOptions,
         MemoryBatch,
         MemoryRow,
+        SessionProjections,
         SessionSummary,
+        WorkspaceBaseline,
+        WorkspaceUpdate,
         companionMemoryExtractionPrompt,
         isMemoryResponsePreference,
         parseExtractionProposal;
@@ -151,6 +155,28 @@ class _Settings extends SettingsController {
 
   @override
   AppSettings build() => AppSettings(loaded: true, apiKey: apiKey);
+}
+
+class _ExistingChatPeer extends CompanionSessionPeer {
+  _ExistingChatPeer(super.connection);
+
+  @override
+  Stream<WorkspaceUpdate> watchWorkspaces() => Stream.value(const WorkspaceBaseline([], [], []));
+
+  @override
+  Future<List<SessionSummary>> listSessions() async => [
+    SessionSummary.fromJson({
+      'sessionId': 'qq-session',
+      'blank': false,
+      'projections': {
+        'values': {'agentPreset': 'aurabot-social', 'title': 'QQ 原对话'},
+      },
+    }),
+  ];
+
+  @override
+  Future<SessionProjections?> projections(String sessionId) async =>
+      const SessionProjections(3, {'agentPreset': 'aurabot-social', 'blank': false});
 }
 
 class _DelayedLogPeer extends CompanionSessionPeer {
@@ -3115,6 +3141,69 @@ void main() {
         final container = ProviderScope.containerOf(tester.element(find.byType(CompanionPage)));
         return settleMixed(tester, container.read(companionMemoryOwnerProvider(root.absolute.path).future));
       }
+
+      testWidgets('the existing Host chat opens from light mode without sharing phone memory', (tester) async {
+        _resumeApp(tester);
+        final peer = (await tester.runAsync(NotesPeer.open))!;
+        final host = _ExistingChatPeer(peer.connection);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(seconds: 16));
+          await tester.runAsync(host.closeAll);
+          await tester.runAsync(peer.close);
+        });
+        await host.completeOriginal('qq-session', '在 QQ 说过', 'from-qq');
+        await openLight(
+          tester,
+          apiKey: '',
+          client: MockClient((_) async => fail('must not call the phone model')),
+          connection: HostConnection(client: host, isLocal: true),
+          extra: [companionModeProvider.overrideWith(() => _ChosenMode(CompanionMode.light))],
+        );
+        final container = ProviderScope.containerOf(tester.element(find.byType(CompanionPage)));
+        final memory = await memoryOf(tester);
+        const local = '只在手机上的一条记忆';
+        memory.store.saveManual(
+          const CompanionMemory(id: '11111111-1111-4111-8111-111111111111', text: local, pinned: true),
+          expectedRowRev: null,
+          currentValueChange: true,
+          realityKnown: true,
+        );
+        final phone = memory.store.lightSessionId;
+        final calls = peer.calls.length;
+        await tester.tap(find.byIcon(AppIcons.more));
+        await _settle(tester);
+        final entry = find.byKey(const ValueKey('companion-bind-session'));
+        await tester.ensureVisible(entry);
+        await _settle(tester);
+        await tester.tap(entry);
+        await _settle(tester);
+        await tester.tap(find.text('QQ 原对话'));
+        await _settle(tester);
+        expect(find.textContaining('小屋不会附加人设'), findsOneWidget);
+        expect(host.prompts, isEmpty);
+        await tester.tap(find.widgetWithText(FilledButton, '继续'));
+        await _settle(tester);
+        expect(find.byType(CompanionHostChat), findsOneWidget);
+        final log = tester.widget<CompanionLog>(find.byType(CompanionLog));
+        expect(log.entries.map((e) => e.text), contains('在 QQ 说过'));
+        const text = '在原会话继续聊';
+        await say(tester, text);
+        expect(host.prompts.single.session, 'qq-session');
+        expect(host.prompts.single.text, text);
+        expect(peer.calls.skip(calls).where((c) => c.method == 'POST' && c.uri.path.contains('/companion/')), isEmpty);
+        expect(memory.store.messages().map((row) => row['text']), isNot(contains(text)));
+        await tester.binding.handlePopRoute();
+        await _settle(tester);
+        expect(find.byType(CompanionHostChat), findsNothing);
+        expect(find.byType(CompanionPage), findsOneWidget);
+        expect(container.read(companionModeProvider), CompanionMode.light);
+        expect(container.read(companionSessionsProvider), isEmpty);
+        expect(memory.store.lightSessionId, phone);
+        expect(memory.store.cards().map((row) => row['text']), contains(local));
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 16));
+      });
 
       const erasePrefix = '我给码头相册新添的封面上原画着一面';
       for (final (name, source, preview) in [

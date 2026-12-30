@@ -13,6 +13,16 @@ import 'support.dart';
 // assertions. No assertion below treats pump's fake time as Stopwatch time.
 const frameTime = Duration(minutes: 1);
 
+class _Background extends CustomPainter {
+  int paints = 0;
+
+  @override
+  void paint(Canvas canvas, Size size) => paints++;
+
+  @override
+  bool shouldRepaint(_Background oldDelegate) => false;
+}
+
 PetAnimation animation(String name, {bool loop = true, List<int> cells = const [0, 1, 2]}) {
   final source = deepy.animFor(PetStateName.idle);
   return PetAnimation(
@@ -76,6 +86,28 @@ void showApp(WidgetTester tester) {
 
 void main() {
   tearDown(PetSheets.instance.clear);
+
+  testWidgets('sprite previews animate without repainting the surrounding page', (tester) async {
+    final anim = animation('preview');
+    await warmSheets(tester, deepy, [anim]);
+    final background = _Background();
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(),
+        child: CustomPaint(
+          painter: background,
+          child: Center(child: PetSprite(pack: deepy, anim: anim, scale: 0.1)),
+        ),
+      ),
+    );
+    await tester.pump();
+    final paints = background.paints;
+    expect(paints, greaterThan(0));
+    await tester.pump(frameTime);
+    expect(sprite(tester).frame, 1);
+    expect(background.paints, paints);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   testWidgets('an idle loop sleeps until its picture changes, including across the loop seam', (tester) async {
     final anim = animation('hold-loop', cells: [0, 0, 1, 0]);

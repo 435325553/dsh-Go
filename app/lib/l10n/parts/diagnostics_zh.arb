@@ -61,5 +61,9 @@
   "diagnosticsIssueDraft": "起草 GitHub 反馈",
   "diagnosticsIssueDraftHint": "在本机编辑和复制，不会自动提交。分享前请检查个人信息。",
   "diagnosticsIssueDraftTemplate": "# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境",
-  "diagnosticsIssueCopyAndOpen": "复制并打开 GitHub"
+  "diagnosticsIssueCopyAndOpen": "复制并打开 GitHub",
+  "diagnosticsRuntimeHint": "RSS 包括共享页，各进程的数值可能重叠。仅统计本次可读取的本机引擎和相关进程。",
+  "diagnosticsEngineRss": "本机引擎 RSS",
+  "diagnosticsHelpersRss": "其他运行时进程 RSS",
+  "diagnosticsReleaseEngine": "停止本机引擎，释放内存"
 }

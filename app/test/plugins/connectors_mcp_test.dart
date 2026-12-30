@@ -11,11 +11,14 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/engine_settings_state.dart';
-import 'package:dsh_app/state/hosts_state.dart' show HostKind;
+import 'package:dsh_app/state/hosts_state.dart'
+    show HostKind, HostRef, HostsState, SshHostConfig, activeHostProvider, hostsProvider;
 import 'package:dsh_app/ui/plugins/connectors_page.dart';
 import 'package:dsh_app/ui/plugins/mcp/mcp_advanced_fields.dart';
 import 'package:dsh_app/ui/plugins/mcp/mcp_server_advanced_page.dart';
+import 'package:dsh_app/ui/plugins/mcp/mcp_server_form_page.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -255,6 +258,119 @@ void main() {
     expect(draft['command'], '/opt/bin/playwright-mcp');
     expect(draft['args'], ['--headless', '--isolated']);
     expect(draft['env'], isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('Playwright profile and workspace paths remain separate host arguments', (tester) async {
+    await show(tester, kind: HostKind.computer);
+    await tapShown(tester, find.text('添加 MCP 服务器'));
+    await tapShown(tester, find.text('本地命令'));
+    final options = find.byKey(const ValueKey('mcp-playwright-options'));
+    await tapShown(tester, options);
+    await tapShown(tester, find.text('取消'));
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('mcp-command'))).controller!.text, isEmpty);
+    await tapShown(tester, options);
+    await tapShown(tester, find.text('默认').last);
+    await tapShown(tester, find.text('Firefox').last);
+    await tester.enterText(find.byKey(const ValueKey('mcp-playwright-profile')), '/home/me/Browser Profiles/Research');
+    await tester.enterText(find.byKey(const ValueKey('mcp-playwright-output')), '/work/project assets/output');
+    await tapShown(tester, find.descendant(of: find.byType(AlertDialog), matching: find.byType(FilledButton)));
+    expect(host.argsOf('connectors/saveServer'), isEmpty);
+    expect(host.argsOf('mcpManager/probe'), isEmpty);
+    await tester.tap(find.text('保存'));
+    await pumpFrames(tester);
+    final draft = host.argsOf('connectors/saveServer').single['draft']! as Map;
+    expect(draft['name'], 'playwright');
+    expect(draft['command'], 'playwright-mcp');
+    expect(draft['args'], [
+      '--headless',
+      '--browser',
+      'firefox',
+      '--user-data-dir',
+      '/home/me/Browser Profiles/Research',
+      '--output-dir',
+      '/work/project assets/output',
+    ]);
+    expect(draft['env'], isEmpty);
+    await close(tester);
+  });
+
+  testWidgets('a Playwright draft cannot be saved to the phone after a host switch', (tester) async {
+    usePhoneView(tester);
+    final phone = _Host();
+    final local = DshClient.withCarrier(phone);
+    addTearDown(local.close);
+    await local.mux.ready();
+    var selected = HostRef.thisComputer;
+    await tester.pumpWidget(
+      testApp(
+        const McpServerFormPage(
+          initialDraft: McpServerDraft(name: '', transport: McpTransport.stdio),
+        ),
+        overrides: [
+          activeHostProvider.overrideWithBuild((ref, _) => selected),
+          activeConnectionProvider.overrideWith((ref) {
+            final host = ref.watch(activeHostProvider);
+            return AsyncData(
+              host.isLocal
+                  ? fakeHost(local)
+                  : HostConnection(client: client, isLocal: false, kind: host.kind, hostId: host.id),
+            );
+          }),
+        ],
+      ),
+    );
+    await tapShown(tester, find.byKey(const ValueKey('mcp-playwright')));
+    final scope = ProviderScope.containerOf(tester.element(find.byType(McpServerFormPage)), listen: false);
+    final save = find.widgetWithText(FilledButton, '保存');
+    final beforeSwitch = tester.widget<FilledButton>(save).onPressed!;
+    selected = HostRef.local;
+    scope.invalidate(activeHostProvider);
+    beforeSwitch(); // The old button can still receive a tap until the next frame.
+    await pumpFrames(tester);
+    expect(phone.argsOf('connectors/saveServer'), isEmpty);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(find.text(appL10n.engineSettingsHostChanged), findsOneWidget);
+    selected = HostRef.thisComputer;
+    scope.invalidate(activeHostProvider);
+    await pumpFrames(tester);
+    expect(tester.widget<FilledButton>(save).onPressed, isNotNull);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('mcp-command'))).controller!.text, 'playwright-mcp');
+    await close(tester);
+  });
+
+  testWidgets('a Playwright command stays with its SSH target when a saved entry is edited', (tester) async {
+    usePhoneView(tester);
+    final other = _Host();
+    final next = DshClient.withCarrier(other);
+    addTearDown(next.close);
+    await next.mux.ready();
+    var config = const SshHostConfig(id: 'fake-host', name: 'work', host: 'first', user: 'me');
+    await tester.pumpWidget(
+      testApp(
+        const McpServerFormPage(
+          initialDraft: McpServerDraft(name: '', transport: McpTransport.stdio),
+        ),
+        overrides: [
+          activeHostProvider.overrideWithBuild((_, _) => HostRef.ssh(config.id)),
+          hostsProvider.overrideWithBuild((_, _) => HostsState(loaded: true, ssh: [config])),
+          activeConnectionProvider.overrideWith((ref) {
+            final target = ref.watch(hostsProvider).ssh.single.host;
+            return AsyncData(fakeHost(target == 'first' ? client : next, kind: HostKind.ssh));
+          }),
+        ],
+      ),
+    );
+    await tapShown(tester, find.byKey(const ValueKey('mcp-playwright')));
+    final scope = ProviderScope.containerOf(tester.element(find.byType(McpServerFormPage)), listen: false);
+    final save = find.widgetWithText(FilledButton, '保存');
+    final beforeChange = tester.widget<FilledButton>(save).onPressed!;
+    config = config.copyWith(host: 'second');
+    scope.invalidate(hostsProvider);
+    beforeChange();
+    await pumpFrames(tester);
+    expect(other.argsOf('connectors/saveServer'), isEmpty);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
     await close(tester);
   });
 

@@ -158,6 +158,8 @@ bash tooling/build-apk.sh --debug -f x64 --remote-only --no-companion -- \
 
 `DSH_WIDE_LANDSCAPE` 让高度不足 480 逻辑像素的短宽屏也按宽度分栏。遇到 Vulkan 花屏时，`DSH_X64_SKIA` 可让 x64 构建切换到 Skia。当前 Flutter 引擎已将关闭 Impeller 的方式标为弃用，升级 Flutter 后请在目标设备上复测。需要本机引擎时，先运行 `bash runtime/build-runtime.sh x86_64`，再去掉 `--remote-only`。
 
+只用远程聊天时，可运行 `bash tooling/build-apk.sh --debug --remote-chat --no-companion` 构建独立安装的 **DSH Go Chat**。它省去本机引擎、手机操控、悬浮窗、通知读取和应用内安装，保留远程连接、通知、相机和语音。升级和权限范围见[构建说明](docs/release.md)。
+
 - **iOS**（macOS + Xcode）：先跑 `tooling/ios/prepare-engine.sh`，再到 `app/` 下构建（[app/ios/README.md](app/ios/README.md)）。
 - **鸿蒙**：见 [app/ohos/README.md](app/ohos/README.md) 和[首次上机指南](docs/design/harmonyos/first-device.md)。
 - **Windows 桌面端**：见 `tooling/build-desktop.ps1` 和 [docs/design/desktop.md](docs/design/desktop.md)。

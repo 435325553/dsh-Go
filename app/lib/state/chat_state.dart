@@ -22,7 +22,7 @@ import 'direct_hosts_state.dart';
 import 'draft_store.dart';
 import 'hosts_state.dart';
 import 'models_state.dart';
-import 'notify_state.dart' show appForegroundProvider, callChatProvider, chatAlertsProvider, petRoomTaskEnded;
+import 'notify_state.dart' show appForegroundProvider, callChatProvider, chatAlertsProvider, chatOnScreenProvider, petRoomTaskEnded;
 import 'run_pulse.dart';
 import 'sessions_state.dart';
 import 'session_detail_state.dart';
@@ -585,7 +585,8 @@ class ChatController extends Notifier<ChatState> {
   Timer? _flush;
   Timer? _stopTimeout;
   Timer? _echoCheck;
-  Timer? _statusCheck;
+  Timer? _gapCheck;
+  void Function()? _checkSshFollow;
   _ChatOperation? _stoppingOperation;
   bool _dirty = false;
   // Keep the displayed choice optimistic while the Host can still update
@@ -811,7 +812,7 @@ class ChatController extends Notifier<ChatState> {
       _stopTimeout?.cancel();
       _awayTimer?.cancel();
       _echoCheck?.cancel();
-      _statusCheck?.cancel();
+      _gapCheck?.cancel();
       unawaited(_sub?.cancel());
       unawaited(_states?.cancel());
     });
@@ -837,9 +838,27 @@ class ChatController extends Notifier<ChatState> {
       );
     });
     _conversationContinuation = ref.read(continuation);
+    // An external agent can leave the native session ID in place on this host.
+    final owner = ref;
+    bool selected() =>
+        owner.read(currentSessionProvider) == sessionId &&
+        (!owner.exists(activeAgentBackendProvider) || owner.read(activeAgentBackendProvider) == null);
     _sameClock = ref.read(activeConnectionProvider).value!.isLocal;
     if (_sameClock) {
       _quiet = false;
+      // A scheduled turn can finish while both local streams are silent.
+      // On return, give queued events time to catch up before reading the cursor.
+      bool visible() => owner.read(appForegroundProvider) && owner.read(chatOnScreenProvider) && selected();
+      void onReturn(bool? _, bool shown) {
+        if (shown && _canControl && _gapCheck?.isActive != true && visible()) {
+          _checkQuietFollow(_ChatOperation(owner, client, _syncScope), visible);
+        }
+      }
+
+      ref.listen(appForegroundProvider, onReturn);
+      ref.listen(chatOnScreenProvider, onReturn);
+      // Picking a cached conversation from the sidebar keeps the same route.
+      ref.listen(currentSessionProvider.select((id) => id == sessionId), onReturn);
     } else {
       final host = ref.read(activeHostProvider);
       bool liveNeeded() {
@@ -857,11 +876,6 @@ class ChatController extends Notifier<ChatState> {
       // Give the selected follow the same grace as the foreground SSH ping.
       // Any new attempt, chunk or snapshot makes this check obsolete.
       Timer? stalled;
-      final owner = ref;
-      // An external agent shares the SSH mux and leaves the native session ID in place.
-      bool selected() =>
-          owner.read(currentSessionProvider) == sessionId &&
-          (!owner.exists(activeAgentBackendProvider) || owner.read(activeAgentBackendProvider) == null);
       void arm() {
         final waiting = _syncReady, generation = client.mux.generation;
         stalled?.cancel();
@@ -886,15 +900,19 @@ class ChatController extends Notifier<ChatState> {
           arm();
         }
       });
-      final kicks = ref.read(networkKicksProvider).listen((_) {
+      void checkFollow() {
         if (!owner.mounted || _sub == null || _canControl || !selected()) return;
         if (_watchEnd == _WatchEnd.retryable && client.mux.state == DshConnectionState.connected) {
           _relisten();
         }
         if (_watchEnd != null || state.syncProgress?.transfer != null || client.mux.generation == null) return;
-        arm();
-      });
+        if (stalled?.isActive != true) arm();
+      }
+
+      _checkSshFollow = checkFollow;
+      final kicks = ref.read(networkKicksProvider).listen((_) => checkFollow());
       ref.onDispose(() {
+        _checkSshFollow = null;
         stalled?.cancel();
         unawaited(kicks.cancel());
       });
@@ -996,7 +1014,7 @@ class ChatController extends Notifier<ChatState> {
     if (_syncReady.isCompleted) _syncReady = Completer<bool>();
     _stopTimeout?.cancel();
     _echoCheck?.cancel();
-    _statusCheck?.cancel();
+    _gapCheck?.cancel();
     _stoppingOperation = null;
     if (!building) {
       state = state.copyWith(
@@ -1068,7 +1086,12 @@ class ChatController extends Notifier<ChatState> {
     // A replacement may already be waiting for its ready frame. Let the
     // fresh watch join it instead of dropping a second socket mid-handshake.
     final mux = client.mux;
-    if (mux.waitingToRetry || mux.state == DshConnectionState.unauthorized) mux.reconnect();
+    if (mux.waitingToRetry || mux.state == DshConnectionState.unauthorized) {
+      mux.reconnect();
+    } else if (!recentFirst) {
+      // An explicit retry must also recover when the network change went unnoticed.
+      _checkSshFollow?.call();
+    }
     final ready = _syncReady.future;
     return _resyncFuture = (() async {
       try {
@@ -1190,20 +1213,14 @@ class ChatController extends Notifier<ChatState> {
             if (event is SessionSnapshotEvent) _trackSnapshotClaims(event.events);
             // The Host can announce a plugin's turn on the status stream
             // while the local follow is silent. There is no send echo to check.
-            if (_statusCheck != null && event is SessionLogEvent && event.seq > _transcript.cursor) {
-              _statusCheck?.cancel();
-              _statusCheck = null;
+            if (_gapCheck != null && event is SessionLogEvent && event.seq > _transcript.cursor) {
+              _gapCheck?.cancel();
+              _gapCheck = null;
             } else if (_sameClock &&
                 event is SessionStatusEvent &&
                 _canControl &&
                 event.running != _transcript.running) {
-              final cursor = _transcript.cursor;
-              final operation = _ChatOperation(owner, client, _syncScope);
-              _statusCheck?.cancel();
-              _statusCheck = Timer(
-                const Duration(seconds: 2),
-                () => _repairGap(operation, () => _transcript.cursor == cursor),
-              );
+              _checkQuietFollow(_ChatOperation(owner, client, _syncScope));
             }
             final changed = _transcript.apply(event);
             if (_awayLong && !_quiet && _transcript.running) scheduleMicrotask(_quietIfRunning);
@@ -2200,6 +2217,15 @@ class ChatController extends Notifier<ChatState> {
     }
 
     _echoCheck = Timer(const Duration(seconds: 10), () => _repairGap(operation, missing));
+  }
+
+  void _checkQuietFollow(_ChatOperation operation, [bool Function()? visible]) {
+    final cursor = _transcript.cursor;
+    _gapCheck?.cancel();
+    _gapCheck = Timer(
+      const Duration(seconds: 2),
+      () => _repairGap(operation, () => _transcript.cursor == cursor && (visible?.call() ?? true)),
+    );
   }
 
   Future<void> _repairGap(_ChatOperation operation, bool Function() missing) async {

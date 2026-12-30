@@ -11,9 +11,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/account_state.dart' show accountBrowserProvider;
+import '../../state/android_features.dart' show operatingSystemProvider;
 import '../../state/host_display_order.dart';
 import '../../state/hosts_state.dart';
 import '../../state/quick_panel_state.dart';
+import '../../state/settings_state.dart';
 import '../common/brief_notice.dart';
 import '../common/segmented_pill.dart';
 import '../shell/drawer/drawer_destination.dart';
@@ -21,6 +23,8 @@ import '../shell/quick_panel.dart';
 import '../terminal/terminal_page.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
+import '../web/web_navigation.dart';
+import '../web/web_view_page.dart';
 import '../workspace/text_prompt.dart';
 import 'conversation_overview.dart' show openConversationTab;
 import 'conversation_panes.dart';
@@ -313,18 +317,27 @@ class BrowserPanelKey extends ConsumerWidget {
       hint: l10n.engineFieldHttpUrlHint,
       keyboardType: TextInputType.url,
       confirm: l10n.commonOpen,
-      validate: (value) {
-        final uri = Uri.tryParse(value);
-        return uri != null &&
-                (uri.isScheme('https') || uri.isScheme('http')) &&
-                uri.host.isNotEmpty &&
-                uri.userInfo.isEmpty
-            ? null
-            : l10n.stateProviderUrlInvalid;
-      },
+      mono: true,
+      validate: (value) => sidebarBrowserUrl(value) == null ? l10n.stateProviderUrlInvalid : null,
     );
     if (address == null || !context.mounted) return;
-    if (!await ref.read(accountBrowserProvider).open(Uri.parse(address)) && context.mounted) {
+    final url = Uri.parse(address);
+    final settings = ref.read(settingsProvider);
+    if (settings.sidebarBrowser && hasSidebarWebView(ref.read(operatingSystemProvider))) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => WebViewPage(
+            url: url,
+            title: l10n.agentCmdBrowser,
+            sidebarBrowser: true,
+            allowOpenExternal: true,
+            hybridComposition: settings.webHybridComposition,
+          ),
+        ),
+      );
+      return;
+    }
+    if (!await ref.read(accountBrowserProvider).open(url) && context.mounted) {
       showBriefNotice(context, l10n.engineAccountBrowserFailed);
     }
   }

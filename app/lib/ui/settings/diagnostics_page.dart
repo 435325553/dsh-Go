@@ -151,7 +151,7 @@ class DiagnosticsPage extends ConsumerWidget {
         // Its failure evidence is recorded natively: Android's own, HarmonyOS's from HiAppEvent.
         const AutomaticDiagnosticsSection(),
         // Android reads the system log through a privileged channel; HarmonyOS, this app's own window.
-        const SystemImeDiagnosticsSection(),
+        if (!remoteChatBuild) const SystemImeDiagnosticsSection(),
         if (ref.watch(operatingSystemProvider) == 'android') const MicrophoneCheckSection(),
         DiagnosticsExportCard(
           title: l10n.pluginsExport,
@@ -223,13 +223,17 @@ class _AppProcessMemorySectionState extends ConsumerState<AppProcessMemorySectio
         if (memory[entry.key] case final kb?) '${entry.value} ${(kb / 1024).toStringAsFixed(1)} MiB',
     ].join(' · ');
     final totals = measurements(const {'pssKb': 'PSS', 'rssKb': 'RSS'});
+    final runtime = measurements({
+      'engineRssKb': l10n.diagnosticsEngineRss,
+      'helpersRssKb': l10n.diagnosticsHelpersRss,
+    });
     final parts = measurements({
       'javaHeapKb': l10n.diagnosticsMemoryJava,
       'nativeHeapKb': l10n.diagnosticsMemoryNative,
       'graphicsKb': l10n.diagnosticsMemoryGraphics,
       'codeKb': l10n.diagnosticsMemoryCode,
     });
-    return SettingsSection(
+    final app = SettingsSection(
       title: l10n.diagnosticsMemoryTitle,
       footer: Text(l10n.diagnosticsMemoryHint),
       children: [
@@ -256,6 +260,18 @@ class _AppProcessMemorySectionState extends ConsumerState<AppProcessMemorySectio
               ),
             ],
           ),
+        ),
+      ],
+    );
+    if (runtime.isEmpty) return app;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        app,
+        SettingsSection(
+          title: l10n.phoneEngineTitle,
+          footer: Text(l10n.diagnosticsRuntimeHint),
+          children: [Padding(padding: const EdgeInsets.all(16), child: Text(runtime))],
         ),
       ],
     );

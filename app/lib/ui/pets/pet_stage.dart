@@ -30,7 +30,7 @@ import '../../pets/pet_signals.dart';
 import '../../pets/pet_state.dart';
 import '../../state/chat_state.dart';
 import '../../state/hosts_state.dart';
-import '../../state/sessions_state.dart';
+import '../../state/notify_state.dart' show chatAlertsProvider, isViewedChat, viewedChatProvider;
 import '../../state/ui_mode_state.dart';
 import '../chat/run_info.dart';
 import '../chat/widgets/approval_card.dart';
@@ -136,14 +136,12 @@ class _PetStageState extends ConsumerState<PetStage> {
   /// Go and look: the conversation on screen scrolls to what waits (or its
   /// newest reply); another conversation opens.
   Future<void> _reveal(PetTarget target, PetBubbleKind kind) async {
-    final here = ref.read(activeHostProvider) == target.host && ref.read(currentSessionProvider) == target.sessionId;
-    if (here) {
+    if (isViewedChat(ref.read(viewedChatProvider), target.host, target.sessionId)) {
       _scrollTo(kind);
       return;
     }
     if (!await DiscardGuard.confirmLeave(context) || !mounted) return;
-    ref.read(activeHostProvider.notifier).select(target.host);
-    ref.read(currentSessionProvider.notifier).select(target.sessionId);
+    ref.read(chatAlertsProvider.notifier).open(target.host, target.sessionId);
   }
 
   /// Brings the waiting card (or the latest reply) into view.
@@ -1136,26 +1134,24 @@ class PetLayerState extends ConsumerState<PetLayer> with TickerProviderStateMixi
                 onPointerCancel: (_) => _onDragEnd(),
                 child: _HitRect(
                   rect: hitRect,
-                  child: RepaintBoundary(
-                    child: SizedBox.fromSize(
-                      key: const ValueKey('pet-body'),
-                      size: canvas,
-                      child: PetSprite(
-                        pack: pack,
-                        anim: anim,
-                        scale: s,
-                        flip: flip,
-                        paused: pauseSprite,
-                        still: ambient && pet.state == PetStateName.sleeping && anim.loop,
-                        minFrameMs: ambient && pet.state == PetStateName.idle ? 120 : 0,
-                        onShown: () {
-                          if (_ready) return;
-                          // Shown during a frame: ready right after it.
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted && !_ready) setState(() => _ready = true);
-                          });
-                        },
-                      ),
+                  child: SizedBox.fromSize(
+                    key: const ValueKey('pet-body'),
+                    size: canvas,
+                    child: PetSprite(
+                      pack: pack,
+                      anim: anim,
+                      scale: s,
+                      flip: flip,
+                      paused: pauseSprite,
+                      still: ambient && pet.state == PetStateName.sleeping && anim.loop,
+                      minFrameMs: ambient && pet.state == PetStateName.idle ? 120 : 0,
+                      onShown: () {
+                        if (_ready) return;
+                        // Shown during a frame: ready right after it.
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && !_ready) setState(() => _ready = true);
+                        });
+                      },
                     ),
                   ),
                 ),

@@ -61,5 +61,9 @@
   "diagnosticsIssueDraft": "GitHub の Issue を下書き",
   "diagnosticsIssueDraftHint": "端末で編集・コピーします。自動送信はされません。共有前に個人情報をご確認ください。",
   "diagnosticsIssueDraftTemplate": "# タイトル\n\n## 問題または機能の要望\n\n## 再現手順または利用場面\n\n## 期待する結果\n\n## 環境",
-  "diagnosticsIssueCopyAndOpen": "コピーして GitHub を開く"
+  "diagnosticsIssueCopyAndOpen": "コピーして GitHub を開く",
+  "diagnosticsRuntimeHint": "RSS は共有ページを含み、プロセス間で重複する場合があります。確認できたローカルエンジン関連のプロセスのみを表示します。",
+  "diagnosticsEngineRss": "ローカルエンジン RSS",
+  "diagnosticsHelpersRss": "他のランタイムプロセスの RSS",
+  "diagnosticsReleaseEngine": "ローカルエンジンを停止してメモリを解放"
 }

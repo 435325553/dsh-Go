@@ -1922,7 +1922,9 @@ void main() {
     });
     final started = Completer<void>();
     final gate = Completer<void>();
-    final old = DshClient(_DelayedCapabilityConnection(started, gate, supported: true));
+    final carrier = _ClosingScreenCarrier(_DelayedCapabilityConnection(started, gate, supported: true));
+    final old = DshClient.withCarrier(carrier);
+    await old.mux.ready();
     final fresh = DshClient(_DelayedCapabilityConnection(Completer(), Completer<void>()..complete(), supported: true));
     addTearDown(fresh.close);
     final agentProvider = Provider<_StillClockAgent>((ref) => _StillClockAgent(ref: ref));
@@ -1939,9 +1941,19 @@ void main() {
     addTearDown(agent.dispose);
     final pending = agent.prepareScreenVision(settings);
     await started.future;
-    await old.close();
-    gate.complete();
-    expect((await pending)?.available, isFalse);
+    final closing = old.close();
+    try {
+      // The underlying socket is still closing. The previous generation has
+      // been retired but the provider has not delivered the closed state yet.
+      expect(old.mux.state, DshConnectionState.connected);
+      expect(old.mux.generation, isNull);
+      expect(agent.mayCaptureScreenImage(settings), isFalse);
+      gate.complete();
+      expect((await pending)?.available, isFalse);
+    } finally {
+      carrier.link.finish.complete();
+      await closing;
+    }
     expect(agent.mayCaptureScreenImage(settings), isFalse);
     connection = HostConnection(client: fresh, isLocal: true);
     container.invalidate(readListLiveConnectionProvider);
@@ -2053,6 +2065,35 @@ class _StillClockAgent extends CompanionAgent {
 
   @override
   int get screenElapsedMs => 0;
+}
+
+class _ClosingScreenCarrier extends DshHttpCarrier {
+  _ClosingScreenCarrier(super.connection);
+
+  final link = _ClosingScreenLink();
+
+  @override
+  Future<DshMuxLink> openLink(MuxOptions options) async => link;
+}
+
+class _ClosingScreenLink extends Fake implements DshMuxLink {
+  final finish = Completer<void>();
+  late DshMuxFrameHandler emit;
+
+  @override
+  void start({required DshMuxFrameHandler onFrame, required DshMuxLossHandler onLost}) => emit = onFrame;
+
+  @override
+  void open(String streamId, String endpoint, Map<String, Object?> payload) {
+    scheduleMicrotask(() => emit({
+      'type': 'item',
+      'streamId': streamId,
+      'value': {'type': 'ready', 'clientId': 'screen', 'host': {'home': '/fixture'}},
+    }));
+  }
+
+  @override
+  Future<void> close(int code, String reason) => finish.future;
 }
 
 class _DelayedCapabilityConnection extends DshConnection {

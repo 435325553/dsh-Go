@@ -816,6 +816,35 @@ void main() {
       expect(host.rpcMethods.where((m) => m == 'harness.transport.describe'), hasLength(2));
     });
 
+    test('an authenticated fragment keeps a slow stream alive before its first complete message', () async {
+      final target = await signInAndFindHost();
+      final client = await account.connectHost(target, muxOptions: fastMux);
+      final carrier = client.remoteCarrier!, session = carrier.session!;
+      final generation = client.mux.generation;
+      final connection = host.connections.values.single;
+      final data = 'a' * (120 * 1024);
+      final message = RemoteMessage('event', {'event': 'slow-frame', 'data': data});
+      final fragments = connection.outgoing.encode(message.encode());
+      expect(fragments.length, greaterThan(1));
+      final events = <RemoteEvent>[];
+      final sub = session.rpc.events.where((e) => e.event == 'slow-frame').listen(events.add);
+      addTearDown(sub.cancel);
+
+      host.stallDescribe = true;
+      final probe = carrier.probe(timeout: const Duration(milliseconds: 500));
+      await _eventually(() => host.rpcMethods.where((m) => m == 'harness.transport.describe').length == 2);
+      connection.sendFragments(fragments.take(1));
+      expect(await probe, isTrue);
+      expect(events, isEmpty, reason: 'only a complete payload can be delivered to the application');
+      connection.sendFragments(fragments.skip(1));
+      await _eventually(() => events.isNotEmpty);
+      expect(events.single.data, data);
+      expect(carrier.session, same(session));
+      expect(client.mux.generation, same(generation));
+      expect(host.rpcMethods.where((m) => m == 'harness.transport.describe'), hasLength(2));
+      expect(await client.listSessions(), hasLength(1));
+    });
+
     test('a workspace denial during a delayed probe leaves the tunnel usable', () async {
       final target = await signInAndFindHost();
       final client = await account.connectHost(target, muxOptions: fastMux);

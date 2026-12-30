@@ -9,6 +9,7 @@ import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../shell/golden_harness.dart';
 
@@ -330,9 +331,24 @@ void main() {
       expect(find.text(zh.accessOpenFailed), findsOneWidget);
     });
 
-    testWidgets('on Android the same page is still the guide', (tester) async {
-      await pump(tester, _Notify(const NotifySystemStatus()), os: 'android');
+    testWidgets('on Android the background guide follows the installed package', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final notify = _Notify(const NotifySystemStatus());
+      await pump(tester, notify, os: 'android');
       expect(find.text(zh.harmonyBackgroundSubtitle), findsNothing);
+      if (remoteChatBuild) {
+        expect(find.text(zh.phoneEngineLocal), findsNothing);
+        expect(find.byKey(const ValueKey('remote-background-location')), findsNothing);
+        final audio = find.byKey(const ValueKey('remote-background-audio'));
+        expect(tester.widget<SettingsSwitchTile>(audio).value, isFalse);
+        await tester.tap(audio);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SettingsSwitchTile>(audio).value, isTrue);
+        await tester.tap(find.byKey(row));
+        await tester.pumpAndSettle();
+        expect(notify.opened, 1);
+        return;
+      }
       expect(find.byKey(row), findsNothing);
       expect(find.text(zh.pluginsSystemBatteryOptimization), findsOneWidget);
       expect(find.text(zh.pluginsBackgroundDescription), findsOneWidget);

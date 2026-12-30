@@ -518,5 +518,6 @@
   "chatTranslateNewRepliesOff": "Detener la traducción automática",
   "chatSaveAs": "Guardar como…",
   "chatMediaOnly": "Solo imágenes, audio y vídeo",
-  "chatCommandViewSummary": "Ver resumen de la compactación"
+  "chatCommandViewSummary": "Ver resumen de la compactación",
+  "agentWakeForImages": "Reactivar el chat para ver las imágenes"
 }

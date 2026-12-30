@@ -67,7 +67,11 @@ apk.write_bytes(b'fake APK: shell flow only')
 ''')
         flutter.chmod(0o755)
         aapt = tools / "aapt2"
-        aapt.write_text(f"#!{sys.executable}\n" + '''print("package: name='fixture' versionCode='10251234' versionName='1.0.0'")
+        aapt.write_text(f"#!{sys.executable}\n" + '''import os,sys
+if "xmltree" in sys.argv:
+    print(os.environ.get("RUNTIME_GATE_CHAT_PERMISSION", "android.permission.INTERNET"))
+else:
+    print("package: name='fixture.chat' versionCode='10251234' versionName='1.0.0'")
 ''')
         aapt.chmod(0o755)
         self.env = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"],
@@ -222,12 +226,28 @@ sys.exit(int(os.environ.get("VERIFY_EXIT", "0")))
         self.assertEqual(len(self.calls()), 2)
         for args in self.calls():
             self.assertIn("--dart-define=DSH_REMOTE_ONLY=true", args)
+            self.assertNotIn("--dart-define=DSH_REMOTE_CHAT=true", args)
+
+    def test_remote_chat_is_opt_in_and_skips_local_binaries_on_both_abis(self):
+        self.env.update(TAWCROOT_EXIT="1", ROOT_PTY_EXIT="1")
+        result = self.run_script("--remote-chat", "-f", "all")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls()), 2)
+        for args in self.calls():
+            self.assertIn("--dart-define=DSH_REMOTE_ONLY=true", args)
+            self.assertIn("--dart-define=DSH_REMOTE_CHAT=true", args)
 
     def test_remote_only_environment_matches_option(self):
         self.env["DSH_REMOTE_ONLY"] = "1"
         result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--dart-define=DSH_REMOTE_ONLY=true", self.calls()[0])
+
+    def test_remote_chat_checks_the_merged_manifest(self):
+        self.env["RUNTIME_GATE_CHAT_PERMISSION"] = "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+        result = self.run_script("--remote-chat")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unexpected device access", result.stderr)
 
     def test_release_missing_runtime_blocks_each_flavor(self):
         for flavor in ("arm64", "x64", "all"):

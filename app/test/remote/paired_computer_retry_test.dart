@@ -17,6 +17,7 @@ class _Road implements ComputerRoad {
   int connects = 0;
   bool hasDsh = false;
   Future<void> Function()? beforeDshReply;
+  void Function()? afterReady;
   @override
   void Function(GatewayException reason)? onBroken;
   @override
@@ -32,7 +33,7 @@ class _Road implements ComputerRoad {
   @override
   void dropDsh() {}
   @override
-  void onConnected() {}
+  void onConnected() => afterReady?.call();
   @override
   Future<void> close() async {}
 }
@@ -75,6 +76,77 @@ class _Agents extends Fake implements DshConnection {
 }
 
 void main() {
+  test('a gateway lost during DSH discovery cannot be published as a healthy agents-only host', () async {
+    final road = _Road();
+    road.beforeDshReply = () async {
+      road.onBroken!(const GatewayException('closed'));
+      throw const DshTransportException('gateway closed');
+    };
+    final link = ComputerLink(road: road, retryFirstOpen: false);
+    addTearDown(link.close);
+    final phases = <HostLinkPhase>[];
+    link.statuses.listen((s) => phases.add(s.phase));
+    await expectLater(link.open(), throwsA(isA<HostLinkError>()));
+    expect(phases, isNot(contains(HostLinkPhase.connected)));
+    expect(link.status.error?.kind, HostLinkErrorKind.unreachable);
+    expect(link.agents, isNull);
+    road.beforeDshReply = null;
+    expect(await link.open(), same(link.currentClient));
+    expect(road.connects, 2);
+  });
+
+  test('a gateway lost during the first DSH login closes its late client', () async {
+    final road = _Road()..hasDsh = true;
+    final stale = DshClient(_Agents(road));
+    final link = ComputerLink(
+      road: road,
+      retryFirstOpen: false,
+      connectClient: ({required baseUri, required token, required hostHeader}) async {
+        road.onBroken!(const GatewayException('closed'));
+        return stale;
+      },
+    );
+    addTearDown(link.close);
+    await expectLater(link.open(), throwsA(isA<HostLinkError>()));
+    expect(link.currentClient, isNull);
+    expect(stale.mux.isClosed, isTrue);
+  });
+
+  test('losing the primary right after ready leaves the paired computer retryable', () async {
+    final road = _Road();
+    road.afterReady = () {
+      road.afterReady = null;
+      road.onBroken!(const GatewayException('closed'));
+    };
+    final primary = ComputerLink(road: road, backoff: Backoff(initial: const Duration(seconds: 30)));
+    final link = UnifiedComputerLink(primary: primary, computerKey: '', resolveFallback: () async => null);
+    addTearDown(link.close);
+    final phases = <HostLinkPhase>[];
+    link.statuses.listen((s) => phases.add(s.phase));
+    await link.open();
+    expect(link.status.phase, HostLinkPhase.reconnecting);
+    expect(link.currentClient, isNull);
+    expect(phases, isNot(contains(HostLinkPhase.connected)));
+    link.retry();
+    expect(await primary.open(), same(link.currentClient));
+    expect(road.connects, 2);
+  });
+
+  test('a second drop during recovery cannot retire the only reconnect loop', () async {
+    final road = _Road();
+    final link = ComputerLink(road: road, backoff: Backoff(initial: Duration.zero, maxAttempts: 2));
+    addTearDown(link.close);
+    await link.open();
+    road.afterReady = () {
+      road.afterReady = null;
+      road.onBroken!(const GatewayException('closed'));
+    };
+    road.onBroken!(const GatewayException('closed'));
+    expect(await link.open(), same(link.currentClient));
+    expect(road.connects, 3);
+    expect(link.agents, isNotNull);
+  });
+
   test('paired computer retry reaches the gateway during its own reconnect backoff', () async {
     const host = HostRef.computer('paired');
     final road = _Road();

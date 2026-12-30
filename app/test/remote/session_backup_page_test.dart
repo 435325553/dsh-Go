@@ -14,12 +14,13 @@ import 'package:dsh_app/state/read_list_identity.dart';
 import 'package:dsh_app/state/session_backup_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
+import 'package:dsh_app/ui/remote/offline_chat_page.dart';
 import 'package:dsh_app/ui/remote/session_backup_page.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_remote/dsh_remote.dart' as remote;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData, ProviderScope;
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData, AsyncLoading, ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart' show goldenApp, loadGoldenFonts;
@@ -84,6 +85,7 @@ class _Workspaces extends WorkspacesController {
 
 class _Sessions extends SessionsController {
   void publish(List<SessionSummary> sessions) => state = AsyncData(sessions);
+  void loading() => state = const AsyncLoading();
 
   @override
   Future<List<SessionSummary>> build() async => const [];
@@ -100,6 +102,9 @@ class _CheckingStore extends Fake implements SessionBackupStore {
 
   @override
   List<BackupRestore> get restores => const [];
+
+  @override
+  List<OfflineChat> get offlineChats => const [];
 
   final verdict = Completer<bool>();
 
@@ -172,6 +177,51 @@ class _Rpc implements remote.RemoteRpcClient {
 class _Carrier implements remote.RemoteTunnelCarrier {
   _Carrier(this.session);
 
+  final reads = <String>[];
+  int through = 1;
+  Completer<void>? holdPage;
+
+  @override
+  String get hostVersion => '0.3.0-rc.2';
+
+  @override
+  bool allowsEndpoint(String endpoint) => true;
+
+  @override
+  Future<RpcResult> call(String endpoint, Map<String, Object?> args, {Duration? timeout}) async {
+    reads.add(endpoint);
+    final request = args['request'] as Map;
+    if (endpoint == 'session/projections') {
+      expect(request['sessionId'], 'selected-chat');
+      return RpcOk({'asOfSeq': through, 'values': {'title': 'Offline lesson'}});
+    }
+    expect(endpoint, 'session/page');
+    expect(request['address'], {'kind': 'session', 'sessionId': 'selected-chat'});
+    expect(request['throughSeq'], through);
+    await holdPage?.future;
+    return RpcOk({
+      'records': [
+        for (var i = 0; i <= through; i++)
+          {
+            'event': {
+              'seq': i,
+              'time': 1792700000000 + i,
+              'type': i == 0 ? 'user/message' : 'assistant/message',
+              'data': {
+                if (i == 0) ...{
+                  'source': {'kind': 'user'},
+                  'content': [{'type': 'text', 'text': 'Question about arithmetic'}],
+                } else
+                  'message': {
+                    'content': [{'type': 'text', 'text': 'Worked example $i'}],
+                  },
+              },
+            },
+          },
+      ],
+    });
+  }
+
   @override
   remote.RemoteHostSession? session;
 
@@ -214,6 +264,7 @@ void main() {
   late _Rpc rpc;
   late _Carrier carrier;
   late DshClient client;
+  late String owner;
   late Locale previousLocale;
 
   setUp(() async {
@@ -251,6 +302,7 @@ void main() {
     rpc = _Rpc();
     carrier = _Carrier(remote.RemoteHostSession(rpc: rpc, capabilities: const ['session.transfer.import.v1']));
     client = DshClient.withCarrier(carrier);
+    owner = 'verified-host';
   });
 
   tearDown(() async {
@@ -261,7 +313,7 @@ void main() {
     AppLocale.use(previousLocale);
   });
 
-  Future<void> pump(WidgetTester tester, {String deviceId = _deviceId}) async {
+  Future<void> pump(WidgetTester tester, {String deviceId = _deviceId, bool offline = false}) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 1800);
     addTearDown(tester.view.reset);
@@ -273,7 +325,8 @@ void main() {
         brightness: Brightness.light,
         overrides: [
           activeHostProvider.overrideWith(_Active.new),
-          readListLiveConnectionProvider.overrideWithValue(connection),
+          readListLiveConnectionProvider.overrideWithValue(offline ? null : connection),
+          readListIdentityProvider.overrideWith((ref) => ReadListIdentity(owner)),
           relayBackendProvider.overrideWithValue(DshRemoteRelayBackend(secrets: secrets, account: account)),
           relayAccountProvider.overrideWith(() => _RelayAccount(deviceId)),
           sessionsProvider.overrideWith(_Sessions.new),
@@ -284,7 +337,7 @@ void main() {
     );
     await _until(tester, () {
       final row = find.widgetWithText(ListTile, _backupTitle);
-      return row.evaluate().isNotEmpty && tester.widget<ListTile>(row).onTap != null;
+      return row.evaluate().isNotEmpty && (offline || tester.widget<ListTile>(row).onTap != null);
     }, 'live import session and local backup');
   }
 
@@ -302,6 +355,93 @@ void main() {
 
   Future<SessionBackupStore> reopen(WidgetTester tester) async =>
       (await tester.runAsync(() => SessionBackupStore.open(root, secrets)))!;
+
+  testWidgets('save one chat without export support, refresh it and search after an offline restart', (tester) async {
+    await pump(tester);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(SessionBackupPage)));
+    (scope.read(sessionsProvider.notifier) as _Sessions).publish([
+      SessionSummary.fromJson({'sessionId': 'selected-chat', 'updatedAt': 1}),
+    ]);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(SettingsTile, appL10n.backupOfflineSave);
+    expect(tester.widget<SettingsTile>(save).onTap, isNull);
+    expect(carrier.reads, isEmpty);
+    final picker = tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).last;
+    expect(picker.items!.map((e) => e.value), ['selected-chat']);
+    picker.onChanged!('selected-chat');
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await _until(tester, () => find.byType(OfflineChatRow).evaluate().isNotEmpty, 'one local copy');
+    expect(store.offlineChats.single.count, 2);
+    carrier.through = 2;
+    await tester.tap(find.byTooltip(appL10n.commonUpdate));
+    await _until(tester, () => store.offlineChats.single.count == 3, 'manual update');
+    expect(store.backups.single.id, backup.id);
+    expect(rpc.calls, isEmpty);
+    expect(carrier.reads, ['session/projections', 'session/page', 'session/projections', 'session/page']);
+
+    await tester.pumpWidget(const SizedBox());
+    store = await reopen(tester);
+    carrier.reads.clear();
+    await pump(tester, offline: true);
+    expect(find.byTooltip(appL10n.commonUpdate), findsNothing);
+    await tester.tap(find.text('Offline lesson'));
+    await _until(tester, () => find.text('Worked example 2').evaluate().isNotEmpty, 'read without connection');
+    await tester.pumpAndSettle();
+    expect(find.text('Question about arithmetic'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'EXAMPLE');
+    await tester.pumpAndSettle();
+    expect(find.text('Question about arithmetic'), findsNothing);
+    expect(find.text('Worked example 1'), findsOneWidget);
+    expect(find.text('Worked example 2'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'unrelated');
+    await tester.pumpAndSettle();
+    expect(find.text(appL10n.backupOfflineNoMatch), findsOneWidget);
+    Navigator.of(tester.element(find.byType(TextField))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(appL10n.commonDelete));
+    await tester.pumpAndSettle();
+    expect(find.text(appL10n.backupOfflineDelete), findsOneWidget);
+    expect(store.offlineChats, hasLength(1));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, appL10n.commonConfirm));
+    await _until(tester, () => find.byType(OfflineChatRow).evaluate().isEmpty, 'local removal');
+    expect((await reopen(tester)).backups.single.id, backup.id);
+    expect(carrier.reads, isEmpty);
+    expect(rpc.calls, isEmpty);
+  });
+
+  testWidgets('changing accounts during a refresh keeps the copy and drops the stale selection', (tester) async {
+    await pump(tester);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(SessionBackupPage)));
+    (scope.read(sessionsProvider.notifier) as _Sessions).publish([
+      SessionSummary.fromJson({'sessionId': 'selected-chat', 'updatedAt': 1}),
+    ]);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(SettingsTile, appL10n.backupOfflineSave);
+    final picker = tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).last;
+    picker.onChanged!('selected-chat');
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await _until(tester, () => find.byType(OfflineChatRow).evaluate().isNotEmpty, 'first copy');
+    final first = store.offlineChats.single;
+    carrier.through = 2;
+    carrier.holdPage = Completer<void>();
+    await tester.tap(find.byTooltip(appL10n.commonUpdate));
+    await _until(tester, () => carrier.reads.length == 4, 'waiting for the next page');
+    owner = 'another-account';
+    scope.invalidate(readListIdentityProvider);
+    await tester.pump();
+    carrier.holdPage!.complete();
+    await _until(tester, () => find.text(appL10n.backupCancelled).evaluate().isNotEmpty, 'outdated source');
+    expect(find.byTooltip(appL10n.commonUpdate), findsNothing);
+    expect(tester.widget<SettingsTile>(save).onTap, isNull);
+    expect((await reopen(tester)).offlineChats.single.id, first.id);
+    await tester.tap(find.text('Offline lesson'));
+    await _until(tester, () => find.text('Worked example 1').evaluate().isNotEmpty, 'intact previous copy');
+    expect(find.text('Worked example 2'), findsNothing);
+    expect(carrier.reads, hasLength(4));
+  });
 
   testWidgets('#4473 manual sync skips unchanged chats and downloads a new snapshot after a message', (tester) async {
     carrier.session = remote.RemoteHostSession(
@@ -408,6 +548,12 @@ void main() {
     picker().onChanged!(chat.sessionId);
     await tester.pumpAndSettle();
     expect(picker().value, chat.sessionId);
+    sessions.loading();
+    await tester.pumpAndSettle();
+    expect(scope.read(sessionsProvider).value?.single, chat);
+    expect(picker().value, isNull);
+    expect(tester.widget<SettingsTile>(find.widgetWithText(SettingsTile, appL10n.backupOfflineSave)).onTap, isNull);
+    expect(tester.widget<SettingsTile>(save).onTap, isNull);
     sessions.publish([]);
     await tester.pumpAndSettle();
     expect(picker().value, isNull);

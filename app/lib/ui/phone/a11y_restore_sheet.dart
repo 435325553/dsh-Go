@@ -57,12 +57,22 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
       if (!mounted || confirmed != true) return;
     }
     final status = ref.read(phoneProvider).status;
-    if (!status.ready || !status.enabled || !status.a11yKeeper.granted || status.a11yKeeper.paused == paused) return;
+    if (!status.ready || !status.enabled || status.a11yKeeper.paused == paused) return;
+    if (paused && !status.a11yKeeper.granted) return;
     setState(() => _busy = true);
     final ok = await ref.read(phoneProvider.notifier).setAccessibilityPaused(paused);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (!ok) showBriefNotice(context, l.commonFailedTryAgain);
+    if (!ok) {
+      showBriefNotice(context, l.commonFailedTryAgain);
+    } else if (!paused && !status.a11yKeeper.granted && !status.a11y.serviceConnected) {
+      await _openSettings();
+    }
+  }
+
+  Future<void> _openSettings() async {
+    final opened = await ref.read(phoneProvider.notifier).openAccessibilitySettings();
+    if (!opened && mounted) showBriefNotice(context, context.l10n.phoneOpenAccessibilityFailed);
   }
 
   Future<void> _grant(String path) async {
@@ -123,7 +133,6 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
     final l10n = context.l10n;
     final status = ref.watch(phoneProvider).status;
     final keeper = status.a11yKeeper;
-    final disconnected = status.a11y.enabled && !status.a11y.serviceConnected;
     final privileged = status.background.privileged;
     // The versioned path names Sui and root too; old native modules say it in a11yKeeper.
     final path = privileged?.grantPath ?? keeper.path;
@@ -149,21 +158,27 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
                   const SizedBox(height: 12),
                   Text(l10n.a11yRestoreForceStop, style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 20),
-                  if (keeper.granted && keeper.paused) ...[
+                  if ((keeper.userId ?? 0) > 0 && !status.a11y.serviceConnected) ...[
+                    Text(l10n.a11yRestoreProfile(keeper.userId!)),
+                    const SizedBox(height: 12),
+                  ],
+                  if (keeper.paused) ...[
                     Text(l10n.a11yRestorePaused),
+                    if (!keeper.granted && !status.a11y.serviceConnected) Text(l10n.a11yRestoreManualResume),
                     FilledButton(
                       key: const Key('a11y-resume'),
                       onPressed: idle ? () => _pause(false) : null,
-                      child: Text(l10n.a11yRestoreResume),
+                      child: Text(
+                        keeper.granted || status.a11y.serviceConnected
+                            ? l10n.a11yRestoreResume
+                            : l10n.phoneControlGoSettings,
+                      ),
                     ),
-                  ] else if (keeper.granted && status.ready && status.enabled && disconnected) ...[
-                    Text(l10n.phoneControlAccessibilityReconnect),
+                  ] else if (keeper.granted && status.ready && status.enabled && !status.a11y.serviceConnected) ...[
+                    Text(status.a11y.enabled ? l10n.phoneControlAccessibilityReconnect : l10n.a11yRestoreUnlisted),
                     TextButton(
                       key: const Key('a11y-restore-open-settings'),
-                      onPressed: () async {
-                        final opened = await ref.read(phoneProvider.notifier).openAccessibilitySettings();
-                        if (!opened && context.mounted) showBriefNotice(context, l10n.phoneOpenAccessibilityFailed);
-                      },
+                      onPressed: _openSettings,
                       child: Text(l10n.phoneControlGoSettings),
                     ),
                   ] else if (keeper.granted) ...[

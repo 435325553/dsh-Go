@@ -220,7 +220,7 @@ final sshLinkFactoryProvider = Provider<SshLinkFactory>(
     final hosts = ref.read(hostsProvider.notifier);
     return SshHostLink(
       config: config,
-      loadSecrets: () => hosts.loadSecrets(config.id),
+      loadSecrets: () => hosts.connectionSecrets(config),
       pinHostKey: (key) => hosts.pinHostKey(config, key),
       transportFactory: ref.read(sshTransportFactoryProvider),
       // No prompt here: a host becomes active only after its key was
@@ -659,7 +659,10 @@ class RemoteConnectionController extends AsyncNotifier<HostConnection?> {
         (link is RelayHostLink || link is UnifiedComputerLink && link.usingFallback)) {
       if (ref.read(activeHostProvider) != host) return;
       final mux = state.asData?.value?.client.mux;
-      if (mux != null && mux.state == DshConnectionState.reconnecting && !mux.waitingToRetry) {
+      // The first carrier can be reconnecting before open() has returned
+      // a client. A scheduled link-level backoff still has a wait to skip.
+      final opening = state.isLoading && state.value == null && link.status.nextRetryAt == null;
+      if (opening || mux != null && mux.state == DshConnectionState.reconnecting && !mux.waitingToRetry) {
         // A paired link closes its GatewayRoad on disposal. Create both anew.
         if (link is UnifiedComputerLink) {
           ref.invalidate(computerRoadProvider(host));

@@ -15,6 +15,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../state/connection_state.dart' show activeConnectionProvider;
 import '../../../state/custom_mcp_state.dart';
+import '../../../state/draft_store.dart' show chatDraftOwnerProvider;
 import '../../common/app_dialog.dart';
 import '../../common/discard_guard.dart';
 import '../../common/smooth_size.dart';
@@ -25,6 +26,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../connector_accounts.dart';
 import 'custom_mcp_errors.dart';
+import 'mcp_playwright.dart';
 import 'mcp_probe.dart';
 import 'mcp_server_advanced_page.dart';
 
@@ -72,6 +74,8 @@ class _Pair {
 enum _F { name, url, command, token }
 
 class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
+  // A saved SSH entry can change targets without changing its ID.
+  late final _owner = ref.read(chatDraftOwnerProvider);
   late final McpServerDraft _initial = widget.existing?.draft ?? widget.initialDraft ?? const McpServerDraft(name: '');
   late final _name = TextEditingController(text: _initial.name);
   late final _url = TextEditingController(text: _initial.url);
@@ -170,6 +174,7 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
 
   Future<void> _save() async {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (ref.read(chatDraftOwnerProvider) != _owner) return;
     final draft = _draft();
     final errors = _check(draft);
     setState(() {
@@ -212,7 +217,7 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
         ],
       ),
     );
-    if (ok != true || !mounted) return;
+    if (ok != true || !mounted || ref.read(chatDraftOwnerProvider) != _owner) return;
     setState(() {
       _deleting = true;
       _formError = null;
@@ -254,7 +259,9 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
     final mono = AppType.mono(size: 15, color: theme.colorScheme.onSurface, height: 1.4);
-    final busy = _saving || _deleting;
+    final hostChanged = ref.watch(chatDraftOwnerProvider) != _owner;
+    final busy = _saving || _deleting || hostChanged;
+    final formError = hostChanged ? l10n.engineSettingsHostChanged : _formError;
     final http = _transport == McpTransport.streamableHttp;
     final existing = widget.existing;
 
@@ -364,11 +371,11 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
               duration: AppMotion.of(context, AppMotion.standard),
               curve: AppMotion.std,
               alignment: Alignment.topCenter,
-              child: _formError == null
+              child: formError == null
                   ? const SizedBox(width: double.infinity)
                   : Padding(
                       padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                      child: Text(_formError!, style: theme.textTheme.bodySmall?.copyWith(color: colors.danger)),
+                      child: Text(formError, style: theme.textTheme.bodySmall?.copyWith(color: colors.danger)),
                     ),
             ),
             if (existing != null && !existing.inherited)
@@ -388,7 +395,7 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
 
     return DiscardGuard(
       listenable: _edits,
-      isDirty: () => !busy && _signature() != _clean,
+      isDirty: () => !_saving && !_deleting && _signature() != _clean,
       child: Stack(
         children: [
           page,
@@ -519,19 +526,13 @@ class _McpServerFormPageState extends ConsumerState<McpServerFormPage> {
             ? const SizedBox.shrink()
             : SettingsSection(
                 children: [
-                  SettingsTile(
-                    key: const ValueKey('mcp-playwright'),
-                    icon: AppIcons.browser,
-                    title: l10n.mcpPlaywrightTemplate,
-                    subtitle: l10n.mcpPlaywrightHint,
-                    onTap: busy
+                  PlaywrightTemplate(
+                    onFill: busy
                         ? null
-                        : () => _editRows(() {
+                        : (args) => _editRows(() {
                             if (_name.text.trim().isEmpty) _name.text = 'playwright';
                             _command.text = 'playwright-mcp';
-                            for (final arg in ['--headless', '--isolated']) {
-                              _args.add(TextEditingController(text: arg));
-                            }
+                            _args.addAll(args.map((arg) => TextEditingController(text: arg)));
                             _errors = const {};
                           }),
                   ),

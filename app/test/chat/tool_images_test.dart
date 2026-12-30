@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/artifact_files.dart';
 import 'package:dsh_app/state/artifacts.dart';
 import 'package:dsh_app/state/attachments.dart';
@@ -238,6 +239,62 @@ void main() {
     expect(carrier.calls.every((c) => c.$2['workspaceFileScopeId'] == 'child-session'), isTrue);
     expect(find.byType(Image), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a detached Agent cannot borrow the active DSH session for a path-only Windows image', (tester) async {
+    const path = r'C:\outside\picture.webp';
+    final view = ToolView.of(result(count: 0, name: 'read_image', arguments: jsonEncode({'path': path})));
+    final calls = <(String, String)>[];
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: MarkdownImageScope(
+            sessionId: null,
+            child: Column(
+              children: [
+                ToolImages(view: view, inline: true),
+                const ToolImageStrip(images: [ToolImageRef.workspacePath(path)]),
+              ],
+            ),
+          ),
+        ),
+        overrides: [
+          ...ChatHarness(session: 'other-chat').overrides,
+          artifactThumbnailProvider.overrideWith((ref, key) async {
+            calls.add(key);
+            return MemoryImage(png);
+          }),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(calls, isEmpty);
+    expect(find.byType(Image), findsNothing);
+    expect(find.text(appL10n.chatImageOffline), findsOneWidget);
+  });
+
+  testWidgets('an unavailable Windows thumbnail offers the original instead of a dead tile', (tester) async {
+    const path = r'C:\outside\picture.webp';
+    final calls = <(String, String)>[];
+    await tester.pumpWidget(
+      scene(
+        result(count: 0, name: 'read_image', arguments: jsonEncode({'path': path})),
+        overrides: [
+          artifactThumbnailProvider.overrideWith((ref, key) async {
+            calls.add(key);
+            return null;
+          }),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(calls, [('child-session', path)]);
+    final open = find.text(appL10n.chatImageTapToView);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    final page = tester.widget<ArtifactPreviewPage>(find.byType(ArtifactPreviewPage));
+    expect(page.artifact.path, path);
+    expect(page.sessionId, 'child-session');
   });
 
   test('path is fallback only, and failure/ordinary text reads never guess images', () {

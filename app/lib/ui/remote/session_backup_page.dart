@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show FileSystemException;
 
+import 'package:dsh_client/dsh_client.dart' show DshRemoteException;
 import 'package:dsh_remote/dsh_remote.dart'
     show
         RemoteHostSession,
@@ -29,6 +30,7 @@ import '../common/app_dialog.dart';
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
+import 'offline_chat_page.dart';
 
 class SessionBackupPage extends ConsumerStatefulWidget {
   const SessionBackupPage({super.key});
@@ -39,13 +41,14 @@ class SessionBackupPage extends ConsumerStatefulWidget {
 
 class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
   String? _workspaceId;
-  String _sessionId = '*';
+  String? _sessionId = '*';
   bool _onlyNew = false;
   bool _busy = false;
   bool _cancelled = false;
   bool _committing = false;
   String? _message;
   String? _hostKey;
+  String? _owner;
 
   Future<BackupPeer> _peer() async {
     final selected = ref.read(activeHostProvider);
@@ -87,6 +90,7 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
     } catch (error) {
       final code = switch (error) {
         RemoteRpcException() => error.code,
+        DshRemoteException() => error.code,
         FileSystemException() => 'BACKUP_STORAGE_ERROR',
         StateError() => error.message.toString(),
         _ => 'BACKUP_UNREADABLE',
@@ -114,6 +118,31 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
         ),
       ) ??
       false;
+
+  Future<void> _syncOffline(
+    OfflineSource source,
+    SessionBackupStore store, {
+    required String hostName,
+    required String workspaceId,
+    required String sessionId,
+    required String title,
+  }) => _run(() async {
+    final generation = source.client.mux.generation;
+    final chat = await store.syncOffline(
+      source.client,
+      owner: source.owner,
+      hostName: hostName,
+      workspaceId: workspaceId,
+      sessionId: sessionId,
+      title: title,
+      current: () =>
+          mounted &&
+          !_cancelled &&
+          ref.read(offlineSourceProvider) == source &&
+          identical(source.client.mux.generation, generation),
+    );
+    if (mounted) _message = chat == null ? context.l10n.viewShareEmpty : context.l10n.backupOfflineUpdated;
+  });
 
   Future<void> _backup(
     RemoteHostSession session,
@@ -276,15 +305,23 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
     final l10n = context.l10n;
     final selected = ref.watch(activeHostProvider);
     final session = ref.watch(sessionBackupSessionProvider).value;
+    final source = ref.watch(offlineSourceProvider);
+    final hostName = ref.watch(hostNameProvider(selected)) ?? l10n.commonRemoteHost;
     final storeAsync = ref.watch(sessionBackupStoreProvider);
     final store = storeAsync.value;
     final registry = ref.watch(workspacesProvider);
-    final summaries = ref.watch(sessionsProvider).value ?? const <SessionSummary>[];
-    if (_hostKey != selected.encode()) {
+    final list = ref.watch(sessionsProvider);
+    // Riverpod can retain a previous host's rows while the new list loads.
+    final summaries = list.isLoading ? const <SessionSummary>[] : list.asData?.value ?? const <SessionSummary>[];
+    // The same host label and session id may belong to a newly signed-in
+    // account. A temporary disconnect alone must not change the selection.
+    if (_hostKey != selected.encode() || (source != null && _owner != null && source.owner != _owner)) {
+      if (_hostKey != null) _sessionId = null;
       _hostKey = selected.encode();
       _workspaceId = null;
-      _sessionId = '*';
+      _owner = null;
     }
+    _owner ??= source?.owner;
     final workspaces = registry.ready ? registry.workspaces : const <Workspace>[];
     // Pin the initial workspace. A refreshed list may change order or lose the selected destination.
     _workspaceId ??= workspaces.firstOrNull?.workspaceId;
@@ -299,8 +336,10 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
         )
         .toList();
     // A selection that disappears during a refresh must not expand to the whole workspace.
-    final sessionId = _sessionId == '*' || sessions.any((s) => s.sessionId == _sessionId) ? _sessionId : null;
+    final selectedChat = sessions.where((s) => s.sessionId == _sessionId).firstOrNull;
     final transfer = session == null ? null : RemoteSessionTransfer(session);
+    final canExport = transfer?.canExport == true;
+    final sessionId = canExport && _sessionId == '*' ? '*' : selectedChat?.sessionId;
     final pending = store?.restores.where((e) => e.pending).toList() ?? const <BackupRestore>[];
     return PopScope(
       canPop: !_busy,
@@ -318,10 +357,10 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
               ),
             ),
           SettingsSection(
-            title: ref.watch(hostNameProvider(selected)) ?? l10n.commonRemoteHost,
+            title: hostName,
             children: [
-              if (session == null) ListTile(title: Text(l10n.backupConnectHost)),
-              if (workspaces.isEmpty && session != null) ListTile(title: Text(l10n.backupNoWorkspace)),
+              if (session == null && source == null) ListTile(title: Text(l10n.backupConnectHost)),
+              if (workspaces.isEmpty && (session != null || source != null)) ListTile(title: Text(l10n.backupNoWorkspace)),
               if (workspaces.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -344,7 +383,7 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                           }),
                   ),
                 ),
-              if (transfer?.canExport == true && workspace != null) ...[
+              if ((canExport || source != null) && workspace != null) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: DropdownButton<String>(
@@ -352,7 +391,7 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                     value: sessionId,
                     hint: Text(l10n.shellSelectChats),
                     items: [
-                      DropdownMenuItem(value: '*', child: Text(l10n.backupWorkspace)),
+                      if (canExport) DropdownMenuItem(value: '*', child: Text(l10n.backupWorkspace)),
                       for (final s in sessions)
                         DropdownMenuItem(
                           value: s.sessionId,
@@ -362,6 +401,24 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                     onChanged: _busy ? null : (value) => setState(() => _sessionId = value ?? '*'),
                   ),
                 ),
+                if (source != null)
+                  SettingsTile(
+                    icon: AppIcons.offline,
+                    title: l10n.backupOfflineSave,
+                    subtitle: l10n.backupOfflineHint,
+                    onTap: _busy || store == null || selectedChat == null
+                        ? null
+                        : () => unawaited(_syncOffline(
+                            source,
+                            store,
+                            hostName: hostName,
+                            workspaceId: workspace.workspaceId,
+                            sessionId: selectedChat.sessionId,
+                            title: selectedChat.title ?? selectedChat.sessionId,
+                          )),
+                  ),
+              ],
+              if (canExport && workspace != null) ...[
                 SettingsSwitchTile(
                   title: l10n.backupOnlyNew,
                   value: _onlyNew,
@@ -375,7 +432,7 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                       : () => unawaited(_backup(session!, workspace, summaries, sessionId, store)),
                 ),
               ],
-              if (session != null && transfer?.canExport != true) ListTile(title: Text(l10n.backupExportUnsupported)),
+              if (session != null && !canExport) ListTile(title: Text(l10n.backupExportUnsupported)),
             ],
           ),
           if (_busy || _message != null)
@@ -393,6 +450,33 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                     ),
                 ],
               ),
+            ),
+          if (store != null && store.offlineChats.isNotEmpty)
+            SettingsSection(
+              title: l10n.backupOfflineTitle,
+              children: [
+                for (final chat in store.offlineChats)
+                  OfflineChatRow(
+                    chat: chat,
+                    store: store,
+                    busy: _busy,
+                    onUpdate: source == null || source.owner != chat.owner
+                        ? null
+                        : () => unawaited(_syncOffline(
+                            source,
+                            store,
+                            hostName: hostName,
+                            workspaceId: chat.workspaceId,
+                            sessionId: chat.sessionId,
+                            title: chat.title,
+                          )),
+                    onDelete: () async {
+                      if (await _confirm(l10n.backupOfflineDelete) && mounted) {
+                        await _run(() => store.deleteOffline(chat));
+                      }
+                    },
+                  ),
+              ],
             ),
           if (pending.isNotEmpty)
             SettingsSection(

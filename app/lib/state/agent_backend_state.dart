@@ -391,6 +391,8 @@ class AgentChatView {
     AgentTranscript? transcript,
     this.revision = 0,
     this.pending,
+    this.petRequestId,
+    this.liveEnd = false,
     this.session,
     this.saved,
     this.pendingMode,
@@ -426,6 +428,10 @@ class AgentChatView {
 
   /// The message sent but not yet recorded by the backend.
   final PendingPrompt? pending;
+  // An overlay answer must match the user message echoed by the Host.
+  final String? petRequestId;
+  // The same push can start and finish a turn. A restored transcript is silent.
+  final bool liveEnd;
   final AgentLiveSession? session;
 
   /// The conversation on screen while its session is not attached: it is
@@ -490,6 +496,8 @@ class AgentChatView {
     transcript: transcript,
     revision: revision,
     pending: pending,
+    petRequestId: petRequestId,
+    liveEnd: liveEnd,
     session: session,
     saved: saved,
     pendingMode: pendingMode,
@@ -583,6 +591,7 @@ class AgentChatController extends Notifier<AgentChatView> {
   PendingPrompt? _pending;
   // Preparing a session or uploading files is still safe to return to the composer.
   String? _submittedId;
+  String? _petRequestId;
   // A lost receipt frees the composer, but a replay can still confirm the input.
   String? _unconfirmedId;
   AgentLiveSession? _loginSession;
@@ -697,6 +706,7 @@ class AgentChatController extends Notifier<AgentChatView> {
     _touched = false;
     _pending = null;
     _submittedId = null;
+    _petRequestId = null;
     _unconfirmedId = null;
     _loginSession = null;
     _turn = null;
@@ -1386,7 +1396,10 @@ class AgentChatController extends Notifier<AgentChatView> {
         if (pureDelta) {
           _scheduleFlush();
         } else {
-          state = _view(stopping: stopping);
+          state = _view(
+            stopping: stopping,
+            liveEnd: !reset && events.any((e) => e['type'] == 'turn.end' && e['parentCallId'] == null),
+          );
         }
         if (!_transcript.running) {
           // A turn ended, or a fact arrived between turns (the title): kept.
@@ -1442,6 +1455,7 @@ class AgentChatController extends Notifier<AgentChatView> {
     bool waking = false,
     bool? loading,
     bool? stopping,
+    bool liveEnd = false,
     String? error,
     bool retryable = false,
   }) {
@@ -1451,6 +1465,8 @@ class AgentChatController extends Notifier<AgentChatView> {
       transcript: _transcript,
       revision: ++_revision,
       pending: _pending,
+      petRequestId: _petRequestId,
+      liveEnd: liveEnd,
       session: identical(session, _same) ? state.session : session as AgentLiveSession?,
       saved: identical(saved, _same) ? state.saved : saved as AgentConversation?,
       pendingMode: _pendingMode,
@@ -1483,8 +1499,15 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// Another client may have answered the card while this one was away.
   Future<bool> answerCard(String text, bool Function(AgentChatView) canAnswer) => _send(text, canAnswer: canAnswer);
 
+  Future<bool> askFromPet(
+    String text,
+    bool Function(AgentChatView) canSend, {
+    DraftAttachment? screenshot,
+  }) => _send(text, canAnswer: canSend, images: [?screenshot], fromPet: true);
+
   Future<bool> _send(
     String text, {
+    bool fromPet = false,
     bool steer = false,
     List<DraftAttachment> images = const [],
     bool Function(AgentChatView)? canAnswer,
@@ -1552,8 +1575,16 @@ class AgentChatController extends Notifier<AgentChatView> {
         images: pictures,
       );
       if (!ownsInput()) return false;
+      // Waking a saved session and fitting a screenshot both yield. A prompt
+      // from the floating bar must still belong to the displayed idle target.
+      if (fromPet && !canAnswer!(state)) {
+        _pending = null;
+        state = _view(error: appL10n.petActionTargetChanged);
+        return false;
+      }
       AgentSubmitReceipt receipt;
       try {
+        _petRequestId = fromPet ? id : null;
         submitted = true;
         _submittedId = id;
         receipt = await submit(key);

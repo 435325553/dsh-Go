@@ -518,5 +518,6 @@
   "chatTranslateNewRepliesOff": "자동 번역 중지",
   "chatSaveAs": "다른 이름으로 저장…",
   "chatMediaOnly": "이미지, 오디오, 동영상만",
-  "chatCommandViewSummary": "압축 요약 보기"
+  "chatCommandViewSummary": "압축 요약 보기",
+  "agentWakeForImages": "대화를 깨워 이미지 보기"
 }

@@ -102,6 +102,18 @@ void main() {
       }
     });
 
+    test('memory and browser shortcuts are searchable without knowing the exact title', () {
+      for (final query in ['低内存', 'memory limit']) {
+        expect(_ids(query), contains(Spots.engineHeapCap.id), reason: query);
+      }
+      for (final query in ['清理内存', 'release memory']) {
+        expect(_ids(query), contains(Spots.releaseEngine.id), reason: query);
+      }
+      for (final query in ['打开网址', 'open URL']) {
+        expect(_ids(query), contains(Spots.sidebarBrowser.id), reason: query);
+      }
+    });
+
     test('the share destination preference is discoverable on mobile only', () {
       const query = '接收分享时选择对话';
       expect(_search(query).first.spot, Spots.chooseShareChat);
@@ -117,7 +129,7 @@ void main() {
     });
 
     test('desktop search omits Android download routes and task-removal settings', () {
-      for (final spot in [Spots.updateSource, Spots.stopOnTaskRemoval]) {
+      for (final spot in [Spots.updateSource, Spots.stopOnTaskRemoval, Spots.engineHeapCap, Spots.releaseEngine]) {
         final title = spot.title(_zh);
         expect(_search(title).first.spot, spot);
         final desktop = searchSettings(
@@ -330,6 +342,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('外观'), findsWidgets);
       expect(find.text('设置 › 外观 › 主题'), findsOneWidget);
+    });
+
+    testWidgets('memory search points to the running local engine without stopping it', (tester) async {
+      await _pumpSearch(tester, overrides: [..._overrides(), operatingSystemProvider.overrideWithValue('android')]);
+      expect(_ids(_en.performanceEngineHeapCap), contains(Spots.engineHeapCap.id));
+      await _type(tester, '释放内存');
+      await tester.tap(find.text(_zh.diagnosticsReleaseEngine));
+      await tester.pumpAndSettle();
+      expect(find.byKey(SpotKey(Spots.releaseEngine.id)).hitTestable(), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('a stopped local engine tells search why the release action is absent', (tester) async {
+      await _pumpSearch(tester, overrides: [
+        operatingSystemProvider.overrideWithValue('android'),
+        localRuntimeProvider.overrideWith(() => FakeRuntime(const LocalRuntimeState(loaded: true))),
+      ]);
+      await _type(tester, '释放内存');
+      expect(find.text(_zh.shellEngineNotRunning), findsOneWidget);
     });
 
     testWidgets('card recovery opens from Diagnostics even without visiting the tavern', (tester) async {

@@ -642,6 +642,41 @@ void main() {
     expect(link.kicks + link.retries, 0);
   });
 
+  test('Remote history distinguishes ICE, peer, data and control failures without exporting their messages', () async {
+    final link = _ManualLink();
+    final f = _Fixture(link, host: _relay);
+    await f.container.pump();
+    const causes = {
+      'The direct connection closed: ICE RTCIceConnectionStateFailed': 'remoteIceFailed',
+      'The direct connection closed: ICE RTCIceConnectionStateClosed': 'remoteIceClosed',
+      'The direct connection closed: connection RTCPeerConnectionStateFailed': 'remotePeerFailed',
+      'The direct connection closed: connection RTCPeerConnectionStateClosed': 'remotePeerClosed',
+      'The direct connection closed: DataChannel closed': 'remoteDataChannelClosed',
+      'Control socket failed.': 'remoteControlSocketFailed',
+      'Control authorization lease expired.': 'remoteControlLeaseExpired',
+      'Relay data socket failed.': 'remoteRelaySocketFailed',
+      'Relay data socket closed.': 'remoteRelaySocketClosed',
+      'The Host detached from the Relay node.': 'remoteRelayHostDetached',
+      'The direct connection closed: ICE RTCIceConnectionStateFailed private-address': 'remoteConnectionFailed',
+    };
+    for (final cause in causes.entries) {
+      final error = DshRemoteRelayBackend.describe(
+        remote.RemoteFailure('CONNECTION_FAILED', cause.key, retryable: true),
+      );
+      expect(error.retryable, isTrue);
+      expect(error.kind, HostLinkErrorKind.unreachable);
+      link.emit(HostLinkStatus(HostLinkPhase.reconnecting, error: error));
+      expect(_events(f.snapshot).last['reasonCode'], cause.value);
+    }
+    final report = _report(f.snapshot);
+    final exported = _zipConnection(report);
+    expect(_events(exported).map((e) => e['reasonCode']).whereType<String>(), causes.values);
+    final text = '${jsonEncode(exported)}\n${diagnosticsMarkdown(report)}';
+    expect(text, contains('remoteIceFailed'));
+    expect(text, isNot(contains('private-address')));
+    expect(text, isNot(contains('The direct connection closed')));
+  });
+
   test('relay history preserves numeric close statuses without raw messages', () async {
     final link = _ManualLink();
     final f = _Fixture(link, host: _relay);
@@ -667,6 +702,8 @@ void main() {
     ('PROTOCOL_MISMATCH', 'remoteProtocolMismatch', HostLinkErrorKind.other, false),
     ('PEER_IDENTITY_MISMATCH', 'remotePeerIdentityMismatch', HostLinkErrorKind.hostKeyMismatch, false),
     ('RPC_TIMEOUT', 'remoteRpcTimeout', HostLinkErrorKind.unreachable, true),
+    ('HEARTBEAT_TIMEOUT', 'remoteHeartbeatTimeout', HostLinkErrorKind.unreachable, true),
+    ('SERVER_SHUTDOWN', 'remoteServerShutdown', HostLinkErrorKind.unreachable, true),
     ('TOKEN_EXPIRED', 'remoteTokenExpired', HostLinkErrorKind.notLoggedIn, false),
     ('private-protocol-code token=private-token', 'unknown', HostLinkErrorKind.other, false),
   ]) {

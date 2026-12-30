@@ -243,9 +243,11 @@ class _CompanionMemoryPageState extends ConsumerState<CompanionMemoryPage> with 
 
   Future<void> _edit([MemoryRow? row, String? imported]) async {
     final memory = widget.memory;
+    final character = widget.characterId;
     final initial = row?['text'] as String? ?? '';
     final text = await _editor(context.l10n.companionMemoryEdit, imported ?? initial, maxLength: _maxLength);
-    if (!mounted || !identical(memory, widget.memory) || text == null || text == initial) return;
+    if (!mounted || !identical(memory, widget.memory) || character != widget.characterId) return;
+    if (text == null || text == initial) return;
     final changedValue = normalizeMemoryText(text) != normalizeMemoryText(initial);
     await _write(
       (store) => store.saveManual(

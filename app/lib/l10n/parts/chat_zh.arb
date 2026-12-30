@@ -1163,5 +1163,6 @@
   "chatTranslateNewRepliesOff": "停止自动翻译",
   "chatSaveAs": "另存为…",
   "chatMediaOnly": "只看图片、音频和视频",
-  "chatCommandViewSummary": "查看压缩摘要"
+  "chatCommandViewSummary": "查看压缩摘要",
+  "agentWakeForImages": "唤醒会话查看图片"
 }

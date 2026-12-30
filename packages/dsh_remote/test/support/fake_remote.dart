@@ -992,8 +992,12 @@ class FakeHostConnection {
   bool ready = false;
   int eventsGeneration = 0;
 
-  void send(RemoteMessage message) {
-    for (final fragment in outgoing.encode(message.encode())) {
+  void send(RemoteMessage message) => sendFragments(outgoing.encode(message.encode()));
+
+  // A test can hold the tail of a large message while the first fragments
+  // follow the same encrypted path as an ordinary response.
+  void sendFragments(Iterable<Uint8List> fragments) {
+    for (final fragment in fragments) {
       if (viaRtc) {
         rtcOut.encode(noise.encrypt(fragment)).forEach(rtc!.send);
         continue;

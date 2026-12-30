@@ -53,5 +53,7 @@
   "webPluginImportFailed": "웹 플러그인을 불러오지 못했어요. 다시 시도하거나 네이티브 화면에서 플러그인 업데이트를 확인하세요.",
   "webReopenPage": "웹페이지 다시 열기",
   "webReopenConfirm": "전송하지 않은 텍스트와 첨부 파일이 사라질 수 있어요. 이 페이지를 다시 열까요?",
-  "webPluginBootSlow": "웹 플러그인 로딩이 한동안 진행되지 않았습니다. 계속 기다리거나 다시 시도하세요."
+  "webPluginBootSlow": "웹 플러그인 로딩이 한동안 진행되지 않았습니다. 계속 기다리거나 다시 시도하세요.",
+  "webSidebarBrowser": "내장 브라우저 사용",
+  "webSidebarBrowserHint": "채팅 사이드바에 입력한 주소를 앱 내에서 엽니다. 계정 인증에는 계속 시스템 브라우저를 사용합니다."
 }

@@ -16,7 +16,9 @@ import 'voice_call.dart';
 
 class ChatCallConversation implements CallConversation {
   /// [session] gives the conversation's id, creating it for a new chat.
-  ChatCallConversation(this._container, this._session, {String? existingSession})
+  /// [isCurrent] ties a borrowed conversation to the connection and preset
+  /// the person chose, even when a reconnect keeps the same host ID.
+  ChatCallConversation(this._container, this._session, {String? existingSession, this.isCurrent})
     : _host = _container.read(activeHostProvider) {
     // An existing turn may already need approval when the call opens.
     if (existingSession != null) _follow(existingSession);
@@ -24,6 +26,7 @@ class ChatCallConversation implements CallConversation {
 
   final ProviderContainer _container;
   final HostRef _host;
+  final bool Function()? isCurrent;
   final Future<String?> Function() _session;
   final _replies = StreamController<CallReply>.broadcast();
   ProviderSubscription<ChatState>? _sub;
@@ -44,7 +47,7 @@ class ChatCallConversation implements CallConversation {
   Stream<CallReply> get replies => _replies.stream;
 
   // An in-app host switch can reuse a session id while the minimized call is closing.
-  bool get _ownsChat => !_disposed && _container.read(activeHostProvider) == _host;
+  bool get _ownsChat => !_disposed && _container.read(activeHostProvider) == _host && (isCurrent?.call() ?? true);
 
   @override
   bool get waiting {
@@ -104,6 +107,7 @@ class ChatCallConversation implements CallConversation {
       ok = await chat.send(
         text,
         mode: _queued ? SendMode.queue : SendMode.now,
+        deliveryAllowed: isCurrent == null ? null : current,
         beforeDeliver: (requestId) async {
           if (!current()) return false;
           _requestId = requestId;
@@ -178,7 +182,7 @@ class ChatCallConversation implements CallConversation {
     if (_tracking == null) return;
     _tracking = null;
     _idle?.cancel();
-    if (!_replies.isClosed) _replies.add(CallReply(_last, done: true));
+    if (_ownsChat && !_replies.isClosed) _replies.add(CallReply(_last, done: true));
   }
 
   @override

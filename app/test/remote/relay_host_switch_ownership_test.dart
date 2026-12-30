@@ -107,13 +107,16 @@ class _FirstControlGate {
   final sockets = <_ObservedSocket>[];
   int calls = 0;
   int? blockAt = 0;
+  int? failAt;
 
   void release() {
     if (!_release.isCompleted) _release.complete();
   }
 
   Future<WebSocket> connect(Uri url, Duration timeout) async {
-    final first = calls++ == blockAt;
+    final attempt = calls++;
+    if (attempt == failAt) throw const SocketException('synthetic dial failure');
+    final first = attempt == blockAt;
     if (first) {
       entered.complete();
       await _release.future;
@@ -350,11 +353,47 @@ void main() {
     expect(await reopening.timeout(_guard), same(client));
     expect(client.mux.generation, same(generation));
     expect(await client.listSessions().timeout(_guard), isEmpty);
+
+    // An actual peer loss still reaches the app with its own safe diagnosis.
+    final lost = link.statuses.firstWhere((s) => s.phase == HostLinkPhase.reconnecting && s.error != null);
+    network.clients.last.handlers.onClosed('DataChannel closed');
+    final status = await lost.timeout(_guard);
+    expect(status.error!.diagnosticCode?.name, 'remoteDataChannelClosed');
+    expect(status.error!.retryable, isTrue);
     expect(server.protocolErrors, isEmpty);
   });
 
   for (final attach in [false, true]) {
     final mode = attach ? 'relay.attach' : 'control relay';
+    test('$mode: retry works while the first Remote client is still reconnecting', () async {
+      final fixture = await _Fixture.start(attach: attach);
+      final gate = fixture.gate
+        ..failAt = 0
+        ..blockAt = 1;
+      final container = fixture.container;
+      final a = fixture.hostA;
+      await fixture.select(a);
+      await gate.entered.future.timeout(_guard);
+      await container.pump();
+      final old = fixture.backend.account.clientForHost(a.id)!;
+      // The mux has never received ready, even though the second dial is in progress.
+      expect(old.mux.state, DshConnectionState.connecting);
+      expect(old.remoteCarrier!.lastFailure?.retryable, isTrue);
+      expect(container.read(remoteConnectionProvider(a)).isLoading, isTrue);
+      expect(container.read(hostLinkProvider(a))!.status.phase, HostLinkPhase.reconnecting);
+      container.read(remoteConnectionProvider(a).notifier).retry();
+      await container.pump();
+      final fresh = await fixture.ready(a);
+      expect(fresh.client, isNot(same(old)));
+      expect(old.remoteCarrier!.isClosed, isTrue);
+      gate.release();
+      final late = await gate.delivered.future.timeout(_guard);
+      await late.closeInvoked.future.timeout(_guard);
+      expect(late.frameTypes, isEmpty);
+      expect((await fresh.client.listSessions()).single.sessionId, 'session-a');
+      expect(fixture.server.protocolErrors, isEmpty);
+    });
+
     test('$mode: retry replaces a stalled reconnect on A without dropping online B', () async {
       final fixture = await _Fixture.start(attach: attach);
       final gate = fixture.gate..blockAt = null;

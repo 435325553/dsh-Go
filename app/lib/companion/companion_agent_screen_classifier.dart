@@ -46,7 +46,7 @@ extension CompanionAgentScreenClassifier on CompanionAgent {
     final generation = mux.generation;
     bool live() =>
         identical(generation, mux.generation) &&
-        mux.state != DshConnectionState.closed &&
+        !mux.isClosed &&
         mux.state != DshConnectionState.reconnecting &&
         mux.state != DshConnectionState.unauthorized;
     if (!live()) return null;

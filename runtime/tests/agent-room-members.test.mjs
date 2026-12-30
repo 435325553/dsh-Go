@@ -1357,6 +1357,7 @@ test('Hive Codex and Claude per-seat model/effort/mode do not pollute host share
           set: async ({ model }) => {
             currentModel = model;
             prefs.write({ model });
+            await session.afterModelWrite?.();
             emit([{ type: 'model.changed', model }]);
             return { kind: 'switched' };
           },
@@ -1495,6 +1496,23 @@ test('Hive Codex and Claude per-seat model/effort/mode do not pollute host share
 
   await hub.setModel(chatKey, 'gpt-5.4-pro');
   assert.equal(hostCodexPrefs.read().model, 'gpt-5.4-pro', 'direct non-Hive chat setModel still persists user preference');
+
+  // #4495 A rebound seat used to write a temporary default, then restore a
+  // stale snapshot over a concurrent choice made in another normal chat.
+  const written = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  chatSess.afterModelWrite = () => {
+    written.resolve(hostCodexPrefs.read().model);
+    return release.promise;
+  };
+  const updating = hostRun(ops, { op: 'room-seat-config', room: roomId, seat: 'codex-2', model: 'auto/kimi' });
+  const visibleDuringUpdate = await written.promise;
+  hostCodexPrefs.write({ model: 'new-choice' });
+  release.resolve();
+  ok(await updating);
+  assert.equal(visibleDuringUpdate, 'gpt-5.4-pro');
+  assert.equal(hostCodexPrefs.read().model, 'new-choice');
+  assert.equal(chatSess.currentModel, 'auto/kimi');
 
   // 5) Claude Hive seats also preserve shared claude prefs.json (even without options.prefs support on claudeBackend.open).
   const { room: claudeRoom } = ok(await hostRun(ops, {

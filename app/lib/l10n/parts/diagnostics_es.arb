@@ -61,5 +61,9 @@
   "diagnosticsIssueDraft": "Redactar una incidencia en GitHub",
   "diagnosticsIssueDraftHint": "Edita y copia en el dispositivo. No se envía nada automáticamente. Revisa tus datos personales antes de compartir.",
   "diagnosticsIssueDraftTemplate": "# Título\n\n## Problema o función solicitada\n\n## Pasos para reproducirlo o caso de uso\n\n## Resultado esperado\n\n## Entorno",
-  "diagnosticsIssueCopyAndOpen": "Copiar y abrir GitHub"
+  "diagnosticsIssueCopyAndOpen": "Copiar y abrir GitHub",
+  "diagnosticsRuntimeHint": "RSS incluye páginas compartidas que pueden repetirse entre procesos. Solo se muestran los procesos visibles del motor local.",
+  "diagnosticsEngineRss": "RSS del motor local",
+  "diagnosticsHelpersRss": "RSS de otros procesos del entorno",
+  "diagnosticsReleaseEngine": "Detener el motor local para liberar memoria"
 }

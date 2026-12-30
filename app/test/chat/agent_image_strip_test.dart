@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/state/agent_backend_state.dart';
 import 'package:dsh_app/state/artifact_files.dart';
 import 'package:dsh_app/state/artifacts.dart';
@@ -23,19 +24,39 @@ import 'support/harness.dart';
 class _Client extends Fake implements DshClient {}
 
 class _Agent extends AgentChatController {
+  _Agent({this.asleep = false});
+  final bool asleep;
   Future<List<int>?>? pending;
   bool missing = true;
   final reads = <String>[];
 
-  AgentChatView view(String id) => AgentChatView(
+  AgentChatView view(String id, {String? instance, bool connected = true}) => AgentChatView(
     backendId: 'demo',
-    session: AgentLiveSession(key: 'demo/$id', backendId: 'demo', sessionId: id, cwd: '/work', status: 'idle'),
+    connected: connected,
+    session: AgentLiveSession(
+      key: 'demo/$id',
+      backendId: 'demo',
+      sessionId: id,
+      cwd: '/work',
+      status: 'idle',
+      instanceId: instance,
+    ),
   );
 
   @override
-  AgentChatView build() => view('one');
+  AgentChatView build() => asleep
+      ? AgentChatView(backendId: 'demo', saved: (sessionId: 'one', cwd: '/work', title: 'Demo'))
+      : view('one', instance: 'same');
 
   void select(String id) => state = view(id);
+
+  void attach(String instance, {bool connected = true}) =>
+      state = view('one', instance: instance, connected: connected);
+
+  @override
+  Future<void> wake() async {
+    state = AgentChatView(backendId: 'demo', saved: state.saved, opening: true, waking: true);
+  }
 
   @override
   Future<List<int>?> image(String id) async {
@@ -146,6 +167,68 @@ void main() {
     await pumpFrames(tester);
     expect(scope.exists(first), isFalse);
     expect(agent.reads, contains('demo/two/second'));
+  });
+
+  testWidgets('a restarted Agent with the same chat and image IDs reads from its new process', (tester) async {
+    final agent = await _pump(tester, images: [_images[1]]);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(AgentImageStrip)));
+    final provider = agentImageProvider(('demo/one', 'second'));
+    final old = scope.read(provider).requireValue;
+    final delayed = Completer<List<int>?>();
+    agent.pending = delayed.future;
+    agent.attach('starting');
+    await pumpFrames(tester);
+    expect(find.byType(Image), findsNothing);
+    agent.pending = null;
+    agent.attach('replacement');
+    await pumpFrames(tester);
+    final replacement = scope.read(provider).requireValue;
+    expect(replacement, isNotNull);
+    expect(replacement, isNot(same(old)));
+    expect(agent.reads, hasLength(3));
+    delayed.complete(null);
+    await pumpFrames(tester);
+    expect(scope.read(provider).requireValue, same(replacement));
+  });
+
+  testWidgets('a failed image reloads when its existing Agent connection recovers', (tester) async {
+    final agent = await _pump(tester, images: [_images.first]);
+    expect(find.byIcon(AppIcons.imageBroken), findsOneWidget);
+    agent.attach('same', connected: false);
+    await pumpFrames(tester);
+    expect(find.text(appL10n.chatReconnecting), findsOneWidget);
+    expect(agent.reads, hasLength(1));
+    agent.missing = false;
+    agent.attach('same');
+    await pumpFrames(tester);
+    expect(agent.reads, hasLength(2));
+    expect(find.byType(Image), findsOneWidget);
+  });
+
+  testWidgets('reopening a sleeping transcript asks before starting its Agent to fetch pictures', (tester) async {
+    final agent = _Agent(asleep: true);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(body: AgentImageStrip(images: [_images[1]])),
+        overrides: [
+          agentChatProvider.overrideWith(() => agent),
+          agentBackendsConnectionProvider.overrideWithValue(HostConnection(client: _Client(), isLocal: false)),
+        ],
+      ),
+    );
+    await pumpFrames(tester);
+    expect(agent.reads, isEmpty);
+    expect(find.byType(Image), findsNothing);
+    expect(find.byIcon(AppIcons.imageBroken), findsNothing);
+    await tester.tap(find.text(appL10n.agentWakeForImages));
+    await pumpFrames(tester);
+    expect(find.text(appL10n.agentOpeningSession), findsOneWidget);
+    expect(find.text(appL10n.agentWakeForImages), findsNothing);
+    expect(agent.reads, isEmpty);
+    agent.attach('awake');
+    await pumpFrames(tester);
+    expect(agent.reads, ['demo/one/second']);
+    expect(find.byType(Image), findsOneWidget);
   });
 
   testWidgets('opening a loaded picture leaves offscreen agent images lazy', (tester) async {

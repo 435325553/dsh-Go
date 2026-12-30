@@ -52,13 +52,12 @@ object A11yKeeper {
     private fun addIfAllowed(app: Context, plan: KeeperPlan): Boolean =
         synchronized(PhoneControl.keeperSwitchLock) {
             if (!PhoneControl.keeperEnabled(app) || !granted(app) || PhoneA11yService.isConnected()) return@synchronized false
-            val current = read(app)
-            val updated = plan.withMe(current)
-            if (updated != current) {
-                check(Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, updated))
-                Log.i(TAG, "accessibility service added to enabled list")
+            plan.ensureListed(read(app)) { updated ->
+                if (Settings.Secure.putString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, updated))
+                    read(app) else null
+            }.also { listed ->
+                if (!listed) Log.w(TAG, "accessibility service absent after restore for current user")
             }
-            true
         }
 
     private fun read(app: Context): String? =
@@ -134,6 +133,12 @@ class KeeperPlan(private val pkg: String, private val cls: String) {
     }
 
     fun listed(list: String?): Boolean = list.orEmpty().split(':').any(::ours)
+
+    /** A settings provider may accept a write but omit the service in this Android profile. */
+    fun ensureListed(list: String?, writeAndRead: (String) -> String?): Boolean {
+        val updated = withMe(list)
+        return updated == list || listed(writeAndRead(updated))
+    }
 
     /** [list] with ours at the end (unchanged when it is there already). */
     fun withMe(list: String?): String = when {

@@ -103,6 +103,10 @@ late FakeVoiceBridge _voice;
 
 class _SharedAgent extends AgentChatController {
   int opens = 0;
+  String? opened;
+
+  @override
+  void openNotification(String id) => opened = id;
 
   @override
   AgentChatView build() {
@@ -1187,6 +1191,18 @@ void main() {
     expect(_tray(tester), isEmpty);
     expect(find.text('没能读取「missing.png」'), findsOneWidget);
     expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
+    await _unmount(tester);
+  });
+
+  testWidgets('#4555 a pet bubble opens the ACP conversation and preserves the opaque session ID', (tester) async {
+    natives(tester);
+    final agent = _SharedAgent();
+    final container = await _pump(tester, ChatHarness(), agent: agent);
+    final previous = container.read(currentSessionProvider);
+    await _entries.push({'kind': 'chat', 'sessionId': 'ext:acp:opencode:work:1', 'host': HostRef.local.encode()});
+    await pumpFrames(tester);
+    expect(agent.opened, 'work:1');
+    expect(container.read(currentSessionProvider), previous);
     await _unmount(tester);
   });
 

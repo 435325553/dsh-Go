@@ -30,6 +30,10 @@ enum SpotCondition {
   /// Only with this phone's engine in use.
   localHost,
 
+  /// The memory controls live on the device, even when viewing a remote host.
+  localEngineBundled,
+  localEngineRunning,
+
   /// Only while 手机操控 is on.
   phoneControlOn,
 
@@ -65,6 +69,8 @@ enum SpotCondition {
 
   String label(L10n l10n) => switch (this) {
     localHost => l10n.searchNeedsLocal,
+    localEngineBundled => l10n.phoneEngineNotInstalled,
+    localEngineRunning => l10n.shellEngineNotRunning,
     phoneControlOn => l10n.searchNeedsPhoneControl,
     liveUpdates => l10n.searchNeedsLiveUpdates,
     nativeUi => l10n.searchNeedsNativeUi,
@@ -1294,6 +1300,12 @@ abstract final class Spots {
     title: (l) => l.hubInterfacePhoneLayout,
     keywords: (l) => l.searchKwWebPhoneLayout,
   );
+  static final sidebarBrowser = SettingSpot(
+    'sidebar-browser',
+    page: SettingsPageId.interface,
+    title: (l) => l.webSidebarBrowser,
+    keywords: (l) => l.searchKwSidebarBrowser,
+  );
   static final webCompatibility = SettingSpot(
     'web-compatibility',
     page: SettingsPageId.interface,
@@ -1339,6 +1351,22 @@ abstract final class Spots {
     page: SettingsPageId.performance,
     title: (l) => l.performanceKeepScreenOn,
     keywords: (l) => l.performanceKeepScreenOnHint,
+    androidOnly: true,
+  );
+  static final engineHeapCap = SettingSpot(
+    'engine-heap-cap',
+    page: SettingsPageId.performance,
+    title: (l) => l.performanceEngineHeapCap,
+    keywords: (l) => l.searchKwEngineHeapCap,
+    condition: SpotCondition.localEngineBundled,
+    androidOnly: true,
+  );
+  static final releaseEngine = SettingSpot(
+    'release-engine',
+    page: SettingsPageId.performance,
+    title: (l) => l.diagnosticsReleaseEngine,
+    keywords: (l) => l.searchKwReleaseEngine,
+    condition: SpotCondition.localEngineRunning,
     androidOnly: true,
   );
   static final slowConnect = SettingSpot(
@@ -1820,12 +1848,15 @@ final _rows = <SettingSpot>[
   Spots.openWeb,
   Spots.mobileWebEnterSends,
   Spots.webPhoneLayout,
+  Spots.sidebarBrowser,
   Spots.webCompatibility,
   Spots.webCodingView,
   Spots.webCollapse,
   Spots.webBusySend,
   Spots.refreshRate,
   Spots.keepScreenOn,
+  Spots.engineHeapCap,
+  Spots.releaseEngine,
   Spots.slowConnect,
   Spots.blur,
   Spots.animations,

@@ -388,8 +388,11 @@ class PetSpriteState extends State<PetSprite> with WidgetsBindingObserver, Singl
     return ExcludeSemantics(
       child: SizedBox.fromSize(
         size: size,
-        child: CustomPaint(
-          painter: _SpritePainter(state: this, pack: pack, scale: widget.scale, flip: widget.flip, repaint: _repaint),
+        // Also isolate previews and companion cards that have no PetStage.
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: _SpritePainter(state: this, pack: pack, scale: widget.scale, flip: widget.flip, repaint: _repaint),
+          ),
         ),
       ),
     );

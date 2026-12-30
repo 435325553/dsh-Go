@@ -72,7 +72,7 @@ function host(t, status, env = {}) {
   t.after(async () => { await session?.dispose(); rmSync(cwd, { recursive: true, force: true }); });
   const pause = () => writeFileSync(join(cwd, 'pause'), '');
   const release = () => rmSync(join(cwd, 'pause'), { force: true });
-  return { calls, open, pause, release, backend };
+  return { calls, open, pause, release, backend, cwd };
 }
 
 test('#4529 listing saved sessions reuses a loaded agy process with or without a key', async t => {
@@ -97,6 +97,21 @@ test('#4619 a confirmed agy CLI login can authenticate the ACP process before re
   const { open, calls } = host(t, 'ok');
   await open();
   assert.deepEqual(calls(), ['initialize', 'session/new', 'login --status', 'authenticate', 'oauth-personal', 'session/new']);
+});
+
+test('#4619 signing back in through the CLI after logout can reopen an agy session', async t => {
+  for (const status of ['ok', 'missing']) {
+    const { cwd, open, calls } = host(t, status);
+    writeFileSync(join(cwd, 'agy-auth.json'), JSON.stringify({ methodId: 'none' }));
+    if (status === 'missing') {
+      await assert.rejects(open(), /sign in|authenticat/i);
+      assert.deepEqual(calls(), ['initialize', 'session/new', 'login --status']);
+    } else {
+      const session = await open();
+      assert.ok(session.capabilities.rateLimits);
+      assert.deepEqual(calls(), ['initialize', 'session/new', 'login --status', 'authenticate', 'oauth-personal', 'session/new']);
+    }
+  }
 });
 
 test('#4619 a signed-out CLI does not start an interactive login or retry a failed load', async t => {
@@ -126,6 +141,26 @@ test('#4623 API key sessions never probe an unrelated personal account', async t
   const session = await open();
   await session.capabilities.rateLimits?.refresh();
   assert.deepEqual(calls(), ['initialize', 'authenticate', 'gemini-api-key', 'session/new']);
+});
+
+test('#4529 a new host identity clears usage on existing chats and ignores pending results', { timeout: 10000 }, async t => {
+  const { backend, open, pause, release, calls } = host(t, 'skip');
+  const session = await open();
+  const reports = [];
+  session.subscribe(batch => {
+    for (const event of batch) if (event.type === 'rate-limit') reports.push(event.info.windows.length);
+  });
+  const limits = session.capabilities.rateLimits;
+  pause();
+  const pending = limits.refresh();
+  while (!calls().includes('usage --json')) await delay(10);
+  backend.resetAgyLogin();
+  release();
+  await pending;
+  await limits.refresh();
+  assert.deepEqual(reports, [0]);
+  assert.equal(session.capabilities.rateLimits, undefined);
+  assert.equal(calls().filter(call => call === 'usage --json').length, 1);
 });
 
 test('#4623 login and logout discard stale quotas and never wait on the old account', { timeout: 15000 }, async t => {

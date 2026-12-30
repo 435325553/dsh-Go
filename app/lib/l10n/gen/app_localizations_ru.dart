@@ -77,6 +77,19 @@ class L10nRu extends L10n {
       'Задачи этой службы остановятся. Другие службы специальных возможностей продолжат работать. Для восстановления вернитесь сюда.';
 
   @override
+  String a11yRestoreProfile(int userId) {
+    return 'Текущий пользователь Android — $userId. Разрешение действует только для него. Если управления телефоном DSH нет в списке, проверьте, разрешены ли в этом профиле службы специальных возможностей.';
+  }
+
+  @override
+  String get a11yRestoreUnlisted =>
+      'Автоматическое восстановление разрешено, но Android ещё не включил службу специальных возможностей DSH.';
+
+  @override
+  String get a11yRestoreManualResume =>
+      'Разрешение на автоматическое восстановление отозвано. После возобновления включите службу специальных возможностей DSH в системных настройках.';
+
+  @override
   String get accessPickTitle => 'С чем вам помочь в DSH Go?';
 
   @override
@@ -2637,6 +2650,15 @@ class L10nRu extends L10n {
   @override
   String get agentOpenCwdMissing =>
       'Рабочий каталог на хосте отсутствует или недоступен. Восстановите доступ и повторите попытку.';
+
+  @override
+  String agentRemoveNpm(String name) {
+    return 'Удалить компоненты npm для $name';
+  }
+
+  @override
+  String get agentRemoveNpmConfirm =>
+      'Будут удалены только глобальные пакеты npm, установленные DSH Go на этом хосте. Другие приложения и устройства также потеряют доступ к этим командам. Установленные отдельно компоненты, данные входа и история чатов сохранятся.';
 
   @override
   String get channelOfficial => 'Официальный вход';
@@ -9118,6 +9140,9 @@ class L10nRu extends L10n {
   String get chatCommandViewSummary => 'Показать сводку сжатия';
 
   @override
+  String get agentWakeForImages => 'Пробудить чат для просмотра изображений';
+
+  @override
   String get commonCancel => 'Отмена';
 
   @override
@@ -12421,13 +12446,14 @@ class L10nRu extends L10n {
 
   @override
   String get companionMemoryExchangeHint =>
-      'Передаётся только текст воспоминаний без уведомлений, переписки и полей идентификации. Вставьте JSON и выберите одну запись для проверки и сохранения.';
+      'Копируется только текст доступных воспоминаний без уведомлений, переписки и полей идентификации. Вставьте JSON с memories, items или gists и проверьте одну запись. После сохранения она будет доступна всем персонажам на этом устройстве.';
 
   @override
   String get companionMemoryCopyJson => 'Скопировать воспоминания в JSON';
 
   @override
-  String get companionMemoryInvalidJson => 'Воспоминаний нет. Проверьте поля memories и text в JSON.';
+  String get companionMemoryInvalidJson =>
+      'Нет новых воспоминаний для импорта. Проверьте поля text или summary. Повторы пропускаются.';
 
   @override
   String get companionRecoverChats => 'Вернуть чаты удалённых компаньонов';
@@ -12435,6 +12461,27 @@ class L10nRu extends L10n {
   @override
   String get companionRecoverChatsHint =>
       'На телефоне больше нет пакетов компаньонов. Снять все привязки их чатов на этом телефоне? Чаты вернутся в списки на соответствующих хостах. Архивные чаты останутся в архиве.';
+
+  @override
+  String get companionHostChatTitle => 'Использовать профиль чата хоста';
+
+  @override
+  String get companionHostChatHint =>
+      'Продолжайте исходный чат с этим образом. Личность, память и права на инструменты задаёт хост. Комната не добавляет свою личность, память или инструменты телефона. При выходе вы вернётесь в прежнюю комнату. Для общего чата с QQ подключитесь к тому же сервису DSH, где работает плагин QQ.';
+
+  @override
+  String get companionHostChatSearch => 'Поиск по рабочим областям, чатам или профилям';
+
+  @override
+  String get companionHostChatEmpty =>
+      'На этом хосте нет других подходящих чатов. Для общего чата с QQ подключитесь к сервису DSH, где запущен плагин QQ.';
+
+  @override
+  String get companionHostChatChanged =>
+      'Подключение к хосту или профиль чата изменились. Вернитесь и выберите чат заново.';
+
+  @override
+  String get companionHostChatOpen => 'Продолжить чат на хосте';
 
   @override
   String companionHiveLineDecide(String room, String question) {
@@ -13944,6 +13991,19 @@ class L10nRu extends L10n {
   String get diagnosticsIssueCopyAndOpen => 'Скопировать и открыть GitHub';
 
   @override
+  String get diagnosticsRuntimeHint =>
+      'RSS включает общие страницы, которые могут учитываться в нескольких процессах. Показаны только доступные процессы локального движка.';
+
+  @override
+  String get diagnosticsEngineRss => 'RSS локального движка';
+
+  @override
+  String get diagnosticsHelpersRss => 'RSS других процессов среды';
+
+  @override
+  String get diagnosticsReleaseEngine => 'Остановить локальный движок и освободить память';
+
+  @override
   String get engineNewChatDefaultsLast => 'По умолчанию для новых чатов (последний выбор)';
 
   @override
@@ -15401,7 +15461,7 @@ class L10nRu extends L10n {
 
   @override
   String get engineProotTraceFailed =>
-      'PRoot остановился при трассировке системных вызовов. Возможно, он несовместим с текущим ядром. Экспортируйте данные диагностики или подключитесь к удалённому хосту, чтобы продолжить работу.';
+      'PRoot остановился при трассировке системных вызовов. Возможно, возникла несовместимость с ядром. Повторный запуск использует стандартную трассировку. Если это не поможет, экспортируйте данные диагностики или подключитесь к удалённому хосту.';
 
   @override
   String get engineWebPluginKeys => 'Ключи сторонних сервисов задаются в соответствующих плагинах.';
@@ -15488,6 +15548,14 @@ class L10nRu extends L10n {
   @override
   String get engineSubscriptionFreshHint =>
       'Если браузер снова просит разрешение, закройте старую страницу и начните заново. Старая ссылка перестанет действовать.';
+
+  @override
+  String get engineGuestLibcMissing =>
+      'При запуске /usr/bin/env среда выполнения не нашла libc.so.6. Проверьте, на месте ли все файлы среды и может ли система загрузить эту версию библиотеки.';
+
+  @override
+  String get engineSubscriptionLinkReplaced =>
+      'Срок действия авторизации истёк. Закройте старую страницу и откройте новую ссылку, чтобы продолжить.';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
@@ -21774,6 +21842,16 @@ class L10nRu extends L10n {
 
   @override
   String get mcpJsonInvalid => 'Проверьте настройки. Для stdio укажите command, для HTTP — url.';
+
+  @override
+  String get mcpPlaywrightProfile => 'Папка профиля браузера (необязательно)';
+
+  @override
+  String get mcpPlaywrightProfileHint =>
+      'Оставьте поле пустым для выхода из аккаунтов при закрытии браузера. Чтобы сохранить сеансы, укажите отдельную папку на хосте. Не используйте личный профиль.';
+
+  @override
+  String get mcpPlaywrightOutput => 'Папка для результатов на хосте (необязательно)';
 
   @override
   String get mediaGenerateTile => 'Создать';
@@ -31545,6 +31623,15 @@ class L10nRu extends L10n {
   String get searchKwEngine => 'движок,среда,запуск,остановка,перезапуск,DSH';
 
   @override
+  String get searchKwEngineHeapCap => 'мало памяти,размер кучи,лимит памяти,Node';
+
+  @override
+  String get searchKwReleaseEngine => 'освободить память,остановить движок,выключить локальный движок';
+
+  @override
+  String get searchKwSidebarBrowser => 'боковая панель,веб-страница,открыть URL,встроенный браузер';
+
+  @override
   String get searchKwBackground => 'работа в фоне,фон,батарея,оптимизация батареи,автозапуск,выгружает';
 
   @override
@@ -32109,6 +32196,34 @@ class L10nRu extends L10n {
 
   @override
   String get backupNoNewMessages => 'Резервные копии выбранных чатов уже актуальны.';
+
+  @override
+  String get backupOfflineTitle => 'Офлайн-чаты';
+
+  @override
+  String get backupOfflineSave => 'Сохранить или обновить офлайн-чат';
+
+  @override
+  String get backupOfflineHint =>
+      'Выберите чат, чтобы сохранить на этом устройстве только текст вопросов и ответов в зашифрованном виде. Читайте его при выключенном компьютере и обновляйте вручную после подключения.';
+
+  @override
+  String get backupOfflineDelete => 'Удалить офлайн-копию с этого устройства? Оригинал чата останется на хосте.';
+
+  @override
+  String get backupOfflineUpdated => 'Офлайн-чат обновлён.';
+
+  @override
+  String get backupOfflineFailed => 'Не удалось прочитать копию. Подключитесь к исходному хосту и обновите её.';
+
+  @override
+  String get backupOfflineSearch => 'Поиск по вопросам и ответам';
+
+  @override
+  String get backupOfflineNoMatch => 'Подходящих сообщений нет';
+
+  @override
+  String get backupOfflineAssistant => 'Ассистент';
 
   @override
   String get shellDeletePermanently => 'Удалить навсегда';
@@ -45047,6 +45162,13 @@ class L10nRu extends L10n {
   @override
   String get webPluginBootSlow =>
       'Загрузка веб-плагинов давно не продвигается. Можно подождать ещё или повторить попытку.';
+
+  @override
+  String get webSidebarBrowser => 'Встроенный браузер';
+
+  @override
+  String get webSidebarBrowserHint =>
+      'Открывать адреса из боковой панели чата в приложении. Для входа в аккаунт по-прежнему используется системный браузер.';
 
   @override
   String get workshopTitle => 'Мастерская';

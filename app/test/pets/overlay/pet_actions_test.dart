@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:dsh_app/links/launcher_entries.dart';
 import 'package:dsh_app/notify/chat_alerts.dart';
 import 'package:dsh_app/pets/pet_overlay_actions.dart';
+import 'package:dsh_app/pets/pet_prefs.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/pets/pet_state.dart';
 import 'package:dsh_app/state/agent_backend_state.dart';
+import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
@@ -89,6 +91,7 @@ class _Agent extends AgentChatController {
   final sent = <(String?, String)>[];
   void Function()? afterAttach;
   bool failCreate = false;
+  DraftAttachment? attached;
 
   @override
   AgentChatView build() => AgentChatView(
@@ -107,9 +110,14 @@ class _Agent extends AgentChatController {
   Future<void> newChat() async => state = AgentChatView(backendId: backend, conversation: state.conversation + 1);
 
   @override
-  Future<bool> answerCard(String text, bool Function(AgentChatView) canAnswer) async {
+  Future<bool> askFromPet(
+    String text,
+    bool Function(AgentChatView) canSend, {
+    DraftAttachment? screenshot,
+  }) async {
     afterAttach?.call();
-    if (!canAnswer(state) || failCreate) return false;
+    if (!canSend(state) || failCreate) return false;
+    attached = screenshot;
     sent.add((state.sessionId, text));
     return true;
   }
@@ -150,9 +158,12 @@ void main() {
         activeAgentBackendProvider.overrideWith((_) => backend),
         agentChatProvider.overrideWith(() => agent),
         localConnectionProvider.overrideWith(_Local.new),
-        activeConnectionProvider.overrideWithValue(AsyncData(HostConnection(client: client, isLocal: true))),
+        activeConnectionProvider.overrideWith((ref) {
+          final host = ref.watch(activeHostProvider);
+          return AsyncData(HostConnection(client: client, isLocal: host.isLocal, kind: host.kind, hostId: host.id));
+        }),
         sessionsProvider.overrideWith(() => sessions),
-        petStateProvider.overrideWithValue(const PetState(target: PetTarget(HostRef.local, 'existing'))),
+        petStateProvider.overrideWith((ref) => PetState(target: PetTarget(ref.watch(activeHostProvider), 'existing'))),
       ],
     );
     await container.read(sessionsProvider.future);
@@ -167,7 +178,14 @@ void main() {
   Future<Map> offer() async => await actions.handle(const MethodCall('askTarget')) as Map;
   Future<Map> followUp(String id, HostRef host) async =>
       await actions.handle(MethodCall('askTarget', {'sessionId': id, 'host': host.encode()})) as Map;
-  Future<Map> send(Map target, {bool fresh = false, String? host, int? offerId, String sessionId = 'existing'}) async =>
+  Future<Map> send(
+    Map target, {
+    bool fresh = false,
+    String? host,
+    int? offerId,
+    String sessionId = 'existing',
+    Uint8List? screenshot,
+  }) async =>
       await actions.handle(
         MethodCall('ask', {
           'offer': offerId ?? target['offer'],
@@ -175,6 +193,7 @@ void main() {
           'sessionId': fresh ? null : sessionId,
           'fresh': fresh,
           'text': 'hello from pet',
+          'screenshot': ?screenshot,
         }),
       ) as Map;
 
@@ -189,6 +208,53 @@ void main() {
     expect(agent.sent, [('agent-1', 'hello from pet'), (null, 'hello from pet')]);
     expect(client.prompts, isEmpty);
     expect(sessions.creates, 0);
+  });
+
+  test('#4425 a screenshot is offered to the selected agent but never implicitly sent', () async {
+    const capture = MethodCall('askTarget', {'screenshot': true});
+    expect(await actions.handle(capture), isNull);
+    select(_Agent.backend);
+    final target = await actions.handle(capture) as Map;
+    expect(target['screenshot'], true);
+    expect(target['preferFresh'], true);
+    expect(target['fresh']['line'], contains(_Agent.backend));
+    expect((await send(target, fresh: true))['problem'], isNotEmpty);
+    expect(agent.sent, isEmpty);
+    expect(client.prompts, isEmpty);
+  });
+
+  test('#4425 only a confirmed screenshot offer accepts an image, on its original target', () async {
+    select(_Agent.backend);
+    await container.read(petPrefsProvider.notifier).setScreenshotHere(true);
+    const capture = MethodCall('askTarget', {'screenshot': true});
+    final png = Uint8List.fromList([0x89, 0x50, 0x4e, 0x47, 0xd, 0xa, 0x1a, 0xa]);
+    expect((await send(await offer(), fresh: true, screenshot: png))['problem'], isNotEmpty);
+    final target = await actions.handle(capture) as Map;
+    expect(target['preferFresh'], false);
+    expect((await send(target, sessionId: 'agent-1', screenshot: Uint8List(4)))['problem'], isNotEmpty);
+    expect(agent.sent, isEmpty);
+    expect((await send(target, sessionId: 'agent-1', screenshot: png))['sent'], true);
+    expect(agent.sent.single, ('agent-1', 'hello from pet'));
+    expect(agent.attached?.mediaType, 'image/png');
+    expect(agent.attached?.bytes, png);
+    final stale = await actions.handle(capture) as Map;
+    select(null);
+    expect((await send(stale, fresh: true, screenshot: png))['problem'], isNotEmpty);
+    expect(client.prompts, isEmpty);
+    expect(agent.sent, hasLength(1));
+  });
+
+  test('#4425 a reply to an external bubble stays in the same backend and conversation', () async {
+    select(_Agent.backend);
+    const id = 'ext:acp:opencode:agent-1';
+    final target = await followUp(id, HostRef.local);
+    expect(target['current']['line'], contains(_Agent.backend));
+    expect(target['fresh'], isNull);
+    expect((await send(target, sessionId: 'agent-1'))['sent'], true);
+    expect(agent.sent.single, ('agent-1', 'hello from pet'));
+    select(null);
+    expect((await followUp(id, HostRef.local))['problem'], isNotEmpty);
+    expect(client.prompts, isEmpty);
   });
 
   test('#4425 retrying a failed new agent ask stays in the blank chat it opened', () async {
@@ -267,6 +333,31 @@ void main() {
     expect(client.prompts.single.$2, 'hello from pet');
     expect(client.prompts.single.$3, isNotEmpty);
     expect(container.read(petAskedProvider), contains(const PetTarget(HostRef.local, 'existing')));
+    expect(sessions.creates, 0);
+  });
+
+  test('direct host accepts the current chat returned by the pet', () async {
+    const host = HostRef.direct('web-a');
+    container.read(activeHostProvider.notifier).select(host);
+    final target = await offer();
+    final current = target['current'] as Map;
+    expect(current['host'], host.encode());
+    expect((await send(target, host: const HostRef.direct('web-b').encode()))['problem'], isNotEmpty);
+    expect((await send(target, host: current['host'], sessionId: current['sessionId']))['sent'], true);
+    expect(client.prompts.single.$1, 'existing');
+    expect(container.read(petAskedProvider), contains(const PetTarget(host, 'existing')));
+  });
+
+  test('direct host bubble offers only its original conversation', () async {
+    const host = HostRef.direct('web-a');
+    container.read(activeHostProvider.notifier).select(host);
+    sessions.list.add(session('finished', title: 'Last task'));
+    final target = await followUp('finished', host);
+    expect(target['problem'], isNull);
+    expect(target['fresh'], isNull);
+    expect(target['current']['sessionId'], 'finished');
+    expect((await send(target, host: target['current']['host'], sessionId: 'finished'))['sent'], true);
+    expect(client.prompts.single.$1, 'finished');
     expect(sessions.creates, 0);
   });
 

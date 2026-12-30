@@ -164,5 +164,7 @@
   "agentStartupLastUsed": "前回を継続",
   "agentStartupLastUsedSubtitle": "前回使っていたエンジンを開き直す",
   "agentStartupUnavailable": "現在は未検出です",
-  "agentOpenCwdMissing": "ホストの作業ディレクトリが見つからないか、アクセスできません。ディレクトリを復元して再試行してください。"
+  "agentOpenCwdMissing": "ホストの作業ディレクトリが見つからないか、アクセスできません。ディレクトリを復元して再試行してください。",
+  "agentRemoveNpm": "{name} の npm コンポーネントをアンインストール",
+  "agentRemoveNpmConfirm": "このホストに DSH Go がインストールしたグローバル npm パッケージだけを削除します。他のアプリやデバイスからもこれらのコマンドを使えなくなります。別途インストールしたコンポーネント、ログイン情報、会話履歴は残ります。"
 }

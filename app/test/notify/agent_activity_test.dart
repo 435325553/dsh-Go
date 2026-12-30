@@ -51,6 +51,7 @@ class _Chat extends AgentChatController {
     title: 'Project A',
   );
   String? opened;
+  String? petRequestId;
 
   @override
   AgentChatView build() => AgentChatView(backendId: session.backendId, session: session);
@@ -60,7 +61,14 @@ class _Chat extends AgentChatController {
 
   void push(List<Map<String, Object?>> events, {bool stopping = false}) {
     final transcript = state.transcript..apply(events);
-    state = AgentChatView(backendId: session.backendId, session: session, transcript: transcript, stopping: stopping);
+    state = AgentChatView(
+      backendId: session.backendId,
+      session: session,
+      transcript: transcript,
+      stopping: stopping,
+      petRequestId: petRequestId,
+      liveEnd: events.any((e) => e['type'] == 'turn.end'),
+    );
   }
 
   void permission(String id) => push([
@@ -104,10 +112,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     channel = FakeNotifyChannel();
     chat = _Chat();
+    final remote = fakeHostConnection(local: false, kind: HostKind.ssh, hostId: 'build');
+    addTearDown(remote.client.close);
     scope = ProviderContainer(
       overrides: [
         localConnectionProvider.overrideWith(_Local.new),
-        activeConnectionProvider.overrideWithValue(const AsyncData(null)),
+        activeConnectionProvider.overrideWith((ref) => AsyncData(
+          ref.watch(activeHostProvider).kind == HostKind.ssh ? remote : null,
+        )),
+        alertSourceFactoryProvider.overrideWithValue((_) => FakeAlertSource()),
         activeHostProvider.overrideWith(_Host.new),
         agentBackendChoiceProvider.overrideWith(_Choice.new),
         agentChatProvider.overrideWith(() => chat),
@@ -247,6 +260,150 @@ void main() {
     expect(channel.shown, isEmpty);
   });
 
+  test('#4425 only the pet’s own committed answer reaches its bubble, not the notification', () async {
+    final events = <PetEvent>[];
+    final sub = scope.read(petEventBusProvider).events.listen(events.add);
+    addTearDown(sub.cancel);
+    scope.read(appForegroundProvider.notifier).set(false);
+    chat.petRequestId = 'pet';
+    chat.run();
+    chat.push([
+      {'type': 'user.message', 'id': 'pet', 'text': 'ask'},
+      {
+        'type': 'assistant.message',
+        'attemptId': 'first',
+        'blocks': [
+          {'type': 'reasoning', 'text': 'private thought'},
+          {'type': 'text', 'text': '**Short**\nanswer'},
+        ],
+      },
+    ]);
+    chat.finish('completed');
+    await settle();
+    expect(events.single.preview, 'Short answer');
+    expect(events.single.bubble, true);
+    expect(events.single.target, const PetTarget(HostRef.local, 'ext:acp:agy:work:1'));
+    expect(channel.shown.single.text, isNot(contains('answer')));
+    chat.run();
+    chat.push([
+      {'type': 'user.message', 'id': 'other', 'text': 'question from elsewhere'},
+      {
+        'type': 'assistant.message',
+        'attemptId': 'second',
+        'blocks': [
+          {'type': 'text', 'text': 'unrelated result'},
+        ],
+      },
+    ]);
+    chat.finish('completed');
+    await settle();
+    expect(events, hasLength(1));
+    expect(channel.shown, hasLength(2));
+  });
+
+  test('#4425 private previews and sign-in forms never disclose agent text to the pet', () async {
+    final events = <PetEvent>[];
+    final sub = scope.read(petEventBusProvider).events.listen(events.add);
+    addTearDown(sub.cancel);
+    await scope.read(notifyPrefsProvider.notifier).setHideDetails(true);
+    scope.read(appForegroundProvider.notifier).set(false);
+    chat.petRequestId = 'id';
+    chat.push([
+      {'type': 'user.message', 'id': 'id', 'text': 'ask'},
+      {'type': 'turn.start', 'turn': 1},
+    ]);
+    chat.ask(auth: true);
+    expect(events, isEmpty);
+    chat.push([
+      {
+        'type': 'assistant.message',
+        'attemptId': 'answer',
+        'blocks': [
+          {'type': 'text', 'text': 'private answer'},
+        ],
+      },
+    ]);
+    chat.finish('completed');
+    await settle();
+    expect(events.single.preview, isNull);
+    expect(channel.shown.single.title, AppInfo.name);
+  });
+
+  test('#4555 one live batch can contain both edges of a fast turn', () async {
+    scope.read(appForegroundProvider.notifier).set(false);
+    chat.push([
+      {'type': 'turn.start', 'turn': 7},
+      {
+        'type': 'turn.end',
+        'turn': 7,
+        'reason': {'kind': 'error'},
+      },
+    ]);
+    await settle();
+    expect(channel.shown.single.kind, 'failed');
+    expect(scope.read(liveActivityProvider)?.kind, LiveKind.failed);
+    chat.push([
+      {'type': 'session.title', 'title': 'Renamed'},
+    ]);
+    await settle();
+    expect(channel.shown, hasLength(1));
+  });
+
+  test('#4555 a muted external conversation keeps approvals but suppresses results', () async {
+    scope.read(appForegroundProvider.notifier).set(false);
+    final key = resultMuteKey(HostRef.local, 'ext:acp:agy:work:1');
+    await scope.read(notifyPrefsProvider.notifier).setResultMuted(key, true);
+    chat.run();
+    chat.permission('check');
+    await settle();
+    expect(channel.shown.single.kind, 'approval');
+    chat.push([
+      {'type': 'permission.settled', 'requestId': 'check'},
+    ]);
+    chat.finish('completed');
+    await settle();
+    expect(channel.shown, hasLength(1));
+    expect(scope.read(liveActivityProvider), isNull);
+    await scope.read(notifyPrefsProvider.notifier).setResultMuted(key, false);
+    await settle();
+    expect(scope.read(liveActivityProvider), isNull);
+  });
+
+  test('#4555 a retained SSH client cannot publish under the next host’s name', () async {
+    scope.read(appForegroundProvider.notifier).set(false);
+    final hosts = scope.read(activeHostProvider.notifier);
+    hosts.select(const HostRef.ssh('build'));
+    chat.run();
+    await settle();
+    expect(scope.read(liveActivityProvider)?.kind, LiveKind.running);
+    hosts.select(const HostRef.ssh('other'));
+    await settle();
+    chat.ask();
+    await settle();
+    expect(scope.read(agentActivityProvider), isNull);
+    expect(scope.read(liveActivityProvider), isNull);
+    expect(channel.shown, isEmpty);
+  });
+
+  test('#4555 an SSH agent preserves the host across the live card, alert and tap', () async {
+    const remote = HostRef.ssh('build');
+    scope.read(activeHostProvider.notifier).select(remote);
+    scope.read(appForegroundProvider.notifier).set(false);
+    chat.run();
+    await settle();
+    expect(scope.read(liveActivityProvider)?.target, const PetTarget(remote, 'ext:acp:agy:work:1'));
+    chat.ask();
+    await settle();
+    final post = channel.shown.single;
+    expect(post.host, remote);
+    scope.read(activeHostProvider.notifier).select(HostRef.local);
+    await scope.read(agentBackendChoiceProvider.notifier).select(null);
+    scope.read(chatAlertsProvider.notifier).open(post.host, post.sessionId);
+    expect(scope.read(activeHostProvider), remote);
+    expect(scope.read(agentBackendChoiceProvider), 'acp:agy');
+    expect(chat.opened, 'work:1');
+  });
+
   test('disabling results and changing hosts never present an old completion', () async {
     await scope.read(notifyPrefsProvider.notifier).setDone(false);
     scope.read(appForegroundProvider.notifier).set(false);
@@ -256,7 +413,8 @@ void main() {
     await settle();
     expect(channel.shown, isEmpty);
     expect(scope.read(liveActivityProvider), isNull);
-    expect(localAgentTarget(const HostRef.ssh('host'), 'ext:claude:a'), isNull);
-    expect(localAgentTarget(HostRef.local, 'native-session'), isNull);
+    expect(agentTarget(const HostRef.ssh('host'), 'ext:claude:a'), (backend: 'claude', id: 'a'));
+    expect(agentTarget(const HostRef.direct('host'), 'ext:claude:a'), isNull);
+    expect(agentTarget(HostRef.local, 'native-session'), isNull);
   });
 }

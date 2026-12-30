@@ -1,6 +1,5 @@
-// Picker sheet for binding an existing companion-full session on the active
-// host back into 伙伴小屋. Lists non-blank companion sessions (including archived
-// ones), excludes forks/subagents and sessions bound to another companion.
+// Full companion sessions can own phone memory. Other Host conversations
+// can use the stage without becoming companion sessions.
 
 import 'dart:async';
 
@@ -10,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../companion/companion_state.dart';
 import '../../l10n/l10n.dart';
-import '../../state/connection_state.dart';
 import '../../state/draft_store.dart' show ChatDraftOwner, chatDraftOwnerProvider;
 import '../../state/hosts_state.dart';
 import '../chat/media/media_format.dart' show chatTitleShown;
@@ -27,15 +25,31 @@ class CompanionBindCandidate {
     required this.title,
     required this.archived,
     required this.current,
+    this.hostPreset = false,
+    this.workspace,
   });
 
   final SessionSummary summary;
   final String? title;
   final bool archived;
   final bool current;
+  final bool hostPreset;
+  final String? workspace;
 
   String get sessionId => summary.sessionId;
   DateTime get updatedAt => summary.updatedAt;
+
+  String? get preset => summary.projections.agentPreset;
+
+  bool accepts(SessionProjections? projection) =>
+      projection != null &&
+      projection.blank != true &&
+      (hostPreset
+          ? projection.agentPreset == preset && preset != companionPresetId
+          : projection.agentPreset == companionPresetId && projection.values['dshGoCompanionPhoneOwnership'] != false);
+
+  bool matches(String query) =>
+      [title, workspace, summary.cwd, preset, sessionId].nonNulls.any((value) => value.toLowerCase().contains(query));
 
   String displayTitle(L10n l10n) {
     final trimmed = title?.trim();
@@ -43,45 +57,61 @@ class CompanionBindCandidate {
   }
 }
 
-/// Discovers existing `dsh-go-companion-full` sessions on [host] that can be
-/// bound to [sourceKey], including archived ones. Excludes blank sessions,
-/// subagents, forks (which cannot own phone memory), and sessions currently
-/// bound to another companion on the same host.
+/// The default list is strictly for phone-memory ownership. [hostPreset]
+/// only lists other top-level sessions for the ordinary DSH chat route.
 Future<List<CompanionBindCandidate>> loadCompanionBindCandidates({
   required DshClient client,
   required HostRef host,
   required String? sourceKey,
   required CompanionSessions bindings,
   Set<String>? archivedIds,
+  bool hostPreset = false,
   required bool Function() isCurrent,
 }) async {
   await bindings.ready;
   if (!isCurrent()) return const [];
-  final archivedFuture = archivedIds != null ? Future.value(archivedIds) : readCompanionArchivedSessionIds(client);
-  final sessionsFuture = client.listSessions();
-  final (resolvedArchived, rows) = await (archivedFuture, sessionsFuture).wait;
+  final workspaceFuture = archivedIds == null
+      ? readCompanionWorkspaces(client)
+      : Future.value(WorkspaceBaseline(const [], archivedIds.toList(), const []));
+  final (snapshot, rows) = await (workspaceFuture, client.listSessions()).wait;
   if (!isCurrent()) return const [];
+  final archived = snapshot.archivedSessionIds.toSet();
+  final workspace = {
+    for (final folder in snapshot.workspaces)
+      for (final id in folder.sessionIds) id: folder.title.isEmpty ? folder.path : folder.title,
+  };
   final currentId = bindings.ofCharacter(host, sourceKey)?.sessionId;
-
   final ready = <CompanionBindCandidate>[];
+  void add(SessionSummary row, SessionProjections projection) {
+    final title = projection.title?.trim();
+    ready.add(
+      CompanionBindCandidate(
+        summary: row.copyWith(projections: projection),
+        title: title == null || title.isEmpty ? row.title : title,
+        archived: archived.contains(row.sessionId),
+        current: row.sessionId == currentId,
+        hostPreset: hostPreset,
+        workspace: workspace[row.sessionId],
+      ),
+    );
+  }
+
+  bool allowed(SessionProjections p) {
+    if (hostPreset) return p.agentPreset != companionPresetId;
+    return p.agentPreset == companionPresetId && p.values['dshGoCompanionPhoneOwnership'] != false;
+  }
+
   final toProbe = <SessionSummary>[];
   for (final row in rows) {
     if (row.blank || row.isSubagent || row.parentSessionId != null) continue;
     if (bindings.isBoundToOtherCharacter(host, sourceKey, row.sessionId)) continue;
-    // Seeded forks can have no parent ID. Older bridges omit the eligibility bit.
-    if (row.projections.values['dshGoCompanionPhoneOwnership'] == false) continue;
+    if (hostPreset && row.sessionId == currentId) continue;
+    // Seeded forks can have no parent ID. This bit applies only to phone memory.
+    if (!hostPreset && row.projections.values['dshGoCompanionPhoneOwnership'] == false) continue;
     final preset = row.projections.agentPreset;
-    if (preset != null && preset != companionPresetId) continue;
-    final title = row.title?.trim();
-    if (preset == companionPresetId && title != null && title.isNotEmpty) {
-      ready.add(
-        CompanionBindCandidate(
-          summary: row,
-          title: title,
-          archived: resolvedArchived.contains(row.sessionId),
-          current: row.sessionId == currentId,
-        ),
-      );
+    if (preset != null && !allowed(row.projections)) continue;
+    if (preset != null && (row.title?.trim().isNotEmpty ?? false)) {
+      add(row, row.projections);
     } else {
       toProbe.add(row);
     }
@@ -94,17 +124,8 @@ Future<List<CompanionBindCandidate>> loadCompanionBindCandidates({
         final row = toProbe[cursor++];
         try {
           final proj = await client.projections(row.sessionId);
-          if (!isCurrent() || proj == null || proj.blank == true) continue;
-          if (proj.agentPreset != companionPresetId || proj.values['dshGoCompanionPhoneOwnership'] == false) continue;
-          final resolvedTitle = (proj.title?.trim().isNotEmpty ?? false) ? proj.title : row.title;
-          ready.add(
-            CompanionBindCandidate(
-              summary: row,
-              title: resolvedTitle,
-              archived: resolvedArchived.contains(row.sessionId),
-              current: row.sessionId == currentId,
-            ),
-          );
+          if (!isCurrent() || proj == null || proj.blank == true || !allowed(proj)) continue;
+          add(row, proj);
         } catch (_) {
           // Skip rows whose projections cannot be read; keep other candidates.
         }
@@ -129,15 +150,18 @@ Future<List<CompanionBindCandidate>> loadCompanionBindCandidates({
 Future<CompanionBindCandidate?> showCompanionSessionBindSheet(
   BuildContext context, {
   required String? sourceKey,
+  bool hostOnly = false,
 }) => showAppSheet<CompanionBindCandidate>(
   context,
-  builder: (_) => CompanionSessionBindSheet(sourceKey: sourceKey),
+  isScrollControlled: true,
+  builder: (_) => CompanionSessionBindSheet(sourceKey: sourceKey, hostOnly: hostOnly),
 );
 
 class CompanionSessionBindSheet extends ConsumerStatefulWidget {
-  const CompanionSessionBindSheet({super.key, required this.sourceKey});
+  const CompanionSessionBindSheet({super.key, required this.sourceKey, this.hostOnly = false});
 
   final String? sourceKey;
+  final bool hostOnly;
 
   @override
   ConsumerState<CompanionSessionBindSheet> createState() => _CompanionSessionBindSheetState();
@@ -147,6 +171,8 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
   List<CompanionBindCandidate>? _candidates;
   bool _loading = true;
   bool _failed = false;
+  late bool _hostPreset = widget.hostOnly;
+  String _query = '';
   int _loadEpoch = 0;
   ChatDraftOwner? _owner;
   DshClient? _client;
@@ -161,7 +187,7 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
     final epoch = ++_loadEpoch;
     final owner = ref.read(chatDraftOwnerProvider);
     final host = owner.host;
-    final client = ref.read(activeConnectionProvider).value?.client;
+    final client = ref.read(companionRoomConnectionProvider)?.client;
     _owner = owner;
     _client = client;
     if (client == null) {
@@ -191,13 +217,14 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
         mounted &&
         epoch == _loadEpoch &&
         ref.read(chatDraftOwnerProvider) == owner &&
-        identical(ref.read(activeConnectionProvider).value?.client, client);
+        identical(ref.read(companionRoomConnectionProvider)?.client, client);
     try {
       final items = await loadCompanionBindCandidates(
         client: client,
         host: host,
         sourceKey: widget.sourceKey,
         bindings: ref.read(companionSessionsProvider.notifier),
+        hostPreset: _hostPreset,
         isCurrent: current,
       );
       if (!current()) return;
@@ -235,7 +262,7 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
     final owner = ref.watch(chatDraftOwnerProvider);
-    final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
+    final client = ref.watch(companionRoomConnectionProvider)?.client;
     final changed = owner != _owner || !identical(client, _client);
     if (changed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -244,29 +271,35 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
     }
     final maxHeight = MediaQuery.sizeOf(context).height * 0.65;
     final now = DateTime.now();
-    final items = changed ? null : _candidates;
+    final items = changed || _loading
+        ? null
+        : _query.isEmpty
+        ? _candidates
+        : _candidates?.where((c) => c.matches(_query)).toList();
     final hasSwitchable = items != null && items.any((c) => !c.current);
 
-    Widget body;
+    Widget? message, rows;
     if (client == null) {
-      body = _Message(text: l10n.companionBindSessionDisconnected);
+      message = _Message(text: l10n.companionBindSessionDisconnected);
     } else if (_loading) {
-      body = Padding(
+      message = Padding(
         padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 20, SheetTitleBar.inset, 28),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: 12),
-            Text(
-              l10n.companionBindSessionLoading,
-              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+            Flexible(
+              child: Text(
+                _hostPreset ? l10n.chatMentionSearching : l10n.companionBindSessionLoading,
+                style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+              ),
             ),
           ],
         ),
       );
     } else if (_failed) {
-      body = Padding(
+      message = Padding(
         padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 12, SheetTitleBar.inset, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -282,72 +315,100 @@ class _CompanionSessionBindSheetState extends ConsumerState<CompanionSessionBind
         ),
       );
     } else if (items == null || items.isEmpty) {
-      body = _Message(text: l10n.companionBindSessionEmpty);
+      message = _Message(text: _hostPreset ? l10n.companionHostChatEmpty : l10n.companionBindSessionEmpty);
     } else {
-      body = Flexible(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetGroup(
-                margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
+      rows = SliverPadding(
+        padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
+        sliver: SliverList.builder(
+          itemCount: items.length + (hasSwitchable ? 0 : 1),
+          itemBuilder: (context, index) {
+            if (index == items.length) return _Message(text: l10n.companionBindSessionEmpty, topPadding: 0);
+            final candidate = items[index];
+            return SettingsTile(
+              key: ValueKey('companion-bind-candidate-${candidate.sessionId}'),
+              tinted: false,
+              title: candidate.displayTitle(l10n),
+              subtitle: [
+                ?(candidate.workspace ?? candidate.summary.cwd),
+                if (candidate.hostPreset) ?candidate.preset,
+                _formatTime(l10n, candidate.updatedAt, now),
+                if (candidate.archived) l10n.companionBindSessionArchived,
+                if (candidate.current) l10n.companionBindSessionCurrent,
+              ].join(' · '),
+              chevron: !candidate.current,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (final candidate in items)
-                    SettingsTile(
-                      key: ValueKey('companion-bind-candidate-${candidate.sessionId}'),
-                      tinted: false,
-                      title: candidate.displayTitle(l10n),
-                      subtitle: [
-                        _formatTime(l10n, candidate.updatedAt, now),
-                        if (candidate.archived) l10n.companionBindSessionArchived,
-                        if (candidate.current) l10n.companionBindSessionCurrent,
-                      ].join(' · '),
-                      chevron: !candidate.current,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            key: ValueKey('companion-history-${candidate.sessionId}'),
-                            tooltip: l10n.companionMenuHistory,
-                            icon: const Icon(AppIcons.history, size: 20),
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => _SessionHistory(client: client, owner: owner, candidate: candidate),
-                              ),
-                            ),
-                          ),
-                          if (candidate.current) const Icon(AppIcons.selected, size: 20),
-                        ],
+                  IconButton(
+                    key: ValueKey('companion-history-${candidate.sessionId}'),
+                    tooltip: l10n.companionMenuHistory,
+                    icon: const Icon(AppIcons.history, size: 20),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => _SessionHistory(client: client, owner: owner, candidate: candidate),
                       ),
-                      onTap: candidate.current ? null : () => Navigator.of(context).pop(candidate),
                     ),
+                  ),
+                  if (candidate.current) const Icon(AppIcons.selected, size: 20),
                 ],
               ),
-              if (!hasSwitchable) _Message(text: l10n.companionBindSessionEmpty, topPadding: 0),
-            ],
-          ),
+              onTap: candidate.current ? null : () => Navigator.of(context).pop(candidate),
+            );
+          },
         ),
       );
     }
 
     return SafeArea(
+      minimum: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       top: false,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SheetTitleBar(l10n.companionBindSessionTitle),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
-              child: Text(
-                l10n.companionBindSessionSheetHint,
-                style: theme.textTheme.bodySmall?.copyWith(color: muted),
+        child: CustomScrollView(
+          shrinkWrap: true,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SheetTitleBar(widget.hostOnly ? l10n.companionHostChatOpen : l10n.companionBindSessionTitle),
+                  if (!widget.hostOnly && client != null)
+                    SettingsSwitchTile(
+                      key: const ValueKey('companion-host-preset'),
+                      title: l10n.companionHostChatTitle,
+                      value: _hostPreset,
+                      onChanged: (value) {
+                        _hostPreset = value;
+                        _query = '';
+                        unawaited(_load());
+                      },
+                    ),
+                  if (_hostPreset && client != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 8),
+                      child: TextField(
+                        key: const ValueKey('companion-host-search'),
+                        onChanged: (text) => setState(() => _query = text.trim().toLowerCase()),
+                        decoration: InputDecoration(
+                          hintText: l10n.companionHostChatSearch,
+                          prefixIcon: const Icon(AppIcons.search),
+                        ),
+                      ),
+                    )
+                  else if (!_hostPreset)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
+                      child: Text(
+                        l10n.companionBindSessionSheetHint,
+                        style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                      ),
+                    ),
+                ],
               ),
             ),
-            body,
+            rows ?? SliverToBoxAdapter(child: message),
           ],
         ),
       ),
@@ -403,7 +464,7 @@ class _SessionHistoryState extends ConsumerState<_SessionHistory> {
   bool _current() =>
       mounted &&
       ref.read(chatDraftOwnerProvider) == widget.owner &&
-      identical(ref.read(activeConnectionProvider).value?.client, widget.client);
+      identical(ref.read(companionRoomConnectionProvider)?.client, widget.client);
 
   Future<void> _load() async {
     if (_loading || !_current()) return;
@@ -416,9 +477,7 @@ class _SessionHistoryState extends ConsumerState<_SessionHistory> {
       if (_through == null) {
         final cut = await widget.client.projections(id);
         if (!_current()) return;
-        if (cut == null ||
-            cut.agentPreset != companionPresetId ||
-            cut.values['dshGoCompanionPhoneOwnership'] == false) {
+        if (cut == null || !widget.candidate.accepts(cut)) {
           throw StateError('Companion session unavailable');
         }
         _through = cut.asOfSeq;
@@ -443,7 +502,7 @@ class _SessionHistoryState extends ConsumerState<_SessionHistory> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final owner = ref.watch(chatDraftOwnerProvider);
-    final client = ref.watch(activeConnectionProvider.select((c) => c.value?.client));
+    final client = ref.watch(companionRoomConnectionProvider)?.client;
     if (owner != widget.owner || !identical(client, widget.client)) {
       return Scaffold(
         appBar: AppBar(),

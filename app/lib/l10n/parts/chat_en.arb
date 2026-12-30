@@ -698,5 +698,6 @@
   "chatTranslateNewRepliesOff": "Stop auto-translation",
   "chatSaveAs": "Save as…",
   "chatMediaOnly": "Images, audio and video only",
-  "chatCommandViewSummary": "View compaction summary"
+  "chatCommandViewSummary": "View compaction summary",
+  "agentWakeForImages": "Wake chat to view images"
 }

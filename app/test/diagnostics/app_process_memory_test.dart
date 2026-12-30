@@ -28,7 +28,15 @@ void main() {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(native, (call) async {
       calls.add(call.method);
       return switch (calls.length) {
-        1 => {'rssKb': 40960, 'pssKb': 32768, 'javaHeapKb': 2048, 'nativeHeapKb': 1024, 'graphicsKb': 0},
+        1 => {
+          'rssKb': 40960,
+          'pssKb': 32768,
+          'javaHeapKb': 2048,
+          'nativeHeapKb': 1024,
+          'graphicsKb': 0,
+          'engineRssKb': 524288,
+          'helpersRssKb': 20480,
+        },
         2 => {'rssKb': 20480},
         _ => throw PlatformException(code: 'unavailable'),
       };
@@ -37,6 +45,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('PSS 32.0 MiB · RSS 40.0 MiB'), findsOneWidget);
     expect(find.textContaining('${appL10n.diagnosticsMemoryJava} 2.0 MiB'), findsOneWidget);
+    expect(find.textContaining('${appL10n.diagnosticsEngineRss} 512.0 MiB'), findsOneWidget);
+    expect(find.textContaining('${appL10n.diagnosticsHelpersRss} 20.0 MiB'), findsOneWidget);
     await tester.pump(const Duration(minutes: 1));
     await tester.drag(find.byType(ListView), const Offset(0, -1200));
     await tester.pumpAndSettle();
@@ -48,6 +58,8 @@ void main() {
     expect(find.text('RSS 20.0 MiB'), findsOneWidget);
     expect(find.textContaining('PSS 32.0'), findsNothing);
     expect(find.textContaining(appL10n.diagnosticsMemoryJava), findsNothing);
+    expect(find.textContaining(appL10n.diagnosticsEngineRss), findsNothing);
+    expect(find.textContaining(appL10n.diagnosticsHelpersRss), findsNothing);
     await tester.tap(find.byTooltip(appL10n.pluginsRefresh));
     await tester.pumpAndSettle();
     expect(find.text(appL10n.remoteUnavailable), findsOneWidget);

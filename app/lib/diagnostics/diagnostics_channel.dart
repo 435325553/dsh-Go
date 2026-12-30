@@ -262,13 +262,22 @@ class DiagnosticsChannel {
     }
   }
 
-  /// Current Android app process, in KiB. Requested separately from automatic evidence.
+  /// Android app process and visible local runtime memory, in KiB. Manual samples only.
   Future<Map<String, int>> appProcessMemory() async {
     try {
       final raw = await channel.invokeMethod<Object?>('appProcessMemory');
       if (raw is! Map) return const {};
       return {
-        for (final key in const ['pssKb', 'rssKb', 'javaHeapKb', 'nativeHeapKb', 'graphicsKb', 'codeKb'])
+        for (final key in const [
+          'pssKb',
+          'rssKb',
+          'javaHeapKb',
+          'nativeHeapKb',
+          'graphicsKb',
+          'codeKb',
+          'engineRssKb',
+          'helpersRssKb',
+        ])
           if (raw[key] case final int kb when kb >= 0) key: kb,
       };
     } on MissingPluginException {

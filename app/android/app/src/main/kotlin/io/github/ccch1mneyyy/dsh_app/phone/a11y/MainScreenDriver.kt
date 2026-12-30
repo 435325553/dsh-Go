@@ -319,10 +319,11 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val start = SystemClock.uptimeMillis()
         val generation = abortGen
         availability().let { if (!it.ok) return blank(it.reason!!) }
-        if (image || automaticImage) overlay.deferAutoFold(start + OBSERVE_MS)
-        val cap = capture()
-        try { observeCaptured(cap, detail, image, automaticImage, start, generation) }
-        finally { cap.recycle() }
+        overlay.withStableForm(image || automaticImage) {
+            val cap = capture()
+            try { observeCaptured(cap, detail, image, automaticImage, start, generation) }
+            finally { cap.recycle() }
+        }
     }
 
     /** Renders the final retained capture through the same OCR/privacy path as an ordinary read. */
@@ -1475,25 +1476,26 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         // A small heads-up can be absent from the content tree. Only a window in front of this list can cover it.
         if (!clearScrollWindowCache()) return false
         return try {
-            val windows = service.windows
-            val receiver = windows.singleOrNull { it.id == native.windowId && it.type == AccessibilityWindowInfo.TYPE_SYSTEM }
-                ?: return false
-            val bounds = Rect()
-            if (covered) {
-                receiver.getBoundsInScreen(bounds)
-                if (!bounds.contains(cap.screen.left, cap.screen.top, cap.screen.right, cap.screen.bottom)) return false
-            }
-            val areaOnScreen = Rect()
-            cap.natives[ref].getBoundsInScreen(areaOnScreen)
-            if (areaOnScreen.isEmpty) return false
-            windows.none { window ->
-                window.id != receiver.id && (covered || window.type == AccessibilityWindowInfo.TYPE_SYSTEM) &&
-                    window.layer >= receiver.layer &&
-                    run {
-                        window.getBoundsInScreen(bounds)
-                        Rect.intersects(bounds, areaOnScreen) && cap.windows.none { it.id == window.id && it.packageName != null && it.root != null }
-                    }
-            }
+            TreeCapture.withMainWindows(service) { windows ->
+                val receiver = windows.singleOrNull { it.id == native.windowId && it.type == AccessibilityWindowInfo.TYPE_SYSTEM }
+                    ?: return false
+                val bounds = Rect()
+                if (covered) {
+                    receiver.getBoundsInScreen(bounds)
+                    if (!bounds.contains(cap.screen.left, cap.screen.top, cap.screen.right, cap.screen.bottom)) return false
+                }
+                val areaOnScreen = Rect()
+                cap.natives[ref].getBoundsInScreen(areaOnScreen)
+                if (areaOnScreen.isEmpty) return false
+                windows.none { window ->
+                    window.id != receiver.id && (covered || window.type == AccessibilityWindowInfo.TYPE_SYSTEM) &&
+                        window.layer >= receiver.layer &&
+                        run {
+                            window.getBoundsInScreen(bounds)
+                            Rect.intersects(bounds, areaOnScreen) && cap.windows.none { it.id == window.id && it.packageName != null && it.root != null }
+                        }
+                }
+            } ?: false
         } catch (_: Throwable) { false }
     }
 
@@ -1506,10 +1508,12 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         val liveWindows = clearScrollWindowCache()
         val systemOver = try {
             val bounds = Rect()
-            service.windows.any { window ->
-                window.type == AccessibilityWindowInfo.TYPE_SYSTEM &&
-                    run { window.getBoundsInScreen(bounds); Rect.intersects(bounds, target) }
-            }
+            TreeCapture.withMainWindows(service) { windows ->
+                windows.isEmpty() || windows.any { window ->
+                    window.type == AccessibilityWindowInfo.TYPE_SYSTEM &&
+                        run { window.getBoundsInScreen(bounds); Rect.intersects(bounds, target) }
+                }
+            } ?: true
         } catch (_: Throwable) { true }
         if (liveWindows && !systemOver) return !verifyList
         var treeCacheCleared = false

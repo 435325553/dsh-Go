@@ -167,7 +167,7 @@ class UnifiedComputerLink implements HostLink, NetworkInspectableHostLink {
             final client = await primary.open();
             if (_closed) throw StateError('link closed');
             _publishClient(client, fallback: false);
-            _emit(primary.status.isConnected ? primary.status : HostLinkStatus(HostLinkPhase.connected, completed: HostLinkStep.values.toSet()));
+            _emit(primary.status);
             return client;
           } on HostLinkError catch (e) {
             last = e;
@@ -269,7 +269,8 @@ class UnifiedComputerLink implements HostLink, NetworkInspectableHostLink {
         return null;
       }
       _publishClient(client, fallback: true);
-      _emit(relayLink.status.isConnected ? relayLink.status : HostLinkStatus(HostLinkPhase.connected, completed: HostLinkStep.values.toSet()));
+      // Ready may already have been followed by a loss before open resumed.
+      if (!identical(_status, relayLink.status)) _emit(relayLink.status);
       return client;
     } on HostLinkError catch (e) {
       // Non-retryable trust/key mismatch must fail closed rather than silently spinning.

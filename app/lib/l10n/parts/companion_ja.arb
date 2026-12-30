@@ -897,9 +897,15 @@
   "companionTouchReply": "タッチにモデルで応答",
   "companionTouchReplyHint": "現在のモデルで 1 日最大 20 回応答します。料金が発生する場合があります。オフの時や利用できない時は定型文を使います。",
   "companionMemoryExchange": "記憶の読み込みと書き出し",
-  "companionMemoryExchangeHint": "記憶の本文だけを扱います。通知、会話、識別情報の項目は含みません。JSON を貼り付け、1 件選んで確認してから保存してください。",
+  "companionMemoryExchangeHint": "利用可能な記憶の本文だけをコピーします。通知、会話、識別情報の項目は含みません。memories、items、gists のいずれかを含む JSON を貼り付け、1 件選んで確認してください。保存すると端末のキャラクター間で共有されます。",
   "companionMemoryCopyJson": "記憶を JSON でコピー",
-  "companionMemoryInvalidJson": "読み込める記憶がありません。JSON の memories と text を確認してください。",
+  "companionMemoryInvalidJson": "読み込める記憶がありません。text または summary を確認してください。重複はスキップされます。",
   "companionRecoverChats": "削除したパートナーの会話を復元",
-  "companionRecoverChatsHint": "この端末にはパートナー素材がありません。端末に保存されたパートナーとの会話の紐付けをすべて解除しますか？会話は各ホストの一覧に戻ります。アーカイブ済みの会話はそのまま残ります。"
+  "companionRecoverChatsHint": "この端末にはパートナー素材がありません。端末に保存されたパートナーとの会話の紐付けをすべて解除しますか？会話は各ホストの一覧に戻ります。アーカイブ済みの会話はそのまま残ります。",
+  "companionHostChatTitle": "ホストの会話のプリセットを使う",
+  "companionHostChatHint": "今の姿で元の会話を続けます。ホストの人格、記憶、ツール権限を使い、小屋の人格やスマホの記憶、ツールは追加しません。戻ると元の小屋に戻ります。QQ と会話を共有するには、QQ プラグインが動作する同じ DSH サービスに接続してください。",
+  "companionHostChatSearch": "ワークスペース、会話、プリセットを検索",
+  "companionHostChatEmpty": "このホストには条件に合う他の会話がありません。QQ の会話を共有するには、QQ プラグインを実行中の DSH サービスに接続してください。",
+  "companionHostChatChanged": "ホスト接続または会話のプリセットが変わりました。戻って会話を選び直してください。",
+  "companionHostChatOpen": "ホストの既存の会話で話す"
 }

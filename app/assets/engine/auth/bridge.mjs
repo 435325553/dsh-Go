@@ -79,6 +79,15 @@ export const ERRORS = Object.freeze({
   signOut: '退出登录没有完成，再试一次',
 })
 
+const SIWC_ERRORS = new Map([
+  ['siwc_access_denied', ERRORS.denied],
+  ['siwc_network', ERRORS.network],
+  ['siwc_sign_out_incomplete', ERRORS.signOut],
+  ['siwc_invalid_grant', ERRORS.expired],
+  ['siwc_challenge_expired', ERRORS.expired],
+  ['siwc_timeout', ERRORS.timeout],
+])
+
 /**
  * Fallback for the host's `RemoteError` (same constructor). The Gateway
  * recognizes Remote failures structurally (`isDSHRemoteError`), so `code` and
@@ -615,15 +624,14 @@ export class AuthBridge {
         newAccount,
         signal: attempt.controller.signal,
         notify: (url) => this.#onNotice(attempt, { url }),
+        onCallback: () => this.#onNotice(attempt, {}),
       })
       siwc.invalidate()
       // A returned authorization has already committed. Late cancellation did not undo it.
       this.#finish(attempt, 'done')
     } catch (error) {
-      if (attempt.controller.signal.aborted) this.#finishWithdrawn(attempt)
-      else this.#finish(attempt, 'failed', error?.code === 'siwc_access_denied' ? ERRORS.denied
-        : error?.code === 'siwc_network' ? ERRORS.network
-          : error?.code === 'siwc_sign_out_incomplete' ? ERRORS.signOut : ERRORS.generic)
+      if (attempt.controller.signal.aborted) return this.#finishWithdrawn(attempt)
+      this.#finish(attempt, 'failed', SIWC_ERRORS.get(error?.code) ?? ERRORS.generic)
     }
   }
 

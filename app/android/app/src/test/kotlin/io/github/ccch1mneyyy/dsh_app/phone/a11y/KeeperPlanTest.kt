@@ -9,6 +9,17 @@ class KeeperPlanTest {
     private val me = "$pkg/$cls"
     private fun plan() = KeeperPlan(pkg, cls)
 
+    @Test fun waitForBindingOnlyWhenThisUsersSettingsActuallyListOurService() {
+        val p = plan()
+        assertFalse(p.ensureListed("other/.A") { updated ->
+            assertEquals("other/.A:$me", updated)
+            "other/.A"
+        })
+        assertFalse(p.ensureListed(null) { null })
+        assertTrue(p.ensureListed(null) { "$pkg/.Service:other/.A" })
+        assertTrue(p.ensureListed("other/.A:$me") { error("Already listed") })
+    }
+
     @Test fun editingPreservesOtherComponentsAndTheirFormatting() {
         val p = plan()
         val others = "other/.First:: another/another.Second "

@@ -118,20 +118,40 @@ class H264AnnexBPacker {
         return packed
     }
 
-    companion object {
-        // A codec can combine parameter sets and picture data. Only parameters may survive a pause or reconnect.
-        internal fun codecConfig(data: ByteArray): ByteArray? {
-            val config = java.io.ByteArrayOutputStream()
-            forEachNalu(data) { start, end ->
-                val type = data[start].toInt() and 0x1f
-                if (type == NAL_SPS || type == NAL_PPS) {
-                    config.write(START_CODE)
-                    config.write(data, start, end - start)
-                }
+    /** Only SPS/PPS, never picture data, may survive a pause or a change of peer. */
+    internal class CodecConfig {
+        private var width = 0
+        private var height = 0
+        private var sps = byteArrayOf()
+        private var pps = byteArrayOf()
+
+        @Synchronized fun update(data: ByteArray, width: Int, height: Int): ByteArray? {
+            if (this.width != width || this.height != height) {
+                this.width = width
+                this.height = height
+                sps = byteArrayOf()
+                pps = byteArrayOf()
             }
-            return if (config.size() == 0) null else config.toByteArray()
+            var found = false
+            forEachNalu(data) { start, end ->
+                when (data[start].toInt() and 0x1f) {
+                    NAL_SPS -> sps = START_CODE + data.copyOfRange(start, end)
+                    NAL_PPS -> pps = START_CODE + data.copyOfRange(start, end)
+                    else -> return@forEachNalu
+                }
+                found = true
+            }
+            return if (found) sps + pps else null
         }
 
+        // A one-off rotation packet must either seed the new peer here or arrive after it is active.
+        @Synchronized fun <T> publish(seed: (ByteArray, Int, Int) -> Unit, activate: () -> T): T {
+            if (sps.isNotEmpty() || pps.isNotEmpty()) seed(sps + pps, width, height)
+            return activate()
+        }
+    }
+
+    companion object {
         private inline fun forEachNalu(data: ByteArray, visit: (Int, Int) -> Unit) {
             var start = -1
             var i = 0

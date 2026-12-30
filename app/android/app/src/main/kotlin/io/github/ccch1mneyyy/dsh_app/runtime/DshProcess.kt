@@ -29,6 +29,7 @@ class DshProcess(
     private val rootfs: File,
     private val listener: Listener,
     private val startupTimeoutMinutes: Int = DEFAULT_STARTUP_TIMEOUT_MINUTES,
+    private val knownProotTraceFailure: Boolean = false,
 ) {
     interface Listener {
         /** Raw display line and a separate copy with streamed private-key bodies removed. */
@@ -62,7 +63,7 @@ class DshProcess(
     @Volatile var startupError: String? = null
         private set
 
-    @Volatile var startupTokenTimedOut: Boolean = false
+    @Volatile var startupTimedOut: Boolean = false
         private set
 
     /** The launch command got the phone-control overlay (see [PhoneGuest.launchArg]). */
@@ -127,7 +128,7 @@ class DshProcess(
         port = pickPort()
         val tmp = File(context.cacheDir, "proot-tmp").apply { mkdirs() }
         if (cleanup.canPruneTemp) {
-            val reclaimed = ProotTempFiles.prune(tmp) { pid -> processReader.uid(pid) == null }
+            val reclaimed = ProotTempFiles.prune(tmp) { pid -> ProcessReader.uid(pid) == null }
             if (reclaimed.removed > 0) listener.onLog("[dsh-app] reclaimed ${reclaimed.removed} stale proot temporary directories", "system")
             if (reclaimed.incomplete) listener.onLog("[dsh-app] proot temporary cleanup incomplete; retained entries for a later start", "system")
         }
@@ -238,7 +239,11 @@ class DshProcess(
         }
 
         if (!direct && !tawc) {
-            DirectLaunch.prepareProotHost(builder.command(), env, Os.uname().release, File("/apex").isDirectory)
+            val kernel = Os.uname().release
+            DirectLaunch.prepareProotHost(builder.command(), env, kernel, File("/apex").isDirectory, knownProotTraceFailure)
+            if (env["PROOT_NO_SECCOMP"] == "1") {
+                listener.onLog("[dsh-app] PRoot: standard syscall tracing (kernel $kernel, runtime ${manifest.abi})", "system")
+            }
         }
 
         readyReported = false
@@ -286,8 +291,7 @@ class DshProcess(
             synchronized(this) {
                 // Token detection and stop share this lock; a late deadline cannot retire either.
                 if (process === p && p.isAlive && !readyReported && !stopping) {
-                    startupTokenTimedOut = true
-                    failStart(failure)
+                    failStart(failure, timedOut = true)
                 }
             }
         }
@@ -359,13 +363,14 @@ class DshProcess(
     }
 
     /** Preserve a startup failure through cleanup and the service's later STOP. */
-    @Synchronized fun failStart(message: String) {
+    @Synchronized fun failStart(message: String, timedOut: Boolean = false) {
         if (stopping) {
             // STOP may have preceded spawn, then setup failed before start's final stop().
             // Preserve its expected-exit/error facts while cleaning any process now present.
             stop(expected = false)
             return
         }
+        startupTimedOut = timedOut
         startupError = message
         listener.onLog("[dsh-app] start failed: $message", "system")
         listener.onStartupFailure(this)
@@ -415,9 +420,22 @@ class DshProcess(
         captureGuestRecord()
     }
 
+    private fun guestPid(): Int? =
+        File(rootfs, "tmp/dsh-web.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull()
+
+    /** Diagnostics must not change the set of processes retained for cleanup. */
+    internal fun memoryKb(): Map<String, Long> = runCatching {
+        if (process?.isAlive != true) return emptyMap()
+        val pid = guestPid() ?: return emptyMap()
+        RuntimeProcessOwnership.memoryKb(
+            processSnapshot().records, setOf(rootfs.absolutePath, rootfs.canonicalPath),
+            AndroidProcess.myPid(), pid, Os.sysconf(OsConstants._SC_PAGESIZE),
+        )
+    }.getOrDefault(emptyMap())
+
     private fun captureGuestRecord(): RuntimeProcessRecord? {
         return try {
-            val pid = File(rootfs, "tmp/dsh-web.pid").takeIf { it.isFile }?.readText()?.trim()?.toIntOrNull() ?: return null
+            val pid = guestPid() ?: return null
             val records = processSnapshot().records
             val owned = RuntimeProcessOwnership.owned(records, setOf(rootfs.absolutePath, rootfs.canonicalPath), AndroidProcess.myPid())
             owned.forEach { cleanupKnown[it.pid] = it.started }
@@ -472,13 +490,13 @@ class DshProcess(
                 }
             }
             if (!stopping && process?.isAlive == true) {
-                failStart("token seen but port $port never accepted connections")
+                failStart("token seen but port $port never accepted connections", timedOut = true)
             }
         }
     }
 
     /** Reads only this app's uid. Environment values are used for ownership, never logged. */
-    private val processReader = object : RuntimeProcessReader {
+    internal object ProcessReader : RuntimeProcessReader {
         override fun pids(): List<Int> = (File("/proc").listFiles() ?: throw IOException("cannot enumerate /proc"))
             .mapNotNull { it.name.toIntOrNull() }
         override fun uid(pid: Int): Int? = try {
@@ -498,7 +516,7 @@ class DshProcess(
     }
 
     private fun processSnapshot(known: Set<Int> = emptySet()): RuntimeProcessSnapshot =
-        RuntimeProcessOwnership.scan(processReader, AndroidProcess.myUid(), AndroidProcess.myPid(), known)
+        RuntimeProcessOwnership.scan(ProcessReader, AndroidProcess.myUid(), AndroidProcess.myPid(), known)
 
     private fun remember(snapshot: RuntimeProcessSnapshot) {
         snapshot.retired.forEach { cleanupKnown.remove(it) }

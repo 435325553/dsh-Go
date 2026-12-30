@@ -19,5 +19,15 @@
   "a11yRestorePause": "Desactivar la accesibilidad de DSH y pausar la restauración",
   "a11yRestorePaused": "Restauración automática en pausa",
   "a11yRestoreResume": "Restaurar la accesibilidad de DSH",
-  "a11yRestorePauseHint": "Se detendrán las tareas que usan este servicio. Los demás servicios de accesibilidad seguirán activos. Vuelve aquí para restaurarlo."
+  "a11yRestorePauseHint": "Se detendrán las tareas que usan este servicio. Los demás servicios de accesibilidad seguirán activos. Vuelve aquí para restaurarlo.",
+  "a11yRestoreProfile": "El ID de usuario de Android actual es {userId}. El permiso solo se aplica a este usuario. Si el control del teléfono de DSH no aparece en la lista, comprueba si este perfil permite los servicios de accesibilidad.",
+  "@a11yRestoreProfile": {
+    "placeholders": {
+      "userId": {
+        "type": "int"
+      }
+    }
+  },
+  "a11yRestoreUnlisted": "La restauración automática tiene permiso. Android aún no ha activado el servicio de accesibilidad de DSH.",
+  "a11yRestoreManualResume": "Se ha revocado el permiso de restauración automática. Al reanudar, activa el servicio de accesibilidad de DSH en los ajustes del sistema."
 }

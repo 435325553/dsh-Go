@@ -12,7 +12,9 @@ import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
+import 'package:dsh_app/state/notify_state.dart' show appForegroundProvider, chatOnScreenProvider;
 import 'package:dsh_app/state/phone_state.dart';
+import 'package:dsh_app/state/sessions_state.dart' show currentSessionProvider;
 import 'package:dsh_app/state/settings_state.dart';
 import 'package:dsh_app/state/voice_settings.dart';
 import 'package:dsh_app/usage/usage_stats.dart';
@@ -655,6 +657,68 @@ void main() {
       expect(carrier.prompts, isEmpty);
     });
   }
+
+  for (final (surface, visibility) in [
+    ('app', appForegroundProvider),
+    ('route', chatOnScreenProvider),
+    ('session', null),
+  ]) {
+    testWidgets('returning to the local $surface catches a completely silent turn', (tester) async {
+      final h = await _Harness.start(tester, selected: HostRef.local);
+      final carrier = h.peer.carrier;
+      final selected = h.container.read(currentSessionProvider.notifier)..select(_session);
+      void show(bool shown) {
+        if (visibility == null) {
+          selected.select(shown ? _session : 'another-session');
+        } else {
+          h.container.read(visibility.notifier).set(shown);
+        }
+      }
+
+      final before = carrier.argsOf('session/projections').length;
+      show(false);
+      // Both the follow and the separate Host status stream missed this plugin message.
+      carrier.storedPrompt = 'scheduler';
+      await tester.pump(const Duration(seconds: 3));
+      expect(carrier.argsOf('session/projections'), hasLength(before));
+      show(true);
+      await tester.pump(const Duration(seconds: 3));
+      await h.flush(tester);
+      expect(h.state.items.whereType<UserChatItem>().single.requestId, 'scheduler');
+      expect(carrier.argsOf('session/projections'), hasLength(before + 1));
+      expect(carrier.follows, hasLength(2));
+      expect(carrier.links, hasLength(1));
+      expect(carrier.prompts, isEmpty);
+
+      show(false);
+      show(true);
+      await tester.pump(const Duration(seconds: 3));
+      await h.flush(tester);
+      expect(carrier.follows, hasLength(2), reason: 'matching cursors keep the live follow');
+    });
+  }
+
+  testWidgets('return checks ignore a session left behind and a live follow that catches up', (tester) async {
+    final h = await _Harness.start(tester, selected: HostRef.local);
+    final carrier = h.peer.carrier;
+    final selected = h.container.read(currentSessionProvider.notifier);
+    selected.select(_session);
+    final foreground = h.container.read(appForegroundProvider.notifier);
+    final before = carrier.argsOf('session/projections').length;
+    foreground.set(false);
+    foreground.set(true);
+    selected.select('another-session');
+    await tester.pump(const Duration(seconds: 3));
+    selected.select(_session);
+    foreground.set(false);
+    foreground.set(true);
+    carrier.emit('user/message', _message('scheduler'));
+    await h.flush(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(carrier.argsOf('session/projections'), hasLength(before));
+    expect(carrier.follows, hasLength(1));
+    expect(carrier.prompts, isEmpty);
+  });
 
   testWidgets('a prompt accepted after a replacement snapshot still checks for its missing echo', (tester) async {
     final h = await _Harness.start(tester);

@@ -362,7 +362,7 @@ class DshRemoteRelayBackend
       confirmNewHost: (h) async => approves(h.id, h.fingerprint),
       onState: onState == null
           ? null
-          : (s) => onState(_state(s.phase), s.failure == null ? null : describe(s.failure!, host.name)),
+          : (s) => onState(_state(s), s.failure == null ? null : describe(s.failure!, host.name)),
     );
   }, hostName: host.name);
 
@@ -497,7 +497,10 @@ class DshRemoteRelayBackend
     },
   );
 
-  static RelayConnectionState _state(remote.RemoteConnectionPhase phase) => switch (phase) {
+  static RelayConnectionState _state(remote.RemoteConnectionState state) => switch (state.phase) {
+    // The mux calls every attempt before its first ready frame "connecting".
+    // Once an actual attempt failed, the UI can offer a manual retry.
+    remote.RemoteConnectionPhase.connecting when state.failure?.retryable == true => RelayConnectionState.reconnecting,
     remote.RemoteConnectionPhase.connecting => RelayConnectionState.connecting,
     remote.RemoteConnectionPhase.connected => RelayConnectionState.connected,
     remote.RemoteConnectionPhase.reconnecting => RelayConnectionState.reconnecting,
@@ -516,7 +519,7 @@ class DshRemoteRelayBackend
   }
 
   // The server supplies arbitrary text; only known protocol codes cross into diagnostics.
-  static HostLinkDiagnosticCode _diagnosticCode(String code) => switch (code) {
+  static HostLinkDiagnosticCode _diagnosticCode(remote.RemoteFailure failure) => switch (failure.code) {
     'HOST_OFFLINE' => HostLinkDiagnosticCode.remoteHostOffline,
     'ACCOUNT_AUTH_REQUIRED' => HostLinkDiagnosticCode.remoteAccountAuthRequired,
     'DEVICE_REVOKED' => HostLinkDiagnosticCode.remoteDeviceRevoked,
@@ -535,7 +538,23 @@ class DshRemoteRelayBackend
     'INVALID_MESSAGE' => HostLinkDiagnosticCode.remoteInvalidMessage,
     'SECURE_CHANNEL_FAILED' => HostLinkDiagnosticCode.remoteSecureChannelFailed,
     'RPC_TIMEOUT' => HostLinkDiagnosticCode.remoteRpcTimeout,
-    'CONNECTION_FAILED' => HostLinkDiagnosticCode.remoteConnectionFailed,
+    'HEARTBEAT_TIMEOUT' => HostLinkDiagnosticCode.remoteHeartbeatTimeout,
+    'SERVER_SHUTDOWN' => HostLinkDiagnosticCode.remoteServerShutdown,
+    // The transport intentionally shares CONNECTION_FAILED across paths.
+    // Match only the fixed labels emitted by our peer and relay adapters.
+    'CONNECTION_FAILED' => switch (failure.message) {
+      'The direct connection closed: ICE RTCIceConnectionStateFailed' => HostLinkDiagnosticCode.remoteIceFailed,
+      'The direct connection closed: ICE RTCIceConnectionStateClosed' => HostLinkDiagnosticCode.remoteIceClosed,
+      'The direct connection closed: connection RTCPeerConnectionStateFailed' => HostLinkDiagnosticCode.remotePeerFailed,
+      'The direct connection closed: connection RTCPeerConnectionStateClosed' => HostLinkDiagnosticCode.remotePeerClosed,
+      'The direct connection closed: DataChannel closed' => HostLinkDiagnosticCode.remoteDataChannelClosed,
+      'Control socket failed.' || 'Control socket write failed.' => HostLinkDiagnosticCode.remoteControlSocketFailed,
+      'Control authorization lease expired.' => HostLinkDiagnosticCode.remoteControlLeaseExpired,
+      'Relay data socket failed.' || 'Relay data socket write failed.' => HostLinkDiagnosticCode.remoteRelaySocketFailed,
+      'Relay data socket closed.' => HostLinkDiagnosticCode.remoteRelaySocketClosed,
+      'The Host detached from the Relay node.' => HostLinkDiagnosticCode.remoteRelayHostDetached,
+      _ => HostLinkDiagnosticCode.remoteConnectionFailed,
+    },
     'RATE_LIMITED' => HostLinkDiagnosticCode.remoteRateLimited,
     'HISTORY_MODE_CHANGED' => HostLinkDiagnosticCode.remoteHistoryModeChanged,
     _ => HostLinkDiagnosticCode.unknown,
@@ -560,7 +579,7 @@ class DshRemoteRelayBackend
       message,
       detail: detail,
       retryable: retryable ?? failure.retryable,
-      diagnosticCode: _diagnosticCode(failure.code),
+      diagnosticCode: _diagnosticCode(failure),
       closeCode: failure.closeCode,
     );
     return switch (failure.code) {

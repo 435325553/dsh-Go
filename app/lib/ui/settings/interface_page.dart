@@ -31,6 +31,7 @@ import '../shell/quick_panel.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/dsh_web_launcher.dart';
+import '../web/web_navigation.dart';
 import 'quick_panel_items_sheet.dart';
 import 'settings_widgets.dart';
 import 'slim_mode_section.dart';
@@ -154,6 +155,13 @@ class InterfacePage extends ConsumerWidget {
                 subtitle: l10n.hubSettingsWebPhoneLayoutHint,
                 value: settings.webPhoneLayout,
                 onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setWebPhoneLayout(v)),
+              ),
+            if (hasSidebarWebView(os))
+              SettingsSwitchTile(
+                spot: Spots.sidebarBrowser,
+                subtitle: l10n.webSidebarBrowserHint,
+                value: settings.sidebarBrowser,
+                onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setSidebarBrowser(v)),
               ),
             if (os == 'android')
               SettingsSwitchTile(

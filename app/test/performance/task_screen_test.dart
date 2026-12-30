@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/performance/performance_state.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../chat/support/harness.dart';
+import '../safe_mode/support.dart' show RecordingRuntime;
 
 void main() {
   Widget androidSettings({bool remoteOnly = false}) => testApp(
@@ -175,6 +177,39 @@ void main() {
     container.invalidate(performancePrefsProvider);
     await container.read(performancePrefsProvider.notifier).ready;
     expect(container.read(performancePrefsProvider).engineHeapCap, EngineHeapCap.mib1024);
+  });
+
+  testWidgets('#4462 release reuses the local stop confirmation and leaves the engine off', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final runtime = RecordingRuntime(
+      const LocalRuntimeState(loaded: true, status: RuntimeStatus(phase: RuntimePhase.running)),
+    );
+    await tester.pumpWidget(
+      testApp(
+        const PerformancePage(),
+        overrides: [
+          operatingSystemProvider.overrideWithValue('android'),
+          localRuntimeProvider.overrideWith(() => runtime),
+        ],
+      ),
+    );
+    await pumpFrames(tester);
+    final release = find.text(appL10n.diagnosticsReleaseEngine);
+    await tester.scrollUntilVisible(release, 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(tester.element(release), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(release);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appL10n.commonCancel));
+    await tester.pumpAndSettle();
+    expect(runtime.stops, 0);
+    await tester.tap(release);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appL10n.commonStop));
+    await tester.pumpAndSettle();
+    expect(runtime.stops, 1);
+    expect(runtime.starts, isEmpty);
+    expect(release, findsNothing);
   });
 
   testWidgets('#1123 Android can enable the setting and keep it when resetting effects', (tester) async {

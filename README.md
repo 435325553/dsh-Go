@@ -158,6 +158,8 @@ bash tooling/build-apk.sh --debug -f x64 --remote-only --no-companion -- \
 
 `DSH_WIDE_LANDSCAPE` uses the usual width breakpoints even below 480 logical pixels in height. `DSH_X64_SKIA` uses Skia on x64 for devices with Vulkan rendering artifacts. The current Flutter engine warns that opting out of Impeller is deprecated. Retest on the target device after a Flutter upgrade. For an APK with a local engine, first run `bash runtime/build-runtime.sh x86_64` and omit `--remote-only`.
 
+For remote chat, run `bash tooling/build-apk.sh --debug --remote-chat --no-companion` to build **DSH Go Chat**. It installs separately and leaves out the local engine, device control, overlays, notification access and in-app APK installation. Remote connections, chat notifications, the camera and voice input remain available. See [build notes](docs/release.md) for updates and permissions.
+
 - **iOS** (macOS + Xcode): run `tooling/ios/prepare-engine.sh`, then build under `app/` ([app/ios/README.md](app/ios/README.md)).
 - **HarmonyOS**: see [app/ohos/README.md](app/ohos/README.md) and the [first-device guide](docs/design/harmonyos/first-device.md).
 - **Windows Desktop**: see `tooling/build-desktop.ps1` and [docs/design/desktop.md](docs/design/desktop.md).
