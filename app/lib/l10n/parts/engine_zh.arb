@@ -786,5 +786,8 @@
   "engineProviderRetryCount": "请求重试次数",
   "engineProviderRetryNote": "仅在主机判定为可重试时生效。填 0 关闭重试，留空沿用主机设置。",
   "engineProviderRetryManaged": "此渠道使用主机的自定义重试策略，保存时将保留该策略。",
-  "engineProviderRetryInvalid": "请输入 0 或正整数"
+  "engineProviderRetryInvalid": "请输入 0 或正整数",
+  "engineModelOffValue": "不思考时的参数值",
+  "engineModelOffHint": "留空使用协议默认值。OpenAI 兼容接口若拒绝 reasoning_effort 为 off，清空此项即可。",
+  "engineSearchViewSettings": "查看搜索服务设置"
 }

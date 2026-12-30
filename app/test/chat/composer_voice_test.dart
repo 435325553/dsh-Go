@@ -275,6 +275,43 @@ void main() {
     });
   }
 
+  testWidgets('a whitespace-only final keeps the last partial without auto-sending', (tester) async {
+    final rig = _Rig();
+    await rig.pump(tester, sendVoiceOnRelease: true);
+    final touch = await tester.startGesture(tester.getCenter(_mic));
+    await tester.pump(const Duration(milliseconds: 600));
+    rig.bridge.emit(const VoicePartial('稍后修改'));
+    await _settle(tester);
+    await touch.up();
+    rig.bridge.emit(const VoiceFinal(' \n '));
+    await _settle(tester);
+    expect(rig.input.text, '稍后修改');
+    expect(rig.input.provisional, TextRange.empty);
+    expect(rig.sent, 0);
+  });
+
+  testWidgets('empty partials do not erase speech or resurrect a cancelled recording', (tester) async {
+    final rig = _Rig();
+    await rig.pump(tester);
+    await tester.tap(_mic);
+    await _settle(tester);
+    rig.bridge.emit(const VoicePartial('不要复用'));
+    rig.bridge.emit(const VoicePartial('   '));
+    await _settle(tester);
+    expect(rig.input.text, '不要复用');
+    await tester.tap(_cancel);
+    await _settle(tester);
+    expect(rig.input.text, isEmpty);
+    await tester.tap(_mic);
+    await _settle(tester);
+    rig.bridge.emit(const VoicePartial(''));
+    rig.bridge.emit(const VoiceEnd());
+    await _settle(tester);
+    expect(rig.voice.phase, VoicePhase.idle);
+    expect(rig.input.text, isEmpty);
+    expect(rig.sent, 0);
+  });
+
   testWidgets('release does not send a draft edited during recognition', (tester) async {
     final rig = _Rig();
     await rig.pump(tester, sendVoiceOnRelease: true);

@@ -232,7 +232,7 @@
   "phoneControlSetup": "準備",
   "phoneControlAccessibilityService": "ユーザー補助サービス",
   "phoneControlAccessibilityReady": "画面の読み取りとタップが可能です",
-  "phoneControlAccessibilityReconnect": "スイッチはオンです。システムがサービスに接続するのを待っています。",
+  "phoneControlAccessibilityReconnect": "サービスはオンですが未接続です。接続されない場合は、システム設定でこのサービスをオフにしてからオンにしてください。",
   "phoneControlAccessibilityHint": "画面の読み取りとタップに必要です",
   "phoneControlGoSettings": "設定へ",
   "phoneControlGoEnable": "オンにする",

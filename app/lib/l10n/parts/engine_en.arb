@@ -425,5 +425,8 @@
   "engineProviderRetryCount": "Request retries",
   "engineProviderRetryNote": "Applies to errors the host can retry. Enter 0 to turn off retries or leave blank to use the host setting.",
   "engineProviderRetryManaged": "This channel uses a custom retry policy on the host. Saving keeps it in place.",
-  "engineProviderRetryInvalid": "Enter zero or a positive whole number"
+  "engineProviderRetryInvalid": "Enter zero or a positive whole number",
+  "engineModelOffValue": "Value when reasoning is off",
+  "engineModelOffHint": "Leave blank for the protocol default. Clear this field if your OpenAI-compatible endpoint rejects off for reasoning_effort.",
+  "engineSearchViewSettings": "View search service settings"
 }

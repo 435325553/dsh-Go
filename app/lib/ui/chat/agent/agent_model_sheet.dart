@@ -253,15 +253,12 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
     final selectedEffort = efforts.any((e) => e.id == effort) ? effort : null;
     final explicitLevels = view.conversationKey != null && view.backendId.startsWith('acp:') && selectedEffort != null;
     bool channelModel(String? id) => id != null && id.startsWith('dsh-go-') && id.contains('/');
-    final piChannelsOnly =
-        view.started &&
-        view.backendId == 'acp:pi' &&
-        channelModel(view.model) &&
-        caps.models.isNotEmpty &&
-        caps.models.every((m) => channelModel(m.id));
     final modelHint = switch (view.backendId) {
       'acp:dsh' => l10n.agentDshAcpModels,
-      _ when piChannelsOnly => l10n.agentPiChannelModels,
+      'acp:pi' when view.started && channelModel(view.model) && caps.models.isNotEmpty => [
+        if (caps.models.every((m) => channelModel(m.id))) l10n.agentPiChannelModels,
+        if (efforts.isEmpty) l10n.agentPiNoLevels,
+      ].join('\n'),
       _ when agyGateway && fallback != null =>
         '${l10n.agentAgyGatewayModels}\n${l10n.agentGatewayFallback} · $fallback',
       _ when agyGateway => l10n.agentAgyGatewayModels,
@@ -313,7 +310,7 @@ class _ModelSheetState extends ConsumerState<_ModelSheet> {
                   ],
                 ),
               ),
-            if (modelHint != null)
+            if (modelHint != null && modelHint.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(inset, 4, inset, 8),
                 child: Text(

@@ -756,6 +756,13 @@ abstract final class Spots {
     keywords: (l) => l.searchKwFoldTurns,
     condition: SpotCondition.turnsFolded,
   );
+  static final hideInlineThinking = SettingSpot(
+    'hide-inline-thinking',
+    page: SettingsPageId.hub,
+    group: _look,
+    title: (l) => l.hubSettingsHideInlineThinking,
+    keywords: (l) => '${l.shellHideReasoning},${l.hubSettingsHideInlineThinkingHint}',
+  );
   static final jumpToReplyStart = SettingSpot(
     'jump-to-reply-start',
     page: SettingsPageId.hub,
@@ -1685,6 +1692,7 @@ final _rows = <SettingSpot>[
   Spots.foldTurns,
   Spots.liveProcessCount,
   Spots.keepFoldedReplies,
+  Spots.hideInlineThinking,
   Spots.jumpToReplyStart,
   Spots.language,
   Spots.askAi,

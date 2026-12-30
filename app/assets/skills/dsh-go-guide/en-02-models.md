@@ -84,7 +84,8 @@ On a custom provider's page, tap a model to adjust:
 - **Context length** accepts a preset or an exact token count. Leave it blank to use the provider setting.
 - **Max output** limits the tokens in one response. Leave it blank to use the provider setting.
 - **Input**: **Text**, or **Text + image** for models that can view images.
-- **Thinking**: turn it on and choose **Available levels**. **Thinking effort** in chats then offers **Off** plus those levels. With Thinking off, the model has no effort choice.
+- Turn on **Thinking** to choose **Available levels** for the chat’s **Thinking effort** control. Models that always reason keep their original choices.
+- If a model offers **Off**, use **Value when reasoning is off** to set the corresponding request value. Leave it blank for the protocol default. Clear this field if an OpenAI-compatible endpoint rejects `off` for `reasoning_effort`. Enter a value such as `none` or `off` only when the provider requires it. Other reasoning levels are unaffected.
 
 On the provider's page, tap **Save** to apply right away. While adding or editing a provider, tap **Done**; the changes are saved with the provider.
 

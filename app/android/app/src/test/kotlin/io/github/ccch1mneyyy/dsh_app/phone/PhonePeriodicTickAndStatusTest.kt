@@ -17,6 +17,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = true,
                 appVisible = true,
                 hasSinks = true,
@@ -33,6 +34,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = true,
                 hasSinks = true,
@@ -46,6 +48,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
                 hasSinks = true,
@@ -59,6 +62,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = false,
                 a11yConnected = true,
+                a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = true,
                 hasSinks = true,
@@ -67,7 +71,7 @@ class PhonePeriodicTickAndStatusTest {
         )
     }
 
-    @Test fun activeOwnerHeldSlotsParkedDisplaysAndA11yKeeperAlwaysKeepTickAlive() {
+    @Test fun activeOwnerHeldSlotsAndParkedDisplaysKeepTickAlive() {
         assertTrue(
             phoneNeedsPeriodicTick(
                 hasActiveOwner = true,
@@ -75,6 +79,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
                 hasSinks = false,
@@ -88,6 +93,7 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = false,
                 enabled = true,
                 a11yConnected = true,
+                a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
                 hasSinks = false,
@@ -101,25 +107,30 @@ class PhonePeriodicTickAndStatusTest {
                 hasParkedDisplays = true,
                 enabled = true,
                 a11yConnected = true,
+                a11yListed = { error("connected services need no settings read") },
                 a11yKeeperGranted = false,
                 appVisible = false,
                 hasSinks = false,
                 settingsObserving = false,
             ),
         )
-        assertTrue(
-            phoneNeedsPeriodicTick(
-                hasActiveOwner = false,
-                backgroundHeldSlots = 0,
-                hasParkedDisplays = false,
-                enabled = true,
-                a11yConnected = false,
-                a11yKeeperGranted = true,
-                appVisible = false,
-                hasSinks = false,
-                settingsObserving = false,
-            ),
+    }
+
+    @Test fun aListedButUnboundServiceDoesNotPollSettingsInTheBackground() {
+        fun needsTick(listed: Boolean) = phoneNeedsPeriodicTick(
+            hasActiveOwner = false,
+            backgroundHeldSlots = 0,
+            hasParkedDisplays = false,
+            enabled = true,
+            a11yConnected = false,
+            a11yListed = { listed },
+            a11yKeeperGranted = true,
+            appVisible = false,
+            hasSinks = false,
+            settingsObserving = false,
         )
+        assertFalse(needsTick(listed = true))
+        assertTrue(needsTick(listed = false))
     }
 
     @Test fun backgroundStatusReadsEachStarterExactlyOnceAcrossAllModes() {

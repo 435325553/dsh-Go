@@ -17,6 +17,7 @@ class ChatRowsCache {
   ChatState? _state;
   bool _foldTurns = false;
   bool _keepFoldedReplies = false;
+  bool _hideReasoning = false;
   int _liveProcessCount = AppSettings.defaultLiveProcessCount;
   String? _revealReply;
   bool _compactTools = false;
@@ -39,6 +40,7 @@ class ChatRowsCache {
     ChatState state, {
     required bool foldTurns,
     bool keepFoldedReplies = false,
+    bool hideReasoning = false,
     int liveProcessCount = AppSettings.defaultLiveProcessCount,
     String? revealReply,
     List<TurnArtifacts> artifacts = const [],
@@ -50,6 +52,7 @@ class ChatRowsCache {
     if (previous != null &&
         foldTurns == _foldTurns &&
         keepFoldedReplies == _keepFoldedReplies &&
+        hideReasoning == _hideReasoning &&
         liveProcessCount == _liveProcessCount &&
         revealReply == _revealReply &&
         compactTools == _compactTools &&
@@ -67,6 +70,7 @@ class ChatRowsCache {
     _state = state;
     _foldTurns = foldTurns;
     _keepFoldedReplies = keepFoldedReplies;
+    _hideReasoning = hideReasoning;
     _liveProcessCount = liveProcessCount;
     _revealReply = revealReply;
     _compactTools = compactTools;
@@ -87,6 +91,7 @@ class ChatRowsCache {
         turns: state.turns,
         foldTurns: foldTurns,
         keepFoldedReplies: keepFoldedReplies,
+        hideReasoning: hideReasoning,
         liveProcessCount: liveProcessCount,
         revealReply: revealReply,
         artifacts: artifacts,

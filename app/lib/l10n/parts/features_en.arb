@@ -296,7 +296,6 @@
   "featuresZoneBrisbane": "Brisbane",
   "featuresZonePerth": "Perth",
   "featuresScheduleCreated": "Created",
-  "featuresSchedulesRefresh": "Refresh automations",
   "featuresSchedulesReadFailed": "Couldn’t load automations",
   "featuresSchedulesEmpty": "No automations yet",
   "featuresSchedulesEmptyHint": "Send to a chat and run automatically at the scheduled time",
@@ -382,5 +381,10 @@
   "featuresSkillImport": "Import skills",
   "featuresSkillImportHint": "Choose a SKILL.md with a name field or a .dshgo profile that includes skills.",
   "featuresSkillRead": "View SKILL.md",
-  "featuresSkillsRefresh": "Refresh skills"
+  "featuresSkillsRefresh": "Refresh skills",
+  "featuresHostDefault": "Host default",
+  "featuresPresetSetHostDefault": "Set as host default",
+  "featuresPresetHostOnlyHint": "This preset is for a dedicated mode. If it becomes the host default, regular new chats will still use the first preset in their own list.",
+  "featuresPresetHostDefaultSet": "Host default preset updated",
+  "featuresSchedulesRefresh": "Refresh automations"
 }

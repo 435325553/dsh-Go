@@ -1238,10 +1238,17 @@ void main() {
     }
   });
 
-  Future<void> checkFloatingReply(String mark, {bool fail = false, bool fromFloat = true}) async {
+  Future<void> checkFloatingReply(
+    String mark, {
+    bool fail = false,
+    bool fromFloat = true,
+    bool editShelf = false,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({});
     final root = await Directory.systemTemp.createTemp('float-answer-once-');
+    final keptReply = Completer<bool>();
+    var opens = 0;
     final memory = CompanionMemoryOwner(
       CompanionMemoryStore(sqlite3.openInMemory(), nowMilliseconds: () => _at),
       CompanionLocal.at(root, nowMilliseconds: () => _at),
@@ -1292,7 +1299,10 @@ void main() {
       overrides: [
         activeHostProvider.overrideWith(_Host.new),
         activeConnectionProvider.overrideWithValue(const AsyncData<HostConnection?>(null)),
-        companionFloatStoreProvider.overrideWithValue(() async => _Pack(root)),
+        companionFloatStoreProvider.overrideWithValue(() async {
+          opens++;
+          return _Pack(root);
+        }),
         companionMemoryOwnerProvider(root.absolute.path).overrideWith((ref) => memory),
         companionSpeakerProvider.overrideWithValue(speaker),
         companionEffectiveVoiceProvider.overrideWithValue(null),
@@ -1308,7 +1318,15 @@ void main() {
                 modelCalls++;
                 return http.Response('', 400);
               }
-              if (++modelCalls == 1) return _reply(text: '$mark$answer');
+              if (++modelCalls == 1) {
+                if (editShelf) {
+                  // A removal from another view broadcasts a roster change even
+                  // if that character has just left the shelf.
+                  await _Pack(root).removeShelved('other-character');
+                  keptReply.complete(agent.running);
+                }
+                return _reply(text: '$mark$answer');
+              }
               // Anything else she notifies while looking at the screen.
               agent.notifyListeners();
               return _reply();
@@ -1338,7 +1356,9 @@ void main() {
       await container.read(companionResidencyProvider.notifier).refresh();
       await owner.submit(''); // Wait for the real resident to open.
       agent.addListener(onFinished);
+      final opened = opens;
       expect(await owner.submit('你在吗', fromFloat: fromFloat), isTrue);
+      if (editShelf) expect(await keptReply.future.timeout(const Duration(seconds: 5)), isTrue);
       await finished.future.timeout(const Duration(seconds: 5));
       await pumpEventQueue();
       expect(modelCalls, 1);
@@ -1352,6 +1372,14 @@ void main() {
       }
       final completed = bubbles.where((bubble) => bubble.text.contains(answer)).toList();
       expect(completed, isNotEmpty);
+      if (editShelf) {
+        expect(opens, opened, reason: 'a shelf-only revision must keep the active reader');
+        await _Pack(root).remove();
+        await owner.submit('');
+        expect(opens, opened + 1, reason: 'retiring the active pack still reloads its reader');
+        expect(owner.active, isTrue);
+        return;
+      }
       final firstShown = completed.first;
       expect(completed.map((bubble) => bubble.text).toSet(), {answer});
       expect(completed.map((bubble) => bubble.id).toSet(), {firstShown.id});
@@ -1444,6 +1472,7 @@ void main() {
     }
   }
 
+  test('a shelf-only removal does not interrupt a floating reply', () => checkFloatingReply('', editShelf: true));
   test('her answer in the floating chat is not shown again while she looks at the screen', () => checkFloatingReply(''));
   test('a wordless model failure reaches the floating chat once', () => checkFloatingReply('', fail: true));
   test('a wordless model failure from a notification stays out of the floating chat',

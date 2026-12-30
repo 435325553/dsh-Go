@@ -762,6 +762,7 @@ export class ModelChannels {
           key: isGateway ? gw.token : key,
           url,
           api: PI_APIS[protocol],
+          upstreamUrl: channel.endpoints[protocol] || OFFICIAL_BASE[protocol],
           models: modelsList,
         });
       } else {

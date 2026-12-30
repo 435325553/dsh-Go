@@ -433,6 +433,44 @@ void main() {
     ]);
   });
 
+  for (final running in [false, true]) {
+    test('an inbox selection attaches to the known target without starting it (live: $running)', () async {
+      SharedPreferences.setMockInitialValues({});
+      final host = _FakeFeedHost(backend: 'codex', sessionId: 't-42', supportsLinks: false)
+        ..onAttach = (req, socket) {
+          socket.send({
+            'id': req['id'],
+            'ok': false,
+            'error': {'code': 'not-live', 'message': 'closed'},
+          });
+        };
+      final client = host.client();
+      addTearDown(client.close);
+      final id = 'inbox-$running';
+      final container = ProviderContainer(overrides: [
+        activeHostProvider.overrideWith(() => _FixedHost(HostRef.ssh(id))),
+        agentBackendChoiceProvider.overrideWith(() => _FixedChoice(host.backend)),
+        agentTranscriptCacheProvider.overrideWithValue(_memoryCache()),
+        activeConnectionProvider.overrideWithValue(AsyncData(
+          HostConnection(client: client, isLocal: false, kind: HostKind.ssh, hostId: id),
+        )),
+      ]);
+      addTearDown(container.dispose);
+      final controller = container.read(agentChatProvider.notifier);
+      const summary = AgentSessionSummary(id: 't-42', title: 'Task', cwd: '/work');
+      if (running) {
+        host.preview.add({'type': 'session.title', 'title': 'Earlier'});
+        await controller.resume(summary);
+        expect(container.read(agentChatProvider).asleep, isTrue);
+        host.onAttach = null;
+        host.legacyEvents.add({'type': 'session.ready', 'sessionId': host.sessionId, 'cwd': '/work'});
+      }
+      await controller.resume(summary, attachOnly: true);
+      expect(host.requests.map((r) => r['op']), isNot(contains('open')));
+      expect(container.read(agentChatProvider).session?.sessionId, running ? host.sessionId : null);
+    });
+  }
+
   test('cached disposed transcript rests idle while asleep and enters running on wake turn.start', () async {
     const hostRef = HostRef.ssh('pc-disp');
     SharedPreferences.setMockInitialValues({
@@ -1034,6 +1072,34 @@ void main() {
     });
   }
 
+  testWidgets('#4221 Pi channel without reported thinking levels explains the missing control', (tester) async {
+    await withSleepingChat(tester, 'pi-basic', (host, container) async {
+      const model = 'dsh-go-stepfun/basic';
+      host.onOpen = (req, socket) => socket.send({
+        'id': req['id'],
+        'ok': true,
+        'result': {
+          ...host.attachView(feed: false),
+          'capabilities': {
+            'models': {
+              'current': model,
+              'options': [
+                {'id': model, 'label': 'Basic'},
+              ],
+            },
+          },
+        },
+      });
+      await container.read(agentChatProvider.notifier).wake();
+      await pumpFrames(tester);
+      unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
+      await pumpFrames(tester);
+      expect(find.textContaining('Pi 原生模型'), findsOneWidget);
+      expect(find.textContaining('models.json'), findsOneWidget);
+      expect(find.byType(SegmentedPill<String?>), findsNothing);
+    }, backend: 'acp:pi');
+  });
+
   for (final (channel, mixed) in [(true, false), (true, true), (false, false)]) {
     testWidgets('#4219 #4220 Pi uses explicit levels and reports channel-only models (channel=$channel mixed=$mixed)', (
       tester,
@@ -1072,6 +1138,7 @@ void main() {
         unawaited(showAgentModelSheet(tester.element(find.byType(AgentChatScreen))));
         await pumpFrames(tester);
         expect(find.textContaining('Pi 原生模型'), channel && !mixed ? findsOneWidget : findsNothing);
+        expect(find.textContaining('models.json'), findsNothing);
         final pill = find.byType(SegmentedPill<String?>);
         if (channel) {
           final levels = tester.widget<SegmentedPill<String?>>(pill);

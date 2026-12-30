@@ -307,6 +307,15 @@ void main() {
       expect(snapshot.providers, isEmpty);
     });
 
+    test('a blank credential reference keeps a subscription under its own settings', () async {
+      final snapshot = await read(
+        FakeProviderBackend(
+          profiles: const [ProviderProfile(route: 'openai-codex', apiKeyEnv: '   ')],
+        ),
+      );
+      expect(snapshot.providers, isEmpty);
+    });
+
     test('a catalog route set up in the web page is listed but not editable', () async {
       final snapshot = await read(
         FakeProviderBackend(
@@ -386,6 +395,73 @@ void main() {
       expect(vault.data, {'custom-my-gateway': 'sk-gw-new'});
       expect(container.read(settingsProvider).customProviderIds, {'custom-my-gateway'});
       expect(container.read(settingsProvider).hasModelAccess, isTrue);
+    });
+
+    test('credential reference for a new route leaves another route and its key untouched', () async {
+      final originalPlatform = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = originalPlatform);
+      final binding = _Binding()..fail = false;
+      container = start(
+        FakeProviderBackend(
+          profiles: const [
+            ProviderProfile(route: 'separate', apiKeyEnv: 'CUSTOM_MY_GATEWAY_API_KEY'),
+            ProviderProfile(route: 'staging', apiKeyEnv: 'CUSTOM_MY_GATEWAY_2_API_KEY'),
+          ],
+          credentials: const {'CUSTOM_MY_GATEWAY_API_KEY': 'first'},
+        ),
+        binding: binding,
+      );
+      await container.read(customProvidersProvider.future);
+      final id = await container.read(providerActionsProvider).save(draft);
+      final saved = backend.profiles.singleWhere((p) => p.route == id);
+      expect(saved.apiKeyEnv, 'CUSTOM_MY_GATEWAY_3_API_KEY');
+      expect(backend.stored, {'CUSTOM_MY_GATEWAY_API_KEY': 'first', saved.apiKeyEnv!: draft.apiKey});
+      expect(binding.boundRef, saved.apiKeyEnv);
+      expect(vault.data, {id: draft.apiKey});
+    });
+
+    for (final previous in ['', '   ']) {
+      test('credential reference is repaired when an imported route has a blank field ("$previous")', () async {
+        final profile = ProviderProfile(
+          route: 'custom-my-gateway',
+          displayName: draft.name,
+          api: draft.api.wire,
+          baseUrl: draft.baseUrl,
+          apiKeyEnv: previous,
+          models: draft.models,
+        );
+        container = start(FakeProviderBackend(isLocal: false, profiles: [profile]));
+        final current = (await container.read(customProvidersProvider.future))!.byId(profile.route)!;
+        await container.read(providerActionsProvider).save(draft, existing: current);
+        expect(backend.profiles.single.apiKeyEnv, 'CUSTOM_MY_GATEWAY_API_KEY');
+        expect(backend.stored, {'CUSTOM_MY_GATEWAY_API_KEY': draft.apiKey});
+        expect(vault.data, isEmpty);
+      });
+    }
+
+    test('a pushed credential reference cannot turn a first key into a replacement', () async {
+      const id = 'custom-my-gateway';
+      const ref = 'CUSTOM_MY_GATEWAY_API_KEY';
+      container = start(
+        FakeProviderBackend(
+          profiles: const [
+            ProviderProfile(route: id, displayName: 'My Gateway'),
+            ProviderProfile(route: 'other', apiKeyEnv: ref),
+          ],
+          credentials: const {ref: 'existing'},
+        ),
+      );
+      final original = (await container.read(customProvidersProvider.future))!.byId(id)!;
+      backend.profiles[0] = const ProviderProfile(route: id, displayName: 'My Gateway', apiKeyEnv: ref);
+      backend.revision++;
+      backend.notifyChanged();
+      await container.pump();
+      await container.read(customProvidersProvider.future);
+      final actions = container.read(providerActionsProvider);
+      await expectLater(actions.save(draft, existing: original), throwsA(isA<ProviderFailure>()));
+      expect(backend.stored, {ref: 'existing'});
+      expect(backend.callNames.where((op) => op != 'read'), isEmpty);
     });
 
     test('create avoids an id already on the engine', () async {
@@ -732,6 +808,18 @@ void main() {
       final written = await healProviderKeys(backend, vault);
       expect(written, ['CUSTOM_MYGW_API_KEY']);
       expect(backend.stored, {'CUSTOM_LAN_API_KEY': 'already-there', 'CUSTOM_MYGW_API_KEY': 'sk-gw'});
+    });
+
+    test('an imported blank reference does not prevent restoring another key', () async {
+      final backend = FakeProviderBackend(
+        profiles: const [
+          ProviderProfile(route: 'unbound', apiKeyEnv: '   '),
+          gateway,
+        ],
+      );
+      final vault = MemoryProviderKeyVault({'unbound': 'old-value', 'custom-mygw': 'restore'});
+      expect(await healProviderKeys(backend, vault), ['CUSTOM_MYGW_API_KEY']);
+      expect(backend.stored, {'CUSTOM_MYGW_API_KEY': 'restore'});
     });
 
     test('nothing saved, nothing read', () async {

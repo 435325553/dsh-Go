@@ -232,7 +232,7 @@
   "phoneControlSetup": "Подготовка",
   "phoneControlAccessibilityService": "Служба спецвозможностей",
   "phoneControlAccessibilityReady": "Может читать экран и выполнять нажатия",
-  "phoneControlAccessibilityReconnect": "Служба включена. Ожидание подключения к системе.",
+  "phoneControlAccessibilityReconnect": "Сервис включён, но не подключён. Если связь не появится, выключите и снова включите его в настройках системы.",
   "phoneControlAccessibilityHint": "Нужна для чтения экрана и нажатий",
   "phoneControlGoSettings": "В настройки",
   "phoneControlGoEnable": "Включить",

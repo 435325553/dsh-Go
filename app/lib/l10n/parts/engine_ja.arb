@@ -418,5 +418,8 @@
   "engineProviderRetryCount": "リクエストの再試行回数",
   "engineProviderRetryNote": "ホストが再試行できるエラーに適用します。0 で無効、空欄でホストの設定を使用します。",
   "engineProviderRetryManaged": "このチャンネルはホスト独自の再試行設定を使用します。保存時も維持されます。",
-  "engineProviderRetryInvalid": "0 または正の整数を入力してください"
+  "engineProviderRetryInvalid": "0 または正の整数を入力してください",
+  "engineModelOffValue": "思考をオフにしたときの値",
+  "engineModelOffHint": "空欄でプロトコルの既定値を使います。OpenAI 互換 API が reasoning_effort の off を拒否する場合は空欄にしてください。",
+  "engineSearchViewSettings": "検索サービスの設定を表示"
 }

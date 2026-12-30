@@ -608,7 +608,6 @@
   "featuresZoneBrisbane": "布里斯班",
   "featuresZonePerth": "珀斯",
   "featuresScheduleCreated": "已创建",
-  "featuresSchedulesRefresh": "刷新自动化任务",
   "featuresSchedulesReadFailed": "没能读取自动化任务",
   "featuresSchedulesEmpty": "还没有自动化任务",
   "featuresSchedulesEmptyHint": "到点自动发进对话，替你跑一遍",
@@ -908,5 +907,10 @@
   "featuresSkillImport": "导入技能",
   "featuresSkillImportHint": "请选择含有 name 字段的 SKILL.md 或含技能的 .dshgo 方案文件。",
   "featuresSkillRead": "查看 SKILL.md",
-  "featuresSkillsRefresh": "刷新技能列表"
+  "featuresSkillsRefresh": "刷新技能列表",
+  "featuresHostDefault": "主机默认",
+  "featuresPresetSetHostDefault": "设为主机默认",
+  "featuresPresetHostOnlyHint": "此预设用于专用入口。设为主机默认后，普通新对话仍会使用可选列表中的第一个预设。",
+  "featuresPresetHostDefaultSet": "已更新主机默认预设",
+  "featuresSchedulesRefresh": "刷新自动化任务"
 }

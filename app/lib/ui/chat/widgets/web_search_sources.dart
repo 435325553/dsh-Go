@@ -1,12 +1,36 @@
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../links/system_browser.dart';
+import '../../../state/connection_state.dart';
+import '../../../state/read_list_identity.dart';
 import '../../common/scroll_edge_fade.dart';
+import '../../engine_settings/engine_settings_page.dart' show openSettingsPage;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../output_page.dart';
+
+// Looking at a stored result must not start an engine or load its settings.
+final _canViewSearchSettings = Provider.autoDispose<bool>((ref) {
+  return watchActiveConnectionStarted(ref) && ref.watch(readListLiveConnectionProvider) != null;
+});
+
+/// Replay metadata does not identify the provider that performed the search.
+/// Show the current host's settings without attributing a historical charge.
+class WebSearchSettingsLink extends ConsumerWidget {
+  const WebSearchSettingsLink({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(_canViewSearchSettings)) return const SizedBox.shrink();
+    return TextButton(
+      onPressed: () => openSettingsPage(context, 'web'),
+      child: Text(context.l10n.engineSearchViewSettings),
+    );
+  }
+}
 
 /// Use web_search's replayable meta. Keep the generic result for old hosts
 /// or incomplete metadata instead of trying to parse model-facing Markdown.

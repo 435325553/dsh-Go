@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // See THIRD_PARTY_NOTICES.md.
 // Modified: the ink table (`src/client/inks.js`) and `fnv1a` / `defaultColor`
-// (`src/client/characters.js`) translated to Dart.
+// (`src/client/characters.js`) and defaultShape (`src/shared/characters.js`) translated to Dart.
 
 /// DS Bot client: the channel of the `ds-bot` DSH plugin on a `dsh web` Host.
 ///
@@ -407,7 +407,7 @@ class DsBot {
   /// The color the user picked (an ink id or `#rrggbb`); [ink] resolves it.
   final String? color;
 
-  /// The character the web client draws; this client draws a monogram.
+  /// The host's chosen DS Bot character, if any.
   final String? shape;
 
   /// Key of the profile photo, fetched with [DsBotApi.avatar].
@@ -1724,6 +1724,32 @@ int dsBotFnv1a(String text) {
     value = _imul(_u32(value ^ unit), 16777619);
   }
   return value;
+}
+
+/// Same picker subset and 32-bit mix as DS Bot's defaultShape.
+String dsBotDefaultShape(String id) {
+  if (id.isEmpty) return 'gumdrop';
+  const defaults = [
+    'star',
+    'moon',
+    'cloud',
+    'octopus',
+    'spark',
+    'bear',
+    'puppy',
+    'sprout',
+    'bloom',
+    'squircle',
+    'gumdrop',
+    'peanut',
+    'bunny',
+    'kitty',
+    'acorn',
+  ];
+  var value = dsBotFnv1a(id);
+  value = _imul(value ^ (value >> 16), 73244475);
+  value = _imul(value ^ (value >> 13), 3266489909);
+  return defaults[_u32(value ^ (value >> 16)) % defaults.length];
 }
 
 /// The color a Bot without a picked one shows in: the same on every device,

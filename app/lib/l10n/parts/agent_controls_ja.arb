@@ -77,5 +77,6 @@
   "agentAgyGatewayModels": "選択できるモデルと思考レベルは Antigravity の ACP サーバーが提供します。ゲートウェイを切り替えてもチャンネルのモデルは自動追加されません。モデルが表示されない場合は、ホストの ACP ゲートウェイ設定を確認し、セッションを開き直してください。",
   "agentImagesUnsupported": "{name} とのこのチャットは画像に対応していません",
   "agentImagesTooLarge": "画像のサイズまたは枚数が大きすぎるため一度に送信できません。枚数を減らしてお試しください",
-  "agentGatewayFallback": "一致しない場合のゲートウェイモデル"
+  "agentGatewayFallback": "一致しない場合のゲートウェイモデル",
+  "agentPiNoLevels": "このチャンネルのモデルでは Pi から思考レベルが返されませんでした。ホスト上の Pi の models.json でモデルの推論設定を確認してください。"
 }

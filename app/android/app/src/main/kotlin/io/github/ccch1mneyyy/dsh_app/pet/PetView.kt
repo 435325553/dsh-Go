@@ -310,6 +310,15 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
         }
     }
 
+    // A fast drag can cross the threshold only in UP, with no intervening MOVE.
+    private fun beginDragIfNeeded(dx: Float, dy: Float) {
+        if (dragging || longPressed || (abs(dx) <= slop && abs(dy) <= slop)) return
+        dragging = true
+        taps.clear()
+        removeCallbacks(longPress)
+        listener.onDragStart()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
@@ -336,24 +345,22 @@ internal class PetView(context: Context, private val listener: Listener) : Frame
                 tracker?.trackOnScreen(event)
                 val dx = event.rawX - downX
                 val dy = event.rawY - downY
-                if (!dragging && !longPressed && (abs(dx) > slop || abs(dy) > slop)) {
-                    dragging = true
-                    taps.clear()
-                    removeCallbacks(longPress)
-                    listener.onDragStart()
-                }
+                beginDragIfNeeded(dx, dy)
                 if (longPressed) listener.onMenuMove(event.rawX, event.rawY)
                 else if (dragging) listener.onDrag(dx.roundToInt(), dy.roundToInt())
             }
             MotionEvent.ACTION_UP -> {
                 if (!touching) return true
                 removeCallbacks(longPress)
+                val dx = event.rawX - downX
+                val dy = event.rawY - downY
+                beginDragIfNeeded(dx, dy)
                 when {
                     longPressed -> listener.onMenuEnd(event.rawX, event.rawY, false)
                     dragging -> {
                         tracker?.trackOnScreen(event)
                         // UP may be beyond the last MOVE, including across the screen's midpoint.
-                        listener.onDrag((event.rawX - downX).roundToInt(), (event.rawY - downY).roundToInt())
+                        listener.onDrag(dx.roundToInt(), dy.roundToInt())
                         listener.onDragEnd(velocity())
                     }
                     else -> {

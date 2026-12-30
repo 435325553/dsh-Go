@@ -202,6 +202,10 @@ void main() {
   test('the compact reasoning preview follows headings and ignores fenced examples', () {
     const steps = '前言\n\n**检查输入**\n内容\n~~~\n## 示例\n~~~\n## 找出差异\n内容\n**确认结果**\n完成';
     expect(thinkingPreview(steps), '检查输入 → 找出差异 → 确认结果');
+    expect(thinkingPreview('~~~~markdown\n~~~\n# 示例\n~~~~\n# 计划'), '计划');
+    expect(thinkingPreview('~~~\n~~~example\n## 仍是示例\n~~~\n首行正文'), '首行正文');
+    expect(thinkingPreview('    ## 代码注释\n## 检查'), '检查');
+    expect(thinkingPreview('~~~dart\n## 未完成示例'), isEmpty);
     expect(thinkingPreview('保留首行\n不是小标题'), '保留首行');
   });
 }

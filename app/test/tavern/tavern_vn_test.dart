@@ -1,3 +1,8 @@
+import 'dart:io';
+
+import 'package:dsh_app/companion/companion_pack.dart';
+import 'package:dsh_app/l10n/l10n.dart';
+import 'package:dsh_app/tavern/tavern_live2d.dart';
 import 'package:dsh_app/tavern/tavern_preview.dart';
 import 'package:dsh_app/tavern/tavern_provider.dart';
 import 'package:dsh_app/tavern/tavern_settings.dart';
@@ -19,8 +24,22 @@ import '../support/test_fonts.dart';
 
 const _box = ValueKey('tavern-vn-box');
 
-Widget _app(Widget home, {PreviewTavern? tavern}) => ProviderScope(
-  overrides: [if (tavern != null) tavernProvider.overrideWith((ref) => tavern)],
+class _UnavailableStage extends CompanionPackStore {
+  _UnavailableStage() : super(Directory('stage-fixture'));
+  int attempts = 0;
+
+  @override
+  Directory get pack {
+    attempts++;
+    throw StateError('private model path');
+  }
+}
+
+Widget _app(Widget home, {PreviewTavern? tavern, CompanionPackStore? live2d}) => ProviderScope(
+  overrides: [
+    if (tavern != null) tavernProvider.overrideWith((ref) => tavern),
+    if (live2d != null) tavernLive2dProvider('sample-innkeeper').overrideWith((ref) async => live2d),
+  ],
   child: MaterialApp(
     theme: withTestFonts(buildLightTheme()),
     locale: const Locale('zh', 'CN'),
@@ -31,14 +50,14 @@ Widget _app(Widget home, {PreviewTavern? tavern}) => ProviderScope(
 );
 
 /// The sample chat in 视觉小说, its greeting's two pages, the newest showing.
-Future<void> _open(WidgetTester tester, {Map<String, Object> prefs = const {}}) async {
+Future<void> _open(WidgetTester tester, {Map<String, Object> prefs = const {}, CompanionPackStore? live2d}) async {
   SharedPreferences.setMockInitialValues({'tavern.layout': 'visualNovel', ...prefs});
   final tavern = PreviewTavern(tick: const Duration(milliseconds: 1));
   final chat = (await tester.runAsync(() => tavern.createChat('sample-innkeeper')))!;
   tester.view.physicalSize = const Size(390, 844) * 2;
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
-  await tester.pumpWidget(_app(TavernChatPage(chatId: chat), tavern: tavern));
+  await tester.pumpWidget(_app(TavernChatPage(chatId: chat), tavern: tavern, live2d: live2d));
   await tester.pumpAndSettle();
   expect(find.text('2/2'), findsOneWidget);
 }
@@ -94,6 +113,20 @@ Future<void> _historyView(
 }
 
 void main() {
+  testWidgets('a failed Live2D stage keeps the story readable and retries only on request', (tester) async {
+    final store = _UnavailableStage();
+    await _open(tester, live2d: store);
+    final l10n = tester.element(find.byKey(_box)).l10n;
+    expect(store.attempts, 1);
+    expect(find.text(l10n.tavernLive2dLoadFailed), findsOneWidget);
+    expect(find.textContaining('private model path'), findsNothing);
+    await tester.tap(find.text(l10n.commonRetry));
+    await tester.pumpAndSettle();
+    expect(store.attempts, 2);
+    expect(find.text('2/2'), findsOneWidget);
+    expect(find.text(l10n.tavernLive2dLoadFailed), findsOneWidget);
+  });
+
   testWidgets('the visual novel keeps a historical paragraph across transcript edits', (tester) async {
     const original = {'a': 'A', 'b': 'B0\n\nB1\n\nB2', 'c': 'C', 'd': 'D'};
     final text = ValueNotifier<Map<String, String>>(original);

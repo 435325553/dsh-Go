@@ -823,6 +823,29 @@ void main() {
       });
     });
 
+    testWidgets('a dedicated host default is distinct from the preset used for ordinary new chats', (tester) async {
+      final labels = lookupL10n(AppLocale.zhCN);
+      carrier.handlers['agentPresets/list'] = (_) => {
+        'presets': [
+          {'id': 'dsh-go-companion-full', 'order': 1, 'isDefault': true},
+          {'id': 'standard', 'order': 2, 'isDefault': false},
+          {'id': 'dsh-go-diagnostics', 'order': 3, 'isDefault': false},
+        ],
+      };
+      await _pump(tester, const AgentPresetsPage(), overrides: live());
+      Finder badge(String title, String label) =>
+          find.descendant(of: find.widgetWithText(ListPageRow, title), matching: find.text(label));
+      expect(badge('dsh-go-companion-full', labels.featuresHostDefault), findsOneWidget);
+      expect(badge(labels.featuresPresetStandard, labels.featuresNewChatDefault), findsOneWidget);
+
+      await tester.tap(find.text('dsh-go-diagnostics'));
+      await tester.pumpAndSettle();
+      expect(find.text(labels.featuresPresetHostOnlyHint), findsOneWidget);
+      expect(find.text(labels.featuresPresetSetHostDefault), findsOneWidget);
+      expect(find.text(labels.featuresPresetSetDefault), findsNothing);
+      expect(carrier.argsOf('settings/update'), isEmpty);
+    });
+
     testWidgets('Agent 预设: set the default for new conversations', (tester) async {
       carrier.handlers['agentPresets/list'] = (_) => {
         'presets': [

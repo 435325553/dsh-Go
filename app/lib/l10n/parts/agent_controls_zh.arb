@@ -164,5 +164,6 @@
     }
   },
   "agentImagesTooLarge": "图片太多太大，一次发不过去，少放几张再发",
-  "agentGatewayFallback": "未匹配时使用的网关模型"
+  "agentGatewayFallback": "未匹配时使用的网关模型",
+  "agentPiNoLevels": "Pi 没有返回这个渠道模型的思考档位。可在主机的 Pi models.json 中检查模型的推理设置。"
 }

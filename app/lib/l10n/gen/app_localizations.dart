@@ -124,7 +124,7 @@ abstract class L10n {
   /// No description provided for @a11yRestoreNotice.
   ///
   /// In zh, this message translates to:
-  /// **'开启后，在系统设置里关掉无障碍会被自动打开；要关闭手机操控，请在 DSH Go 里关。'**
+  /// **'服务从启用列表中消失时，应用会尝试补回自己的无障碍服务，不改系统总开关。要关闭手机操控，请在 DSH Go 里关。'**
   String get a11yRestoreNotice;
 
   /// No description provided for @a11yRestoreForceStop.
@@ -6084,6 +6084,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'未匹配时使用的网关模型'**
   String get agentGatewayFallback;
+
+  /// No description provided for @agentPiNoLevels.
+  ///
+  /// In zh, this message translates to:
+  /// **'Pi 没有返回这个渠道模型的思考档位。可在主机的 Pi models.json 中检查模型的推理设置。'**
+  String get agentPiNoLevels;
 
   /// No description provided for @agentCustomTitle.
   ///
@@ -25919,6 +25925,24 @@ abstract class L10n {
   /// **'请输入 0 或正整数'**
   String get engineProviderRetryInvalid;
 
+  /// No description provided for @engineModelOffValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'不思考时的参数值'**
+  String get engineModelOffValue;
+
+  /// No description provided for @engineModelOffHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空使用协议默认值。OpenAI 兼容接口若拒绝 reasoning_effort 为 off，清空此项即可。'**
+  String get engineModelOffHint;
+
+  /// No description provided for @engineSearchViewSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看搜索服务设置'**
+  String get engineSearchViewSettings;
+
   /// No description provided for @featuresCordisSubtitle.
   ///
   /// In zh, this message translates to:
@@ -27701,12 +27725,6 @@ abstract class L10n {
   /// **'已创建'**
   String get featuresScheduleCreated;
 
-  /// No description provided for @featuresSchedulesRefresh.
-  ///
-  /// In zh, this message translates to:
-  /// **'刷新自动化任务'**
-  String get featuresSchedulesRefresh;
-
   /// No description provided for @featuresSchedulesReadFailed.
   ///
   /// In zh, this message translates to:
@@ -28222,6 +28240,36 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'刷新技能列表'**
   String get featuresSkillsRefresh;
+
+  /// No description provided for @featuresHostDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机默认'**
+  String get featuresHostDefault;
+
+  /// No description provided for @featuresPresetSetHostDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'设为主机默认'**
+  String get featuresPresetSetHostDefault;
+
+  /// No description provided for @featuresPresetHostOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'此预设用于专用入口。设为主机默认后，普通新对话仍会使用可选列表中的第一个预设。'**
+  String get featuresPresetHostOnlyHint;
+
+  /// No description provided for @featuresPresetHostDefaultSet.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新主机默认预设'**
+  String get featuresPresetHostDefaultSet;
+
+  /// No description provided for @featuresSchedulesRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新自动化任务'**
+  String get featuresSchedulesRefresh;
 
   /// No description provided for @feelSection.
   ///
@@ -32956,6 +33004,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。'**
   String get hubSettingsLiveProcessCountHint;
+
+  /// No description provided for @hubSettingsHideInlineThinking.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏行内思考'**
+  String get hubSettingsHideInlineThinking;
+
+  /// No description provided for @hubSettingsHideInlineThinkingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏对话里的思考气泡，保留正文、工具步骤和审批。'**
+  String get hubSettingsHideInlineThinkingHint;
+
+  /// No description provided for @hubSettingsThinkingHiddenByHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机的 ui.json 已隐藏思考气泡。此开关保存本机偏好。'**
+  String get hubSettingsThinkingHiddenByHost;
 
   /// No description provided for @hubSessionSearchLoaded.
   ///
@@ -39662,7 +39728,7 @@ abstract class L10n {
   /// No description provided for @phoneControlAccessibilityReconnect.
   ///
   /// In zh, this message translates to:
-  /// **'开关已打开，正在等待系统连接服务。'**
+  /// **'开关已打开，服务未连接。若持续如此，请在系统设置中关闭再开启此服务。'**
   String get phoneControlAccessibilityReconnect;
 
   /// No description provided for @phoneControlAccessibilityHint.
@@ -55703,6 +55769,24 @@ abstract class L10n {
   /// **'将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。'**
   String get shellAgentDeleteConfirm;
 
+  /// No description provided for @shellAgentInUseHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机仍在使用这条对话。结束会话后再管理历史记录。'**
+  String get shellAgentInUseHint;
+
+  /// No description provided for @shellAgentCurrentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'先切换到其他对话，再管理这条历史记录。'**
+  String get shellAgentCurrentHint;
+
+  /// No description provided for @shellAgentLocalOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'主机未提供归档或删除功能。在本机隐藏会保留主机上的记录。'**
+  String get shellAgentLocalOnlyHint;
+
   /// No description provided for @skydiveTitle.
   ///
   /// In zh, this message translates to:
@@ -67672,6 +67756,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'为缓存窗口预留空间'**
   String get tavernExcludeCacheTrim;
+
+  /// No description provided for @tavernLive2dLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'Live2D 加载失败，暂时显示静态形象。'**
+  String get tavernLive2dLoadFailed;
 
   /// No description provided for @tavernPacks.
   ///

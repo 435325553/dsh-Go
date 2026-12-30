@@ -183,7 +183,7 @@ class CompanionMemoryOwner extends ChangeNotifier {
   Future<void> setAutoOrganize(bool enabled) async {
     _autoOrganize = enabled;
     if (!enabled) {
-      _worker?.cancel();
+      _worker?.cancelMaintenance();
       maintenanceWork.value = null;
     }
     changed();

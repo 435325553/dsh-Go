@@ -1064,5 +1064,6 @@
   "tavernInspectHistoryLost": "В прошлом ходе была история чата, а в этом её нет. Проверьте настройки истории в пресете и бюджет контекста.",
   "tavernInspectCacheShorter": "Осталось лишь начало прошлого хода",
   "tavernExcludeCacheWindow": "Сохранено окно кэша прошлого хода",
-  "tavernExcludeCacheTrim": "Освобождено место в окне кэша"
+  "tavernExcludeCacheTrim": "Освобождено место в окне кэша",
+  "tavernLive2dLoadFailed": "Не удалось загрузить Live2D. Пока отображается статичная картинка."
 }

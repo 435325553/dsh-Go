@@ -881,6 +881,7 @@ class _PhoneControlScreenState extends ConsumerState<PhoneControlScreen> {
                 step: 1,
                 done: false,
                 title: context.l10n.phoneControlAccessibilityService,
+                subtitleMaxLines: a11y.enabled ? 5 : 2,
                 subtitle: a11y.enabled
                     ? context.l10n.phoneControlAccessibilityReconnect
                     : _accessWarning && !showRestricted

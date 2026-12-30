@@ -482,6 +482,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
       const retired = DshRemoteException('companion/agent-retry-closed', 'This original session is unavailable');
       if (requireSessionId != null && existing?.sessionId != requireSessionId) throw retired;
       var unavailable = false;
+      var persisted = false;
       SessionProjections? projections;
       Future<CompanionBinding> save(CompanionBinding binding, {bool created = false}) async {
         checkCurrent();
@@ -507,11 +508,11 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         if (!changedRoom && prior?.hadSharedScreenRoom == true) binding = binding._markSharedScreenRoom();
         onPublished?.call(binding.earlierPhoneScreenIds);
         state = {...next, key: binding};
-        final saved = await _save(current);
+        persisted = await _save(current);
         checkCurrent();
         // Starting over must not claim a room the next cold start will not
         // find. An ordinary send keeps working through the live binding.
-        if (!saved && startNew) throw StateError('companion session binding was not saved');
+        if (!persisted && startNew) throw StateError('companion session binding was not saved');
         return binding;
       }
       Future<void> restoreModel(String id, ModelSelection? model) async {
@@ -520,7 +521,7 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         checkCurrent();
       }
       Future<void> archiveExisting() async {
-        if (existing == null || unavailable) return;
+        if (existing == null || unavailable || !persisted) return;
         try {
           await conn.client.archiveSession(existing.sessionId, stopActivity: false);
         } on DshRemoteException catch (error) {
@@ -594,7 +595,6 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
           }
         }
         if (requireSessionId != null) throw retired;
-        if (!startNew) await archiveExisting();
       }
 
       final id = await owner.read(_createCompanionRoomProvider)(conn, current);
@@ -631,9 +631,9 @@ class CompanionSessions extends Notifier<Map<String, CompanionBinding>> {
         }
         rethrow;
       }
-      // A retired creation leaves the original room usable. Archive only after
-      // saving; an archive failure must not retry or downgrade this binding.
-      if (startNew) await archiveExisting();
+      // Leave the old conversation open if setup or persistence failed.
+      // An archive refusal must not undo a committed room or repeat setup.
+      await archiveExisting();
       return savedBinding;
     } finally {
       if (identical(_pending[slot], release.future)) _pending.remove(slot);

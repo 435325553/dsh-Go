@@ -5,6 +5,7 @@ import 'package:dsh_app/pets/pet_mood.dart';
 import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/pets/pet_state.dart';
 import 'package:dsh_app/state/agent_backend_state.dart';
+import 'package:dsh_app/state/agent_live_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
@@ -12,6 +13,7 @@ import 'package:dsh_app/state/live_activity_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/ui/shell/drawer/remote_attention.dart';
+import 'package:dsh_client/dsh_client.dart' show AgentLiveSession, AgentSessionSummary;
 import 'package:dsh_remote/dsh_remote.dart' show RemoteEvent, RemoteHostSession;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -36,6 +38,19 @@ class _Rpc extends WebRpc {
   Stream<RemoteEvent> get events => updates.stream;
 
   void send(Map<String, Object?> frame) => updates.add(RemoteEvent('attention.follow.event', frame));
+}
+
+class _ExternalChat extends AgentChatController {
+  final opened = <(String?, String, String)>[];
+
+  @override
+  AgentChatView build() => AgentChatView(backendId: ref.watch(activeAgentBackendProvider) ?? '');
+
+  @override
+  Future<void> resume(AgentSessionSummary summary, {bool attachOnly = false}) async {
+    expect(attachOnly, isTrue);
+    opened.add((ref.read(activeAgentBackendProvider), summary.id, summary.cwd));
+  }
 }
 
 class _Host extends ActiveHostController {
@@ -97,6 +112,8 @@ void main() {
     PetState pet = const PetState(),
     String os = 'android',
     String hostId = 'host',
+    List<AgentLiveSession> live = const [],
+    _ExternalChat? external,
   }) async {
     await tester.pumpWidget(
       testApp(
@@ -116,7 +133,13 @@ void main() {
             ),
           ),
           currentSessionProvider.overrideWith(() => FixedSession('older')),
-          activeAgentBackendProvider.overrideWithValue(null),
+          agentLiveProvider.overrideWith((_) async => live),
+          if (external == null)
+            activeAgentBackendProvider.overrideWithValue(null)
+          else ...[
+            activeAgentBackendProvider.overrideWith((ref) => ref.watch(agentBackendChoiceProvider)),
+            agentChatProvider.overrideWith(() => external),
+          ],
           notifyPrefsProvider.overrideWith(_Prefs.new),
           petSignalsProvider.overrideWithValue(signals ?? PetSignals(lastInteraction: DateTime(2026))),
           petStateProvider.overrideWithValue(pet),
@@ -164,6 +187,37 @@ void main() {
     expect(rpc.calls, isEmpty);
   });
 
+  for (final (kind, adapter, backend) in [('codex', null, 'codex'), ('acp', 'pi', 'acp:pi')]) {
+    testWidgets('opens a live $backend inbox target by host id, never by the display workspace', (tester) async {
+      rpc.handler = (_) => {
+        'revision': 1,
+        'items': [
+          {
+            ..._item('request', 'waiting_approval', backend: kind),
+            'acpAdapter': ?adapter,
+            'sessionId': '${adapter ?? kind}:thread:42',
+          },
+          {..._item('other', 'running', backend: kind), 'acpAdapter': ?adapter, 'sessionId': 'other:thread:42'},
+        ],
+      };
+      final chat = _ExternalChat();
+      final container = await pump(tester, external: chat, live: [
+        for (final id in ['acp:other', backend])
+          AgentLiveSession(key: '$id:k', backendId: id, sessionId: 'thread:42', cwd: '/work/$id', status: 'running'),
+      ]);
+      await open(tester);
+      await tester.tap(find.text('Title other'));
+      await tester.pumpAndSettle();
+      expect(chat.opened, isEmpty);
+      await tester.tap(find.text('Title request'));
+      await tester.pumpAndSettle();
+      expect(chat.opened, [(backend, 'thread:42', '/work/$backend')]);
+      expect(container.read(currentSessionProvider), 'older');
+      expect(closed, 1);
+      expect(rpc.calls, ['attention.follow']);
+    });
+  }
+
   testWidgets('mark all read sends one receipt for results, leaving questions and approvals alone', (tester) async {
     await pump(tester);
     await open(tester);
@@ -184,7 +238,7 @@ void main() {
     expect(find.text('Title approve'), findsOneWidget);
   });
 
-  testWidgets('one follower for drawer and page, read receipt is only for a result and jump is DSH only', (
+  testWidgets('one follower, receipts only for results, and copy for unmatched external sessions', (
     tester,
   ) async {
     final container = await pump(tester);

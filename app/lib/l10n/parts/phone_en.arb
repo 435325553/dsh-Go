@@ -239,7 +239,7 @@
   "phoneControlSetup": "Setup",
   "phoneControlAccessibilityService": "Accessibility service",
   "phoneControlAccessibilityReady": "Ready to read the screen and tap",
-  "phoneControlAccessibilityReconnect": "The switch is on. Waiting for Android to connect the service.",
+  "phoneControlAccessibilityReconnect": "The service is enabled but disconnected. If it stays disconnected, turn it off and back on in system settings.",
   "phoneControlAccessibilityHint": "Needed to read the screen and tap",
   "phoneControlGoSettings": "Open settings",
   "phoneControlGoEnable": "Turn on",

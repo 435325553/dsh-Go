@@ -599,6 +599,9 @@
   "hubPanelRemember": "记住上次",
   "hubSettingsLiveProcessCount": "生成中保留条数",
   "hubSettingsLiveProcessCountHint": "保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。",
+  "hubSettingsHideInlineThinking": "隐藏行内思考",
+  "hubSettingsHideInlineThinkingHint": "隐藏对话里的思考气泡，保留正文、工具步骤和审批。",
+  "hubSettingsThinkingHiddenByHost": "主机的 ui.json 已隐藏思考气泡。此开关保存本机偏好。",
   "hubSessionSearchLoaded": "查找已加载的消息",
   "hubSessionSearchLoadedEmpty": "已加载的提问和回复中没有匹配项。"
 }

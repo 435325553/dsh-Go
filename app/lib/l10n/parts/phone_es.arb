@@ -232,7 +232,7 @@
   "phoneControlSetup": "Preparación",
   "phoneControlAccessibilityService": "Servicio de accesibilidad",
   "phoneControlAccessibilityReady": "Listo para leer la pantalla y tocar por ti",
-  "phoneControlAccessibilityReconnect": "El interruptor está activado. Esperando a que Android conecte el servicio.",
+  "phoneControlAccessibilityReconnect": "El servicio está activado pero sin conexión. Si sigue así, desactívalo y vuelve a activarlo en los ajustes del sistema.",
   "phoneControlAccessibilityHint": "Necesario para leer la pantalla y tocar",
   "phoneControlGoSettings": "Ir a ajustes",
   "phoneControlGoEnable": "Activar",

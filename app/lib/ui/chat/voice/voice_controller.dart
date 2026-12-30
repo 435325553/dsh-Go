@@ -817,12 +817,14 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       case VoiceLevel(:final value):
         level.value = value.clamp(0.0, 1.0);
       case VoicePartial(:final text):
-        if (_engine != VoiceEngine.system) return;
+        // Some recognizers emit blank hypotheses between usable results.
+        if (_engine != VoiceEngine.system || text.trim().isEmpty) return;
         _heard = text;
         _apply(text, provisional: true);
       case VoiceFinal(:final text):
         if (_engine != VoiceEngine.system) return;
-        _completeDraft(text.isEmpty ? _heard : text, finalResult: text.isNotEmpty);
+        final confirmed = text.trim().isNotEmpty;
+        _completeDraft(confirmed ? text : _heard, finalResult: confirmed);
       case VoiceError(:final code):
         _error(operation, code);
       case VoiceLimit():

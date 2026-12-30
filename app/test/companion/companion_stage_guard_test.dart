@@ -198,6 +198,7 @@ void main() {
     await room.open(tester);
     final id = room.page.webViewIdentifier;
     await room.close(tester);
+    expect(room.page.scripts.where((script) => script.contains('"dispose"')), hasLength(1));
     expect(room.islands.destroyed, [id]);
   });
 
@@ -229,6 +230,7 @@ void main() {
     expect(room.islands.destroyed, [id]);
     expect(await tester.runAsync(() => _listening(url)), isFalse);
 
+    expect(room.page.scripts.any((script) => script.contains('"dispose"')), isFalse);
     // The dead page is no longer heard, nor spoken to; a second report is not hers.
     room.page.scripts.clear();
     room.ready();
@@ -258,6 +260,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(room.failures, ['pack changed']);
+    expect(room.page.scripts.where((script) => script.contains('"dispose"')), hasLength(1));
     expect(find.byKey(fakeWebViewKey), findsNothing);
     expect(room.islands.destroyed, [id]);
     await room.close(tester);

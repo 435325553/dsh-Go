@@ -10,6 +10,7 @@ const scene = readFileSync(new URL('../../app/assets/companion/scene.js', import
 async function canvasAllocation(search, pixelRatio = 3, recording) {
   const options = [];
   const messages = [];
+  const events = {};
   const makeCanvas = () => ({
     clientWidth: 390, clientHeight: 844, width: 0, height: 0,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
@@ -24,14 +25,14 @@ async function canvasAllocation(search, pixelRatio = 3, recording) {
   const canvases = { stage: makeCanvas(), fx: makeCanvas() };
   const context = vm.createContext({
     URL, URLSearchParams, TextEncoder, AbortController, performance: recording?.clock ?? performance, Path2D: class {},
-    setInterval: () => 0, requestAnimationFrame: recording?.schedule, cancelAnimationFrame() {},
+    setInterval: () => 0, clearInterval() {}, requestAnimationFrame: recording?.schedule, cancelAnimationFrame() {},
     location: { search, href: `http://127.0.0.1:1/fixture/app/index.html${search}` },
     document: {
       hidden: false, documentElement: { dataset: {} },
       getElementById: id => canvases[id] ?? { style: {} }, querySelector: () => ({}), addEventListener() {},
     },
     window: {
-      devicePixelRatio: pixelRatio, addEventListener() {},
+      devicePixelRatio: pixelRatio, addEventListener(type, handler) { events[type] = handler; },
       DshCompanion: { postMessage(message) { messages.push(JSON.parse(message)); } },
       CubismFw: {
         CubismUserModel: class { constructor() { if (recording) return recording.model; } },
@@ -49,7 +50,7 @@ async function canvasAllocation(search, pixelRatio = 3, recording) {
   if (recording?.scene) Object.assign(context.window.companionScene, recording.scene);
   vm.runInContext(stage, context);
   await new Promise(resolve => setImmediate(resolve));
-  return { canvases, options, messages, stage: context.window.stage, ready: context.document.documentElement.dataset.ready };
+  return { canvases, options, messages, events, stage: context.window.stage, ready: context.document.documentElement.dataset.ready };
 }
 
 test('a dense moc3 requests enough mask textures, sharing repeated and reordered sets', async () => {
@@ -105,8 +106,10 @@ test('a dense moc3 requests enough mask textures, sharing repeated and reordered
 });
 
 test('#2189 a low GPU room reports real startup progress and failures reach the app immediately', async () => {
-  const model = { async load() { throw new Error('fixture model failed'); } };
+  let released = 0;
+  const model = { async load() { throw new Error('fixture model failed'); }, release() { released++; } };
   const room = await canvasAllocation('?gpuBudget=low', 2, { model });
+  assert.equal(released, 1);
   assert.deepEqual(room.messages, [{ type: 'loading' }, { type: 'error', message: 'fixture model failed' }]);
   const scene = { resize() { throw new Error('fixture scene failed'); } };
   const broken = await canvasAllocation('', 2, { scene });
@@ -354,7 +357,7 @@ test("her ball centres on what it shows of her, then on where the person moved h
 
 // Feed the real rendering loop a controllable frame clock. Cubism and the GPU
 // are inert, so the only performance changes are those introduced here.
-async function qualityFrames(search = '') {
+async function qualityFrames(search = '', lifecycle = {}) {
   let now = 0;
   let next;
   const empty = { parameters: { count: 0 }, drawables: { count: 0 }, parts: { count: 0 } };
@@ -362,16 +365,16 @@ async function qualityFrames(search = '') {
     async load() {}, adapt() {}, setRenderTargetSize() {}, startExpression() {}, stopMotions() {},
     getRenderer: () => ({ setModelColor() {} }), core: { getModel: () => empty, getDrawableCount: () => 0 },
     expressions: new Map(), motions: new Map(), alias: new Map(), ruleAlias: new Map(),
-    tailIds: [], hitZones: [], set() {}, add() {}, tick() {}, draw() {},
+    tailIds: [], hitZones: [], set() {}, add() {}, tick() {}, draw() {}, release: lifecycle.release,
   };
   const gl = { viewport() {}, clearColor() {}, clear() {}, enable() {}, blendFunc() {}, isContextLost: () => false };
   const room = await canvasAllocation('?hour=12&reduceMotion=1' + search, 2, {
-    model, gl, scene: { step() {}, clear() {}, busy: () => false },
+    model, gl: { ...gl, getExtension: lifecycle.getExtension }, scene: { step() {}, clear() {}, busy: () => false },
     clock: { now: () => now }, schedule(callback) { next = callback; return 1; },
   });
   assert.equal(room.ready, '1');
   return {
-    command: room.stage.command,
+    command: room.stage.command, events: room.events, messages: room.messages,
     width: () => room.canvases.stage.width,
     saved: () => room.messages.filter(m => m.type === 'quality').map(m => m.value),
     advance(ms, period) {
@@ -383,6 +386,45 @@ async function qualityFrames(search = '') {
     },
   };
 }
+
+for (const leave of ['dispose', 'pagehide']) {
+  test('#2164 a room releases its model and GL context once on ' + leave + ', never when merely covered', async () => {
+    const releases = [];
+    const room = await qualityFrames('', {
+      release() { releases.push('model'); },
+      getExtension(name) {
+        assert.equal(name, 'WEBGL_lose_context');
+        return { loseContext() { releases.push('context'); } };
+      },
+    });
+    room.command({ type: 'pause' });
+    room.events.pagehide?.({ persisted: true });
+    room.command({ type: 'resume' });
+    assert.deepEqual(releases, []);
+    if (leave === 'dispose') room.command({ type: 'dispose' });
+    else room.events.pagehide?.({ persisted: false });
+    assert.deepEqual(releases, ['model', 'context']);
+    room.command({ type: 'dispose' });
+    room.events.pagehide?.({ persisted: false });
+    assert.deepEqual(releases, ['model', 'context']);
+    assert.deepEqual(room.messages.map(m => m.type), ['ready']);
+  });
+}
+
+test('#2164 leaving a loading room discards the pending model without a late ready or error', async () => {
+  let complete;
+  let released = 0;
+  const model = {
+    load: () => new Promise(resolve => { complete = resolve; }),
+    release() { released++; },
+  };
+  const room = await canvasAllocation('?hour=12&reduceMotion=1', 2, { model });
+  room.stage.command({ type: 'dispose' });
+  complete();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(released, 1);
+  assert.deepEqual(room.messages, []);
+});
 
 test('#1266 overlay and chat log frames do not lower or persist the room resolution', async () => {
   const room = await qualityFrames();

@@ -297,6 +297,27 @@ test('a gateway output limit reaches inference and an explicit model limit wins'
   }
 });
 
+test('model off uses the protocol default or the exact configured wire value', async t => {
+  const f = await fixture(t);
+  for (const off of ['off', null, 'none']) {
+    const model = { id: 'fixture-model', reasoningEfforts: { off, high: 'high' } };
+    await f.setConfig({ providers: {
+      [route]: { ...f.profiles[route], compat: { supportsDeveloperRole: false }, models: [model] },
+    } });
+    for (const effort of [undefined, 'off', 'high']) {
+      const chunks = await Array.fromAsync(f.service.stream({
+        provider: route, model: model.id, reasoningEffort: effort, system: 'Synthetic instruction',
+        tools: [], messages: [{ role: 'user', content: [{ type: 'text', text: 'synthetic prompt' }] }],
+      }));
+      assert.equal(chunks.at(-1).reason.kind, 'stop');
+      const request = JSON.parse(f.received.at(-1).body);
+      assert.equal(request.messages[0].role, 'system');
+      assert.equal(request.reasoning_effort, effort === 'high' ? 'high' : (off ?? undefined));
+    }
+  }
+  assert.equal(f.received.length, 9);
+});
+
 test('Codex exposes the installed subscription catalog without a second model allowlist', async t => {
   const f = await fixture(t);
   const { openaiCodexProvider } = await import(pathToFileURL(join(base, '../@earendil-works/pi-ai/dist/providers/openai-codex.js')));

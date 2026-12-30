@@ -19,7 +19,8 @@ class L10nJa extends L10n {
   String get a11yRestoreNeedsGrant => '権限が必要';
 
   @override
-  String get a11yRestoreNotice => '有効にすると、システム設定でユーザー補助をオフにしても自動で再びオンになります。スマホ操作を停止したい場合は DSH Go 内でオフにしてください。';
+  String get a11yRestoreNotice =>
+      '有効なサービスの一覧から消えた場合、DSH Go は自身のユーザー補助サービスだけを追加し直します。システムのメインスイッチは変更しません。スマホ操作を停止するには、DSH Go 内でオフにしてください。';
 
   @override
   String get a11yRestoreForceStop => '強制停止された場合は、DSH Go を開き直すと復元されます。';
@@ -3281,6 +3282,9 @@ class L10nJa extends L10n {
 
   @override
   String get agentGatewayFallback => '一致しない場合のゲートウェイモデル';
+
+  @override
+  String get agentPiNoLevels => 'このチャンネルのモデルでは Pi から思考レベルが返されませんでした。ホスト上の Pi の models.json でモデルの推論設定を確認してください。';
 
   @override
   String get agentCustomTitle => 'カスタムエージェント';
@@ -14059,6 +14063,15 @@ class L10nJa extends L10n {
   String get engineProviderRetryInvalid => '0 または正の整数を入力してください';
 
   @override
+  String get engineModelOffValue => '思考をオフにしたときの値';
+
+  @override
+  String get engineModelOffHint => '空欄でプロトコルの既定値を使います。OpenAI 互換 API が reasoning_effort の off を拒否する場合は空欄にしてください。';
+
+  @override
+  String get engineSearchViewSettings => '検索サービスの設定を表示';
+
+  @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
 
   @override
@@ -15028,9 +15041,6 @@ class L10nJa extends L10n {
   String get featuresScheduleCreated => '作成しました';
 
   @override
-  String get featuresSchedulesRefresh => '自動化タスクを更新';
-
-  @override
   String get featuresSchedulesReadFailed => '自動化タスクを読み込めませんでした';
 
   @override
@@ -15337,6 +15347,21 @@ class L10nJa extends L10n {
 
   @override
   String get featuresSkillsRefresh => 'スキル一覧を更新';
+
+  @override
+  String get featuresHostDefault => 'ホストの既定';
+
+  @override
+  String get featuresPresetSetHostDefault => 'ホストの既定にする';
+
+  @override
+  String get featuresPresetHostOnlyHint => '専用モードのプリセットです。ホストの既定にしても、通常の新規チャットでは選択リストの先頭のプリセットが使われます。';
+
+  @override
+  String get featuresPresetHostDefaultSet => 'ホストの既定のプリセットを更新しました';
+
+  @override
+  String get featuresSchedulesRefresh => '自動化タスクを更新';
 
   @override
   String get feelSection => 'サウンドと触覚';
@@ -17971,6 +17996,15 @@ class L10nJa extends L10n {
 
   @override
   String get hubSettingsLiveProcessCountHint => '直近の完了したステップを残し、それ以前のものを 1 行にまとめます。0 にすると進行中のステップと回答だけを表示します。';
+
+  @override
+  String get hubSettingsHideInlineThinking => '会話内の思考を非表示';
+
+  @override
+  String get hubSettingsHideInlineThinkingHint => '思考の吹き出しを隠します。回答、ツールの手順、承認は表示されます。';
+
+  @override
+  String get hubSettingsThinkingHiddenByHost => 'ホストの ui.json により思考は非表示です。このスイッチは端末の設定を保存します。';
 
   @override
   String get hubSessionSearchLoaded => '読み込み済みのメッセージを検索';
@@ -21491,7 +21525,7 @@ class L10nJa extends L10n {
   String get phoneControlAccessibilityReady => '画面の読み取りとタップが可能です';
 
   @override
-  String get phoneControlAccessibilityReconnect => 'スイッチはオンです。システムがサービスに接続するのを待っています。';
+  String get phoneControlAccessibilityReconnect => 'サービスはオンですが未接続です。接続されない場合は、システム設定でこのサービスをオフにしてからオンにしてください。';
 
   @override
   String get phoneControlAccessibilityHint => '画面の読み取りとタップに必要です';
@@ -30479,6 +30513,15 @@ class L10nJa extends L10n {
   String get shellAgentDeleteConfirm => 'ホストの Claude 履歴からこの会話とサブエージェントの記録を削除します。同じホストのすべての端末に反映され、ここからは元に戻せません。';
 
   @override
+  String get shellAgentInUseHint => 'ホストでこのチャットを使用中です。セッションを終了すると履歴を管理できます。';
+
+  @override
+  String get shellAgentCurrentHint => 'この履歴を管理するには、別のチャットに切り替えてください。';
+
+  @override
+  String get shellAgentLocalOnlyHint => 'ホストでアーカイブや削除はできません。この端末で非表示にしてもホストに履歴が残ります。';
+
+  @override
   String get skydiveTitle => 'Skydive';
 
   @override
@@ -37033,6 +37076,9 @@ class L10nJa extends L10n {
 
   @override
   String get tavernExcludeCacheTrim => 'キャッシュの空き容量を確保';
+
+  @override
+  String get tavernLive2dLoadFailed => 'Live2D を読み込めなかったため、静止画を表示しています。';
 
   @override
   String get tavernPacks => 'ゲームプレイパック';

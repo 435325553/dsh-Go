@@ -287,6 +287,50 @@ void main() {
       expect(find.text('V41 Flash'), findsOneWidget);
     });
 
+    testWidgets('model-first visibility is route-specific and the last hidden model can be restored', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      addTearDown(() => SharedPreferences.setMockInitialValues({}));
+      final catalog = ModelCatalog(
+        defaultSelection: testCatalog.defaultSelection,
+        routableProviders: const ['deepseek-official', 'mirror'],
+        groups: [
+          ...testCatalog.groups,
+          const ProviderGroup('mirror', 'Mirror', [
+            ModelInfo(provider: 'mirror', id: 'deepseek-v4-pro', name: 'DeepSeek-V4-Pro'),
+          ]),
+        ],
+        failures: const [],
+      );
+      final harness = await _openSheet(tester, _harness(catalog));
+      final original = _picked(tester, harness);
+      final app = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+      await tester.tap(find.text('Mirror'));
+      await pumpFrames(tester, 5);
+      await tester.tap(find.byTooltip('搜索模型'));
+      await pumpFrames(tester, 4);
+      await tester.tap(find.text('按模型'));
+      await pumpFrames(tester, 4);
+      await tester.tap(find.text('DeepSeek-V4-Pro'));
+      await pumpFrames(tester, 6);
+      expect(find.byTooltip('在模型列表中隐藏'), findsNWidgets(2));
+      await tester.tap(find.byTooltip('在模型列表中隐藏').last);
+      await tester.pump();
+      expect(app.read(hiddenModelsProvider('mirror')), ['deepseek-v4-pro']);
+      expect(app.read(hiddenModelsProvider('deepseek-official')), isEmpty);
+      await tester.tap(find.byTooltip('返回'));
+      await pumpFrames(tester, 6);
+      await tester.tap(find.text('在搜索中找回已隐藏的模型'));
+      await pumpFrames(tester, 6);
+      await tester.enterText(find.byKey(const ValueKey('model-search')), 'mirror');
+      await tester.pump();
+      await tester.tap(find.byTooltip('在模型列表中显示'));
+      await tester.tap(find.byTooltip('返回'));
+      await pumpFrames(tester, 6);
+      expect(app.read(hiddenModelsProvider('mirror')), isEmpty);
+      expect(find.text('V4 Pro'), findsOneWidget);
+      expect(_picked(tester, harness), original);
+    });
+
     testWidgets('search spans channels, clears and returns to the browsed channel without picking', (tester) async {
       final harness = await _openSheet(tester, _harness(multiCatalog));
       await tester.tap(find.text('OpenRouter'));

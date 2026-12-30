@@ -86,6 +86,40 @@ List<ChatRow> check(
 }
 
 void main() {
+  test('#789 hiding reasoning removes empty rows and keeps images and interrupted messages', () {
+    final cache = ChatRowsCache();
+    const items = [
+      AssistantChatItem(id: 'thought', seq: 1, text: '', reasoning: 'reason'),
+      AssistantChatItem(id: 'tag', seq: 2, text: '<thinking>tagged</thinking>', reasoning: ''),
+      AssistantChatItem(id: 'stop', seq: 3, text: '', reasoning: 'partial', interrupted: true),
+      AssistantChatItem(id: 'done', seq: 4, text: 'answer', reasoning: 'analysis'),
+    ];
+    final state = ChatState(loading: false, items: items);
+    List<String> ids(List<ChatRow> rows) => [for (final row in rows.whereType<AssistantRow>()) row.item.id];
+    expect(ids(cache.update(state, foldTurns: false)), hasLength(4));
+    expect(ids(cache.update(state, foldTurns: false, hideReasoning: true)), ['stop', 'done']);
+    expect(cache.index, hasLength(2));
+    expect(ids(cache.update(state, foldTurns: false)), hasLength(4));
+    final images = deriveRows(items: items, hideReasoning: true, hasReplyImages: (key) => key == 'thought');
+    expect(ids(images), ['thought', 'stop', 'done']);
+  });
+
+  test('#789 hidden reasoning keeps the live indicator until an answer takes its place', () {
+    final cache = ChatRowsCache();
+    AssistantChatItem project(String text, {required bool streaming}) {
+      final state = ChatState(
+        loading: false,
+        running: streaming,
+        items: [AssistantChatItem(id: 'live', text: text, reasoning: 'analysis', streaming: streaming)],
+      );
+      return cache.update(state, foldTurns: true, hideReasoning: true).whereType<AssistantRow>().single.item;
+    }
+
+    expect(project('', streaming: true).streaming, isTrue);
+    expect(project('partial', streaming: true).text, 'partial');
+    expect(project('answer', streaming: false).text, 'answer');
+  });
+
   test('detail mode splits large text batches into lazy rows and preserves image strips', () {
     final cache = ChatRowsCache();
     final state = ChatState(

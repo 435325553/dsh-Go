@@ -698,6 +698,7 @@ class ToolDetail extends StatelessWidget {
           );
         }
       }
+      if (item.name == 'web_search') sections.add(const WebSearchSettingsLink());
     } else if (item.status == ToolStatus.denied) {
       section(
         resultTitle,

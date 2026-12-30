@@ -567,7 +567,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
     fun isEnabled(): Boolean = switchedOn(app)
 
     /** Off stops control tasks after any in-flight keeper settings write; diagnostics keeps its transport.
-     * On needs an engine restart (the UI does it); the rebind gap never holds this switch.
+     * On needs an engine restart (the UI does it).
      */
     fun setEnabled(enabled: Boolean): Boolean {
         synchronized(keeperSwitchLock) {
@@ -1409,6 +1409,7 @@ class PhoneControl private constructor(private val app: Context) : PhoneEnv, Con
         enabled = isEnabled(),
         a11yConnected = PhoneA11yService.isConnected(),
         a11yKeeperGranted = A11yKeeper.granted(app),
+        a11yListed = { PhoneA11yService.isEnabled(app) },
         appVisible = AppVisibility.visible,
         hasSinks = sinks.isNotEmpty(),
         settingsObserving = settingsObservers.isNotEmpty(),
@@ -1666,15 +1667,17 @@ internal fun phoneNeedsPeriodicTick(
     enabled: Boolean,
     a11yConnected: Boolean,
     a11yKeeperGranted: Boolean,
+    a11yListed: () -> Boolean,
     appVisible: Boolean,
     hasSinks: Boolean,
     settingsObserving: Boolean,
 ): Boolean {
     if (hasActiveOwner) return true
     if (backgroundHeldSlots > 0 || hasParkedDisplays) return true
-    if (enabled && !a11yConnected && a11yKeeperGranted) return true
     if (enabled && appVisible && hasSinks && settingsObserving) return true
-    return false
+    // A listed but unbound service is waiting on Android, not a write to retry.
+    // The settings observer wakes the keeper if the entry actually disappears.
+    return enabled && !a11yConnected && a11yKeeperGranted && !a11yListed()
 }
 
 /** Strip a stale capacity block; never splice a new limit into old effective/held facts. */

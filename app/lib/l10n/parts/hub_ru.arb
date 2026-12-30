@@ -340,6 +340,9 @@
   "hubPanelRemember": "Запомнить",
   "hubSettingsLiveProcessCount": "Число видимых шагов при генерации",
   "hubSettingsLiveProcessCountHint": "Оставьте последние завершённые шаги, а предыдущие сверните в одну строку. Введите 0, чтобы видеть только текущие шаги и ответ.",
+  "hubSettingsHideInlineThinking": "Скрыть рассуждения в чате",
+  "hubSettingsHideInlineThinkingHint": "Скрывает блоки рассуждений. Ответы, вызовы инструментов и запросы подтверждения остаются видны.",
+  "hubSettingsThinkingHiddenByHost": "Файл ui.json на хосте уже скрывает рассуждения. Этот переключатель сохраняет настройку устройства.",
   "hubSessionSearchLoaded": "Поиск в загруженных сообщениях",
   "hubSessionSearchLoadedEmpty": "В загруженных вопросах и ответах совпадений нет."
 }

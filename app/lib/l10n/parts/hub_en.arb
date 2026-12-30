@@ -444,6 +444,9 @@
   "hubPanelRemember": "Remember",
   "hubSettingsLiveProcessCount": "Steps to keep visible while generating",
   "hubSettingsLiveProcessCountHint": "Keep the most recent completed steps and fold earlier ones into one row. Enter 0 to show only active steps and the answer.",
+  "hubSettingsHideInlineThinking": "Hide inline reasoning",
+  "hubSettingsHideInlineThinkingHint": "Hide reasoning bubbles while keeping replies, tool steps and approvals visible.",
+  "hubSettingsThinkingHiddenByHost": "The host’s ui.json already hides reasoning. This switch saves your local preference.",
   "hubSessionSearchLoaded": "Search loaded messages",
   "hubSessionSearchLoadedEmpty": "No matches in the loaded questions and replies."
 }

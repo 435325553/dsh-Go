@@ -333,5 +333,8 @@
   "shellAgentHideHere": "この端末でのみ非表示",
   "shellAgentHiddenHere": "この端末で非表示",
   "shellAgentUnhide": "再表示",
-  "shellAgentDeleteConfirm": "ホストの Claude 履歴からこの会話とサブエージェントの記録を削除します。同じホストのすべての端末に反映され、ここからは元に戻せません。"
+  "shellAgentDeleteConfirm": "ホストの Claude 履歴からこの会話とサブエージェントの記録を削除します。同じホストのすべての端末に反映され、ここからは元に戻せません。",
+  "shellAgentInUseHint": "ホストでこのチャットを使用中です。セッションを終了すると履歴を管理できます。",
+  "shellAgentCurrentHint": "この履歴を管理するには、別のチャットに切り替えてください。",
+  "shellAgentLocalOnlyHint": "ホストでアーカイブや削除はできません。この端末で非表示にしてもホストに履歴が残ります。"
 }

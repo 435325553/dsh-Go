@@ -131,6 +131,27 @@ void main() {
 
   const sheet = Scaffold(body: A11yRestoreSheet());
 
+  testWidgets('#1329 a granted but unbound service can be reopened without repeating the grant', (tester) async {
+    final n = native(granted: true);
+    n.status['a11y'] = {'enabled': true, 'serviceConnected': false};
+    await pumpPhone(tester, sheet, native: n);
+    final reopen = find.byKey(const Key('a11y-restore-open-settings'));
+    expect(reopen, findsOneWidget);
+    expect(find.textContaining('服务未连接'), findsOneWidget);
+    expect(find.byKey(const Key('a11y-restore-grant')), findsNothing);
+    expect(n.callsOf('openAccessibilitySettings'), isEmpty);
+    await tester.tap(reopen);
+    await settlePhone(tester);
+    expect(n.callsOf('openAccessibilitySettings'), hasLength(1));
+    expect(n.callsOf('grantSecureSettings'), isEmpty);
+    expect(n.callsOf('setEnabled'), isEmpty);
+    n.status['a11y'] = {'enabled': true, 'serviceConnected': true};
+    await leaveAndResume(tester);
+    expect(reopen, findsNothing);
+    expect(find.textContaining('服务未连接'), findsNothing);
+    expect(n.callsOf('openAccessibilitySettings'), hasLength(1));
+  });
+
   for (final sdk in [31, 33, 34]) {
     testWidgets('#1476 setup on SDK $sdk uses an available channel and refreshes without granting', (tester) async {
       final hasDisplay = sdk >= 34;

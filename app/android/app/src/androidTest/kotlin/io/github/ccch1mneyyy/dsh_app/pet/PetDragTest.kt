@@ -12,17 +12,23 @@ class PetDragTest : InstrumentationTestCase() {
     fun testPetFlingRight() = drag(companion = false, direction = 1)
     fun testCompanionFlingLeft() = drag(companion = true, direction = -1)
 
-    private fun drag(companion: Boolean, direction: Int) {
+    fun testPetMovesEvenWithoutIntermediateMove() = drag(companion = false, direction = -1, steps = listOf(0, 6))
+    fun testCompanionCrossesSlopOnRelease() = drag(companion = true, direction = 1, steps = listOf(0, 0, 6))
+    fun testShortReleaseStillPokes() = drag(companion = true, direction = 1, steps = listOf(0, 0))
+
+    private fun drag(companion: Boolean, direction: Int, steps: List<Int> = (0..6).toList()) {
         var drop = WindowPos(0, 0)
-        var speed = 0f
+        var speed: Float? = null
+        var starts = 0
+        var pokes = 0
         instrumentation.runOnMainSync {
             val context = instrumentation.targetContext
             val view = PetView(context, object : PetView.Listener {
-                override fun onDragStart() {}
+                override fun onDragStart() { starts++ }
                 override fun onDrag(dx: Int, dy: Int) { drop = WindowPos(dx, dy) }
                 override fun onDragEnd(velocityX: Float) { speed = velocityX }
                 override fun onDragCancel() {}
-                override fun onPoke(leftHalf: Boolean, x: Float, y: Float) {}
+                override fun onPoke(leftHalf: Boolean, x: Float, y: Float) { pokes++ }
                 override fun onTap(leftHalf: Boolean) {}
                 override fun onLongPress(rawX: Float?, rawY: Float?) {}
                 override fun onMenuMove(rawX: Float, rawY: Float) {}
@@ -32,17 +38,17 @@ class PetDragTest : InstrumentationTestCase() {
             })
             if (companion) view.setCompanion(View(context), CompanionFloatGeometry(320, 320))
             val down = SystemClock.uptimeMillis()
-            for (step in 0..6) {
-                val action = when (step) {
+            for ((index, step) in steps.withIndex()) {
+                val action = when (index) {
                     0 -> MotionEvent.ACTION_DOWN
-                    6 -> MotionEvent.ACTION_UP
+                    steps.lastIndex -> MotionEvent.ACTION_UP
                     else -> MotionEvent.ACTION_MOVE
                 }
                 val raw = 500f + direction * step * 40f
                 // The window catches up after an animation. The finger still moves forward
                 // on screen, while its position within the moving view heads the other way.
                 val local = 160f + direction * (3 - step) * 28f
-                val event = MotionEvent.obtain(down, down + step * 12L, action, raw, 120f + step * 8, 0)
+                val event = MotionEvent.obtain(down, down + index * 12L, action, raw, 120f + step * 8, 0)
                 try {
                     event.offsetLocation(local - raw, 0f)
                     view.onTouchEvent(event)
@@ -52,7 +58,18 @@ class PetDragTest : InstrumentationTestCase() {
                 }
             }
         }
+        if (steps.last() == 0) {
+            assertEquals(1, pokes)
+            assertEquals(0, starts)
+            assertNull(speed)
+            return
+        }
+        assertEquals(0, pokes)
+        assertEquals(1, starts)
         assertEquals("release speed $speed", WindowPos(direction * 240, 48), drop)
-        assertTrue("fling followed the moving window ($speed)", direction * speed >= EdgeSnap.FLING_PX_PER_S)
+        assertNotNull(speed)
+        if (steps.size == 7) {
+            assertTrue("fling followed the moving window ($speed)", direction * speed!! >= EdgeSnap.FLING_PX_PER_S)
+        }
     }
 }

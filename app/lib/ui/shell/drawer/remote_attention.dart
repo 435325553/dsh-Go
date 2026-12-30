@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../../state/agent_backend_state.dart';
+import '../../../state/agent_live_state.dart';
 import '../../../state/remote_attention_state.dart';
 import '../../../state/remote_web_state.dart';
 import '../../../state/sessions_state.dart';
@@ -16,6 +17,8 @@ import 'drawer_actions.dart' show copySessionId;
 
 bool _current(WidgetRef ref, RemoteHostSession session) =>
     identical(liveRemoteSession(ref.read(remoteAttentionConnectionProvider), RemoteAttentionInbox.capability), session);
+
+typedef _InboxTarget = ({RemoteAttentionItem item, AgentLiveSession? agent});
 
 class RemoteAttentionRow extends ConsumerWidget {
   const RemoteAttentionRow({super.key, required this.onClose});
@@ -40,14 +43,25 @@ class RemoteAttentionRow extends ConsumerWidget {
           ? const Icon(AppIcons.warning)
           : Text(items == null ? '…' : '${items.length}'),
       onTap: () async {
-        final id = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => _Inbox(session)));
-        if (id == null || !context.mounted || !_current(ref, session)) return;
-        // Selecting the already focused DSH conversation won't fire the
-        // shell's usual on-change listener when an external engine is open.
-        if (ref.read(activeAgentBackendProvider) != null) {
-          unawaited(ref.read(agentBackendChoiceProvider.notifier).select(null));
+        final target = await Navigator.of(context).push<_InboxTarget>(MaterialPageRoute(builder: (_) => _Inbox(session)));
+        if (target == null || !context.mounted || !_current(ref, session)) return;
+        if (target.agent case final agent?) {
+          unawaited(ref.read(agentBackendChoiceProvider.notifier).select(agent.backendId));
+          final summary = AgentSessionSummary(
+            id: agent.sessionId,
+            cwd: agent.cwd,
+            title: agent.title ?? target.item.title,
+            model: agent.model,
+          );
+          unawaited(ref.read(agentChatProvider.notifier).resume(summary, attachOnly: true));
+        } else {
+          // Selecting the focused DSH chat won't fire the shell's usual
+          // on-change listener when an external engine is open.
+          if (ref.read(activeAgentBackendProvider) != null) {
+            unawaited(ref.read(agentBackendChoiceProvider.notifier).select(null));
+          }
+          ref.read(currentSessionProvider.notifier).select(target.item.sessionId);
         }
-        ref.read(currentSessionProvider.notifier).select(id);
         onClose();
       },
     );
@@ -101,6 +115,21 @@ class _Inbox extends ConsumerWidget {
     }
   }
 
+  // Remote prefixes its IDs with the adapter. The agent Host supplies the
+  // actual start directory; an inbox workspace label is only a display name.
+  AgentLiveSession? _liveAgent(WidgetRef ref, RemoteAttentionItem item) {
+    if (item.mode != 'agent') return null;
+    final prefix = switch (item.backend) {
+      'codex' => 'codex',
+      'acp' => item.adapter,
+      _ => null,
+    };
+    if (prefix == null) return null;
+    final backend = item.backend == 'acp' ? 'acp:$prefix' : prefix;
+    final live = ref.watch(agentLiveProvider).asData?.value;
+    return live?.where((s) => s.backendId == backend && '$prefix:${s.sessionId}' == item.sessionId).firstOrNull;
+  }
+
   Widget _tile(BuildContext context, WidgetRef ref, RemoteAttentionItem item) {
     final l = context.l10n;
     final (status, icon) = switch (item.status) {
@@ -117,7 +146,8 @@ class _Inbox extends ConsumerWidget {
       'ds-bot' => 'DS Bot',
       _ => item.backend,
     };
-    final canOpen = item.isDshChat && session.hasDsh;
+    final agent = _liveAgent(ref, item);
+    final canOpen = agent != null || item.isDshChat && session.hasDsh;
     final info = [status, backend, if (item.workspace?.isNotEmpty ?? false) item.workspace].join(' · ');
     return ListTile(
       key: ValueKey(item.id),
@@ -134,7 +164,7 @@ class _Inbox extends ConsumerWidget {
       ),
       onTap: canOpen
           ? () {
-              if (_current(ref, session)) Navigator.pop(context, item.sessionId);
+              if (_current(ref, session)) Navigator.pop(context, (item: item, agent: agent));
             }
           : null,
       trailing: Row(
@@ -146,16 +176,15 @@ class _Inbox extends ConsumerWidget {
               tooltip: l.remoteAttentionRead,
               onPressed: () => _read(context, ref, [item]),
             ),
-          if (!canOpen)
+          if (!canOpen || agent != null)
             IconButton(
               icon: const Icon(AppIcons.copy),
               tooltip: l.shellCopySessionId,
               onPressed: () {
                 if (_current(ref, session)) unawaited(copySessionId(context, item.sessionId));
               },
-            )
-          else
-            const Icon(AppIcons.disclosure),
+            ),
+          if (canOpen) const Icon(AppIcons.disclosure),
         ],
       ),
     );

@@ -26,6 +26,7 @@ import '../../state/plugins_state.dart';
 import '../../state/quick_panel_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
+import '../../ui_config/ui_config.dart' show UiHideItem, uiHiddenProvider;
 import '../../state/slim_mode_state.dart';
 import '../../state/system_actions_state.dart';
 import '../../state/ui_mode_state.dart';
@@ -343,6 +344,16 @@ class SettingsScreen extends ConsumerWidget {
                 value: settings.expandProcessDetails,
                 onChanged: (v) => unawaited(notifier.setExpandProcessDetails(v)),
               ),
+            SettingsSwitchTile(
+              icon: AppIcons.hideSecret,
+              tint: SettingsHues.appearance,
+              spot: Spots.hideInlineThinking,
+              subtitle: ref.watch(uiHiddenProvider(UiHideItem.reasoningDetails))
+                  ? l10n.hubSettingsThinkingHiddenByHost
+                  : null,
+              value: settings.hideInlineThinking,
+              onChanged: (v) => unawaited(notifier.setHideInlineThinking(v)),
+            ),
             SettingsSwitchTile(
               icon: AppIcons.scrollToTop,
               tint: SettingsHues.appearance,

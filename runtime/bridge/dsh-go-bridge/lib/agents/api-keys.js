@@ -404,7 +404,7 @@ function piView() {
 const piRouteUrl = url => String(url).replace(/^http:\/\/127\.0\.0\.1:\d+(?=\/gw\/c-[0-9a-f]{8}(?:\/|$))/, 'gateway:');
 
 /** Adds or replaces the hub-owned provider `dsh-go-<id>`. */
-export function putPiEndpoint({ id, name, key, url, api, models }) {
+export function putPiEndpoint({ id, name, key, url, api, models, upstreamUrl = url }) {
   if (typeof key !== 'string' || !key) throw new AgentError('missing-key', 'the channel API key is missing on this host');
   const file = piModelsFile();
   const data = readPiJson(file);
@@ -413,8 +413,18 @@ export function putPiEndpoint({ id, name, key, url, api, models }) {
   // Pi users can enrich model ids locally. Carry only model metadata, not
   // credentials, request headers or routing overrides from the previous row.
   const previous = new Map();
+  // A gateway exposes a local URL. Match the configured upstream, not that
+  // URL or a model name shared by unrelated providers.
+  const upstream = upstreamUrl.replace(/\/$/, '');
+  for (const [provider, config] of Object.entries(data.providers ?? {})) {
+    if (provider.startsWith(PI_OWNED) || !Array.isArray(config?.models)) continue;
+    if (typeof config.baseUrl !== 'string' || config.baseUrl.replace(/\/$/, '') !== upstream) continue;
+    for (const row of config.models) {
+      if (row?.id && (row.api ?? config.api) === api) previous.set(row.id, row);
+    }
+  }
   if (old?.api === api && piRouteUrl(old.baseUrl) === piRouteUrl(baseUrl) && Array.isArray(old.models)) {
-    for (const row of old.models) if (row?.id) previous.set(row.id, row);
+    for (const row of old.models) if (row?.id) previous.set(row.id, { ...previous.get(row.id), ...row });
   }
   const entries = models.map(id => {
     const { name, reasoning, input, contextWindow, maxTokens, cost, thinkingLevelMap } = previous.get(id) ?? {};

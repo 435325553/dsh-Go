@@ -136,8 +136,11 @@ class CompanionAlwaysOnOwner {
     final generation = ++_generation;
     _release();
     unawaited(overlay.companionMode(enabled: next.enabled && next.running, name: _name));
-    if (!next.enabled || !next.running) return;
-    _opening = _start(generation).catchError((Object error) async {
+    if (next.enabled && next.running) _open(generation);
+  }
+
+  void _open(int generation) {
+    _opening = _start(generation).catchError((Object _) async {
       if (!_closed && generation == _generation) {
         await channel.reportFailure('companion_unavailable');
       }
@@ -160,10 +163,11 @@ class CompanionAlwaysOnOwner {
       }
     });
     _packChanges = store.revisions.listen((_) {
-      if (_closed || !_status.enabled || !_status.running) return;
-      final next = ++_generation;
-      _release();
-      _opening = _start(next).catchError((Object _) => channel.reportFailure('companion_unavailable'));
+      // Revisions bracket every edit, including deleting an unrelated shelved
+      // character. Only beforeChanges retires the active reader in between.
+      if (generation == _generation) return;
+      _stopWatchingPack();
+      _open(_generation);
     });
     final identity = await store.characterIdentity();
     if (_closed || generation != _generation) return;
@@ -461,6 +465,10 @@ class CompanionAlwaysOnOwner {
 
   void _release() {
     _retireLease();
+    _stopWatchingPack();
+  }
+
+  void _stopWatchingPack() {
     _packChanges?.cancel();
     _packChanges = null;
     _removeBeforePack?.call();

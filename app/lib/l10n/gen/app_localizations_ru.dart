@@ -21,7 +21,7 @@ class L10nRu extends L10n {
 
   @override
   String get a11yRestoreNotice =>
-      'После включения специальные возможности будут включаться обратно, если отключить их в системных настройках. Чтобы остановить управление телефоном, выключите его в DSH Go.';
+      'Если сервис DSH Go исчезнет из списка включённых специальных возможностей, приложение попытается добавить его снова. Общий системный переключатель не изменится. Чтобы остановить управление телефоном, отключите его в DSH Go.';
 
   @override
   String get a11yRestoreForceStop => 'После принудительной остановки откройте DSH Go снова, чтобы восстановить службу.';
@@ -3515,6 +3515,10 @@ class L10nRu extends L10n {
 
   @override
   String get agentGatewayFallback => 'Модель шлюза при отсутствии совпадения';
+
+  @override
+  String get agentPiNoLevels =>
+      'Pi не передал уровни рассуждения для этой модели канала. Проверьте настройки рассуждения модели в файле Pi models.json на хосте.';
 
   @override
   String get agentCustomTitle => 'Свои агенты';
@@ -15290,6 +15294,16 @@ class L10nRu extends L10n {
   String get engineProviderRetryInvalid => 'Введите 0 или положительное целое число';
 
   @override
+  String get engineModelOffValue => 'Значение при отключённом рассуждении';
+
+  @override
+  String get engineModelOffHint =>
+      'Оставьте поле пустым для значения по умолчанию. Очистите его, если совместимый с OpenAI API отклоняет значение off для reasoning_effort.';
+
+  @override
+  String get engineSearchViewSettings => 'Настройки службы поиска';
+
+  @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
 
   @override
@@ -16308,9 +16322,6 @@ class L10nRu extends L10n {
   String get featuresScheduleCreated => 'Создано';
 
   @override
-  String get featuresSchedulesRefresh => 'Обновить список автоматизаций';
-
-  @override
   String get featuresSchedulesReadFailed => 'Не удалось загрузить автоматизации';
 
   @override
@@ -16724,6 +16735,22 @@ class L10nRu extends L10n {
 
   @override
   String get featuresSkillsRefresh => 'Обновить список навыков';
+
+  @override
+  String get featuresHostDefault => 'По умолчанию на хосте';
+
+  @override
+  String get featuresPresetSetHostDefault => 'Использовать по умолчанию на хосте';
+
+  @override
+  String get featuresPresetHostOnlyHint =>
+      'Этот профиль предназначен для отдельного режима. Если сделать его основным на хосте, новые обычные чаты будут использовать первый профиль из своего списка.';
+
+  @override
+  String get featuresPresetHostDefaultSet => 'Профиль по умолчанию на хосте обновлён';
+
+  @override
+  String get featuresSchedulesRefresh => 'Обновить список автоматизаций';
 
   @override
   String get feelSection => 'Звуки и тактильный отклик';
@@ -19563,6 +19590,17 @@ class L10nRu extends L10n {
   @override
   String get hubSettingsLiveProcessCountHint =>
       'Оставьте последние завершённые шаги, а предыдущие сверните в одну строку. Введите 0, чтобы видеть только текущие шаги и ответ.';
+
+  @override
+  String get hubSettingsHideInlineThinking => 'Скрыть рассуждения в чате';
+
+  @override
+  String get hubSettingsHideInlineThinkingHint =>
+      'Скрывает блоки рассуждений. Ответы, вызовы инструментов и запросы подтверждения остаются видны.';
+
+  @override
+  String get hubSettingsThinkingHiddenByHost =>
+      'Файл ui.json на хосте уже скрывает рассуждения. Этот переключатель сохраняет настройку устройства.';
 
   @override
   String get hubSessionSearchLoaded => 'Поиск в загруженных сообщениях';
@@ -23247,7 +23285,8 @@ class L10nRu extends L10n {
   String get phoneControlAccessibilityReady => 'Может читать экран и выполнять нажатия';
 
   @override
-  String get phoneControlAccessibilityReconnect => 'Служба включена. Ожидание подключения к системе.';
+  String get phoneControlAccessibilityReconnect =>
+      'Сервис включён, но не подключён. Если связь не появится, выключите и снова включите его в настройках системы.';
 
   @override
   String get phoneControlAccessibilityHint => 'Нужна для чтения экрана и нажатий';
@@ -33226,6 +33265,16 @@ class L10nRu extends L10n {
       'Чат и записи его субагентов будут удалены из истории Claude на хосте. Изменение затронет все подключённые устройства. Отменить его здесь нельзя.';
 
   @override
+  String get shellAgentInUseHint => 'Хост ещё использует этот чат. Завершите сеанс, чтобы управлять историей.';
+
+  @override
+  String get shellAgentCurrentHint => 'Переключитесь на другой чат для управления этой записью истории.';
+
+  @override
+  String get shellAgentLocalOnlyHint =>
+      'Архивация и удаление недоступны. Если скрыть чат на этом устройстве, он останется на хосте.';
+
+  @override
   String get skydiveTitle => 'Skydive';
 
   @override
@@ -40197,6 +40246,9 @@ class L10nRu extends L10n {
 
   @override
   String get tavernExcludeCacheTrim => 'Освобождено место в окне кэша';
+
+  @override
+  String get tavernLive2dLoadFailed => 'Не удалось загрузить Live2D. Пока отображается статичная картинка.';
 
   @override
   String get tavernPacks => 'Игровые пакеты';

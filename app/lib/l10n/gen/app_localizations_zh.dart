@@ -19,7 +19,7 @@ class L10nZh extends L10n {
   String get a11yRestoreNeedsGrant => '需要授权';
 
   @override
-  String get a11yRestoreNotice => '开启后，在系统设置里关掉无障碍会被自动打开；要关闭手机操控，请在 DSH Go 里关。';
+  String get a11yRestoreNotice => '服务从启用列表中消失时，应用会尝试补回自己的无障碍服务，不改系统总开关。要关闭手机操控，请在 DSH Go 里关。';
 
   @override
   String get a11yRestoreForceStop => '被强制停止后，重新打开 DSH Go 才能恢复。';
@@ -3274,6 +3274,9 @@ class L10nZh extends L10n {
 
   @override
   String get agentGatewayFallback => '未匹配时使用的网关模型';
+
+  @override
+  String get agentPiNoLevels => 'Pi 没有返回这个渠道模型的思考档位。可在主机的 Pi models.json 中检查模型的推理设置。';
 
   @override
   String get agentCustomTitle => '自定义 Agent';
@@ -14000,6 +14003,15 @@ class L10nZh extends L10n {
   String get engineProviderRetryInvalid => '请输入 0 或正整数';
 
   @override
+  String get engineModelOffValue => '不思考时的参数值';
+
+  @override
+  String get engineModelOffHint => '留空使用协议默认值。OpenAI 兼容接口若拒绝 reasoning_effort 为 off，清空此项即可。';
+
+  @override
+  String get engineSearchViewSettings => '查看搜索服务设置';
+
+  @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
 
   @override
@@ -14969,9 +14981,6 @@ class L10nZh extends L10n {
   String get featuresScheduleCreated => '已创建';
 
   @override
-  String get featuresSchedulesRefresh => '刷新自动化任务';
-
-  @override
   String get featuresSchedulesReadFailed => '没能读取自动化任务';
 
   @override
@@ -15278,6 +15287,21 @@ class L10nZh extends L10n {
 
   @override
   String get featuresSkillsRefresh => '刷新技能列表';
+
+  @override
+  String get featuresHostDefault => '主机默认';
+
+  @override
+  String get featuresPresetSetHostDefault => '设为主机默认';
+
+  @override
+  String get featuresPresetHostOnlyHint => '此预设用于专用入口。设为主机默认后，普通新对话仍会使用可选列表中的第一个预设。';
+
+  @override
+  String get featuresPresetHostDefaultSet => '已更新主机默认预设';
+
+  @override
+  String get featuresSchedulesRefresh => '刷新自动化任务';
 
   @override
   String get feelSection => '声音与触感';
@@ -17905,6 +17929,15 @@ class L10nZh extends L10n {
 
   @override
   String get hubSettingsLiveProcessCountHint => '保留最近完成的步骤，较早的收进一行。填 0 只显示进行中的步骤和回答。';
+
+  @override
+  String get hubSettingsHideInlineThinking => '隐藏行内思考';
+
+  @override
+  String get hubSettingsHideInlineThinkingHint => '隐藏对话里的思考气泡，保留正文、工具步骤和审批。';
+
+  @override
+  String get hubSettingsThinkingHiddenByHost => '主机的 ui.json 已隐藏思考气泡。此开关保存本机偏好。';
 
   @override
   String get hubSessionSearchLoaded => '查找已加载的消息';
@@ -21401,7 +21434,7 @@ class L10nZh extends L10n {
   String get phoneControlAccessibilityReady => '能看屏幕、帮你点按了';
 
   @override
-  String get phoneControlAccessibilityReconnect => '开关已打开，正在等待系统连接服务。';
+  String get phoneControlAccessibilityReconnect => '开关已打开，服务未连接。若持续如此，请在系统设置中关闭再开启此服务。';
 
   @override
   String get phoneControlAccessibilityHint => '看屏幕和点按都靠它';
@@ -30339,6 +30372,15 @@ class L10nZh extends L10n {
   String get shellAgentDeleteConfirm => '将从主机上的 Claude 历史中删除这条对话和它的子代理记录。使用同一主机的设备都会受到影响，无法在这里撤销。';
 
   @override
+  String get shellAgentInUseHint => '主机仍在使用这条对话。结束会话后再管理历史记录。';
+
+  @override
+  String get shellAgentCurrentHint => '先切换到其他对话，再管理这条历史记录。';
+
+  @override
+  String get shellAgentLocalOnlyHint => '主机未提供归档或删除功能。在本机隐藏会保留主机上的记录。';
+
+  @override
   String get skydiveTitle => 'Skydive';
 
   @override
@@ -36875,6 +36917,9 @@ class L10nZh extends L10n {
 
   @override
   String get tavernExcludeCacheTrim => '为缓存窗口预留空间';
+
+  @override
+  String get tavernLive2dLoadFailed => 'Live2D 加载失败，暂时显示静态形象。';
 
   @override
   String get tavernPacks => '玩法包';

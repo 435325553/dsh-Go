@@ -140,7 +140,7 @@ function stage(float = true, fetcher, devices = {}) {
     actionStart(name) { return life.actions.get(name)?.start; },
     setMood(m) { life.mood = m; },
     relax(now) { relaxEmotion(now); },
-    state() { return { mood: life.mood, emotion: life.emotion, actions: [...life.actions.keys()], disposed: floatDisposed }; }
+    state() { return { mood: life.mood, emotion: life.emotion, actions: [...life.actions.keys()], disposed: stageDisposed }; }
   };
 })();`), context, { timeout: 1000 });
   return { api: context.harness, command: value => window.stage.command(value), debug: () => window.stage.debug(), canvas, elements, model,

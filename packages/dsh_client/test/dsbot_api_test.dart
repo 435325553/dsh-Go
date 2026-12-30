@@ -494,6 +494,18 @@ void main() {
     expect(plain.data, isNull);
   });
 
+  test('#4381 default characters agree with DS Bot for ASCII, Unicode and surrogate pairs', () {
+    expect(dsBotDefaultShape('s1'), 'acorn');
+    expect(dsBotDefaultShape('s2'), 'cloud');
+    expect(dsBotDefaultShape('m1'), 'octopus');
+    expect(dsBotDefaultShape('b2'), 'moon');
+    expect(dsBotDefaultShape('01JB7Q8XYZ'), 'cloud');
+    expect(dsBotDefaultShape('019a1b2c-3d4e-7f80-9abc-def012345678'), 'sprout');
+    expect(dsBotDefaultShape('会话'), 'star');
+    expect(dsBotDefaultShape('🐳x'), 'bunny');
+    expect(dsBotDefaultShape(''), 'gumdrop');
+  });
+
   test('a Bot without a color gets the one DS Bot picks from its id', () {
     // Values from DS Bot's own `defaultColor` / `fnv1a` (src/client/characters.js) in Node.
     const expected = {

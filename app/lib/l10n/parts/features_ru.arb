@@ -296,7 +296,6 @@
   "featuresZoneBrisbane": "Брисбен",
   "featuresZonePerth": "Перт",
   "featuresScheduleCreated": "Создано",
-  "featuresSchedulesRefresh": "Обновить список автоматизаций",
   "featuresSchedulesReadFailed": "Не удалось загрузить автоматизации",
   "featuresSchedulesEmpty": "Автоматизаций пока нет",
   "featuresSchedulesEmptyHint": "Отправляется в чат и выполняется автоматически по расписанию",
@@ -382,5 +381,10 @@
   "featuresSkillImport": "Импорт навыков",
   "featuresSkillImportHint": "Выберите SKILL.md с полем name или профиль .dshgo с навыками.",
   "featuresSkillRead": "Открыть SKILL.md",
-  "featuresSkillsRefresh": "Обновить список навыков"
+  "featuresSkillsRefresh": "Обновить список навыков",
+  "featuresHostDefault": "По умолчанию на хосте",
+  "featuresPresetSetHostDefault": "Использовать по умолчанию на хосте",
+  "featuresPresetHostOnlyHint": "Этот профиль предназначен для отдельного режима. Если сделать его основным на хосте, новые обычные чаты будут использовать первый профиль из своего списка.",
+  "featuresPresetHostDefaultSet": "Профиль по умолчанию на хосте обновлён",
+  "featuresSchedulesRefresh": "Обновить список автоматизаций"
 }

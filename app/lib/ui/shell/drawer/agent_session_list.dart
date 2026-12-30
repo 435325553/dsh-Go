@@ -490,7 +490,16 @@ class _AgentSessionDrawerListState extends ConsumerState<AgentSessionDrawerList>
     final rename = agentRenameAction(context, ref);
     Widget tile(AgentSessionRow row, {required bool folder}) {
       final saved = !row.current && !live.containsKey(row.session.id);
+      String? removalHint;
+      if (row.current) {
+        removalHint = l10n.shellAgentCurrentHint;
+      } else if (!saved) {
+        removalHint = l10n.shellAgentInUseHint;
+      } else if (!canArchive && !canDelete) {
+        removalHint = l10n.shellAgentLocalOnlyHint;
+      }
       return AgentSessionTile(
+        removalHint: removalHint,
         key: ValueKey(row.session.id),
         row: row,
         folder: folder,
@@ -616,6 +625,7 @@ class AgentSessionTile extends StatelessWidget {
     this.onArchive,
     this.onHide,
     this.onDelete,
+    this.removalHint,
     this.folder = true,
   });
 
@@ -625,6 +635,7 @@ class AgentSessionTile extends StatelessWidget {
   final Future<void> Function()? onArchive;
   final Future<void> Function()? onHide;
   final Future<void> Function()? onDelete;
+  final String? removalHint;
 
   /// Whether the second line names the folder.
   final bool folder;
@@ -644,7 +655,15 @@ class AgentSessionTile extends StatelessWidget {
         context: context,
         builder: (dialog) => AlertDialog(
           title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-          content: SelectableText(row.session.id),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(row.session.id),
+              if (removalHint case final hint?) ...[const SizedBox(height: 8), Text(hint)],
+            ],
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog), child: Text(l10n.commonCancel)),
             if (onRename != null)

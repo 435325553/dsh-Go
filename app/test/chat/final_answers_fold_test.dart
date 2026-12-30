@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
+import 'package:dsh_app/ui/chat/agent/agent_images.dart';
 import 'package:dsh_app/ui/chat/agent_chat_list.dart';
 import 'package:dsh_app/ui/chat/chat_list.dart';
 import 'package:dsh_app/ui/chat/chat_rows.dart';
@@ -62,6 +63,42 @@ void main() {
     expect(cache.onlyDraftChanged, isTrue);
     expect(_visibleText(next), ['hello world']);
     expect(_visibleText(cache.update(first, foldTurns: true)), ['update', 'hello']);
+  });
+
+  testWidgets('#789 external replies keep images even with no text or with reasoning hidden', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final transcript = AgentTranscript()
+      ..reset([
+        for (var i = 1; i <= 2; i++)
+          {
+            'type': 'assistant.message',
+            'attemptId': 'attempt-$i',
+            'seq': i,
+            'blocks': [
+              if (i == 2) {'type': 'reasoning', 'text': 'thinking'},
+            ],
+            'images': [
+              {'id': 'picture-$i'},
+            ],
+          },
+      ]);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: AgentChatList(items: transcript.items, turns: const [], transcript: transcript, running: false),
+        ),
+        overrides: [...ChatHarness().overrides, agentImageProvider.overrideWith((ref, key) async => null)],
+      ),
+    );
+    await pumpFrames(tester);
+    List<String> imageIds() => [
+      for (final strip in tester.widgetList<AgentImageStrip>(find.byType(AgentImageStrip))) strip.images.single.id,
+    ];
+    expect(imageIds(), unorderedEquals(['picture-1', 'picture-2']));
+    final scope = ProviderScope.containerOf(tester.element(find.byType(AgentChatList)), listen: false);
+    await scope.read(settingsProvider.notifier).setHideInlineThinking(true);
+    await pumpFrames(tester);
+    expect(imageIds(), unorderedEquals(['picture-1', 'picture-2']));
   });
 
   testWidgets('a running external conversation follows the live step preference without a new event', (tester) async {

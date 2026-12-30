@@ -1907,9 +1907,23 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
       if (_staged case final page?) _cue(page);
     },
     onFailed: (why) {
-      if (why != companionStagePackChanged) debugPrint('tavern: Live2D stage failed: $why');
+      if (!mounted || _failedStage == store) return;
       // Replacing the pack retires this reader before installing into the same path.
-      if (mounted) setState(() => _failedStage = store);
+      setState(() => _failedStage = store);
+      if (why == companionStagePackChanged || ModalRoute.of(context)?.isCurrent == false) return;
+      final l10n = context.l10n;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(l10n.tavernLive2dLoadFailed),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.commonRetry,
+            onPressed: () {
+              if (mounted && _failedStage == store) setState(() => _failedStage = null);
+            },
+          ),
+        ),
+      );
     },
     onTouch: (_, _) {},
     onWake: () {},
@@ -2103,6 +2117,7 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
     final live2d = layout != TavernLayout.visualNovel || characterId == null || group != null
         ? null
         : ref.watch(tavernLive2dProvider(characterId)).value;
+    if (live2d != _failedStage) _failedStage = null;
     final revealRate = ref.watch(tavernSettingsProvider.select((s) => s.textSpeed.charactersPerSecond));
     final holdPage = layout == TavernLayout.visualNovel && ref.watch(tavernSettingsProvider.select((s) => s.vnHoldPage));
     final islands = render == null

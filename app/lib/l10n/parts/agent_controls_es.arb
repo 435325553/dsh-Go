@@ -77,5 +77,6 @@
   "agentAgyGatewayModels": "El servidor ACP de Antigravity proporciona los modelos y niveles de razonamiento disponibles. Cambiar de pasarela no añade automáticamente los modelos del canal. Si faltan modelos, revisa los ajustes de la pasarela ACP en el host y vuelve a abrir la sesión.",
   "agentImagesUnsupported": "Este chat con {name} no admite imágenes",
   "agentImagesTooLarge": "Demasiadas imágenes grandes de una vez. Envía menos.",
-  "agentGatewayFallback": "Modelo de la pasarela si no hay coincidencias"
+  "agentGatewayFallback": "Modelo de la pasarela si no hay coincidencias",
+  "agentPiNoLevels": "Pi no indicó niveles de razonamiento para este modelo del canal. Revisa la configuración de razonamiento del modelo en el archivo models.json de Pi en el host."
 }

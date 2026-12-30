@@ -281,7 +281,7 @@ Remote currently connects to one host at a time, so copying uses backup-to-phone
 
 ## Remote inbox
 
-When the connected DSH Remote host supports it, tap **Remote inbox** in the native chat list. Questions and approvals come first, followed by running tasks and unread results. Tap a DSH chat to open it. For other backends, check the source, workspace and summary or copy the session ID. When several results are unread, tap **Mark all read** at the top right to clear the completed and failed results in the current list. Questions and approvals stay pending.
+When the connected DSH Remote host supports it, tap **Remote inbox** in the native chat list. Questions and approvals come first, followed by running tasks and unread results. Tap a DSH chat to open it. You can also open a running Codex or ACP session when the host finds a match. If the task has ended or the session is unavailable, you can copy its ID. When several results are unread, tap **Mark all read** at the top right to clear the completed and failed results in the current list. Questions and approvals stay pending.
 
 With live activities enabled, Android can show pending requests even when their chats are closed. On iOS, other requests count towards the badge on an existing live activity. A running chat and its first pending request count once. Bots keep their own alerts. Updates require an active connection. After a disconnect or host change, reopen the inbox for the new connection.
 

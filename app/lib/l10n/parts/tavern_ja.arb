@@ -1064,5 +1064,6 @@
   "tavernInspectHistoryLost": "前回は会話履歴が含まれていましたが、今回は含まれていません。プリセットの履歴設定とコンテキスト予算を確認してください。",
   "tavernInspectCacheShorter": "前回の冒頭部分だけが残っています",
   "tavernExcludeCacheWindow": "前回のキャッシュ範囲を再利用",
-  "tavernExcludeCacheTrim": "キャッシュの空き容量を確保"
+  "tavernExcludeCacheTrim": "キャッシュの空き容量を確保",
+  "tavernLive2dLoadFailed": "Live2D を読み込めなかったため、静止画を表示しています。"
 }

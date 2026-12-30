@@ -1940,14 +1940,16 @@ class AgentChatController extends Notifier<AgentChatView> {
   /// the phone kept of it. Attached where it runs on the Host; where it does
   /// not, it stays asleep, and its agent is only started here when the phone
   /// kept nothing of it (its history has to come from somewhere).
-  Future<void> resume(AgentSessionSummary summary) async {
+  /// A live inbox item may have ended since it was shown. [attachOnly]
+  /// checks for it even on a cached chat and never starts a new process.
+  Future<void> resume(AgentSessionSummary summary, {bool attachOnly = false}) async {
     final channel = _channel;
     if (channel == null) return;
     final here = summary.id == state.sessionId;
     if (here && (state.session != null || state.opening)) return;
     // A cold restore does not start an agent. If the person then selects
     // that same empty chat, use the normal preview/resume path below.
-    if (here && state.error == null && _events.isNotEmpty) {
+    if (here && !attachOnly && state.error == null && _events.isNotEmpty) {
       await refreshSleeping();
       return;
     }
@@ -1965,7 +1967,7 @@ class AgentChatController extends Notifier<AgentChatView> {
     }
     unawaited(_remember(saved));
     if (previous != null) unawaited(channel.detach(previous).catchError((_) {}));
-    await _open(saved, generation, wake: _Wake.unlessKept);
+    await _open(saved, generation, wake: attachOnly ? _Wake.never : _Wake.unlessKept);
   }
 
   Future<bool> _guard(Future<void> Function() action, {bool quiet = false}) async {

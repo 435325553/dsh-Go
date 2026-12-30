@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../state/artifacts.dart';
 import '../../state/chat_state.dart';
 import '../../state/settings_state.dart' show AppSettings;
+import 'assistant_text.dart';
 import 'tool_view.dart';
 import 'turn_summary.dart';
 
@@ -241,6 +242,8 @@ List<ChatRow> deriveRows({
   List<TurnTrace> turns = const [],
   bool foldTurns = false,
   bool keepFoldedReplies = false,
+  bool hideReasoning = false,
+  bool Function(String key)? hasReplyImages,
   int liveProcessCount = AppSettings.defaultLiveProcessCount,
   String? revealReply,
   List<TurnArtifacts> artifacts = const [],
@@ -462,7 +465,7 @@ List<ChatRow> deriveRows({
           process.add(row);
         case final AssistantRow row when keep(row) || row.key == revealReply:
           var item = row.item;
-          if (item.reasoning.trim().isNotEmpty) {
+          if (!hideReasoning && item.reasoning.trim().isNotEmpty) {
             final (thinking, reply) = _splitReasoning(item);
             process.add(AssistantRow(thinking));
             item = reply;
@@ -612,6 +615,9 @@ List<ChatRow> deriveRows({
         rows.add(UserRow(item));
         pieceEnd = rows.length;
       case AssistantChatItem():
+        // Filter before grouping and spacing. A live draft still owns the typing
+        // indicator, and an interrupted reply or an attached image stays visible.
+        if (hideReasoning && _reasoningOnly(item) && hasReplyImages?.call(item.rowKey ?? item.id) != true) break;
         flushTools();
         pieceStart ??= rows.length;
         rows.add(AssistantRow(item));
@@ -653,6 +659,13 @@ List<ChatRow> deriveRows({
     rows.add(PendingRow(prompt));
   }
   return rows;
+}
+
+bool _reasoningOnly(AssistantChatItem item) {
+  if (item.streaming || item.interrupted) return false;
+  if (!item.text.startsWith('<thinking>')) return item.text.trim().isEmpty && item.reasoning.trim().isNotEmpty;
+  final parts = AssistantText(item.text, reasoning: item.reasoning);
+  return parts.original.isEmpty && parts.reasoning.isNotEmpty;
 }
 
 /// 回答自己的思考收进过程行:拆成只有思考的一条和只有正文的一条。

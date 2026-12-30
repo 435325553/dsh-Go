@@ -296,7 +296,6 @@
   "featuresZoneBrisbane": "브리즈번",
   "featuresZonePerth": "퍼스",
   "featuresScheduleCreated": "생성됨",
-  "featuresSchedulesRefresh": "자동화 작업 새로고침",
   "featuresSchedulesReadFailed": "자동화 작업을 불러오지 못했어요",
   "featuresSchedulesEmpty": "아직 자동화 작업이 없어요",
   "featuresSchedulesEmptyHint": "지정한 시각에 채팅으로 자동 전송해 실행해요",
@@ -382,5 +381,10 @@
   "featuresSkillImport": "스킬 가져오기",
   "featuresSkillImportHint": "name 필드가 있는 SKILL.md 파일이나 스킬이 포함된 .dshgo 프로필을 선택하세요.",
   "featuresSkillRead": "SKILL.md 보기",
-  "featuresSkillsRefresh": "스킬 목록 새로고침"
+  "featuresSkillsRefresh": "스킬 목록 새로고침",
+  "featuresHostDefault": "호스트 기본값",
+  "featuresPresetSetHostDefault": "호스트 기본값으로 설정",
+  "featuresPresetHostOnlyHint": "전용 모드 프리셋입니다. 호스트 기본값으로 설정해도 일반 새 채팅에서는 선택 목록의 첫 번째 프리셋을 사용합니다.",
+  "featuresPresetHostDefaultSet": "호스트 기본 프리셋을 변경했습니다",
+  "featuresSchedulesRefresh": "자동화 작업 새로고침"
 }

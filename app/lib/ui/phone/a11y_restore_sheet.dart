@@ -97,6 +97,7 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
     final l10n = context.l10n;
     final status = ref.watch(phoneProvider).status;
     final keeper = status.a11yKeeper;
+    final disconnected = status.a11y.enabled && !status.a11y.serviceConnected;
     final privileged = status.background.privileged;
     // The versioned path names Sui and root too; old native modules say it in a11yKeeper.
     final path = privileged?.grantPath ?? keeper.path;
@@ -122,7 +123,17 @@ class _A11yRestoreSheetState extends ConsumerState<A11yRestoreSheet> {
                   const SizedBox(height: 12),
                   Text(l10n.a11yRestoreForceStop, style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 20),
-                  if (keeper.granted)
+                  if (keeper.granted && status.ready && status.enabled && disconnected) ...[
+                    Text(l10n.phoneControlAccessibilityReconnect),
+                    TextButton(
+                      key: const Key('a11y-restore-open-settings'),
+                      onPressed: () async {
+                        final opened = await ref.read(phoneProvider.notifier).openAccessibilitySettings();
+                        if (!opened && context.mounted) showBriefNotice(context, l10n.phoneOpenAccessibilityFailed);
+                      },
+                      child: Text(l10n.phoneControlGoSettings),
+                    ),
+                  ] else if (keeper.granted)
                     Text(status.enabled ? l10n.phoneEnabled : l10n.phoneDisabled)
                   else ...[
                     FilledButton(

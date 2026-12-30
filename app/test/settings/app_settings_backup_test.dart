@@ -54,6 +54,7 @@ const _settings = AppSettings(
   foldCompletedTurns: false,
   keepFoldedReplies: true,
   jumpToReplyStart: true,
+  hideInlineThinking: true,
   foldAfterLines: 12,
   liveProcessCount: 9001,
   expandProcessDetails: true,

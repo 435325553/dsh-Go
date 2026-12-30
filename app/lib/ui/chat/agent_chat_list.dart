@@ -139,6 +139,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
     bool running,
     bool fold,
     bool keepFoldedReplies,
+    bool hideReasoning,
     int liveProcessCount,
     List<CommandNotice> commands,
     List<TurnTrace> turns,
@@ -192,15 +193,21 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
   /// reply that has not begun. On the fluid tier a reply that has not begun
   /// keeps its place, drawn as nothing (see [_row]), so its first words are
   /// revealed as they arrive instead of appearing in a lump.
-  static List<ChatItem> _shown(List<ChatItem> items, {required bool fluid}) {
+  List<ChatItem> _shown(List<ChatItem> items, {required bool fluid}) {
     bool empty(AssistantChatItem item) =>
-        item.text.trim().isEmpty && item.reasoning.trim().isEmpty && !item.interrupted && !(fluid && item.streaming);
+        item.text.trim().isEmpty &&
+        item.reasoning.trim().isEmpty &&
+        !item.interrupted &&
+        !(fluid && item.streaming) &&
+        !_hasImages(item.rowKey ?? item.id);
     if (!items.any((item) => item is AssistantChatItem && empty(item))) return items;
     return [
       for (final item in items)
         if (item is! AssistantChatItem || !empty(item)) item,
     ];
   }
+
+  bool _hasImages(String key) => widget.transcript?.imagesOf(key).isNotEmpty ?? false;
 
   static bool _same<T>(List<T> a, List<T> b, [bool Function(T a, T b)? equal]) {
     if (identical(a, b)) return true;
@@ -236,6 +243,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       pending: widget.pending,
       running: widget.running,
       fold: fold,
+      hideReasoning: ref.watch(inlineThinkingHiddenProvider),
       keepFoldedReplies: fold && ref.watch(settingsProvider.select((s) => s.keepFoldedReplies)),
       liveProcessCount: fold ? ref.watch(settingsProvider.select((s) => s.liveProcessCount)) : 0,
       commands: _commands(),
@@ -250,6 +258,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
         last.running == made.running &&
         last.fold == made.fold &&
         last.keepFoldedReplies == made.keepFoldedReplies &&
+        last.hideReasoning == made.hideReasoning &&
         last.liveProcessCount == made.liveProcessCount &&
         _same(last.commands, made.commands, _sameCommand) &&
         _same(last.turns, made.turns, _sameTurn)) {
@@ -266,6 +275,8 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
       turns: made.turns,
       foldTurns: fold,
       keepFoldedReplies: made.keepFoldedReplies,
+      hideReasoning: made.hideReasoning,
+      hasReplyImages: _hasImages,
       liveProcessCount: made.liveProcessCount,
     );
   }

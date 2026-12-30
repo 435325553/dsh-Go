@@ -77,5 +77,6 @@
   "agentAgyGatewayModels": "Antigravity’s ACP server provides the available models and thinking levels. Switching gateways does not add channel models automatically. If models are missing, check the ACP gateway settings on the host and reopen the session.",
   "agentImagesUnsupported": "This chat with {name} can't take pictures",
   "agentImagesTooLarge": "Too many large pictures to send at once. Try fewer.",
-  "agentGatewayFallback": "Gateway model when there’s no match"
+  "agentGatewayFallback": "Gateway model when there’s no match",
+  "agentPiNoLevels": "Pi reported no thinking levels for this channel model. Check the model’s reasoning settings in Pi’s models.json on the host."
 }

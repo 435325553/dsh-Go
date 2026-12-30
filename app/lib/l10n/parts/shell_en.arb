@@ -378,5 +378,8 @@
   "shellAgentHideHere": "Hide on this device",
   "shellAgentHiddenHere": "Hidden on this device",
   "shellAgentUnhide": "Show again",
-  "shellAgentDeleteConfirm": "This deletes the conversation and its subagent transcripts from Claude history on the host. It affects every device using that host and can’t be undone here."
+  "shellAgentDeleteConfirm": "This deletes the conversation and its subagent transcripts from Claude history on the host. It affects every device using that host and can’t be undone here.",
+  "shellAgentInUseHint": "The host is still using this chat. End the session before managing its history.",
+  "shellAgentCurrentHint": "Switch to another chat before managing this history entry.",
+  "shellAgentLocalOnlyHint": "The host offers no archive or delete action. Hiding the chat on this device keeps it on the host."
 }

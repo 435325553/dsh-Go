@@ -159,6 +159,8 @@ void main() {
     });
 
     test('#2215 appearance search finds the reply start preference', () {
+      expect(_search('隐藏行内思考').first.spot, Spots.hideInlineThinking);
+      expect(_search('Hide inline reasoning').first.spot, Spots.hideInlineThinking);
       expect(_search('回复结束后回到开头').first.spot, Spots.jumpToReplyStart);
       expect(_search('Jump to the start of long replies').first.spot, Spots.jumpToReplyStart);
     });

@@ -432,6 +432,35 @@ void main() {
     });
   }
 
+  for (final failure in ['create', 'persistence', 'retired']) {
+    test('an automatic room change leaves the cold conversation intact on $failure', () async {
+      final platform = _bindingPreferences();
+      final room = _Room();
+      await room.sessions.ready;
+      const role = 'import:automatic';
+      Future<CompanionBinding> visit(int revision) => room.sessions.ensureForCharacter(
+        role, memoryArchiveId: 'phone-archive', memoryControlRevision: revision, memoryHistoryAfterSeq: revision,
+      );
+      final before = await visit(4);
+      final stored = (await platform.getAll())['flutter.companion_sessions'];
+      room.a.held['session/create'] = (_) async {
+        if (failure == 'create') return const RpcError(DshRemoteException('session/denied', 'creation refused'));
+        if (failure == 'retired') room.sessions.retirePending();
+        return const RpcOk({'sessionId': 'new-generation'});
+      };
+      platform.refuseNextBinding = failure == 'persistence';
+      final outcome = await _outcome(visit(5));
+      if (failure == 'persistence') {
+        expect((outcome as CompanionBinding).sessionId, 'new-generation', reason: 'the current visit remains usable');
+      } else {
+        expect(outcome, isA<DshException>());
+        expect(room.sessions.ofCharacter(HostRef.local, role), same(before));
+      }
+      expect((await platform.getAll())['flutter.companion_sessions'], stored);
+      expect(room.a.argsOf('workspace/archiveSession'), isEmpty);
+    });
+  }
+
   test('a refused binding save reports failure without a second write or a false cold restart', () async {
     final platform = _bindingPreferences();
     final room = _Room();
@@ -725,41 +754,53 @@ void main() {
     expect(room.a.calls.map((call) => call.$1), [
       'session/projections',
       'session/projections',
-      'workspace/archiveSession',
       'session/create',
       'agentPresets/list',
       'agentPresets/select',
+      'workspace/archiveSession',
     ]);
 
+    room.a.held['session/create'] = (_) async => const RpcOk({'sessionId': 'revision-4'});
     room.a.held['workspace/archiveSession'] = (_) async =>
         RpcError(DshRemoteException('archive/denied', 'archive refused'));
     expect(
       await _outcome(room.sessions.ensure(memoryArchiveId: 'phone-archive', memoryControlRevision: 4)),
       isA<DshRemoteException>().having((error) => error.code, 'code', 'archive/denied'),
     );
-    expect(room.a.argsOf('session/create'), hasLength(1));
-    expect(room.sessions.of(HostRef.local)?.sessionId, 'a-created');
-    expect(room.sessions.of(HostRef.local)?.memoryControlRevision, 3);
+    final fourth = room.sessions.of(HostRef.local)!;
+    expect(fourth.sessionId, 'revision-4');
+    expect(fourth.memoryControlRevision, 4);
+    expect(await room.sessions.ensure(memoryArchiveId: 'phone-archive', memoryControlRevision: 4), same(fourth));
+    expect(room.a.argsOf('session/create'), hasLength(2), reason: 'an archive refusal does not allocate another room');
 
+    room.a.held['session/create'] = (_) async => const RpcOk({'sessionId': 'revision-5'});
     room.a.held['workspace/archiveSession'] = (_) async =>
         RpcError(DshRemoteException('session/not-found', 'gone'));
-    final replacement = await room.sessions.ensure(memoryArchiveId: 'phone-archive', memoryControlRevision: 4);
-    expect(replacement.sessionId, 'a-created');
+    final replacement = await room.sessions.ensure(memoryArchiveId: 'phone-archive', memoryControlRevision: 5);
+    expect(replacement.sessionId, 'revision-5');
     expect(replacement.memoryArchiveId, 'phone-archive');
-    expect(replacement.memoryControlRevision, 4);
-    expect(room.a.argsOf('session/create'), hasLength(2));
+    expect(replacement.memoryControlRevision, 5);
+    expect(room.a.argsOf('session/create'), hasLength(3));
 
+    final archiving = Completer<void>();
     final archive = Completer<RpcResult>();
-    room.a.held['workspace/archiveSession'] = (_) => archive.future;
-    final pending = _outcome(room.sessions.ensure(memoryArchiveId: 'phone-archive', memoryControlRevision: 5));
-    await _flush();
+    room.a.held['session/create'] = (_) async => const RpcOk({'sessionId': 'revision-6'});
+    room.a.held['workspace/archiveSession'] = (args) {
+      archiving.complete();
+      expect((args['request'] as Map)['sessionId'], replacement.sessionId);
+      return archive.future;
+    };
+    final pending = _outcome(room.sessions.ensure(memoryArchiveId: 'phone-archive', memoryControlRevision: 6));
+    await archiving.future.timeout(const Duration(seconds: 5));
     expect(room.a.argsOf('workspace/archiveSession'), hasLength(4));
-    expect(room.a.argsOf('session/create'), hasLength(2));
+    final saved = room.sessions.of(HostRef.local)!;
+    expect(saved.sessionId, 'revision-6');
+    expect(saved.memoryControlRevision, 6);
     room.sessions.retirePending();
-    archive.complete(const RpcOk({'archivedSessionIds': ['a-created']}));
+    archive.complete(const RpcOk({'archivedSessionIds': ['revision-5']}));
     expect(await pending, isA<DshClosedException>());
-    expect(room.a.argsOf('session/create'), hasLength(2));
-    expect(room.sessions.of(HostRef.local), same(replacement));
+    expect(room.a.argsOf('session/create'), hasLength(4));
+    expect(room.sessions.of(HostRef.local), same(saved), reason: 'a late archive cannot overwrite a committed binding');
   });
 
   test('forgetAll during startup prevents a delayed preference read from restoring old bindings', () async {

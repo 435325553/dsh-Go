@@ -52,6 +52,7 @@ class _Bridge extends DshConnection {
   final prepared = <Map<String, Object?>>[];
   final rebinds = <Map<String, Object?>>[];
   final boundSessions = <String>{};
+  final archivedSessions = <String>[];
   final revokes = <Map<String, Object?>>[];
   final binds = <Map<String, Object?>>[];
 
@@ -190,6 +191,7 @@ class _Bridge extends DshConnection {
         expect(request['stopActivity'], isFalse);
         final id = request['sessionId']! as String;
         expect(boundSessions, contains(id));
+        archivedSessions.add(id);
         result = {'archivedSessionIds': [id]};
       } else {
         final id = (args['request'] as Map)['sessionId'];
@@ -528,13 +530,14 @@ void main() {
     });
   }
 
-  testWidgets('a remember tool write during a full room turn keeps the same Host conversation', (tester) async {
+  testWidgets('a full room turn keeps its session when explicit remember runs with auto-organizing paused', (tester) async {
     final room = _Room(root);
     await room.open(tester);
     final commit = room.client.releaseCommit = Completer<void>();
     try {
       await room.say(tester, '请记住，我喜欢淡茶。');
       final id = room.client.prompts.single.session;
+      await room.memory.setAutoOrganize(false);
       final store = room.memory.store;
       final source = store.messages().singleWhere((row) => row['role'] == 'user');
       final turn = store.beginAgentTurn(
@@ -555,6 +558,10 @@ void main() {
       expect(room.bridge.prepared.last['sessionId'], id);
       expect(room.bridge.rebinds.single['ifOwned'], true);
       expect(room.bridge.rebinds.single['sessionId'], id);
+      await room.memory.setAutoOrganize(true);
+      await room.say(tester, '喝完了。');
+      expect(room.client.prompts.map((p) => p.session), [id, id, id]);
+      expect(room.bridge.archivedSessions, isEmpty);
       expect(room.asked, isEmpty);
     } finally {
       if (!commit.isCompleted) commit.complete();

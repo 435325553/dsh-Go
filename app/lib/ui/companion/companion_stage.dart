@@ -414,14 +414,26 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
     if (mounted) {
       _generation++;
       _stopWaiting();
-      widget.controller
-        .._web = null
-        .._ready = false;
+      _detachStage(rendererGone: why == companionStageRendererGone);
       if (_web != null) setState(() => _web = null);
       _destroyWebView();
     }
     await _server?.close();
     _fail(why);
+  }
+
+  void _detachStage({bool rendererGone = false}) {
+    final web = _web;
+    // A loading model also owns textures. Send to this page before native
+    // teardown, without waiting for a ready event or touching a dead renderer.
+    if (web != null && !_cover && !rendererGone) {
+      unawaited(web.runJavaScript('window.stage && window.stage.command({"type":"dispose"})').catchError((Object _) {}));
+    }
+    if (identical(widget.controller._web, web)) {
+      widget.controller
+        .._web = null
+        .._ready = false;
+    }
   }
 
   void _destroyWebView() {
@@ -607,9 +619,7 @@ class _CompanionStageState extends State<CompanionStage> with WidgetsBindingObse
     unawaited(_platformEvents?.cancel());
     _generation++;
     _stopWaiting();
-    widget.controller
-      .._web = null
-      .._ready = false;
+    _detachStage();
     _destroyWebView();
     // The hook stays until the server has closed: a pack change that races
     // leaving the room waits for the last handler too.

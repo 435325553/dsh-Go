@@ -90,6 +90,15 @@ class WebSearchSettingsPage extends ConsumerWidget {
         final customSearch = !legacy && !api;
         final customFetch = fetch != null && fetch != 'http' && !apiFetch;
         final choices = providers != null || customSearch || customFetch || catalog?.hasError == true;
+        final showMessages = legacy && settings.served(messagesNs);
+        final showApi = (api || apiFetch) && settings.served(apiNs);
+        final notes = [
+          if (catalog?.hasError == true)
+            l10n.engineSettingsReadFailed
+          else if (customSearch || customFetch)
+            l10n.engineWebPluginKeys,
+          if (!showMessages && !showApi) l10n.engineSearchBillingHint,
+        ];
         SchemaFieldSpec field(String ns, String key) => SchemaFieldSpec(
           ns,
           [key],
@@ -99,11 +108,7 @@ class WebSearchSettingsPage extends ConsumerWidget {
         return schemaFormGroups([
           if (settings.served(webNs) && choices)
             SchemaFormSection(
-              footer: catalog?.hasError == true
-                  ? l10n.engineSettingsReadFailed
-                  : customSearch || customFetch
-                  ? l10n.engineWebPluginKeys
-                  : null,
+              footer: notes.isEmpty ? null : notes.join('\n'),
               children: [
                 _ProviderRow(settings, _search, l10n.engineFieldSearchProvider, providers?.search),
                 _ProviderRow(settings, _fetch, l10n.engineFieldFetchProvider, providers?.fetch),
@@ -111,9 +116,10 @@ class WebSearchSettingsPage extends ConsumerWidget {
             )
           else if (catalog?.isLoading != true && settings.served(webNs) && settings.served(apiNs))
             SchemaFormSection(
+              footer: !showMessages && !showApi ? l10n.engineSearchBillingHint : null,
               children: [_ApiSwitch(settings: settings, api: api)],
             ),
-          if (legacy && settings.served(messagesNs))
+          if (showMessages)
             SchemaFormSection(
               title: l10n.engineSearchDeepSeek,
               footer: l10n.engineSearchBillingHint,
@@ -121,10 +127,10 @@ class WebSearchSettingsPage extends ConsumerWidget {
                 for (final key in ['apiKey', 'baseURL', 'maxUses']) field(messagesNs, key),
               ],
             ),
-          if ((api || apiFetch) && settings.served(apiNs))
+          if (showApi)
             SchemaFormSection(
               title: api ? l10n.engineSearchDeepSeek : l10n.engineFieldFetchProvider,
-              footer: l10n.engineSearchBillingHint,
+              footer: showMessages ? null : l10n.engineSearchBillingHint,
               fields: [field(apiNs, 'apiKey'), field(apiNs, 'baseURL'), if (api) field(apiNs, 'count')],
             ),
         ], settings: settings);

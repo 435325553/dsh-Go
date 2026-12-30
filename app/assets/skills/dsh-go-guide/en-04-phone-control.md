@@ -64,9 +64,11 @@ On Android 12 and 13, setup opens the **Android Shell** page. Set up Shizuku or 
 
 When authorizing through Shizuku (including Sui) or self-ADB, the app checks whether the permission was actually granted. It distinguishes an authorization request that could not be completed through the channel, an explicit system denial, and an acknowledged request that still left the permission ungranted. An explicit denial is not reported as an ADB disconnection. A temporary Shizuku or self-ADB authorization connection may close normally afterward; that alone does not mean the attempt failed. If the system denies permission, using the computer command is not guaranteed to succeed.
 
-After granting permission, turning off the accessibility service in Android settings will trigger an attempt to turn it back on. To stop phone control, turn off the switch inside DSH Go. Restoration changes only DSH Go's service entry and preserves other accessibility services.
+When phone control is on and permission is granted, DSH Go tries to add its service back if it disappears from Android’s list of enabled accessibility services. The system master switch and other services stay unchanged. To stop phone control, turn off the switch in DSH Go.
 
-After a system force-stop, reopen DSH Go before it can recover. Repeated failures back off to about ten minutes between attempts. This permission does not keep the app alive indefinitely or fix the underlying cause of a service crash.
+An enabled but disconnected service means Android lists the service but has yet to connect it. DSH Go waits briefly and leaves the switch alone. If it stays disconnected, open system settings from **Setup** or **Restore accessibility automatically**, turn “DSH Phone Control” off and on, then return and check the connection. If that fails, export diagnostics and note the device model, Android version and time of the failure.
+
+After a system force-stop, reopen DSH Go. As long as its service is missing, the app gradually increases the interval between attempts to about ten minutes. This permission cannot keep the app running indefinitely or fix system binding failures or service crashes.
 
 ## Android Shell (separate authorization)
 

@@ -340,6 +340,9 @@
   "hubPanelRemember": "前回の状態",
   "hubSettingsLiveProcessCount": "生成中に表示するステップ数",
   "hubSettingsLiveProcessCountHint": "直近の完了したステップを残し、それ以前のものを 1 行にまとめます。0 にすると進行中のステップと回答だけを表示します。",
+  "hubSettingsHideInlineThinking": "会話内の思考を非表示",
+  "hubSettingsHideInlineThinkingHint": "思考の吹き出しを隠します。回答、ツールの手順、承認は表示されます。",
+  "hubSettingsThinkingHiddenByHost": "ホストの ui.json により思考は非表示です。このスイッチは端末の設定を保存します。",
   "hubSessionSearchLoaded": "読み込み済みのメッセージを検索",
   "hubSessionSearchLoadedEmpty": "読み込み済みの質問と回答に一致するものはありません。"
 }

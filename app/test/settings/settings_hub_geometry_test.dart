@@ -13,6 +13,7 @@ import 'package:dsh_app/ui/common/search_capsule.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
+import 'package:dsh_app/ui_config/ui_config.dart';
 import 'package:dsh_client/dsh_client.dart' show PluginBundle;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,7 +30,7 @@ const _width = 390.0;
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<void> showHub(WidgetTester tester, {List<PluginBundle>? bundles}) async {
+  Future<void> showHub(WidgetTester tester, {List<PluginBundle>? bundles, bool hiddenByHost = false}) async {
     tester.view.devicePixelRatio = 2;
     tester.view.physicalSize = const Size(_width * 2, 2600 * 2);
     addTearDown(tester.view.reset);
@@ -41,6 +42,7 @@ void main() {
           activeHostProvider.overrideWith(() => FixedActiveHost(HostRef.local)),
           hostsProvider.overrideWith(FixedHosts.new),
           if (bundles != null) installedPluginsProvider.overrideWith(() => FixedInstalled(bundles)),
+          if (hiddenByHost) uiHiddenProvider(UiHideItem.reasoningDetails).overrideWithValue(true),
           localRuntimeProvider.overrideWith(
             () => FakeRuntime(const LocalRuntimeState(loaded: true, status: runningStatus)),
           ),
@@ -76,6 +78,18 @@ void main() {
     await tester.tap(text);
     await tester.pumpAndSettle();
     expect(tester.widget<SettingsSwitchTile>(tile).value, isTrue);
+  });
+
+  testWidgets('#789 reasoning visibility has its own toggle independent of folding', (tester) async {
+    await showHub(tester, hiddenByHost: true);
+    expect(find.textContaining('ui.json'), findsOneWidget);
+    final title = find.text('隐藏行内思考');
+    final tile = find.ancestor(of: title, matching: find.byType(SettingsSwitchTile));
+    expect(tester.widget<SettingsSwitchTile>(tile).value, isFalse);
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SettingsSwitchTile>(tile).value, isTrue);
+    expect(find.text('生成中保留条数'), findsOneWidget);
   });
 
   testWidgets('active process count accepts zero and disappears with automatic folding off', (tester) async {

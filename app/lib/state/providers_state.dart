@@ -36,12 +36,15 @@ export 'provider_backend.dart';
 
 // ── Model ────────────────────────────────────────────────────────────────────
 
+String? _configuredKeyRef(ProviderProfile profile) =>
+    profile.apiKeyEnv?.trim().isNotEmpty == true ? profile.apiKeyEnv : null;
+
 /// A route the subscription sign-in bridge declared (`openai-codex`,
 /// `anthropic`), authenticated by the stored grant, no key reference. Shown
 /// with the subscriptions, not as a custom provider. A same-named route with
 /// a key reference is an ordinary key-based provider.
 bool isSubscriptionRoute(ProviderProfile profile) =>
-    Subscription.fromWire(profile.route) != null && (profile.apiKeyEnv == null || profile.apiKeyEnv!.isEmpty);
+    Subscription.fromWire(profile.route) != null && _configuredKeyRef(profile) == null;
 
 /// 协议在界面上的名字。
 String protocolLabel(ProviderApi api) => switch (api) {
@@ -77,7 +80,7 @@ class CustomProvider {
     baseUrl: profile.baseUrl ?? '',
     models: profile.models,
     headers: profile.headers,
-    apiKeyEnv: profile.apiKeyEnv,
+    apiKeyEnv: _configuredKeyRef(profile),
     useSystemRole: profile.useSystemRole,
     editable: profile.handDeclared,
     removable: removable,
@@ -395,6 +398,17 @@ String newProviderId({required String name, required String baseUrl, required Se
   return id;
 }
 
+// An imported profile can already use the name derived from another route.
+// Only choose a fresh name when a route does not yet have an explicit reference.
+String _availableKeyRef(String id, Iterable<String?> references) {
+  final taken = references.toSet();
+  var key = deriveProviderKeyRef(id);
+  for (var n = 2; taken.contains(key); n++) {
+    key = deriveProviderKeyRef('$id-$n');
+  }
+  return key;
+}
+
 /// An editable count must round-trip. For example, the compact label for
 /// 65536 is 64K, but the token parser reads that as exactly 64000.
 String editableTokenCount(int value) {
@@ -430,13 +444,14 @@ String? tokenCountError(String raw) {
 
 /// A failure already worded for the user.
 class ProviderFailure implements Exception {
-  const ProviderFailure(this.message, {this.savedId});
+  const ProviderFailure(this.message, {this.savedId, this.savedKeyRef});
 
   final String message;
 
   /// The profile was written. The form can retry the unfinished credential
   /// write without creating another route.
   final String? savedId;
+  final String? savedKeyRef;
 
   @override
   String toString() => message;
@@ -541,10 +556,7 @@ final customProvidersProvider = FutureProvider.autoDispose<ProvidersSnapshot?>((
   if (settings == null) {
     return finish(ProvidersSnapshot(supported: false, local: backend.isLocal, hostLabel: backend.hostLabel));
   }
-  final refs = {
-    for (final p in settings.profiles)
-      if (p.apiKeyEnv case final ref? when ref.isNotEmpty) ref,
-  }.toList();
+  final refs = {for (final p in settings.profiles) ?_configuredKeyRef(p)}.toList();
   // Best effort: the list still shows without them.
   final (credentials, registered, diagnostics) = await (
     refs.isEmpty
@@ -663,7 +675,7 @@ class ProviderActions {
     if (snapshot == null || !snapshot.supported) return original;
     final current = snapshot.byId(original.id);
     if (current == null ||
-        current.keyRef != original.keyRef ||
+        current.apiKeyEnv != original.apiKeyEnv ||
         current.baseUrl != original.baseUrl ||
         current.api != original.api) {
       throw ProviderFailure(appL10n.stateProviderConflict);
@@ -707,7 +719,8 @@ class ProviderActions {
   /// the new id.
   Future<String> save(ProviderDraft draft, {CustomProvider? existing}) async {
     final backend = _backend;
-    final before = _snapshot;
+    final firstKey = existing != null && existing.apiKeyEnv == null && draft.apiKey.isNotEmpty;
+    final before = _snapshot ?? (firstKey ? await _ref.read(customProvidersProvider.future) : null);
     final target = existing == null ? null : _editTarget(existing, before);
     final models = existing == null ? draft.models : _mergeModelEdits(existing.models, draft.models, target!.models);
     _ref.read(readListCredentialEpochProvider.notifier).advance();
@@ -724,7 +737,7 @@ class ProviderActions {
         baseUrl: draft.baseUrl,
         taken: {...current.profiles.map((p) => p.route), ...?before?.takenIds},
       );
-      keyRef = deriveProviderKeyRef(id);
+      keyRef = _availableKeyRef(id, current.profiles.map(_configuredKeyRef));
       await backend.create(
         ProviderProfile(
           route: id,
@@ -749,7 +762,7 @@ class ProviderActions {
     } else {
       id = existing.id;
       final current = target!;
-      keyRef = current.keyRef;
+      keyRef = current.apiKeyEnv ?? _availableKeyRef(id, before?.providers.map((p) => p.apiKeyEnv) ?? const []);
       // A push can refresh a channel while its editor stays open. Keep fields
       // the user left alone and flag conflicting edits before writing any key.
       T merge<T>(T was, T edited, T now) {
@@ -811,7 +824,11 @@ class ProviderActions {
         try {
           await backend.storeKey(keyRef, draft.apiKey);
         } catch (error) {
-          throw ProviderFailure(appL10n.stateProviderKeySaveFailed(describeProviderError(error)), savedId: id);
+          throw ProviderFailure(
+            appL10n.stateProviderKeySaveFailed(describeProviderError(error)),
+            savedId: id,
+            savedKeyRef: keyRef,
+          );
         }
         if (backend.isLocal) {
           final bindsOperator = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -829,7 +846,11 @@ class ProviderActions {
             }
           } catch (_) {
             if (bindsOperator) {
-              throw ProviderFailure('${appL10n.commonThisPhone} · ${appL10n.shellSaveTryAgain}', savedId: id);
+              throw ProviderFailure(
+                '${appL10n.commonThisPhone} · ${appL10n.shellSaveTryAgain}',
+                savedId: id,
+                savedKeyRef: keyRef,
+              );
             }
             // On other platforms this local copy is only a best-effort self-heal.
           }

@@ -38,7 +38,7 @@ final class _Archive extends PlatformFile {
 }
 
 class _Picker extends FilePickerPlatform {
-  final result = Completer<PlatformFile?>();
+  var result = Completer<PlatformFile?>();
 
   @override
   Future<PlatformFile?> pickFile({
@@ -60,6 +60,7 @@ class _Upload extends DshConnection {
   _Upload() : super(Uri.parse('http://127.0.0.1'));
 
   final workspaces = <String?>[];
+  final replies = <Future<DshHttpStreamResponse>>[];
 
   @override
   Future<DshHttpStreamResponse> postStream(
@@ -75,6 +76,24 @@ class _Upload extends DshConnection {
   }) async {
     workspaces.add(query?['workspaceId']);
     expect(await bytes.expand((chunk) => chunk).toList(), [80, 75]);
+    return _imported('fresh');
+  }
+
+  @override
+  Future<DshHttpStreamResponse> postJsonStream(
+    String path,
+    Object? body, {
+    required DshHttpAbort abort,
+    Duration? headerTimeout,
+    Duration? idleTimeout,
+  }) async {
+    expect(path, '/api/deepseek-chat-import/account');
+    expect((body as Map)['workspaceId'], 'ws');
+    if (replies.isNotEmpty) return replies.removeAt(0);
+    return _imported('account');
+  }
+
+  DshHttpStreamResponse _imported(String id) {
     final line = jsonEncode({
       'type': 'outcome',
       'outcome': {
@@ -82,7 +101,7 @@ class _Upload extends DshConnection {
         'value': {
           'workspaceId': 'ws',
           'workspacePath': '/ws',
-          'sessionIds': ['fresh'],
+          'sessionIds': [id],
           'conversationCount': 1,
           'omittedByLimit': 0,
           'skipped': [],
@@ -191,6 +210,74 @@ void main() {
     expect(first.workspaces, isEmpty);
     expect(archive.reads, 0);
   });
+
+  testWidgets('an account import supersedes a ZIP still being measured', (tester) async {
+    await begin(tester);
+    final length = archive.measuring = Completer<int?>();
+    picker.result.complete(archive);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('从主机登录的 DeepSeek 账号导入'));
+    await tester.pumpAndSettle();
+    expect(find.text('打开第一段'), findsOneWidget);
+    length.complete(2);
+    await tester.pumpAndSettle();
+    expect(first.workspaces, isEmpty);
+    expect(archive.reads, 0);
+    await tester.tap(find.text('打开第一段'));
+    await tester.pump();
+    expect(container.read(currentSessionProvider), 'account');
+  });
+
+  testWidgets('a retry supersedes the delayed close of a failed import', (tester) async {
+    await begin(tester);
+    picker.result.complete(null);
+    await tester.pumpAndSettle();
+    const failure = '{"type":"outcome","outcome":{"ok":false,"error":{"reason":"failed","message":"failed"}}}\n';
+    final closing = Completer<void>();
+    final retry = Completer<DshHttpStreamResponse>();
+    first.replies.addAll([
+      Future.value(
+        DshHttpStreamResponse(200, 'application/x-ndjson', Stream.value(utf8.encode(failure)), () => closing.future),
+      ),
+      retry.future,
+    ]);
+    final account = find.text('从主机登录的 DeepSeek 账号导入');
+    await tester.tap(account);
+    await tester.pumpAndSettle();
+    expect(find.text('导入失败，请重试'), findsOneWidget);
+    await tester.tap(account);
+    await tester.pump();
+    closing.complete();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('取消'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(find.text('已取消，已导入的对话会保留'), findsOneWidget);
+    retry.complete(first._imported('cancelled'));
+    await tester.pumpAndSettle();
+    expect(find.text('打开第一段'), findsNothing);
+  });
+
+  for (final cancel in [false, true]) {
+    testWidgets('a newer file picker supersedes a delayed ZIP (cancel: $cancel)', (tester) async {
+      await begin(tester);
+      final length = archive.measuring = Completer<int?>();
+      picker.result.complete(archive);
+      await tester.pumpAndSettle();
+      final next = _Archive();
+      picker.result = Completer<PlatformFile?>();
+      await tester.tap(find.text('选择导出的 ZIP'));
+      picker.result.complete(cancel ? null : next);
+      await tester.pumpAndSettle();
+      length.complete(2);
+      await tester.pumpAndSettle();
+      expect(first.workspaces, cancel ? isEmpty : ['ws']);
+      expect(next.reads, cancel ? 0 : 1);
+      expect(archive.reads, 0);
+      expect(find.text('打开第一段'), cancel ? findsNothing : findsOneWidget);
+    });
+  }
 
   testWidgets('a previous import result cannot open a same-id session on another connection', (tester) async {
     await begin(tester);

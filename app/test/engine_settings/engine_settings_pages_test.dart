@@ -486,6 +486,7 @@ void main() {
     fake.namespaces.remove('web-deepseek-api');
     fake.namespaces['web']!.user = {'searchProvider': 'example-search'};
     await open(tester, const WebSearchSettingsPage(), fake: fake);
+    expect(find.textContaining('搜索仍可能产生费用'), findsOneWidget);
     expect(find.text('Tavily'), findsOneWidget);
     await tester.tap(find.text('搜索服务'));
     await flush(tester);

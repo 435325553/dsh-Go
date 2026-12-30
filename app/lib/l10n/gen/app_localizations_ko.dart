@@ -19,7 +19,8 @@ class L10nKo extends L10n {
   String get a11yRestoreNeedsGrant => '권한 필요';
 
   @override
-  String get a11yRestoreNotice => '켜두면 시스템 설정에서 접근성을 꺼도 자동으로 다시 켜져요. 휴대폰 제어를 끄려면 DSH Go 안에서 꺼주세요.';
+  String get a11yRestoreNotice =>
+      '접근성 서비스가 사용 목록에서 사라지면 DSH Go가 자체 서비스만 다시 추가하려고 합니다. 시스템 전체 스위치는 변경하지 않습니다. 휴대폰 제어를 중지하려면 DSH Go에서 끄세요.';
 
   @override
   String get a11yRestoreForceStop => '강제 종료된 경우에는 DSH Go를 다시 열어야 복구돼요.';
@@ -3279,6 +3280,9 @@ class L10nKo extends L10n {
 
   @override
   String get agentGatewayFallback => '일치하는 항목이 없을 때 사용할 게이트웨이 모델';
+
+  @override
+  String get agentPiNoLevels => 'Pi가 이 채널 모델의 사고 수준을 제공하지 않았습니다. 호스트에서 Pi의 models.json에 있는 모델 추론 설정을 확인하세요.';
 
   @override
   String get agentCustomTitle => '사용자 지정 에이전트';
@@ -14085,6 +14089,15 @@ class L10nKo extends L10n {
   String get engineProviderRetryInvalid => '0 또는 양의 정수를 입력하세요';
 
   @override
+  String get engineModelOffValue => '추론을 끌 때 보내는 값';
+
+  @override
+  String get engineModelOffHint => '비워 두면 프로토콜 기본값을 사용합니다. OpenAI 호환 API가 reasoning_effort의 off 값을 거부하면 이 항목을 비우세요.';
+
+  @override
+  String get engineSearchViewSettings => '검색 서비스 설정 보기';
+
+  @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
 
   @override
@@ -15054,9 +15067,6 @@ class L10nKo extends L10n {
   String get featuresScheduleCreated => '생성됨';
 
   @override
-  String get featuresSchedulesRefresh => '자동화 작업 새로고침';
-
-  @override
   String get featuresSchedulesReadFailed => '자동화 작업을 불러오지 못했어요';
 
   @override
@@ -15363,6 +15373,21 @@ class L10nKo extends L10n {
 
   @override
   String get featuresSkillsRefresh => '스킬 목록 새로고침';
+
+  @override
+  String get featuresHostDefault => '호스트 기본값';
+
+  @override
+  String get featuresPresetSetHostDefault => '호스트 기본값으로 설정';
+
+  @override
+  String get featuresPresetHostOnlyHint => '전용 모드 프리셋입니다. 호스트 기본값으로 설정해도 일반 새 채팅에서는 선택 목록의 첫 번째 프리셋을 사용합니다.';
+
+  @override
+  String get featuresPresetHostDefaultSet => '호스트 기본 프리셋을 변경했습니다';
+
+  @override
+  String get featuresSchedulesRefresh => '자동화 작업 새로고침';
 
   @override
   String get feelSection => '소리 및 햅틱';
@@ -18000,6 +18025,15 @@ class L10nKo extends L10n {
 
   @override
   String get hubSettingsLiveProcessCountHint => '최근에 완료한 단계를 남기고 이전 단계는 한 줄로 접습니다. 0을 입력하면 진행 중인 단계와 답변만 표시됩니다.';
+
+  @override
+  String get hubSettingsHideInlineThinking => '채팅에서 추론 숨기기';
+
+  @override
+  String get hubSettingsHideInlineThinkingHint => '추론 말풍선을 숨겨도 답변, 도구 단계와 승인 요청은 표시됩니다.';
+
+  @override
+  String get hubSettingsThinkingHiddenByHost => '호스트의 ui.json에서 이미 추론을 숨기고 있습니다. 이 스위치는 기기 설정을 저장합니다.';
 
   @override
   String get hubSessionSearchLoaded => '불러온 메시지 검색';
@@ -21524,7 +21558,7 @@ class L10nKo extends L10n {
   String get phoneControlAccessibilityReady => '화면을 보고 대신 탭할 준비가 됐어요';
 
   @override
-  String get phoneControlAccessibilityReconnect => '스위치가 켜져 있어요. 시스템이 서비스에 연결할 때까지 기다려 주세요.';
+  String get phoneControlAccessibilityReconnect => '서비스가 켜져 있지만 연결되지 않았습니다. 계속 연결되지 않으면 시스템 설정에서 이 서비스를 껐다가 다시 켜세요.';
 
   @override
   String get phoneControlAccessibilityHint => '화면 읽기와 탭에 필요해요';
@@ -30535,6 +30569,15 @@ class L10nKo extends L10n {
       '호스트의 Claude 기록에서 이 대화와 하위 에이전트의 기록을 삭제합니다. 같은 호스트를 쓰는 모든 기기에 적용되며 여기에서는 되돌릴 수 없습니다.';
 
   @override
+  String get shellAgentInUseHint => '호스트에서 아직 이 대화를 사용 중입니다. 세션을 종료한 후 기록을 관리하세요.';
+
+  @override
+  String get shellAgentCurrentHint => '이 기록을 관리하려면 다른 대화로 전환하세요.';
+
+  @override
+  String get shellAgentLocalOnlyHint => '호스트에서 보관이나 삭제를 지원하지 않습니다. 이 기기에서 숨겨도 호스트의 기록은 유지됩니다.';
+
+  @override
   String get skydiveTitle => 'Skydive';
 
   @override
@@ -37096,6 +37139,9 @@ class L10nKo extends L10n {
 
   @override
   String get tavernExcludeCacheTrim => '캐시 범위에 여유 공간 확보';
+
+  @override
+  String get tavernLive2dLoadFailed => 'Live2D를 불러올 수 없어 잠시 정지 이미지를 표시합니다.';
 
   @override
   String get tavernPacks => '플레이 팩';

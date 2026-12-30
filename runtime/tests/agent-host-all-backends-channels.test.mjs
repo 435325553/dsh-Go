@@ -819,6 +819,35 @@ test('P1-2 regression: acp:pi with both direct and gateway channels still starts
   assert.deepEqual(models['dsh-go-zzz-gateway'].models, [model]);
 });
 
+for (const transport of ['direct', 'gateway']) {
+  test(`Pi channels reuse native metadata for the same protocol and upstream (${transport})`, async t => {
+    const f = fixture(t);
+    const url = 'https://step.example.com/v1';
+    const model = { id: 'step-flash', reasoning: true, contextWindow: 128000, thinkingLevelMap: { medium: 'medium' } };
+    const native = {
+      elsewhere: { baseUrl: 'https://other.example.com/v1', api: 'openai-completions', models: [{ id: 'other', reasoning: true }] },
+      responses: { baseUrl: url, api: 'openai-responses', models: [{ id: 'other', reasoning: true }] },
+      step: {
+        baseUrl: url + '/', api: 'openai-completions',
+        models: [{ ...model, headers: { 'X-Private': 'local' }, baseUrl: 'https://ignored.example.com' }],
+      },
+    };
+    writeFileSync(join(f.piDir, 'models.json'), JSON.stringify({ providers: native }));
+    const draft = { op: 'channel-save', name: 'Custom', transport, endpoints: { openai: url }, models: [model.id, 'other'] };
+    assert.equal((await f.run({ ...draft, key: 'test-channel' })).ok, true);
+    assert.equal((await f.run({ op: 'channel-use', channelId: 'custom', backend: 'acp:pi', on: true })).ok, true);
+    const saved = f.piModels();
+    assert.deepEqual(saved['dsh-go-custom'].models, [model, { id: 'other' }]);
+    assert.deepEqual(saved.step, native.step);
+
+    // A per-channel edit stays in force when that route is saved again.
+    saved['dsh-go-custom'].models[0].reasoning = false;
+    writeFileSync(join(f.piDir, 'models.json'), JSON.stringify({ providers: saved }));
+    assert.equal((await f.run({ ...draft, channelId: 'custom' })).ok, true);
+    assert.deepEqual(f.piModels()['dsh-go-custom'].models[0], { ...model, reasoning: false });
+  });
+}
+
 test('Pi channel edits retain the selected models’ capabilities only on the same upstream', async t => {
   const f = fixture(t);
   const draft = { op: 'channel-save', name: 'StepFun', transport: 'gateway',

@@ -296,7 +296,6 @@
   "featuresZoneBrisbane": "Brisbane",
   "featuresZonePerth": "Perth",
   "featuresScheduleCreated": "Creada",
-  "featuresSchedulesRefresh": "Actualizar automatizaciones",
   "featuresSchedulesReadFailed": "No se pudieron cargar las automatizaciones",
   "featuresSchedulesEmpty": "Aún no hay automatizaciones",
   "featuresSchedulesEmptyHint": "Se envía al chat y se ejecuta automáticamente a la hora programada",
@@ -382,5 +381,10 @@
   "featuresSkillImport": "Importar habilidades",
   "featuresSkillImportHint": "Elige un archivo SKILL.md con el campo name o un perfil .dshgo que contenga habilidades.",
   "featuresSkillRead": "Ver SKILL.md",
-  "featuresSkillsRefresh": "Actualizar habilidades"
+  "featuresSkillsRefresh": "Actualizar habilidades",
+  "featuresHostDefault": "Predeterminado del host",
+  "featuresPresetSetHostDefault": "Usar como predeterminado del host",
+  "featuresPresetHostOnlyHint": "Este ajuste es para un modo específico. Aunque sea el predeterminado del host, los chats normales nuevos usarán el primero de su propia lista.",
+  "featuresPresetHostDefaultSet": "Se actualizó el ajuste predeterminado del host",
+  "featuresSchedulesRefresh": "Actualizar automatizaciones"
 }

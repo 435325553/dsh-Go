@@ -290,6 +290,90 @@ void main() {
       });
     });
 
+    for (final (before, edited, expected) in <(String?, String, String?)>[
+      ('off', '', null),
+      ('none', '   ', null),
+      (null, 'none', 'none'),
+      ('none', 'off', 'off'),
+    ]) {
+      testWidgets('off wire value changes from $before to $expected independently of thinking levels', (tester) async {
+        final model = ProviderModelSpec(
+          id: 'imported',
+          extra: {
+            'reasoningEfforts': {'off': before, 'high': 'strong'},
+            'compat': {'supportsDeveloperRole': false},
+          },
+        );
+        final opener = await _open(tester, model);
+        final field = _field('不思考时的参数值');
+        expect(_text(tester, field), before ?? '');
+        await tester.enterText(field, edited);
+        await _tap(tester, _level('低'));
+        await _tap(tester, find.text('完成'));
+        expect(opener.result!.extra, {
+          'reasoningEfforts': {'off': expected, 'low': 'low', 'high': 'strong'},
+          'compat': {'supportsDeveloperRole': false},
+        });
+      });
+    }
+
+    testWidgets('the off wire field stays above the keyboard and done button on a phone', (tester) async {
+      final opener = await _open(tester, _qwen);
+      tester.view.physicalSize = const Size(390 * 2, 780 * 2);
+      await settle(tester);
+      final field = _field('不思考时的参数值');
+      await tester.dragUntilVisible(field, find.byType(Scrollable).first, const Offset(0, -300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+      await settle(tester);
+      await tester.tap(field);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 290 * 2);
+      await settle(tester);
+      await tester.enterText(field, 'none');
+      await settle(tester);
+      final done = find.widgetWithText(FilledButton, '完成');
+      final editable = find.descendant(of: field, matching: find.byType(EditableText));
+      for (final height in [290.0, 340.0]) {
+        tester.view.viewInsets = FakeViewPadding(bottom: height * 2);
+        await settle(tester);
+        final state = tester.state<EditableTextState>(editable);
+        expect(state.widget.focusNode.hasFocus, isTrue);
+        final render = state.renderEditable;
+        final caret = render.getLocalRectForCaret(state.widget.controller.selection.extent);
+        expect(tester.getRect(field).contains(render.localToGlobal(caret.center)), isTrue);
+        expect(tester.getBottomLeft(field).dy, lessThan(tester.getTopLeft(done).dy));
+        expect(tester.getBottomLeft(done).dy, lessThanOrEqualTo(780 - height));
+        expect(field.hitTestable(), findsOneWidget);
+        expect(done.hitTestable(), findsOneWidget);
+      }
+      await tester.tap(find.text('完成'));
+      await settle(tester);
+      expect(opener.result!.reasoningEfforts?['off'], 'none');
+    });
+
+    testWidgets('an unrelated edit preserves a custom off wire value verbatim', (tester) async {
+      const model = ProviderModelSpec(
+        id: 'custom',
+        extra: {
+          'reasoningEfforts': {'off': 'DISABLED', 'medium': 'normal'},
+          'other': 7,
+        },
+      );
+      final opener = await _open(tester, model);
+      expect(_text(tester, _field('不思考时的参数值')), 'DISABLED');
+      await tester.enterText(_field('名称'), 'Renamed');
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.name, 'Renamed');
+      expect(opener.result!.extra, model.extra);
+    });
+
+    testWidgets('off wire value can be set as thinking is enabled for the first time', (tester) async {
+      final opener = await _open(tester, _bare);
+      await _toggleThinking(tester);
+      await tester.enterText(_field('不思考时的参数值'), 'none');
+      await _tap(tester, find.text('完成'));
+      expect(opener.result!.reasoningEfforts, {'off': 'none', 'low': 'low', 'medium': 'medium', 'high': 'high'});
+    });
+
     testWidgets('a model declared without 不思考 (always thinks) keeps it that way', (tester) async {
       const always = ProviderModelSpec(
         id: 'deepseek-reasoner',
@@ -298,6 +382,7 @@ void main() {
         },
       );
       final opener = await _open(tester, always);
+      expect(find.text('不思考时的参数值'), findsNothing);
       expect(_ticked(tester), ['高', '最高']);
       await _tap(tester, _level('中'));
       await _tap(tester, find.text('完成'));
@@ -548,7 +633,7 @@ void main() {
   group('golden', () {
     goldenTall(
       'provider_model',
-      height: 1340,
+      height: 1520,
       () => const ProviderModelPage(model: _qwen),
       overrides: () => providerOverrides(FakeProviderBackend()),
     );
@@ -557,7 +642,7 @@ void main() {
       useEnglish();
       await tester.runAsync(loadGoldenFonts);
       tester.view.devicePixelRatio = 2;
-      tester.view.physicalSize = const Size(390 * 2, 1340 * 2);
+      tester.view.physicalSize = const Size(390 * 2, 1520 * 2);
       tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 24 * 2);
       tester.view.viewPadding = const FakeViewPadding(top: 32 * 2, bottom: 24 * 2);
       addTearDown(tester.view.reset);

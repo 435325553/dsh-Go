@@ -61,10 +61,14 @@ class ProviderModelPage extends StatefulWidget {
 
 enum _F { context, maxOutput, effort }
 
+// The action bar overlays the scroll view above the keyboard.
+const _fieldScrollPadding = EdgeInsets.fromLTRB(20, 20, 20, FormBottomBar.height);
+
 class _ProviderModelPageState extends State<ProviderModelPage> {
   ProviderModelSpec get _model => widget.model;
 
   late final _name = TextEditingController(text: _model.name ?? '');
+  late final _offValue = TextEditingController(text: _model.reasoningEfforts?['off'] ?? '');
 
   /// Display and save the exact counts, including non-decimal presets.
   late int? _context = _model.contextWindow;
@@ -94,13 +98,14 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
   String? _formError;
   bool _saving = false;
 
-  late final Listenable _edits = Listenable.merge([_name, _contextText, _maxOutputText]);
+  late final Listenable _edits = Listenable.merge([_name, _contextText, _maxOutputText, _offValue]);
 
   static String _format(int? value) => value == null ? '' : editableTokenCount(value);
 
   @override
   void dispose() {
     _name.dispose();
+    _offValue.dispose();
     _contextText.dispose();
     _maxOutputText.dispose();
     super.dispose();
@@ -111,13 +116,21 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
   /// than the level names).
   ProviderModelSpec _result() {
     final name = _name.text.trim();
+    var extra = _model.extra;
+    if (_thinking && _offersOff && _offValue.text != (_model.reasoningEfforts?['off'] ?? '')) {
+      final value = _offValue.text.trim();
+      extra = {
+        ...extra,
+        'reasoningEfforts': {...?_model.reasoningEfforts, 'off': value.isEmpty ? null : value},
+      };
+    }
     var spec = ProviderModelSpec(
       id: _model.id,
       name: name.isEmpty ? null : name,
       contextWindow: _context,
       maxTokens: _maxOutput,
       input: _images == _initialImages ? _model.input : (_images ? const ['text', 'image'] : const ['text']),
-      extra: _model.extra,
+      extra: extra,
     );
     if (!setEquals(_declared, _initialLevels)) spec = spec.withReasoningEfforts(_declared);
     return spec;
@@ -226,6 +239,7 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
                     FormFieldBlock(
                       label: l10n.commonName,
                       child: TextField(
+                        scrollPadding: _fieldScrollPadding,
                         controller: _name,
                         enabled: !_saving,
                         autocorrect: false,
@@ -299,10 +313,30 @@ class _ProviderModelPageState extends State<ProviderModelPage> {
                           ),
                           ExpandReveal(
                             open: _thinking,
-                            child: _LevelList(
-                              selected: _levels,
-                              error: _errors[_F.effort],
-                              onToggle: _saving ? null : _toggleLevel,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _LevelList(
+                                  selected: _levels,
+                                  error: _errors[_F.effort],
+                                  onToggle: _saving ? null : _toggleLevel,
+                                ),
+                                if (_offersOff) ...[
+                                  const SizedBox(height: 12),
+                                  FormFieldBlock(
+                                    label: l10n.engineModelOffValue,
+                                    helper: l10n.engineModelOffHint,
+                                    child: TextField(
+                                      scrollPadding: _fieldScrollPadding,
+                                      controller: _offValue,
+                                      enabled: !_saving,
+                                      autocorrect: false,
+                                      enableSuggestions: false,
+                                      decoration: InputDecoration(hintText: l10n.commonDefault),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ],
@@ -409,6 +443,7 @@ class CapacityField extends StatelessWidget {
         ],
       ),
       child: TextField(
+        scrollPadding: _fieldScrollPadding,
         controller: controller,
         enabled: enabled,
         autocorrect: false,

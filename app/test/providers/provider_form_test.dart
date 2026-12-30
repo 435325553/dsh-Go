@@ -1179,6 +1179,34 @@ void main() {
   });
 
   group('edit', () {
+    testWidgets('credential reference chosen for a keyless route survives a partial save and retry', (tester) async {
+      const profile = ProviderProfile(
+        route: 'custom-gateway',
+        displayName: 'Gateway',
+        api: 'openai-completions',
+        baseUrl: 'https://gw.example.com/v1',
+        models: [ProviderModelSpec(id: 'm1')],
+      );
+      final backend = FakeProviderBackend(
+        profiles: const [
+          profile,
+          ProviderProfile(route: 'separate', apiKeyEnv: 'CUSTOM_GATEWAY_API_KEY'),
+        ],
+        credentials: const {'CUSTOM_GATEWAY_API_KEY': 'first'},
+      )..storeKeyError = StateError('unavailable');
+      await _open(tester, backend, existing: CustomProvider.fromProfile(profile));
+      await _type(tester, 'API Key', 'replacement');
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(find.textContaining('渠道已保存'), findsOneWidget);
+      expect(backend.profiles.firstWhere((p) => p.route == profile.route).apiKeyEnv, 'CUSTOM_GATEWAY_2_API_KEY');
+      backend.storeKeyError = null;
+      await tester.tap(find.text('保存'));
+      await settle(tester);
+      expect(backend.stored, {'CUSTOM_GATEWAY_API_KEY': 'first', 'CUSTOM_GATEWAY_2_API_KEY': 'replacement'});
+      expect(backend.callNames, isNot(contains('create')));
+    });
+
     testWidgets('retry after a partially saved edit keeps the existing credential reference', (tester) async {
       const profile = ProviderProfile(
         route: 'custom-already-here',

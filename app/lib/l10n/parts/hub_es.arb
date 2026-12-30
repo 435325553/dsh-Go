@@ -340,6 +340,9 @@
   "hubPanelRemember": "Recordar",
   "hubSettingsLiveProcessCount": "Pasos visibles durante la generación",
   "hubSettingsLiveProcessCountHint": "Conserva los últimos pasos completados y agrupa los anteriores en una fila. Escribe 0 para mostrar solo los pasos en curso y la respuesta.",
+  "hubSettingsHideInlineThinking": "Ocultar razonamiento en el chat",
+  "hubSettingsHideInlineThinkingHint": "Oculta las burbujas de razonamiento. Se siguen viendo respuestas, herramientas y aprobaciones.",
+  "hubSettingsThinkingHiddenByHost": "El archivo ui.json del host ya oculta el razonamiento. Este ajuste guarda tu preferencia local.",
   "hubSessionSearchLoaded": "Buscar en mensajes cargados",
   "hubSessionSearchLoadedEmpty": "No hay coincidencias en las preguntas y respuestas cargadas."
 }

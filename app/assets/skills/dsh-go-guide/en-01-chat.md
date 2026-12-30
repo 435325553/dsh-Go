@@ -202,6 +202,8 @@ To translate new replies as they arrive, hold a finished reply and choose **More
 
 In Settings → Interface → Chat, turn on **Translate reasoning when I open it** to send each reasoning block you tap in a native chat to the current host’s translation service. The switch is off by default. Blocks that expand automatically stay local. Choose **View original** to keep reading the original when you reopen a block.
 
+Turn on **Hide inline reasoning** under Appearance in Settings to hide reasoning bubbles in the chat list. Replies, tool steps and approvals remain available, and the transcript stays intact. If the host lists `reasoningDetails` under `hide` in `ui.json`, its reasoning bubbles stay hidden even when this local setting is off.
+
 With **Collapse steps when done** on, only final replies stay visible by default. Turn on **Keep all replies when collapsed** under Appearance in Settings to keep intermediate replies visible while reasoning and tool details stay folded.
 
 - **Regenerate**: available on the last reply only (not while replying, steering/queueing, or when the question had file attachments). The notice offers **Back to original chat**.

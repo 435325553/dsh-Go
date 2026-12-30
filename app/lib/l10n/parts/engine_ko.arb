@@ -418,5 +418,8 @@
   "engineProviderRetryCount": "요청 재시도 횟수",
   "engineProviderRetryNote": "호스트에서 재시도할 수 있는 오류에 적용됩니다. 0은 재시도 안 함, 빈칸은 호스트 설정을 사용합니다.",
   "engineProviderRetryManaged": "이 채널의 호스트에서 지정한 재시도 정책은 저장 후에도 유지됩니다.",
-  "engineProviderRetryInvalid": "0 또는 양의 정수를 입력하세요"
+  "engineProviderRetryInvalid": "0 또는 양의 정수를 입력하세요",
+  "engineModelOffValue": "추론을 끌 때 보내는 값",
+  "engineModelOffHint": "비워 두면 프로토콜 기본값을 사용합니다. OpenAI 호환 API가 reasoning_effort의 off 값을 거부하면 이 항목을 비우세요.",
+  "engineSearchViewSettings": "검색 서비스 설정 보기"
 }

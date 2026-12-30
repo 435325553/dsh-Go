@@ -333,5 +333,8 @@
   "shellAgentHideHere": "Ocultar en este dispositivo",
   "shellAgentHiddenHere": "Ocultos en este dispositivo",
   "shellAgentUnhide": "Volver a mostrar",
-  "shellAgentDeleteConfirm": "Se eliminarán del historial de Claude en el host esta conversación y los registros de sus subagentes. Afectará a todos los dispositivos que usan ese host. No podrás deshacerlo aquí."
+  "shellAgentDeleteConfirm": "Se eliminarán del historial de Claude en el host esta conversación y los registros de sus subagentes. Afectará a todos los dispositivos que usan ese host. No podrás deshacerlo aquí.",
+  "shellAgentInUseHint": "El host sigue usando este chat. Finaliza la sesión para gestionar su historial.",
+  "shellAgentCurrentHint": "Cambia a otro chat para gestionar esta entrada del historial.",
+  "shellAgentLocalOnlyHint": "El host no permite archivar ni eliminar este chat. Si lo ocultas aquí, se conservará en el host."
 }

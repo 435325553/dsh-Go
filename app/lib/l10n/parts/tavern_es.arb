@@ -1064,5 +1064,6 @@
   "tavernInspectHistoryLost": "El turno anterior incluía el historial del chat y este no. Revisa los ajustes de historial del preajuste y el presupuesto de contexto.",
   "tavernInspectCacheShorter": "Solo queda el inicio del turno anterior",
   "tavernExcludeCacheWindow": "Se reutilizó la ventana de caché del turno anterior",
-  "tavernExcludeCacheTrim": "Se reservó espacio en la ventana de caché"
+  "tavernExcludeCacheTrim": "Se reservó espacio en la ventana de caché",
+  "tavernLive2dLoadFailed": "No se pudo cargar Live2D. Por ahora se muestra una imagen fija."
 }

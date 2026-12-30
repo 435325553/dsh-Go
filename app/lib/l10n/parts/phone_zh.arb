@@ -239,7 +239,7 @@
   "phoneControlSetup": "准备",
   "phoneControlAccessibilityService": "无障碍服务",
   "phoneControlAccessibilityReady": "能看屏幕、帮你点按了",
-  "phoneControlAccessibilityReconnect": "开关已打开，正在等待系统连接服务。",
+  "phoneControlAccessibilityReconnect": "开关已打开，服务未连接。若持续如此，请在系统设置中关闭再开启此服务。",
   "phoneControlAccessibilityHint": "看屏幕和点按都靠它",
   "phoneControlGoSettings": "去设置",
   "phoneControlGoEnable": "去开启",

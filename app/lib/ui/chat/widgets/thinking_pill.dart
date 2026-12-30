@@ -3,7 +3,6 @@
 // See THIRD_PARTY_NOTICES.md.
 
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:dsh_client/dsh_client.dart' show CotTranslationLimits;
@@ -94,17 +93,12 @@ class ThinkingPill extends StatefulWidget {
 /// 收起时优先展示模型写出的几个小标题。没有标题就沿用首行预览。
 String thinkingPreview(String text) {
   final headings = <String>{};
-  String? fence;
-  for (final raw in LineSplitter.split(text)) {
+  String? firstLine;
+  for (final raw in translationLinesOutsideFences(text)) {
+    if (raw.startsWith('    ') || raw.startsWith('\t')) continue;
     final line = raw.trim();
-    if (fence != null) {
-      if (line.startsWith(fence)) fence = null;
-      continue;
-    }
-    if (line.startsWith('~~~') || line.startsWith('```')) {
-      fence = line.substring(0, 3);
-      continue;
-    }
+    if (line.isEmpty) continue;
+    firstLine ??= line;
     final match = _reasoningHeading.firstMatch(line);
     if (match == null) continue;
     final heading = (match[1] ?? match[2]!).replaceAll('**', '').trim();
@@ -112,16 +106,10 @@ String thinkingPreview(String text) {
     if (headings.length == 3) break;
   }
   if (headings.isNotEmpty) return headings.join(' → ');
-  return _firstLine(text).replaceAll('**', '').trim();
+  return firstLine?.replaceAll('**', '').trim() ?? '';
 }
 
 final _reasoningHeading = RegExp(r'^(?:#{1,6}\s+(.+)|\*\*([^*]+)\*\*)$');
-
-String _firstLine(String text) {
-  final trimmed = text.trimLeft();
-  final newline = trimmed.indexOf('\n');
-  return newline == -1 ? trimmed : trimmed.substring(0, newline);
-}
 
 class _ThinkingPillState extends State<ThinkingPill> with AutomaticKeepAliveClientMixin {
   bool? _toggled;

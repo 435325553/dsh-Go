@@ -418,5 +418,8 @@
   "engineProviderRetryCount": "Reintentos de solicitud",
   "engineProviderRetryNote": "Solo para errores que el servidor pueda reintentar. Introduce 0 para desactivar los reintentos o deja el campo vacío para usar la configuración del servidor.",
   "engineProviderRetryManaged": "Este canal usa una política de reintentos personalizada del servidor. Se conservará al guardar.",
-  "engineProviderRetryInvalid": "Introduce 0 o un número entero positivo"
+  "engineProviderRetryInvalid": "Introduce 0 o un número entero positivo",
+  "engineModelOffValue": "Valor al desactivar el razonamiento",
+  "engineModelOffHint": "Deja el campo vacío para usar el valor predeterminado del protocolo. Bórralo si la API compatible con OpenAI rechaza off en reasoning_effort.",
+  "engineSearchViewSettings": "Ver ajustes del servicio de búsqueda"
 }

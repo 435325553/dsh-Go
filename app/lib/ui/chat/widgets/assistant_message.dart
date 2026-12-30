@@ -41,6 +41,13 @@ const _handOffIn = AppMotion.quick;
 const _handOffCurve = Cubic(0.23, 1, 0.32, 1);
 const _handOffRise = 3.0;
 
+/// The device preference and the current host can each hide inline reasoning.
+final inlineThinkingHiddenProvider = Provider.autoDispose<bool>(
+  (ref) =>
+      ref.watch(settingsProvider.select((s) => s.hideInlineThinking)) ||
+      ref.watch(uiHiddenProvider(UiHideItem.reasoningDetails)),
+);
+
 /// 思考之后的第一段正文淡入。
 const _firstTextIn = Duration(milliseconds: 200);
 
@@ -235,7 +242,7 @@ class _AssistantMessageState extends State<AssistantMessage> {
     if (!_hasProviderScope(context)) return _buildContent(context, hideReasoning: false);
     return Consumer(
       builder: (context, ref, _) =>
-          _buildContent(context, ref: ref, hideReasoning: ref.watch(uiHiddenProvider(UiHideItem.reasoningDetails))),
+          _buildContent(context, ref: ref, hideReasoning: ref.watch(inlineThinkingHiddenProvider)),
     );
   }
 

@@ -460,7 +460,7 @@ class _ProviderFormPageState extends ConsumerState<ProviderFormPage> with FieldP
                 ? _editing?.retryPolicy
                 : {'mode': 'normal', 'maxRetries': ?draft.maxRetries?.value},
             headers: draft.headers ?? _editing?.headers ?? const {},
-            apiKeyEnv: _editing?.keyRef ?? deriveProviderKeyRef(id),
+            apiKeyEnv: failure.savedKeyRef,
             useSystemRole: draft.useSystemRole ?? _editing?.useSystemRole ?? false,
           );
         }

@@ -1,6 +1,7 @@
 """Exercise release packaging without the proprietary runtime or an iOS SDK."""
 
 import io
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -90,6 +91,29 @@ class CompanionPackTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('newfish.model3.json', result.stderr)
         self.assertFalse(self.out.exists())
+
+    def test_first_launch_requires_the_referenced_model_and_textures(self):
+        refs = {'Moc': './model.moc3', 'Textures': ['绘制/texture 1.png'], 'Physics': 'motion.json',
+                'Pose': 'pose.json', 'DisplayInfo': 'optional.json'}
+        files = ['model.moc3', '绘制/texture 1.png', 'motion.json', 'pose.json']
+        for missing in [*files, None]:
+            with self.subTest(missing=missing):
+                output = self.out.with_name(f'release-{files.index(missing) if missing else "ok"}.ipa')
+                with ZipFile(self.pack, 'w') as pack:
+                    pack.writestr(CHARACTER, '{}')
+                    pack.writestr('runtime/cubism-framework.js', 'fixture')
+                    pack.writestr('runtime/live2dcubismcore.min.js', 'fixture')
+                    pack.writestr('character/newfish.model3.json', json.dumps({'FileReferences': refs}))
+                    for name in files:
+                        if name != missing:
+                            pack.writestr('character/' + name, 'fixture')
+                result = self.invoke('ipa', self.source, self.pack, output)
+                if missing is None:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(missing, result.stderr)
+                    self.assertFalse(output.exists())
 
     def test_ohos_keeps_its_original_aot_artifact(self):
         aot = self.source.parent / 'aot'

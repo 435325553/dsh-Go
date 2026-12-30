@@ -77,29 +77,37 @@ class _DeepSeekImportPaneState extends ConsumerState<DeepSeekImportPane> {
 
   bool get _running => _import != null;
 
+  // A document provider can spend time measuring the previous ZIP after
+  // returning to this sheet. Only the most recent choice may start a job.
+  int _choice = 0;
+  DshClient? get _chooser => _running || _done != null ? null : _client;
+
   @override
   void dispose() {
     unawaited(_import?.cancel());
     super.dispose();
   }
 
-  Future<void> _fromAccount() async {
-    final client = _client;
+  void _fromAccount() {
+    final client = _chooser;
     if (client == null) return;
+    _choice++;
     _account = true;
     _start(client.importDeepSeekFromAccount(workspaceId: widget.workspaceId));
   }
 
   Future<void> _fromArchive(DeepSeekImportLimits limits) async {
     final l10n = context.l10n;
-    final client = _client;
+    final client = _chooser;
     if (client == null) return;
+    final choice = ++_choice;
+    bool current() => mounted && _client == client && choice == _choice;
     try {
       final file = await FilePicker.pickFile();
-      if (!mounted || _client == null || file == null) return;
+      if (!current() || file == null) return;
       // A phone's document picker may return a stream without a local path.
       final length = await file.length();
-      if (!mounted || _client == null) return;
+      if (!current()) return;
       if (length == null || length > limits.maxUploadBytes) {
         setState(() => _error = length == null ? l10n.dsImportFailed : l10n.dsImportTooLarge);
         return;
@@ -109,9 +117,9 @@ class _DeepSeekImportPaneState extends ConsumerState<DeepSeekImportPane> {
         client.importDeepSeekArchive(workspaceId: widget.workspaceId, bytes: file.readAsByteStream(), length: length),
       );
     } on FileSystemException {
-      if (mounted) setState(() => _error = l10n.dsImportFailed);
+      if (current()) setState(() => _error = l10n.dsImportFailed);
     } on PlatformException {
-      if (mounted) setState(() => _error = l10n.dsImportFailed);
+      if (current()) setState(() => _error = l10n.dsImportFailed);
     }
   }
 
@@ -120,6 +128,8 @@ class _DeepSeekImportPaneState extends ConsumerState<DeepSeekImportPane> {
       _step = null;
       _done = null;
       _error = null;
+      // The SDK ends with an outcome or an error. An older stream can
+      // finish closing after a retry, so its onDone must not clear that retry.
       _import = events.listen(
         (event) => setState(() {
           switch (event) {
@@ -143,9 +153,6 @@ class _DeepSeekImportPaneState extends ConsumerState<DeepSeekImportPane> {
                 : context.l10n.dsImportFailed;
             _import = null;
           });
-        },
-        onDone: () {
-          if (mounted && _import != null) setState(() => _import = null);
         },
         cancelOnError: true,
       );
@@ -186,7 +193,7 @@ class _DeepSeekImportPaneState extends ConsumerState<DeepSeekImportPane> {
         key: const ValueKey('choose'),
         limits: limits,
         error: _error,
-        onAccount: () => unawaited(_fromAccount()),
+        onAccount: _fromAccount,
         onArchive: limits == null ? null : () => unawaited(_fromArchive(limits)),
       );
     }

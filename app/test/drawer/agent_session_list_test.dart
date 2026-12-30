@@ -642,6 +642,10 @@ void main() {
         await tester.longPress(find.text(title));
         await tester.pumpAndSettle();
         expect(find.text('仅在本机隐藏'), findsNothing);
+        expect(
+          find.text(title == 'Current' ? appL10n.shellAgentCurrentHint : appL10n.shellAgentInUseHint),
+          findsOneWidget,
+        );
         await tester.tap(find.text(appL10n.commonCancel));
         await tester.pumpAndSettle();
       }
@@ -651,6 +655,7 @@ void main() {
       await drawer(tester, 'archive-old', supported: false);
       await tester.longPress(find.text('Earlier'));
       await tester.pumpAndSettle();
+      expect(find.text(appL10n.shellAgentLocalOnlyHint), findsOneWidget);
       expect(find.text(appL10n.shellCopySessionId), findsOneWidget);
       expect(find.text(appL10n.shellArchive), findsNothing);
     });

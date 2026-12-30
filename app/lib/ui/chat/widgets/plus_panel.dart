@@ -40,8 +40,8 @@ import '../../../state/features_state.dart';
 import '../../../state/phone_state.dart';
 import '../../../state/session_modes.dart';
 import '../../../state/system_actions_state.dart';
-import '../../common/app_dialog.dart';
 import '../../common/app_sheet.dart';
+import '../../common/gallery_retry.dart';
 import '../../common/list_page_row.dart';
 import '../../common/risk_notice.dart';
 import '../../common/sheet_navigator.dart';
@@ -100,26 +100,17 @@ Future<PickedAttachments> pickChatAttachments(
       if (!retake || !context.mounted || !current()) return PickedAttachments([?result]);
     }
   }
+  Future<PickedAttachments> files() => picker.pickFiles(limit: limit, heldBytes: heldBytes);
   if (source == AttachSource.gallery) {
-    try {
-      return PickedAttachments(await picker.pickImages(limit: limit));
-    } on PlatformException catch (e) {
-      if (e.code != 'missing_valid_image_uri' && e.code != 'no_valid_image_uri') rethrow;
-      if (!context.mounted || !current()) return const PickedAttachments([]);
-      final useFiles = await showAppDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: Text(dialog.l10n.chatReadImageFailed),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(dialog.l10n.commonCancel)),
-            FilledButton(onPressed: () => Navigator.pop(dialog, true), child: Text(dialog.l10n.chatFile)),
-          ],
-        ),
-      );
-      if (useFiles != true || !current()) return const PickedAttachments([]);
-    }
+    return await pickGalleryOrFile(
+          context,
+          gallery: () async => PickedAttachments(await picker.pickImages(limit: limit)),
+          files: files,
+          current: current,
+        ) ??
+        const PickedAttachments([]);
   }
-  return picker.pickFiles(limit: limit, heldBytes: heldBytes);
+  return files();
 }
 
 /// What the ＋ panel was closed with.

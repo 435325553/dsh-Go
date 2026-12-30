@@ -12,6 +12,7 @@ checkout builds without it unless the release machine puts it back.
 import importlib.util
 import io
 import json
+import posixpath
 import sys
 import tempfile
 import zipfile
@@ -68,6 +69,25 @@ def ipa(source: Path, src: Path, out: Path) -> None:
     print(f'companion pack: {out.name} ({len(pack)} bytes)')
 
 
+def _check_ios_pack(pack: zipfile.ZipFile, model: str, archive: str) -> None:
+    # A first install has no runtime to borrow. Follow the files the stage
+    # awaits before it can draw, relative to the model descriptor.
+    files = {entry.filename for entry in pack.infolist() if entry.file_size}
+    for entry in ('runtime/live2dcubismcore.min.js', 'runtime/cubism-framework.js', model):
+        if entry not in files:
+            sys.exit(f'{archive}: incomplete companion pack, missing {entry}')
+    try:
+        refs = json.loads(pack.read(model))['FileReferences']
+        names = [refs['Moc'], *refs.get('Textures', [])]
+        names.extend(refs[key] for key in ('Physics', 'Pose') if refs.get(key))
+        for name in names:
+            entry = posixpath.normpath(posixpath.join(posixpath.dirname(model), name))
+            if entry not in files:
+                sys.exit(f'{archive}: incomplete companion pack, missing {entry}')
+    except (KeyError, TypeError, ValueError):
+        sys.exit(f'{archive}: invalid FileReferences in {model}')
+
+
 def check(archive: Path) -> None:
     character = (REPO / 'tooling/companion/whale-girl.character.json').read_bytes()
     ios = archive.suffix.lower() == '.ipa'
@@ -85,11 +105,7 @@ def check(archive: Path) -> None:
             if pack.read(CHARACTER) != character:
                 sys.exit(f'{archive.name}: the companion pack has its own {CHARACTER}, not the credited one')
             if ios:
-                # A workshop character alone has no runtime on a fresh install.
-                model = 'character/' + json.loads(character)['model']
-                for entry in ('runtime/live2dcubismcore.min.js', 'runtime/cubism-framework.js', model):
-                    if entry not in pack.namelist():
-                        sys.exit(f'{archive.name}: incomplete companion pack, missing {entry}')
+                _check_ios_pack(pack, 'character/' + json.loads(character)['model'], archive.name)
 
 
 if __name__ == '__main__':

@@ -482,6 +482,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     ChatState s, {
     required bool foldTurns,
     required bool keepFoldedReplies,
+    required bool hideReasoning,
     required int liveProcessCount,
     List<TurnArtifacts> artifacts = const [],
     bool compactTools = false,
@@ -503,6 +504,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     final inputs = (
       foldTurns,
       keepFoldedReplies,
+      hideReasoning,
       liveProcessCount,
       _searchKey,
       compactTools,
@@ -566,6 +568,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       s,
       foldTurns: foldTurns,
       keepFoldedReplies: keepFoldedReplies,
+      hideReasoning: hideReasoning,
       liveProcessCount: liveProcessCount,
       revealReply: _searchKey,
       artifacts: artifacts,
@@ -1108,6 +1111,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
     _deriveRows(
       s,
       foldTurns: fold,
+      hideReasoning: ref.watch(inlineThinkingHiddenProvider),
       keepFoldedReplies: fold && !_hers && ref.watch(settingsProvider.select((s) => s.keepFoldedReplies)),
       liveProcessCount: fold && !_hers ? ref.watch(settingsProvider.select((s) => s.liveProcessCount)) : 0,
       artifacts: ref.watch(sessionArtifactsProvider(widget.sessionId)),

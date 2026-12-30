@@ -31,6 +31,7 @@ import '../state/sessions_state.dart' show currentSessionProvider;
 import '../state/connection_state.dart';
 import '../state/ios_phone_link_state.dart';
 import '../state/settings_state.dart';
+import '../state/workshop_catalog_state.dart';
 import '../state/phone_state.dart' show phoneChannelProvider;
 import '../state/voice_settings.dart';
 import 'diagnostics_channel.dart';
@@ -56,6 +57,7 @@ class DiagnosticsSnapshot {
     this.connection = const {},
     this.performance = const {},
     this.latestTurn,
+    this.workshop,
     this.voiceMode = VoiceMode.auto,
     this.engineLog = const [],
     this.failureLog = const [],
@@ -83,6 +85,9 @@ class DiagnosticsSnapshot {
   /// Only a manual ZIP export includes the selected conversation's observed
   /// turn state. Never include the session ID, transcript or raw host errors.
   final Map<String, Object?>? latestTurn;
+
+  /// A failed catalogue refresh, observed only for a manual ZIP export.
+  final Map<String, Object?>? workshop;
   final VoiceMode voiceMode;
   final List<String> engineLog;
   final List<String> failureLog;
@@ -161,6 +166,7 @@ abstract final class DiagnosticsBundle {
       'connection': s.connection,
       'performance': s.performance,
       'latestTurn': ?s.latestTurn,
+      'workshop': ?s.workshop,
       'voice': {...voiceDiagnosticsFacts(s.native.voice), 'mode': s.voiceMode.name},
       'evidence': diagnosticEvidenceFacts(s.native.evidence),
     };
@@ -299,6 +305,30 @@ Map<String, Object?>? _observedTurn(Ref ref) {
   return turnDiagnostics(ref.read(chatProvider(session)));
 }
 
+Map<String, Object?>? _observedWorkshop(Ref ref) {
+  // Reading the catalogue for the first time also starts a refresh.
+  if (!ref.exists(workshopCatalogProvider)) return null;
+  final state = ref.read(workshopCatalogProvider);
+  final code = state.refreshError;
+  const known = {
+    'workshop_bad_response',
+    'workshop_bad_catalog',
+    'workshop_catalog_rollback',
+    'workshop_network',
+    'workshop_timeout',
+  };
+  if (!known.contains(code)) return null;
+  final catalog = state.snapshot?.catalog;
+  return {
+    'refreshError': code,
+    if (catalog != null) ...{
+      'generatedAt': catalog.generatedAt.toUtc().toIso8601String(),
+      'entries': catalog.entries.length,
+      'withdrawn': catalog.withdrawn.length,
+    },
+  };
+}
+
 /// Reads a [DiagnosticsSnapshot] from the app's state and Android. Every
 /// source is optional: a part that can't be read is left out.
 Future<DiagnosticsSnapshot> collectDiagnostics(
@@ -307,6 +337,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
   bool includeSystemIme = false,
   bool includeAppProcessMemory = false,
   bool includeLatestTurn = false,
+  bool includeWorkshop = false,
 }) async {
   final runtime = ref.read(localRuntimeProvider);
   final logs = ref.read(localRuntimeLogsProvider);
@@ -315,6 +346,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
   final channel = ref.read(diagnosticsChannelProvider);
   final systemIme = includeSystemIme ? ref.read(systemImeDiagnosticsProvider) : null;
   final latestTurn = includeLatestTurn ? _observedTurn(ref) : null;
+  final workshop = includeWorkshop ? _observedWorkshop(ref) : null;
   const wait = Duration(seconds: 5);
 
   Future<T> attempt<T>(Future<T> Function() read, T fallback) async {
@@ -355,6 +387,7 @@ Future<DiagnosticsSnapshot> collectDiagnostics(
     phone: phone,
     connection: ref.read(connectionDiagnosticsProvider).snapshot,
     latestTurn: latestTurn,
+    workshop: workshop,
     performance: {
       ...performanceDiagnostics(ref),
       if (protection != null && protection.supported)

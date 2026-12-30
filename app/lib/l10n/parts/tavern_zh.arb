@@ -2281,5 +2281,6 @@
   "tavernInspectHistoryLost": "上一回合包含对话历史，本回合没有。可以检查预设中的历史设置和上下文预算。",
   "tavernInspectCacheShorter": "只保留了上一回合的开头",
   "tavernExcludeCacheWindow": "沿用上一回合的缓存窗口",
-  "tavernExcludeCacheTrim": "为缓存窗口预留空间"
+  "tavernExcludeCacheTrim": "为缓存窗口预留空间",
+  "tavernLive2dLoadFailed": "Live2D 加载失败，暂时显示静态形象。"
 }

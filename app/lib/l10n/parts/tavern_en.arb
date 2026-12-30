@@ -2281,5 +2281,6 @@
   "tavernInspectHistoryLost": "The previous turn included chat history. This one has none. Check the history settings in your preset and the context budget.",
   "tavernInspectCacheShorter": "Only the start of the last turn remains",
   "tavernExcludeCacheWindow": "Reused the last turn’s cache window",
-  "tavernExcludeCacheTrim": "Made room in the cache window"
+  "tavernExcludeCacheTrim": "Made room in the cache window",
+  "tavernLive2dLoadFailed": "Live2D couldn’t load. A still image is shown for now."
 }
