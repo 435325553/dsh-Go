@@ -1,5 +1,7 @@
 // The row model between DSH ChatItems and the chat list.
 
+import 'dart:collection';
+
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -268,6 +270,7 @@ List<ChatRow> deriveRows({
   // 的几片合起来算,改动卡按整轮出)。
   TurnTrace? turn;
   var turnTools = <ToolChatItem>[];
+  var turnPeers = <ToolChatItem>[];
 
   void flushTools({bool live = false}) {
     if (tools.isEmpty) return;
@@ -297,6 +300,10 @@ List<ChatRow> deriveRows({
           end++;
         }
         final talk = tools.sublist(i, end);
+        // Retain a fixed prefix for each exchange. Interleaved calls must not
+        // copy the entire conversation so far into each successive wait.
+        final before = turnPeers.length;
+        turnPeers.addAll(talk);
         // Looking who is here, with nobody spoken to, is an ordinary call.
         if (talk.any((tool) => tool.name == 'peers_send' || tool.name == 'peers_wait') &&
             (revealReply == null || !talk.any((tool) => tool.key == revealReply))) {
@@ -304,7 +311,7 @@ List<ChatRow> deriveRows({
           rows.add(
             PeerTalkRow(
               talk,
-              earlier: turnTools.takeWhile((tool) => !identical(tool, talk.first)).where(isPeerTool).toList(),
+              earlier: before == 0 ? const [] : UnmodifiableListView(turnPeers.take(before)),
               live: live && end == tools.length,
             ),
           );
@@ -563,6 +570,7 @@ List<ChatRow> deriveRows({
       }
     }
     turnTools = <ToolChatItem>[];
+    turnPeers = <ToolChatItem>[];
     pieceEnd = rows.length;
   }
 

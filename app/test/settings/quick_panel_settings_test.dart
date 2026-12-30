@@ -125,6 +125,7 @@ void main() {
       DrawerDestination.connectors,
       DrawerDestination.schedules,
       DrawerDestination.workspaces,
+      DrawerDestination.pluginSettings,
     ]);
   });
 
@@ -270,6 +271,7 @@ void main() {
       'connectors',
       'schedules',
       'workspaces',
+      'pluginSettings',
     ]);
   });
 }

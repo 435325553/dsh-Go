@@ -191,6 +191,33 @@ void main() {
       expect(cut.problem, '文字太长，只保留了前 $maxComposerShareChars 字');
     });
 
+    test('#186 keep a selection instruction editable when the text becomes an attachment', () {
+      final selected = '字' * (maxComposerShareChars + 1);
+      final request = ComposeRequest(text: selected).forDraft('chat', instruction: '翻译');
+      final draft = mergeIntoDraft(text: '已有草稿', attachments: const [], request: request, filesAllowed: true);
+      expect(draft.text, '已有草稿\n\n翻译');
+      expect(utf8.decode(draft.attachments.single.bytes), selected);
+      expect(draft.problem, isNull);
+      expect(request.targetDraftKey, 'chat');
+
+      final noFiles = mergeIntoDraft(text: '', attachments: const [], request: request, filesAllowed: false);
+      expect(noFiles.text, '翻译\n\n${'字' * maxComposerShareChars}');
+      expect(noFiles.attachments, isEmpty);
+      expect(noFiles.problem, isNotNull);
+    });
+
+    test('#186 a prompt does not turn an otherwise inline selection into a file', () {
+      final selected = 'x' * maxComposerShareChars;
+      final draft = mergeIntoDraft(
+        text: '',
+        attachments: const [],
+        request: ComposeRequest(text: selected).forDraft(null, instruction: '搜索'),
+        filesAllowed: true,
+      );
+      expect(draft.text, '搜索\n\n$selected');
+      expect(draft.attachments, isEmpty);
+    });
+
     test('never cuts an emoji in half', () {
       final long = '${'a' * (maxComposerShareChars - 1)}😀tail';
       final cut = mergeIntoDraft(

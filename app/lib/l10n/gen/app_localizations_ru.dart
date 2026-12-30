@@ -13841,6 +13841,9 @@ class L10nRu extends L10n {
       '# Заголовок\n\n## Проблема или пожелание\n\n## Шаги для воспроизведения или сценарий использования\n\n## Ожидаемый результат\n\n## Окружение';
 
   @override
+  String get diagnosticsIssueCopyAndOpen => 'Скопировать и открыть GitHub';
+
+  @override
   String get engineNewChatDefaultsLast => 'По умолчанию для новых чатов (последний выбор)';
 
   @override
@@ -15367,6 +15370,9 @@ class L10nRu extends L10n {
 
   @override
   String get engineNetworkProxyInvalid => 'Введите адрес HTTP- или HTTPS-прокси без логина и пароля';
+
+  @override
+  String get engineWaitingForServer => 'Процесс запущен. Ожидание готовности локального движка…';
 
   @override
   String get featuresCordisSubtitle => 'Динамические плагины · Очищаются при перезапуске движка';
@@ -25948,6 +25954,12 @@ class L10nRu extends L10n {
   String get pluginConfigNameRalphTools => 'Инструменты Ralph';
 
   @override
+  String get pluginConfigShortcut => 'Настройки плагинов';
+
+  @override
+  String get pluginConfigRelayHint => 'Откроется главная страница веб-версии хоста. Выберите этот плагин в списке.';
+
+  @override
   String get plugInputRequired => 'Заполните это поле';
 
   @override
@@ -30720,6 +30732,9 @@ class L10nRu extends L10n {
   String get remoteWorkspaceTree => 'Дерево проектов';
 
   @override
+  String get remoteWorkspaceNewSubgroup => 'Новая подгруппа';
+
+  @override
   String get remoteNetworkWifiRetry =>
       'Когда вы вернётесь в сеть Wi-Fi хоста, нажмите «Переподключиться», чтобы повторить попытку прямого подключения. Текущее соединение ненадолго прервётся.';
 
@@ -33363,6 +33378,15 @@ class L10nRu extends L10n {
   @override
   String get shellTitlePrefixHint =>
       'Чаты вне папок с таким началом заголовка автоматически попадут сюда. Очистите поле, чтобы отключить правило. Чаты останутся в папке.';
+
+  @override
+  String get shellSelectionOriginal => 'Только текст';
+
+  @override
+  String get shellSelectionTranslatePrompt => 'Переведи выделенный ниже текст на русский язык.';
+
+  @override
+  String get shellSelectionSearchPrompt => 'Найди информацию по выделенному ниже тексту и укажи источники.';
 
   @override
   String get shellAgentInUseHint => 'Хост ещё использует этот чат. Завершите сеанс, чтобы управлять историей.';

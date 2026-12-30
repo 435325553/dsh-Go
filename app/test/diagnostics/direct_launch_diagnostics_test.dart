@@ -187,6 +187,23 @@ void main() {
     });
   }
 
+  test('#38 startup can report that the process is waiting without claiming readiness', () {
+    const fields = {'phase': 'starting', 'launchSpawned': true};
+    final waiting = RuntimeStatus.fromMap(fields);
+    final l10n = lookupL10n(AppLocale.zhCN);
+    expect(engineDetail(waiting), '进程已启动，正在等待本机引擎就绪…');
+    expect(EngineStatusView.of(LocalRuntimeState(status: waiting, loaded: true)).label, l10n.phoneEngineStarting);
+    expect(engineDetail(RuntimeStatus.fromMap({...fields, 'mode': 'safe'})), l10n.phoneEngineStartingSafeEllipsis);
+    expect(
+      engineDetail(RuntimeStatus.fromMap({...fields, 'tidyingFiles': true})),
+      l10n.phoneEngineTidyingFilesEllipsis,
+    );
+    expect(
+      engineDetail(RuntimeStatus.fromMap({...fields, 'launchFailureReason': 'exit:1'})),
+      l10n.phoneEngineStartingEllipsis,
+    );
+  });
+
   test('the start says when it is tidying plugin files, and only then', () {
     final tidying = RuntimeStatus.fromMap(const {'phase': 'starting', 'tidyingFiles': true});
     expect(tidying.tidyingFiles, isTrue);

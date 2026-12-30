@@ -63,7 +63,7 @@ Under [Phone control settings](dshgo://open/phone), pet picture in picture is op
 - **Screenshot & ask DSH-Go**: hides the pet and wheel, captures the screen and drops the image into a new-chat draft (never sends automatically or overwrites existing drafts; stored only in private temp cache, not the gallery). Requires Android 11+ and phone control accessibility; protected screens are not bypassed.
   - In pet settings, turn on **Add screenshots to current chat** to append screenshots to the open DSH chat without replacing text or attachments. With no chat open, the image goes into a new-chat draft.
 - Quick ask and bubble decisions: hold the pet and pick Quick ask for a floating input bar (can switch to a new chat; reopen if the host changes). Its mic uses the offline speech model only. Ordinary tool approvals and simple single-choice questions can be answered in the bubble; complex or expired requests open the app.
-- When a task started from Quick ask ends, scroll inside the bubble to read a preview of the reply. Tap **Open chat** in the heading for the full reply or **Ask** to follow up. Combined alerts omit reply text. If the pet receives no confirmation, your draft stays in the input bar. Tap the notice to open the draft in a new chat, where you can review and send it.
+- When a task started from Quick ask ends, scroll inside the bubble to read a preview of the reply. Swipe left on the preview to dismiss it. Tap **Open chat** in the heading for the full reply or **Ask** to follow up. Combined alerts omit reply text. If the pet receives no confirmation, your draft stays in the input bar. Tap the notice to open the draft in a new chat, where you can review and send it.
 
 ## Workshop
 

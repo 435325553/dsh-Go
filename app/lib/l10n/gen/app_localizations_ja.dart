@@ -12745,6 +12745,9 @@ class L10nJa extends L10n {
   String get diagnosticsIssueDraftTemplate => '# タイトル\n\n## 問題または機能の要望\n\n## 再現手順または利用場面\n\n## 期待する結果\n\n## 環境';
 
   @override
+  String get diagnosticsIssueCopyAndOpen => 'コピーして GitHub を開く';
+
+  @override
   String get engineNewChatDefaultsLast => '新しいチャットのデフォルト（前回の選択）';
 
   @override
@@ -14135,6 +14138,9 @@ class L10nJa extends L10n {
 
   @override
   String get engineNetworkProxyInvalid => 'ユーザー名やパスワードを含まない HTTP または HTTPS プロキシのアドレスを入力してください';
+
+  @override
+  String get engineWaitingForServer => 'プロセスが起動しました。ローカルエンジンの準備を待っています…';
 
   @override
   String get featuresCordisSubtitle => '動的プラグイン · エンジン再起動時にクリア';
@@ -23965,6 +23971,12 @@ class L10nJa extends L10n {
   String get pluginConfigNameRalphTools => 'Ralph ツール';
 
   @override
+  String get pluginConfigShortcut => 'プラグインの設定';
+
+  @override
+  String get pluginConfigRelayHint => 'ホストのウェブ版ホームが開きます。プラグイン一覧から選択してください。';
+
+  @override
   String get plugInputRequired => 'この項目を入力してください';
 
   @override
@@ -28243,6 +28255,9 @@ class L10nJa extends L10n {
   String get remoteWorkspaceTree => 'プロジェクトツリー';
 
   @override
+  String get remoteWorkspaceNewSubgroup => 'サブグループを作成';
+
+  @override
   String get remoteNetworkWifiRetry => 'ホストと同じ Wi-Fi に戻ったら、「再接続」で直接接続を再試行できます。現在の接続は一時的に中断します。';
 
   @override
@@ -30609,6 +30624,15 @@ class L10nJa extends L10n {
 
   @override
   String get shellTitlePrefixHint => 'タイトルがこの文字列で始まる未分類のチャットを自動でここに移します。空欄にすると停止し、移動済みのチャットは残ります。';
+
+  @override
+  String get shellSelectionOriginal => '原文のみ';
+
+  @override
+  String get shellSelectionTranslatePrompt => '以下の選択した文章を日本語に翻訳してください。';
+
+  @override
+  String get shellSelectionSearchPrompt => '以下の選択した文章に関する情報を検索し、出典を示してください。';
 
   @override
   String get shellAgentInUseHint => 'ホストでこのチャットを使用中です。セッションを終了すると履歴を管理できます。';

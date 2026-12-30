@@ -75,6 +75,9 @@ class DiagnosticsSnapshot {
   final Map<String, int> appProcessMemory;
   final Map<String, Object>? flutterWindow;
 
+  bool? get stopOnTaskRemoval =>
+      settings.loaded && !status.remoteOnly && native.device.containsKey('android') ? settings.stopOnTaskRemoval : null;
+
   /// A current local status sample; notReady means no observation, not disabled.
   final PhoneStatus phone;
 
@@ -127,6 +130,7 @@ abstract final class DiagnosticsBundle {
         'safeReason': status.safeReason,
         'strikes': status.strikes,
         'autoSafe': status.autoSafe,
+        'stopOnTaskRemoval': ?s.stopOnTaskRemoval,
         'abi': status.abi,
         'bundledVersion': status.bundledVersion,
         'installedVersion': status.installedVersion,

@@ -13504,6 +13504,9 @@ class L10nEs extends L10n {
       '# Título\n\n## Problema o función solicitada\n\n## Pasos para reproducirlo o caso de uso\n\n## Resultado esperado\n\n## Entorno';
 
   @override
+  String get diagnosticsIssueCopyAndOpen => 'Copiar y abrir GitHub';
+
+  @override
   String get engineNewChatDefaultsLast => 'Valores por defecto para nuevos chats (última elección)';
 
   @override
@@ -14954,6 +14957,9 @@ class L10nEs extends L10n {
 
   @override
   String get engineNetworkProxyInvalid => 'Introduce una dirección de proxy HTTP o HTTPS sin credenciales';
+
+  @override
+  String get engineWaitingForServer => 'Proceso iniciado. Esperando a que el motor local esté listo…';
 
   @override
   String get featuresCordisSubtitle => 'Plugins dinámicos · Se borran al reiniciar el motor';
@@ -25376,6 +25382,12 @@ class L10nEs extends L10n {
   String get pluginConfigNameRalphTools => 'Herramientas Ralph';
 
   @override
+  String get pluginConfigShortcut => 'Ajustes de plugins';
+
+  @override
+  String get pluginConfigRelayHint => 'Se abrirá la página de inicio del host. Elige este plugin en la lista.';
+
+  @override
   String get plugInputRequired => 'Completa este campo';
 
   @override
@@ -29931,6 +29943,9 @@ class L10nEs extends L10n {
   String get remoteWorkspaceTree => 'Árbol de proyectos';
 
   @override
+  String get remoteWorkspaceNewSubgroup => 'Nuevo subgrupo';
+
+  @override
   String get remoteNetworkWifiRetry =>
       'Cuando vuelvas a la misma red Wi-Fi que el equipo, toca Reconectar para volver a intentar la conexión directa. La conexión actual se interrumpirá brevemente.';
 
@@ -32503,6 +32518,16 @@ class L10nEs extends L10n {
   @override
   String get shellTitlePrefixHint =>
       'Los chats sin carpeta cuyo título empiece por este texto se moverán aquí. Déjalo en blanco para detener la regla. Los chats ya guardados se quedarán aquí.';
+
+  @override
+  String get shellSelectionOriginal => 'Solo texto';
+
+  @override
+  String get shellSelectionTranslatePrompt => 'Traduce al español el texto seleccionado a continuación.';
+
+  @override
+  String get shellSelectionSearchPrompt =>
+      'Busca información sobre el texto seleccionado a continuación e indica las fuentes.';
 
   @override
   String get shellAgentInUseHint => 'El host sigue usando este chat. Finaliza la sesión para gestionar su historial.';

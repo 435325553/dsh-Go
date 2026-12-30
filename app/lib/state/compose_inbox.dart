@@ -32,6 +32,7 @@ String get sharedTextFileName => appL10n.fileSharedText;
 class ComposeRequest {
   const ComposeRequest({
     this.text = '',
+    this.instruction,
     this.attachments = const [],
     this.problems = const [],
     this.voice = false,
@@ -43,6 +44,7 @@ class ComposeRequest {
   /// listening, with [voice].
   const ComposeRequest.newChat({this.voice = false})
     : text = '',
+      instruction = null,
       attachments = const [],
       problems = const [],
       note = null,
@@ -51,6 +53,9 @@ class ComposeRequest {
   /// A chosen share destination or the conversation open at screenshot/drop time.
   /// If the destination changed during intake, use a new draft.
   final String? targetDraftKey;
+
+  /// A chosen action stays in the composer even if the selected text becomes a file.
+  final String? instruction;
   final String text;
   final List<DraftAttachment> attachments;
 
@@ -64,8 +69,9 @@ class ComposeRequest {
   /// Start dictation instead of showing the keyboard.
   final bool voice;
 
-  ComposeRequest forDraft(String key) => ComposeRequest(
+  ComposeRequest forDraft(String? key, {String? instruction}) => ComposeRequest(
     text: text,
+    instruction: instruction,
     attachments: attachments,
     problems: problems,
     voice: voice,
@@ -311,6 +317,9 @@ MergedDraft mergeIntoDraft({
     problems.add(appL10n.stateShareAttachmentLimit(maxAttachments));
   }
 
+  if (request.instruction case final prompt?) {
+    shared = shared.isEmpty ? prompt : '$prompt\n\n$shared';
+  }
   final kept = text.trimRight();
   final nextText = kept.isEmpty
       ? shared

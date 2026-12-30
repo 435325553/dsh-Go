@@ -12769,6 +12769,9 @@ class L10nKo extends L10n {
   String get diagnosticsIssueDraftTemplate => '# 제목\n\n## 문제 또는 기능 요청\n\n## 재현 단계 또는 사용 사례\n\n## 예상 결과\n\n## 환경';
 
   @override
+  String get diagnosticsIssueCopyAndOpen => '복사 후 GitHub 열기';
+
+  @override
   String get engineNewChatDefaultsLast => '새 채팅 기본값 (마지막 선택)';
 
   @override
@@ -14161,6 +14164,9 @@ class L10nKo extends L10n {
 
   @override
   String get engineNetworkProxyInvalid => '사용자 이름과 비밀번호가 없는 HTTP 또는 HTTPS 프록시 주소를 입력하세요';
+
+  @override
+  String get engineWaitingForServer => '프로세스가 시작되었습니다. 로컬 엔진이 준비될 때까지 기다리는 중…';
 
   @override
   String get featuresCordisSubtitle => '동적 플러그인 · 엔진 재시작 시 초기화됨';
@@ -24006,6 +24012,12 @@ class L10nKo extends L10n {
   String get pluginConfigNameRalphTools => 'Ralph 도구';
 
   @override
+  String get pluginConfigShortcut => '플러그인 설정';
+
+  @override
+  String get pluginConfigRelayHint => '호스트의 웹 홈이 열립니다. 플러그인 목록에서 이 플러그인을 선택하세요.';
+
+  @override
   String get plugInputRequired => '이 항목을 입력해 주세요';
 
   @override
@@ -28293,6 +28305,9 @@ class L10nKo extends L10n {
   String get remoteWorkspaceTree => '프로젝트 트리';
 
   @override
+  String get remoteWorkspaceNewSubgroup => '하위 그룹 만들기';
+
+  @override
   String get remoteNetworkWifiRetry => '호스트와 같은 Wi-Fi로 돌아오면 다시 연결을 눌러 직접 연결을 재시도할 수 있습니다. 현재 연결이 잠시 끊깁니다.';
 
   @override
@@ -30665,6 +30680,15 @@ class L10nKo extends L10n {
 
   @override
   String get shellTitlePrefixHint => '제목이 이 문구로 시작하는 미분류 대화를 자동으로 여기로 옮깁니다. 비워 두면 중지하며 기존 대화는 유지됩니다.';
+
+  @override
+  String get shellSelectionOriginal => '원문만';
+
+  @override
+  String get shellSelectionTranslatePrompt => '아래에서 선택한 글을 한국어로 번역해 주세요.';
+
+  @override
+  String get shellSelectionSearchPrompt => '아래에서 선택한 글과 관련된 정보를 검색하고 출처를 알려 주세요.';
 
   @override
   String get shellAgentInUseHint => '호스트에서 아직 이 대화를 사용 중입니다. 세션을 종료한 후 기록을 관리하세요.';

@@ -74,14 +74,16 @@ Widget host(
   Outbox? outbox,
   DshUiState state = DshUiState.live,
   bool scope = true,
+  String sessionId = 's',
+  String messageId = 'a1',
   bool streaming = false,
   bool closed = true,
 }) {
   Widget block = DshUiBlock(source: source, streaming: streaming, closed: closed);
   if (scope) {
     block = DshUiScope(
-      sessionId: 's',
-      messageId: 'a1',
+      sessionId: sessionId,
+      messageId: messageId,
       state: state,
       onReply: outbox?.reply,
       onAskResend: outbox?.resend,
@@ -193,6 +195,36 @@ void main() {
     expect(find.byIcon(AppIcons.radioOn), findsOneWidget);
   });
 
+  for (final streamed in [false, true]) {
+    testWidgets('an identical card on a new message stays actionable after a late receipt (streamed: $streamed)', (
+      tester,
+    ) async {
+      const prefix = '{"type":"stack","children":[{"type":"metric","label":"本月","value":120},';
+      final source = streamed ? '$prefix$deploy]}' : deploy;
+      final old = Outbox()..gate = Completer<bool>();
+      final next = Outbox();
+      if (streamed) {
+        await tester.pumpWidget(host(prefix, outbox: old, streaming: true, closed: false));
+        await pumpFrames(tester, 12);
+      }
+      await tester.pumpWidget(host(source, outbox: old));
+      await pumpFrames(tester, 12);
+      await tester.tap(find.text('开始部署'));
+      await tester.pump();
+      expect(old.sent, hasLength(1));
+      await tester.pumpWidget(host(source, outbox: next, messageId: 'a2'));
+      old.gate!.complete(true);
+      await pumpFrames(tester, 12);
+      expect(find.byIcon(AppIcons.selected), findsNothing);
+      await tester.tap(find.text('再等等'));
+      await pumpFrames(tester, 4);
+      expect(next.sent, hasLength(1));
+      await tester.pumpWidget(host(source, outbox: next, sessionId: 'another', messageId: 'a2'));
+      await pumpFrames(tester, 12);
+      expect(find.byIcon(AppIcons.selected), findsNothing);
+    });
+  }
+
   testWidgets('a rejected confirm stays actionable and explains the failed send', (tester) async {
     final outbox = Outbox()..gate = Completer<bool>();
     await tester.pumpWidget(host(deploy, outbox: outbox));
@@ -289,6 +321,34 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('已失效'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a new message never reuses another unfinished card', (tester) async {
+    const old = '{"type":"stack","children":[{"type":"metric","label":"已有项目","value":10},{"type":"chart"';
+    await tester.pumpWidget(host(old, streaming: true, closed: false));
+    expect(find.byType(DshUiCard), findsOneWidget);
+
+    await tester.pumpWidget(host('{"type":"stack","children":[', streaming: true, closed: false, messageId: 'a2'));
+    await pumpFrames(tester, 24);
+    expect(find.byType(DshUiCard), findsNothing);
+    expect(find.byType(DshUiSkeleton), findsOneWidget);
+  });
+
+  testWidgets('a new message can ask for a resend after an earlier broken card', (tester) async {
+    const broken = '{"type":"chart",';
+    final first = Outbox();
+    final next = Outbox();
+    await tester.pumpWidget(host(broken, outbox: first));
+    await tester.tap(find.text('让它重发'));
+    await pumpFrames(tester, 4);
+    expect(first.resent, hasLength(1));
+    expect(find.text('让它重发'), findsNothing);
+
+    await tester.pumpWidget(host(broken, outbox: next, messageId: 'a2'));
+    await tester.tap(find.text('让它重发'));
+    await pumpFrames(tester, 4);
+    expect(next.resent, hasLength(1));
+    expect(first.resent, hasLength(1));
   });
 
   testWidgets('a broken view falls back to code with a resend button', (tester) async {

@@ -114,48 +114,52 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
       ) ??
       false;
 
-  Future<void> _backup(RemoteHostSession session, Workspace workspace, List<SessionSummary> summaries) =>
-      _run(() async {
-        final peer = await _peer();
-        if (!mounted || _stopped(session)) throw const SessionTransferCancelledException();
-        final store = await ref.read(sessionBackupStoreProvider.future);
-        final transfer = RemoteSessionTransfer(session);
-        final export = await transfer.openExport(
-          workspaceId: _sessionId == '*' ? workspace.workspaceId : null,
-          sessionId: _sessionId == '*' ? null : _sessionId,
+  Future<void> _backup(
+    RemoteHostSession session,
+    Workspace workspace,
+    List<SessionSummary> summaries,
+    String sessionId,
+    SessionBackupStore store,
+  ) => _run(() async {
+    final peer = await _peer();
+    if (!mounted || _stopped(session)) throw const SessionTransferCancelledException();
+    final transfer = RemoteSessionTransfer(session);
+    final export = await transfer.openExport(
+      workspaceId: sessionId == '*' ? workspace.workspaceId : null,
+      sessionId: sessionId == '*' ? null : sessionId,
+    );
+    var count = 0;
+    try {
+      for (final entry in export.sessions) {
+        final data = await transfer.readSession(export, entry, isCancelled: () => _stopped(session));
+        final title = summaries.where((e) => e.sessionId == entry.sessionId).firstOrNull?.title;
+        await store.add(
+          SessionBackup(
+            id: newBackupId(),
+            source: peer,
+            workspaceId: workspace.workspaceId,
+            sessionId: entry.sessionId,
+            title: title ?? entry.sessionId,
+            throughSeq: entry.throughSeq,
+            createdAt: DateTime.now(),
+            totalBytes: data.totalBytes,
+            sha256: data.sha256,
+          ),
+          data,
         );
-        var count = 0;
-        try {
-          for (final entry in export.sessions) {
-            final data = await transfer.readSession(export, entry, isCancelled: () => _stopped(session));
-            final title = summaries.where((e) => e.sessionId == entry.sessionId).firstOrNull?.title;
-            await store.add(
-              SessionBackup(
-                id: newBackupId(),
-                source: peer,
-                workspaceId: workspace.workspaceId,
-                sessionId: entry.sessionId,
-                title: title ?? entry.sessionId,
-                throughSeq: entry.throughSeq,
-                createdAt: DateTime.now(),
-                totalBytes: data.totalBytes,
-                sha256: data.sha256,
-              ),
-              data,
-            );
-            count++;
-            if (mounted) setState(() => _message = context.l10n.backupSaved(count));
-          }
-          if (mounted) _message = context.l10n.backupSaved(count);
-        } finally {
-          // Closing a read-only export cannot invalidate already verified backups.
-          try {
-            await transfer.closeExport(export);
-          } on RemoteRpcException {
-            if (mounted) _message = context.l10n.backupSavedCloseFailed(count);
-          }
-        }
-      });
+        count++;
+        if (mounted) setState(() => _message = context.l10n.backupSaved(count));
+      }
+      if (mounted) _message = context.l10n.backupSaved(count);
+    } finally {
+      // Closing a read-only export cannot invalidate already verified backups.
+      try {
+        await transfer.closeExport(export);
+      } on RemoteRpcException {
+        if (mounted) _message = context.l10n.backupSavedCloseFailed(count);
+      }
+    }
+  });
 
   Future<void> _restore(
     RemoteHostSession session,
@@ -265,7 +269,9 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
       _sessionId = '*';
     }
     final workspaces = registry.ready ? registry.workspaces : const <Workspace>[];
-    final workspace = workspaces.where((w) => w.workspaceId == _workspaceId).firstOrNull ?? workspaces.firstOrNull;
+    // Pin the initial workspace. A refreshed list may change order or lose the selected destination.
+    _workspaceId ??= workspaces.firstOrNull?.workspaceId;
+    final workspace = registry.ready ? registry.byId(_workspaceId) : null;
     final sessions = summaries
         .where(
           (s) =>
@@ -275,7 +281,8 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
               (workspace?.sessionIds.contains(s.sessionId) ?? false),
         )
         .toList();
-    final sessionId = sessions.any((s) => s.sessionId == _sessionId) ? _sessionId : '*';
+    // A selection that disappears during a refresh must not expand to the whole workspace.
+    final sessionId = _sessionId == '*' || sessions.any((s) => s.sessionId == _sessionId) ? _sessionId : null;
     final transfer = session == null ? null : RemoteSessionTransfer(session);
     final pending = store?.restores.where((e) => e.pending).toList() ?? const <BackupRestore>[];
     return PopScope(
@@ -297,13 +304,14 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
             title: ref.watch(hostNameProvider(selected)) ?? l10n.commonRemoteHost,
             children: [
               if (session == null) ListTile(title: Text(l10n.backupConnectHost)),
-              if (workspace == null && session != null) ListTile(title: Text(l10n.backupNoWorkspace)),
-              if (workspace != null)
+              if (workspaces.isEmpty && session != null) ListTile(title: Text(l10n.backupNoWorkspace)),
+              if (workspaces.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: DropdownButton<String>(
                     isExpanded: true,
-                    value: workspace.workspaceId,
+                    value: workspace?.workspaceId,
+                    hint: Text(l10n.shellPanelWorkspace),
                     items: [
                       for (final w in workspaces)
                         DropdownMenuItem(
@@ -314,8 +322,8 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                     onChanged: _busy
                         ? null
                         : (value) => setState(() {
+                            if (value != _workspaceId) _sessionId = '*';
                             _workspaceId = value;
-                            _sessionId = '*';
                           }),
                   ),
                 ),
@@ -325,6 +333,7 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                   child: DropdownButton<String>(
                     isExpanded: true,
                     value: sessionId,
+                    hint: Text(l10n.shellSelectChats),
                     items: [
                       DropdownMenuItem(value: '*', child: Text(l10n.backupWorkspace)),
                       for (final s in sessions)
@@ -339,12 +348,9 @@ class _SessionBackupPageState extends ConsumerState<SessionBackupPage> {
                 SettingsTile(
                   icon: AppIcons.save,
                   title: l10n.backupToPhone,
-                  onTap: _busy || store == null
+                  onTap: _busy || store == null || sessionId == null
                       ? null
-                      : () {
-                          _sessionId = sessionId;
-                          unawaited(_backup(session!, workspace, summaries));
-                        },
+                      : () => unawaited(_backup(session!, workspace, summaries, sessionId, store)),
                 ),
               ],
               if (session != null && transfer?.canExport != true) ListTile(title: Text(l10n.backupExportUnsupported)),

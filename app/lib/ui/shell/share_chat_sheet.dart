@@ -6,21 +6,27 @@ import '../../l10n/l10n.dart';
 import '../../state/draft_store.dart';
 import '../../state/sessions_state.dart';
 import '../common/app_sheet.dart';
+import '../common/capsule_chip.dart';
 import '../common/list_page_row.dart';
 import '../common/search_capsule.dart';
 import '../common/sheet_title_bar.dart';
 import '../theme/app_icons.dart';
 import 'sessions_drawer.dart' show sessionTitle;
 
-typedef ShareDestination = ({ChatDraftOwner owner, String? session});
+typedef ShareDestination = ({ChatDraftOwner owner, String? session, String? instruction});
 
 /// A null result means dismissed. A destination with no session means 新对话.
-Future<ShareDestination?> chooseShareChat(BuildContext context, {String? sessionHint}) =>
-    showAppSheet<ShareDestination>(context, heightFactor: 0.65, builder: (_) => _ShareChatSheet(sessionHint));
+Future<ShareDestination?> chooseShareChat(BuildContext context, {String? sessionHint, bool selection = false}) =>
+    showAppSheet<ShareDestination>(
+      context,
+      heightFactor: 0.65,
+      builder: (_) => _ShareChatSheet(sessionHint, selection),
+    );
 
 class _ShareChatSheet extends ConsumerStatefulWidget {
-  const _ShareChatSheet(this.sessionHint);
+  const _ShareChatSheet(this.sessionHint, this.selection);
   final String? sessionHint;
+  final bool selection;
 
   @override
   ConsumerState<_ShareChatSheet> createState() => _ShareChatSheetState();
@@ -28,12 +34,32 @@ class _ShareChatSheet extends ConsumerStatefulWidget {
 
 class _ShareChatSheetState extends ConsumerState<_ShareChatSheet> {
   late final _search = TextEditingController(text: widget.sessionHint);
+  String? _instruction;
 
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
   }
+
+  Widget _selectionActions(L10n l10n) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: SheetTitleBar.inset),
+    child: Wrap(
+      spacing: 8,
+      children: [
+        for (final (label, instruction) in [
+          (l10n.shellSelectionOriginal, null),
+          (l10n.chatTranslate, l10n.shellSelectionTranslatePrompt),
+          (MaterialLocalizations.of(context).searchFieldLabel, l10n.shellSelectionSearchPrompt),
+        ])
+          CapsuleChoiceChip(
+            label: label,
+            selected: _instruction == instruction,
+            onSelected: () => setState(() => _instruction = instruction),
+          ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +77,7 @@ class _ShareChatSheetState extends ConsumerState<_ShareChatSheet> {
       return sessionTitle(s).toLowerCase().contains(query) || s.sessionId.toLowerCase().contains(query);
     }).toList();
     final shortcuts = query.isNotEmpty ? 0 : (current == null ? 1 : 2);
-    void choose(String? session) => Navigator.pop(context, (owner: owner, session: session));
+    void choose(String? session) => Navigator.pop(context, (owner: owner, session: session, instruction: _instruction));
 
     return Column(
       children: [
@@ -72,8 +98,12 @@ class _ShareChatSheetState extends ConsumerState<_ShareChatSheet> {
         else
           Expanded(
             child: ListView.builder(
-              itemCount: other.length + shortcuts,
+              itemCount: other.length + shortcuts + (widget.selection ? 1 : 0),
               itemBuilder: (context, index) {
+                if (widget.selection) {
+                  if (index == 0) return _selectionActions(l10n);
+                  index--;
+                }
                 if (index == 0 && shortcuts > 0) {
                   return ListPageRow(icon: AppIcons.newChat, title: l10n.commonNewChat, onTap: () => choose(null));
                 }

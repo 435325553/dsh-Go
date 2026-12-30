@@ -181,6 +181,8 @@ class ChatRowsCache {
           return _patchRow(rows, at, AssistantRow(after));
         case (final ToolCallRow row, final ToolChatItem after)
             when row.card == ToolCardPlacement.inline && _sameDraft(row.item, before):
+          // Search may expose a single call that a later peer exchange still displays.
+          if (isPeerTool(after) && rows.skip(at + 1).any((row) => row is PeerTalkRow)) return null;
           return _patchRow(rows, at, ToolCallRow(after));
         default:
           return null;

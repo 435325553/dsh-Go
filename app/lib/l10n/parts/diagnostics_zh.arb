@@ -60,5 +60,6 @@
   "diagnosticsStorageHint": "系统统计的应用数据已包含缓存。可在应用信息里管理缓存。清除应用数据会删除本机内容，请先备份。",
   "diagnosticsIssueDraft": "起草 GitHub 反馈",
   "diagnosticsIssueDraftHint": "在本机编辑和复制，不会自动提交。分享前请检查个人信息。",
-  "diagnosticsIssueDraftTemplate": "# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境"
+  "diagnosticsIssueDraftTemplate": "# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境",
+  "diagnosticsIssueCopyAndOpen": "复制并打开 GitHub"
 }

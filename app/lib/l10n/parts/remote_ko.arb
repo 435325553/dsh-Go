@@ -652,5 +652,6 @@
   "remoteNetworkIceLookup": "ICE 서버 조회 시간",
   "remoteNetworkDirectBudget": "직접 연결 제한 시간",
   "remoteWorkspaceTree": "프로젝트 트리",
+  "remoteWorkspaceNewSubgroup": "하위 그룹 만들기",
   "remoteNetworkWifiRetry": "호스트와 같은 Wi-Fi로 돌아오면 다시 연결을 눌러 직접 연결을 재시도할 수 있습니다. 현재 연결이 잠시 끊깁니다."
 }

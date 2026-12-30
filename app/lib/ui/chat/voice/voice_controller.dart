@@ -188,6 +188,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
 
   VoicePhase _phase = VoicePhase.idle;
   bool _holding = false;
+  String? _heldFinal;
   VoidCallback? _onReleasedFinal;
   VoiceEngine? _engine;
   VoiceMode _runMode = VoiceMode.auto;
@@ -642,8 +643,12 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> releaseHold({bool interrupted = false, VoidCallback? onFinal}) async {
     if (!_holding || _disposed) return;
     // Invalidate pending permission/model requests before they can open the mic.
-    if (interrupted || _phase == VoicePhase.starting) return cancel();
+    if (interrupted || _phase == VoicePhase.starting || !_hostCurrent) return cancel();
     if (_base?.text.isEmpty == true) _onReleasedFinal = onFinal;
+    if (_heldFinal case final text?) {
+      _recognized(text);
+      return;
+    }
     return stop();
   }
 
@@ -776,6 +781,10 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     if (!active) return Future<void>.value();
     if (_phase == VoicePhase.listening) Feel.moment(Haptic.micOff, Cue.micOff);
     _restoreDraft();
+    if (_heldFinal != null) {
+      _finish();
+      return Future<void>.value();
+    }
     final done = Future<void>.sync(bridge.cancel)
         .catchError((Object _) {
           // The bridge may already have detached.
@@ -824,6 +833,17 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
       case VoiceFinal(:final text):
         if (_engine != VoiceEngine.system) return;
         final confirmed = text.trim().isNotEmpty;
+        // System dictation may finish at a pause before the finger lifts.
+        // The microphone is already closed, but a swipe must still undo it.
+        if (_holding && confirmed) {
+          _heldFinal = text;
+          unawaited(_events?.cancel());
+          _events = null;
+          _apply(text, provisional: true);
+          level.value = 0;
+          _setPhase(VoicePhase.transcribing);
+          return;
+        }
         _completeDraft(confirmed ? text : _heard, finalResult: confirmed);
       case VoiceError(:final code):
         _error(operation, code);
@@ -902,6 +922,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
     _liveShown = false;
     _operation++;
     _holding = false;
+    _heldFinal = null;
     _onReleasedFinal = null;
     _requestingPermission = false;
     _switching = false;
@@ -950,7 +971,7 @@ class VoiceInputController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    if (active) {
+    if (active && _heldFinal == null) {
       unawaited(bridge.cancel().catchError((_) {}));
     }
     _operation++;

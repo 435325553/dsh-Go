@@ -183,6 +183,31 @@ void main() {
     expect(find.textContaining(code), findsOneWidget);
   });
 
+  for (final phase in [UpdateTaskPhase.ready, UpdateTaskPhase.needsPermission]) {
+    testWidgets('#812 before installation $phase offers the full APK size, never the patch size', (tester) async {
+      final state = _ready().copyWith(
+        task: phase,
+        installedSha256: '0' * 64,
+        latest: () => parseUpdateManifest({
+          'version': '1.2.0+2',
+          'assets': {
+            'arm64': {'name': file, 'sha256': 'a' * 64, 'size': 12345678},
+          },
+          'patches': {
+            'arm64': [
+              {'name': 'patch.bin', 'from': '0' * 64, 'sha256': 'b' * 64, 'size': 125},
+            ],
+          },
+        }),
+      );
+      final update = await pump(tester, state);
+      expect(state.downloadSize, 125);
+      expect(find.text('复制安装包核对信息'), findsOneWidget);
+      expect(state.apkReference, 'DSH Go 1.2.0+2\n$file\n12345678 B\nSHA-256 ${'a' * 64}\n$official');
+      expect(update.calls, isEmpty);
+    });
+  }
+
   testWidgets('#812 the user can copy the offered APK details without retrying or reporting', (tester) async {
     final update = await pump(tester, blockedOffer(digest: 'A' * 64));
     final copied = <String>[];

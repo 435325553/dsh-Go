@@ -1814,7 +1814,9 @@ internal object PetOverlay {
         }
         removeBubble()
         val ticket = windows.claim(OverlayWindowOwner.Role.BUBBLE) ?: return
-        val view = BubbleView(ctx) {
+        val view = BubbleView(ctx, onDismiss = {
+            if (alive(ticket) && machine.bubbles.current(now())?.id == b.id) dismissBubble()
+        }) {
             if (alive(ticket)) {
                 if (b.kind == "companion") showAsk(false, companion = true) else onBubbleTap(b)
             }
@@ -1955,10 +1957,14 @@ internal object PetOverlay {
         bubbleFor = null
     }
 
-    private fun onBubbleTap(b: PetBubble) {
+    private fun dismissBubble() {
         machine.onTouch(now())
         machine.bubbles.dismiss()
         removeBubble()
+    }
+
+    private fun onBubbleTap(b: PetBubble) {
+        dismissBubble()
         val push = machine.last
         if (b.sessionId != null) open(b.sessionId, b.host, b.title) else open(push?.sessionId, push?.host, b.title)
     }

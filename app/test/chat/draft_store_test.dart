@@ -343,6 +343,9 @@ void main() {
     ('sent', true, true),
     ('failed', false, true),
     ('another draft', true, true),
+    ('another quote', true, true),
+    ('just erased the next draft', true, true),
+    ('reopened the keyboard', true, true),
     ('another chat', true, true),
     ('hardware keyboard', true, false),
   ]) {
@@ -364,6 +367,20 @@ void main() {
       await tester.tap(find.byIcon(AppIcons.send));
       await pumpFrames(tester);
       if (name == 'another draft') await tester.enterText(field, 'next');
+      if (name == 'another quote') {
+        final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
+        container.read(composerQuoteProvider.notifier).set('a', 'next quote');
+        await pumpFrames(tester);
+      }
+      if (name == 'just erased the next draft') {
+        await tester.enterText(field, 'next');
+        await tester.enterText(field, '');
+      }
+      if (name == 'reopened the keyboard') {
+        tester.widget<EditableText>(field).focusNode.unfocus();
+        await pumpFrames(tester);
+        await tester.showKeyboard(field);
+      }
       if (name == 'another chat') {
         final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
         container.read(currentSessionProvider.notifier).select('b');

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dsh_app/state/app_info.dart';
+import 'package:dsh_app/state/star_prompt.dart' show starLinkOpenerProvider;
 import 'package:dsh_app/ui/settings/issue_draft.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,47 @@ import 'package:flutter_test/flutter_test.dart';
 import '../chat/support/harness.dart';
 
 void main() {
+  testWidgets('copy and open hands GitHub a clean new issue URL only after the clipboard succeeds', (tester) async {
+    usePhoneView(tester);
+    final copied = <String>[];
+    final links = <Uri>[];
+    var reject = true;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        if (reject) throw PlatformException(code: 'clipboard-locked');
+        copied.add((call.arguments as Map)['text'] as String);
+      }
+      return null;
+    });
+    await tester.pumpWidget(
+      testApp(
+        const Scaffold(body: IssueDraftRow(platform: 'android')),
+        overrides: [
+          starLinkOpenerProvider.overrideWithValue((url) async {
+            links.add(url);
+            return false;
+          }),
+        ],
+      ),
+    );
+    await tester.tap(find.text('起草 GitHub 反馈'));
+    await pumpFrames(tester);
+    await tester.enterText(find.byType(TextFormField), '网络切换问题\napiKey=sk-private-secret-123456789');
+    await tester.tap(find.text('复制并打开 GitHub'));
+    await pumpFrames(tester);
+    expect(find.text('没能完成，再试一次'), findsOneWidget);
+    expect(copied, isEmpty);
+    expect(links, isEmpty);
+    reject = false;
+    await tester.tap(find.text('复制并打开 GitHub'));
+    await pumpFrames(tester);
+    expect(copied.single, contains('网络切换问题'));
+    expect(copied.single, isNot(contains('private-secret')));
+    expect(links.single.toString(), '${AppInfo.officialRepoUrl}/issues/new');
+    expect(find.text('已复制 · 没能打开浏览器'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
   testWidgets('a late clipboard reply never closes the diagnostics page behind the dialog', (tester) async {
     usePhoneView(tester);
     final done = Completer<void>();

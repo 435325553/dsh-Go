@@ -17,6 +17,7 @@ import android.text.method.ScrollingMovementMethod
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
@@ -29,7 +30,7 @@ import android.widget.TextView
  * the rest in her chat a tap away.
  */
 @SuppressLint("ViewConstructor")
-internal class BubbleView(context: Context, onTap: () -> Unit) : LinearLayout(context) {
+internal class BubbleView(context: Context, onDismiss: () -> Unit, onTap: () -> Unit) : LinearLayout(context) {
     private val palette = OverlayPalette.of(context)
     private val bg = BubbleBackground(
         palette,
@@ -51,7 +52,48 @@ internal class BubbleView(context: Context, onTap: () -> Unit) : LinearLayout(co
     private var companion = false
 
     /** The reply's first lines, or what a request asks: under the line. */
-    private val detail = TextView(context).apply {
+    private val detail = object : TextView(context) {
+        var reply = false
+        private val slop = ViewConfiguration.get(context).scaledTouchSlop
+        private var downX = 0f
+        private var downY = 0f
+        private var swiping = false
+
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (!reply) return super.onTouchEvent(event)
+            val dx = downX - event.rawX
+            val dy = kotlin.math.abs(downY - event.rawY)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    swiping = true
+                }
+                // Once scrolling, a diagonal finish must not dismiss the reply.
+                MotionEvent.ACTION_MOVE -> if (dy > slop && dy > dx) swiping = false
+                MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> swiping = false
+            }
+            val handled = super.onTouchEvent(event)
+            if (event.actionMasked == MotionEvent.ACTION_UP && swiping && dx > dy &&
+                dx > maxOf(slop * 2, width / 4)
+            ) onDismiss()
+            return handled
+        }
+
+        override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
+            super.onInitializeAccessibilityNodeInfo(info)
+            if (reply) {
+                info.isDismissable = true
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS)
+            }
+        }
+
+        override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
+            if (!reply || action != AccessibilityNodeInfo.ACTION_DISMISS) return super.performAccessibilityAction(action, arguments)
+            onDismiss()
+            return true
+        }
+    }.apply {
         textSize = 13f
         setTextColor(palette.ink)
         setLineSpacing(0f, 1.15f)
@@ -106,6 +148,7 @@ internal class BubbleView(context: Context, onTap: () -> Unit) : LinearLayout(co
         val more = b.ask?.text ?: b.detail
         detail.text = more
         detail.maxLines = if (b.ask != null) ASK_LINES else DETAIL_LINES
+        detail.reply = preview
         if (preview) {
             // Consume taps on the text so scrolling a reply never opens the host app.
             detail.ellipsize = null

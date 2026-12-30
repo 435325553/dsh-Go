@@ -252,6 +252,38 @@ void main() {
     expect(rig.sent, 0);
   });
 
+  for (final end in ['send', 'draft', 'swipe', 'pause', 'edit']) {
+    testWidgets('system final before release still respects the gesture: $end', (tester) async {
+      final rig = _Rig();
+      await rig.pump(tester, sendVoiceOnRelease: end != 'draft');
+      final touch = await tester.startGesture(tester.getCenter(end == 'draft' ? find.byType(TextField) : _mic));
+      await tester.pump(const Duration(milliseconds: 600));
+      rig.bridge.emit(const VoicePartial('提前'));
+      rig.bridge.emit(const VoiceFinal('提前完成'));
+      rig.bridge.emit(const VoiceEnd());
+      await _settle(tester);
+      expect(rig.input.text, '提前完成');
+      expect(rig.sent, 0);
+      if (end == 'swipe') await touch.moveBy(const Offset(0, -90));
+      if (end == 'pause') rig.voice.didChangeAppLifecycleState(AppLifecycleState.paused);
+      if (end == 'edit') rig.input.text = '保留手动修改';
+      await touch.up();
+      await _settle(tester);
+      expect(rig.sent, end == 'send' ? 1 : 0);
+      expect(
+        rig.input.text,
+        switch (end) {
+          'swipe' || 'pause' => '',
+          'edit' => '保留手动修改',
+          _ => '提前完成',
+        },
+      );
+      expect(rig.voice.phase, VoicePhase.idle);
+      expect(rig.input.provisional, TextRange.empty);
+      expect(rig.bridge.calls, ['permission', 'recognizer']);
+    });
+  }
+
   for (final (event, sends) in <(VoiceEvent, bool)>[
     (const VoiceFinal('确定内容'), true),
     (const VoiceFinal(''), false),

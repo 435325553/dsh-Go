@@ -1837,17 +1837,17 @@ class ChatController extends Notifier<ChatState> {
           return false;
         }
       }
-      // Prompt IDs deduplicate prompts, not uploads. A late inbox entry or
-      // echo can settle the original request even while staging this retry.
-      bool settledAttachmentRetry() {
-        if (!retrying || attachments.isEmpty) return false;
+      // A prompt ID covers a repeated prompt, but not an upload or a
+      // cancel. The Host may already be answering this request.
+      bool settledRetry() {
+        if (!retrying || (attachments.isEmpty && effective != SendMode.interrupt)) return false;
         if (_inboxIds().contains(requestId)) _retireSend(requestId);
         if (_pending.any((p) => p.requestId == requestId)) return false;
         _sent(host);
         return true;
       }
 
-      if (settledAttachmentRetry()) return true;
+      if (settledRetry()) return true;
       final receipts = await _stageFiles(operation, attachments);
       if (!_currentOperation(operation)) return retire();
       var promptMode = effective == SendMode.steer ? PromptMode.steer : PromptMode.queue;
@@ -1859,7 +1859,7 @@ class ChatController extends Notifier<ChatState> {
       // still winding down, and if it hands an unread interjection back to
       // the inbox it drops the wake of a prompt that came in meanwhile (#1762).
       if (effective == SendMode.interrupt) {
-        if (settledAttachmentRetry()) return true;
+        if (settledRetry()) return true;
         final stopped = await _stop(operation);
         // Retirement is not a failed cancel: it must never fall back to steer.
         if (!_currentOperation(operation)) return retire();
@@ -1880,7 +1880,7 @@ class ChatController extends Notifier<ChatState> {
           state = state.copyWith(pending: _placePending());
         }
       }
-      if (settledAttachmentRetry()) return true;
+      if (settledRetry()) return true;
       final notice = await _deliver(
         operation,
         body,

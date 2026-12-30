@@ -600,6 +600,65 @@ void main() {
     expect(report('display', 'systemOperationDenied'), contains('| display | fail | true | denied |'));
   });
 
+  testWidgets('#1227 show both the failed probe and the disconnected channel, not after a refused start', (
+    tester,
+  ) async {
+    Map<String, Object?> response({bool refused = false}) => _reply(
+      'done',
+      handle: 'previous',
+      reason: refused ? 'channelUnavailable' : null,
+      steps: [
+        for (final stage in ['device', 'channel', 'display']) _step(stage, 'pass', true),
+        _step('input_probe', 'unknown', true, reason: 'inputUnconfirmed'),
+        _step('cleanup', 'unknown', false, reason: 'cleanupFailed'),
+      ],
+    )..['accepted'] = !refused;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      _phone,
+      (call) async => response(refused: call.method == 'startPhoneSelfCheck'),
+    );
+    await tester.pumpWidget(
+      goldenApp(
+        brightness: Brightness.light,
+        home: const Scaffold(body: SingleChildScrollView(child: PhoneSelfCheckPanel())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = tester.element(find.byType(PhoneSelfCheckPanel)).l10n;
+    expect(find.text(l10n.phoneSelfCheckReason('input')), findsOneWidget);
+    expect(find.text(l10n.phoneSelfCheckReason('cleanup')), findsOneWidget);
+    expect(find.text(l10n.phoneSelfCheckProbeScope), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('self-check-start')));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.phoneSelfCheckReason('channel')), findsOneWidget);
+    expect(find.text(l10n.phoneSelfCheckReason('cleanup')), findsNothing);
+    expect(find.text(l10n.phoneSelfCheckProbeScope), findsNothing);
+  });
+
+  testWidgets('#1227 a cleanup failure alone needs a single reconnect instruction', (tester) async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      _phone,
+      (_) async => _reply(
+        'done',
+        steps: [
+          for (final stage in ['device', 'channel', 'display', 'input_probe']) _step(stage, 'pass', true),
+          _step('cleanup', 'unknown', false, reason: 'cleanupFailed'),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      goldenApp(
+        brightness: Brightness.light,
+        home: const Scaffold(body: SingleChildScrollView(child: PhoneSelfCheckPanel())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final l10n = tester.element(find.byType(PhoneSelfCheckPanel)).l10n;
+    expect(find.text(l10n.phoneSelfCheckReason('cleanup')), findsOneWidget);
+    expect(find.text(l10n.phoneSelfCheckProbeScope), findsNothing);
+  });
+
   testWidgets('actual failed step shows a fixed next-step explanation without a top reason', (tester) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
       _phone,

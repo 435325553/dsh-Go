@@ -17,7 +17,7 @@ On Android, tap **Microphone check** and speak for 2 seconds. The check shows th
 
 Export a diagnostics bundle when reporting bugs (version, device, bounded engine logs and captured errors; not full system logs or complete crash stacks. The app strips keys and tokens, but inspect the file before sharing). Or tap **Let the AI read diagnostics** so the bundled `dsh-go-support` skill inspects a bounded snapshot and drafts an issue.
 
-To prepare a text report, tap **Draft a GitHub issue**. The template includes the app version and platform. Edit the title, symptoms and reproduction steps, then tap **Copy**. No diagnostic logs are attached and nothing is submitted automatically. Review personal details before sharing.
+To prepare a text report, tap **Draft a GitHub issue**. The template includes the app version and platform. Edit the title, symptoms and reproduction steps, then tap **Copy**. **Copy and open GitHub** also opens a new issue in the official repository once copying succeeds. Paste the draft, review it and submit it yourself. The draft stays out of the URL. No diagnostic logs are attached and nothing is submitted automatically. Review personal details before sharing.
 
 When the current chat is still loaded, a manual ZIP export adds its latest turn status, duration, model request count and sync state to `latestTurn` in `summary.json`. For example, `max-tokens` means the output limit was reached, `aborted` means the turn stopped and `interrupted` indicates an engine interruption. This section omits the chat ID, messages and raw host errors.
 

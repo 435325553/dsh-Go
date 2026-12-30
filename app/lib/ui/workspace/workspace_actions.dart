@@ -220,7 +220,7 @@ class _WorkspaceActions extends ConsumerWidget {
       return SafeArea(top: false, child: SheetTitleBar(l10n.remoteWorkspace));
     }
     final pinned = prefs.pinned.contains(workspaceId);
-    final group = prefs.groups[workspaceId];
+    final group = prefs.groupFor(workspaceId)?.label;
     const margin = EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12);
     return SafeArea(
       top: false,
@@ -279,7 +279,8 @@ class _WorkspaceActions extends ConsumerWidget {
                   icon: AppIcons.workspaceGroup,
                   title: l10n.remoteWorkspaceGroup,
                   value: group ?? l10n.remoteWorkspaceUngrouped,
-                  onTap: () => SheetNavigator.of(context).push((_) => _GroupPicker(workspaceId: workspaceId)),
+                  onTap: () =>
+                      SheetNavigator.of(context).push((_) => _GroupPicker(owner: owner, workspaceId: workspaceId)),
                 ),
               ],
             ),
@@ -305,7 +306,9 @@ class _WorkspaceActions extends ConsumerWidget {
 
 /// 「分组」: no group, the groups in use, or a new one.
 class _GroupPicker extends ConsumerWidget {
-  const _GroupPicker({required this.workspaceId});
+  const _GroupPicker({required this.owner, required this.workspaceId});
+
+  final HostRef owner;
 
   final String workspaceId;
 
@@ -313,22 +316,23 @@ class _GroupPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final groups = ref.watch(workspaceGroupsProvider);
-    final current = ref.watch(workspacePrefsProvider.select((p) => p.groups[workspaceId]));
+    final current = ref.watch(workspacePrefsProvider).groupFor(workspaceId)?.key;
     final scheme = Theme.of(context).colorScheme;
     final prefs = ref.read(workspacePrefsProvider.notifier);
     final sheet = SheetNavigator.of(context);
 
     Widget check(bool on) => on ? Icon(AppIcons.selected, size: 20, color: scheme.primary) : const SizedBox(width: 20);
 
-    Future<void> pick(String? group) async {
-      await prefs.setGroup(workspaceId, group);
-      sheet.pop();
+    Future<void> pick(WorkspaceGroup? group) async {
+      if (!context.mounted || ref.read(activeHostProvider) != owner) return;
+      await prefs.setGroup(workspaceId, group?.name, parents: group?.parents ?? const []);
+      if (context.mounted) sheet.pop();
     }
 
-    Future<void> create() async {
-      final name = await askGroupName(context);
+    Future<void> create([WorkspaceGroup? parent]) async {
+      final name = await askGroupName(context, parent: parent);
       if (name == null || name.isEmpty) return;
-      await pick(name);
+      await pick(WorkspaceGroup(name, parents: parent?.path ?? const []));
     }
 
     const margin = EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12);
@@ -356,13 +360,25 @@ class _GroupPicker extends ConsumerWidget {
                 ),
                 for (final g in groups)
                   Semantics(
-                    key: ValueKey('workspace-group-$g'),
-                    selected: current == g,
+                    key: ValueKey('workspace-group-${g.key}'),
+                    selected: current == g.key,
                     inMutuallyExclusiveGroup: true,
                     child: ListPageRow(
                       icon: AppIcons.workspaceGroup,
-                      title: g,
-                      trailing: check(current == g),
+                      title: g.label,
+                      titleMaxLines: 2,
+                      chevron: false,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (current == g.key) check(true),
+                          IconButton(
+                            icon: const Icon(AppIcons.add, size: 20),
+                            tooltip: l10n.remoteWorkspaceNewSubgroup,
+                            onPressed: () => create(g),
+                          ),
+                        ],
+                      ),
                       onTap: () => pick(g),
                     ),
                   ),
@@ -383,9 +399,10 @@ class _GroupPicker extends ConsumerWidget {
 }
 
 /// 「新建分组」: the group's name, or null.
-Future<String?> askGroupName(BuildContext context) => showTextPrompt(
+Future<String?> askGroupName(BuildContext context, {WorkspaceGroup? parent}) => showTextPrompt(
   context,
-  title: context.l10n.remoteWorkspaceNewGroup,
+  title: parent == null ? context.l10n.remoteWorkspaceNewGroup : context.l10n.remoteWorkspaceNewSubgroup,
+  caption: parent?.label,
   hint: context.l10n.remoteWorkspaceGroupName,
   confirm: context.l10n.commonCreate,
   maxLength: 24,

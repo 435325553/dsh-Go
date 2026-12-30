@@ -25,7 +25,7 @@ void main() {
 
   group('documented defaults', () {
     for (final tier in DeviceTier.values) {
-      test('${tier.name} selects the expected automatic defaults', () {
+      test('#440 ${tier.name} selects the expected automatic defaults', () {
         final policy = PerformanceDefaults.resolve(snapshot(tier), const PerformancePrefs());
         final full = tier != DeviceTier.low;
         expect(policy.blur, full);
@@ -38,7 +38,7 @@ void main() {
         expect(policy.petEnabled, full);
         expect(policy.autoStartLocal, full);
         expect(policy.recommendRemote, !full);
-        expect(policy.keepEngineInBackground, isFalse);
+        expect(policy.toMap(), isNot(contains('keepEngineInBackgroundDefault')));
       });
     }
 

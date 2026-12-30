@@ -465,6 +465,43 @@ void main() {
     expect((first.single as ToolCallRow).item.arguments, '{');
   });
 
+  test('#1058 separated peer exchanges retain only the preceding calls of their own turn', () {
+    const count = 2048;
+    final rows = deriveRows(
+      items: [
+        user(1, 'first'),
+        for (var i = 0; i < count; i++) ...[
+          tool('send$i', 'peers_send', {'to': 'worker'}),
+          tool('file$i', 'read', {}),
+        ],
+        user(2, 'next'),
+        tool('new', 'peers_wait', {}),
+      ],
+    );
+    final talks = rows.whereType<PeerTalkRow>().toList();
+    expect(talks, hasLength(count + 1));
+    expect(talks.first.earlier, isEmpty);
+    expect(talks[1].earlier.single.callId, 'send0');
+    expect(talks[count - 1].earlier.map((t) => t.callId), [for (var i = 0; i < count - 1; i++) 'send$i']);
+    expect(talks.last.earlier, isEmpty);
+  });
+
+  test('#1058 an individually revealed peer draft also updates the waiting row', () {
+    final cache = ChatRowsCache();
+    final read = tool('file', 'read', {}, status: ToolStatus.running);
+    final wait = tool('wait', 'peers_wait', {}, status: ToolStatus.streaming);
+    List<ChatRow> update(String message) {
+      final send = tool('send', 'peers_send', {'message': message}, status: ToolStatus.streaming);
+      return cache.update(ChatState(running: true, items: [send, read, wait]), foldTurns: false, revealReply: send.key);
+    }
+
+    final first = update('one');
+    final second = update('two');
+    expect(first.first, isA<ToolCallRow>());
+    expect((first.last as PeerTalkRow).earlier.single.arguments, contains('"one"'));
+    expect((second.last as PeerTalkRow).earlier.single.arguments, contains('"two"'));
+  });
+
   test('a tool draft also updates the earlier messages of a later peer wait', () {
     final cache = ChatRowsCache();
     final prompt = user(1, 'question');

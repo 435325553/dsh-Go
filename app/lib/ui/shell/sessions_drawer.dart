@@ -50,6 +50,7 @@ import '../common/scroll_edge_fade.dart';
 import '../common/smooth_size.dart';
 import '../common/read_list_status.dart';
 import '../common/status_dot.dart';
+import '../engine/engine_status.dart' show engineStartingDetail;
 import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
 import '../onboarding/local_install.dart';
@@ -1151,7 +1152,7 @@ class _EmptyState extends ConsumerWidget {
         compact: true,
         icon: AppIcons.loading,
         title: l10n.shellEngineStarting,
-        message: l10n.shellChatsAfterStarting,
+        message: engineStartingDetail(status, l10n) ?? l10n.shellChatsAfterStarting,
       ),
       RuntimePhase.installed || RuntimePhase.error => EmptyView(
         compact: true,

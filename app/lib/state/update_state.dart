@@ -157,7 +157,13 @@ class AppUpdateState {
     final name = apkAssetName(release.version, abi);
     final publicUrl = githubReleaseAsset('v${release.version.name}', name);
     if (apk.name != name || apk.url != publicUrl) return null;
-    final reference = 'DSH Go ${release.version}\n$name\nSHA-256 $digest\n$publicUrl';
+    final reference = [
+      'DSH Go ${release.version}',
+      name,
+      if (apk.size case final bytes?) '$bytes B',
+      'SHA-256 $digest',
+      publicUrl,
+    ].join('\n');
     return installErrorCode == null ? reference : '$reference\n$installErrorCode';
   }
 

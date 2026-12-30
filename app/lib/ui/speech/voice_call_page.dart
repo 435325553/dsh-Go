@@ -567,7 +567,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       theme: dark ? VoiceRingTheme.dark : VoiceRingTheme.light,
       paused: phase == CallPhase.ended,
       level: () => switch (_call.phase) {
-        CallPhase.hearing when !_call.muted => VoiceRingLevel.mic(_call.micLevel),
+        CallPhase.listening || CallPhase.hearing when !_call.muted => VoiceRingLevel.mic(_call.micLevel),
         CallPhase.speaking => VoiceRingLevel.playback(_call.voiceLevel),
         _ => 0,
       },

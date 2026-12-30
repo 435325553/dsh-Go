@@ -201,7 +201,7 @@ class PetBubble {
   /// The request, to answer on the bubble; only for a single conversation.
   final PetAsk? ask;
 
-  /// 问一句's reply, masked, on one line (the overlay shows two lines of it).
+  /// 问一句's reply, masked, on one line (the overlay scrolls it).
   final String? preview;
 
   /// The title as the bubble shows it (cut at [petTitleMax]); null when

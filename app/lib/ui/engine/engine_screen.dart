@@ -89,12 +89,7 @@ String engineDetail(RuntimeStatus status) {
       status.inSafeMode
           ? appL10n.phoneEngineSafeAt(Uri.tryParse(status.baseUrl ?? '')?.authority ?? appL10n.commonThisPhone)
           : appL10n.phoneEngineRunningAt(Uri.tryParse(status.baseUrl ?? '')?.authority ?? appL10n.commonThisPhone),
-    RuntimePhase.starting =>
-      status.inSafeMode
-          ? appL10n.phoneEngineStartingSafeEllipsis
-          : status.tidyingFiles
-          ? appL10n.phoneEngineTidyingFilesEllipsis
-          : appL10n.phoneEngineStartingEllipsis,
+    RuntimePhase.starting => engineStartingDetail(status, appL10n) ?? appL10n.phoneEngineStartingEllipsis,
     RuntimePhase.stopping =>
       isLocalStartupFailure(status)
           ? appL10n.phoneStartupFailureStoppingDetail(

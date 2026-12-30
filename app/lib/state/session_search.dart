@@ -705,8 +705,14 @@ class HostContentSearch implements SessionContentSearch {
       try {
         page = await client.searchSessionsPage(query);
       } catch (error) {
-        if (!isContentSearchUnsupported(error)) rethrow;
-        _rpcUnsupported[client] = true;
+        // A service being replaced can recover on this same connection.
+        // Fall back for this query without retiring the Host's index.
+        if (isContentSearchUnsupported(error)) {
+          _rpcUnsupported[client] = true;
+        } else if (error is! DshRemoteException ||
+            !const {'gateway/service-unavailable', 'gateway/lookup-unavailable'}.contains(error.code)) {
+          rethrow;
+        }
         final fallback = await fallbackSearch?.call(query);
         if (fallback != null) return fallback;
         rethrow;
@@ -855,8 +861,7 @@ Future<({List<ContentHit> items, bool hasMore})?> _searchHostUserCorpus(Ref ref,
 /// query service not mounted, method missing) rather than a passing failure.
 bool isContentSearchUnsupported(Object error) {
   if (error is! DshRemoteException) return false;
-  const codes = {'gateway/method-unavailable', 'gateway/service-unavailable', 'gateway/lookup-unavailable'};
-  if (codes.contains(error.code)) return true;
+  if (error.code == 'gateway/method-unavailable') return true;
   final message = error.message.toLowerCase();
   return message.contains('search is disabled') ||
       message.contains('search is unavailable') ||

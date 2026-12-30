@@ -203,9 +203,6 @@ class PerformanceDefaults {
   final bool autoStartLocal;
   final bool recommendRemote;
 
-  /// Reserved for 7b. No tier opts into extra background residency by default.
-  bool get keepEngineInBackground => false;
-
   Map<String, Object?> toMap() => {
     'lightweight': lightweight,
     'blur': blur,
@@ -218,6 +215,5 @@ class PerformanceDefaults {
     'petEnabledDefault': petEnabled,
     'autoStartLocalDefault': autoStartLocal,
     'recommendRemote': recommendRemote,
-    'keepEngineInBackgroundDefault': keepEngineInBackground,
   };
 }

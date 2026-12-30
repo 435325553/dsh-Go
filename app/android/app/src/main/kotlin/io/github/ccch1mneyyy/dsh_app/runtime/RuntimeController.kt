@@ -1400,7 +1400,10 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     }
 
     override fun onSpawned(source: DshProcess) {
-        if (source === process) timeline.spawned()
+        if (source !== process) return
+        timeline.spawned()
+        // A process may spend several seconds loading plugins before the server is ready.
+        if (phase == Phase.STARTING) emitStatus()
     }
 
     @Synchronized override fun onReady(source: DshProcess, baseUrl: String, token: String) {

@@ -418,6 +418,61 @@ void main() {
       expect(await directory.exists(), isFalse);
     });
 
+    test('pause and resume before the clip arrives do not touch a missing player', () async {
+      platform.failing.addAll(['pause', 'resume']);
+      expect(await execute(_effect('audio', 'play')), isTrue);
+      expect(await execute(_effect('audio', 'pause')), isTrue);
+      expect(await execute(_effect('audio', 'resume')), isTrue);
+      expect(platform.methods, ['activate']);
+      await finishDownload();
+      expect(platform.methods, ['activate', 'play']);
+      platform.failing.clear();
+      await execute(_effect('audio', 'pause'));
+      await execute(_effect('audio', 'resume'));
+      expect(platform.methods, ['activate', 'play', 'pause', 'resume']);
+    });
+
+    test('pause during the next download holds that clip until resume', () async {
+      await execute(_effect('audio', 'play', key: 'first'));
+      await execute(_effect('audio', 'play', key: 'second'));
+      await finishDownload();
+      download = Completer<(File, String)>();
+      platform.event('audio.ended');
+      await _tick();
+      await execute(_effect('audio', 'pause'));
+      await execute(_effect('audio', 'pause'));
+      await finishDownload();
+      expect(platform.methods, ['activate', 'play']);
+      expect(socket.events, isEmpty);
+      expect(await execute(_effect('audio', 'resume')), isTrue);
+      await _tick();
+      expect(platform.methods, ['activate', 'play', 'play']);
+      expect(downloads, ['first', 'second']);
+      platform.event('audio.ended');
+      await _tick(250);
+      expect(socket.events, ['audio.ended']);
+    });
+
+    for (final action in ['stop', 'revoke', 'voice.speechStart']) {
+      test('$action discards the downloaded paused clip without starting playback', () async {
+        await execute(_effect('audio', 'play'));
+        if (action == 'voice.speechStart') await execute(_effect('voice', 'start'));
+        await execute(_effect('audio', 'pause'));
+        await finishDownload();
+        if (action == 'stop') {
+          await execute(_effect('audio', 'stop'));
+        } else if (action == 'revoke') {
+          await runtime.revoke();
+        } else {
+          platform.event('voice.speechStart', localStopped: true);
+        }
+        await _tick(150);
+        expect(await execute(_effect('audio', 'resume')), isFalse);
+        expect(platform.methods, isNot(contains('play')));
+        expect(await directory.exists(), isFalse);
+      });
+    }
+
     test('stopping during the next download discards its late file', () async {
       await execute(_effect('audio', 'play', key: 'first'));
       await execute(_effect('audio', 'play', key: 'second'));

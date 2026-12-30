@@ -652,5 +652,6 @@
   "remoteNetworkIceLookup": "Время получения серверов ICE",
   "remoteNetworkDirectBudget": "Лимит прямого подключения",
   "remoteWorkspaceTree": "Дерево проектов",
+  "remoteWorkspaceNewSubgroup": "Новая подгруппа",
   "remoteNetworkWifiRetry": "Когда вы вернётесь в сеть Wi-Fi хоста, нажмите «Переподключиться», чтобы повторить попытку прямого подключения. Текущее соединение ненадолго прервётся."
 }

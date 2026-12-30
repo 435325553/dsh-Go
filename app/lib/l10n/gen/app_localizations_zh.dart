@@ -12695,6 +12695,9 @@ class L10nZh extends L10n {
   String get diagnosticsIssueDraftTemplate => '# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境';
 
   @override
+  String get diagnosticsIssueCopyAndOpen => '复制并打开 GitHub';
+
+  @override
   String get engineNewChatDefaultsLast => '新对话默认（上次选择）';
 
   @override
@@ -14075,6 +14078,9 @@ class L10nZh extends L10n {
 
   @override
   String get engineNetworkProxyInvalid => '请输入不含账号密码的 HTTP 或 HTTPS 代理地址';
+
+  @override
+  String get engineWaitingForServer => '进程已启动，正在等待本机引擎就绪…';
 
   @override
   String get featuresCordisSubtitle => '动态插件 · 引擎重启后清空';
@@ -23856,6 +23862,12 @@ class L10nZh extends L10n {
   String get pluginConfigNameRalphTools => 'Ralph 工具';
 
   @override
+  String get pluginConfigShortcut => '插件设置';
+
+  @override
+  String get pluginConfigRelayHint => '将打开主机网页版首页，请在插件列表里选择此插件。';
+
+  @override
   String get plugInputRequired => '请填写此项';
 
   @override
@@ -28126,6 +28138,9 @@ class L10nZh extends L10n {
   String get remoteWorkspaceTree => '项目树';
 
   @override
+  String get remoteWorkspaceNewSubgroup => '新建子组';
+
+  @override
   String get remoteNetworkWifiRetry => '回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。';
 
   @override
@@ -30468,6 +30483,15 @@ class L10nZh extends L10n {
 
   @override
   String get shellTitlePrefixHint => '标题以此开头的未分组对话会自动移到这里。留空停用，已收纳的对话会保留。';
+
+  @override
+  String get shellSelectionOriginal => '仅原文';
+
+  @override
+  String get shellSelectionTranslatePrompt => '请将下面的选文翻译成中文。';
+
+  @override
+  String get shellSelectionSearchPrompt => '请搜索与下面选文相关的资料，并附上来源。';
 
   @override
   String get shellAgentInUseHint => '主机仍在使用这条对话。结束会话后再管理历史记录。';

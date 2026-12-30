@@ -424,5 +424,6 @@
   "engineSearchViewSettings": "検索サービスの設定を表示",
   "engineNetworkProxyHint": "次回のローカルエンジン起動時に反映されます",
   "engineNetworkProxyCaption": "ローカル DSH とその設定を引き継ぐツールの HTTP・HTTPS 通信に使います。信頼できるアドレスをユーザー名とパスワードなしで入力してください。空欄にすると元の設定に戻ります。",
-  "engineNetworkProxyInvalid": "ユーザー名やパスワードを含まない HTTP または HTTPS プロキシのアドレスを入力してください"
+  "engineNetworkProxyInvalid": "ユーザー名やパスワードを含まない HTTP または HTTPS プロキシのアドレスを入力してください",
+  "engineWaitingForServer": "プロセスが起動しました。ローカルエンジンの準備を待っています…"
 }

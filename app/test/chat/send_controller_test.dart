@@ -1800,6 +1800,48 @@ void main() {
       expect(state().pending.single.attachments, isEmpty, reason: 'only the Host inbox row remains');
     });
 
+    for (final inbox in [false, true]) {
+      testWidgets('an accepted text retry never interrupts the running turn (inbox: $inbox)', (tester) async {
+        await inTestClock(tester);
+        client.promptError = const DshCarrierLostException('reply lost');
+        expect(await chat().send('read'), isFalse);
+        final id = client.prompts.single.requestId!;
+        client.promptError = null;
+        client.events.add(const SessionStatusEvent('s1', true));
+        client.events.add(
+          SessionLogEvent.fromJson({
+            'seq': 1,
+            'time': 1792700000001,
+            'type': inbox ? 'agent/inbox/spliced' : 'user/message',
+            'data': inbox
+                ? {
+                    'target': 'next-turn',
+                    'start': 0,
+                    'removedCount': 0,
+                    'inserted': [msg('queued', 'read', id)],
+                  }
+                : msg('accepted', 'read', id),
+          }),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(state().running, isTrue);
+        final retry = chat().send('read', mode: SendMode.interrupt);
+        await tester.pump();
+        client.events.add(const SessionStatusEvent('s1', false));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 32));
+        expect(await retry, isTrue);
+        expect(client.cancels, 0);
+        expect(client.prompts, hasLength(1));
+        expect(chat().awaitingPromptOutcome(id), isFalse);
+        expect(await chat().send('read'), isTrue);
+        expect(client.prompts, hasLength(2));
+        expect(client.prompts.last.requestId, isNot(id));
+        container.dispose(); // Retire the new prompt echo timer on this test clock.
+      });
+    }
+
     testWidgets('an echo during a file retry prevents another prompt or interrupt', (tester) async {
       await inTestClock(tester);
       client.promptError = const DshCarrierLostException('reply lost');

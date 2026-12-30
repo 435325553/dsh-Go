@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/connection_state.dart';
+import '../../state/hosts_state.dart';
 import '../../state/workspaces_state.dart';
 import '../common/feature_tile.dart';
 import '../common/list_page_row.dart';
@@ -18,6 +19,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import 'workspace_actions.dart';
 import 'workspace_format.dart';
+import 'workspace_group_header.dart';
 
 class WorkspacesPage extends ConsumerStatefulWidget {
   const WorkspacesPage({super.key});
@@ -34,7 +36,8 @@ class _WorkspacesPageState extends ConsumerState<WorkspacesPage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final state = ref.watch(workspacesProvider);
-    final sections = ref.watch(workspaceSectionsProvider);
+    final byFolder = _byFolder && state.workspaces.length > 1;
+    final sections = ref.watch(byFolder ? workspaceSectionsProvider : visibleWorkspaceSectionsProvider);
     final counts = ref.watch(workspaceCountsProvider);
     final local = ref.watch(activeConnectionProvider.select((c) => c.value?.isLocal ?? true));
 
@@ -83,14 +86,23 @@ class _WorkspacesPageState extends ConsumerState<WorkspacesPage> {
             ),
           ),
         );
-        final byFolder = _byFolder && state.workspaces.length > 1;
         final normal = sections.where((s) => s.kind != WorkspaceSectionKind.pinned);
         body = [
           for (final section in sections)
             if (!byFolder || section.kind == WorkspaceSectionKind.pinned)
               Padding(
                 padding: const EdgeInsets.only(bottom: 24),
-                child: ListPageCard(title: section.title, children: section.items.map(row).toList()),
+                child: ListPageCard(
+                  title: section.group == null ? section.title : null,
+                  margin: EdgeInsets.only(left: 16 + groupIndent(section.group), right: 16),
+                  children: [
+                    if (section.group case final group?) WorkspaceGroupHeader(group),
+                    if (section.group != null && section.items.length > 1)
+                      _orderedRows(section, row)
+                    else
+                      for (final item in section.items) row(item),
+                  ],
+                ),
               ),
           if (byFolder && normal.isNotEmpty)
             ListPageCard(children: _folderRows(normal.expand((s) => s.items), row, local: local)),
@@ -114,6 +126,41 @@ class _WorkspacesPageState extends ConsumerState<WorkspacesPage> {
           GlassIconButton(icon: AppIcons.add, tooltip: l10n.remoteWorkspaceAdd, onPressed: add),
       ],
       children: body,
+    );
+  }
+
+  Widget _orderedRows(WorkspaceSection section, Widget Function(Workspace) row) {
+    final items = section.items;
+    return ReorderableListView(
+      key: ValueKey((ref.watch(activeHostProvider), section.group!.key)),
+      shrinkWrap: true,
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      buildDefaultDragHandles: false,
+      onReorderItem: (from, to) {
+        if (from == to) return;
+        final ids = [for (final item in items) item.workspaceId];
+        ids.insert(to, ids.removeAt(from));
+        ref.read(workspacePrefsProvider.notifier).orderGroup(ids);
+      },
+      children: [
+        for (final (i, item) in items.indexed)
+          Row(
+            key: ValueKey(item.workspaceId),
+            children: [
+              Expanded(child: row(item)),
+              ReorderableDragStartListener(
+                key: ValueKey('workspace-order-${item.workspaceId}'),
+                index: i,
+                child: Tooltip(
+                  message: context.l10n.shellDragToReorder,
+                  child: const SizedBox.square(dimension: 44, child: Icon(AppIcons.dragHandle, size: 20)),
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 

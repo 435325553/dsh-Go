@@ -799,5 +799,6 @@
   "engineSearchViewSettings": "查看搜索服务设置",
   "engineNetworkProxyHint": "下次启动本机引擎时生效",
   "engineNetworkProxyCaption": "本机 DSH 的 HTTP 和 HTTPS 请求将使用这个代理。继承这些设置的工具也会使用它。请只填写信任的地址，不要包含账号密码。清空后沿用原有配置。",
-  "engineNetworkProxyInvalid": "请输入不含账号密码的 HTTP 或 HTTPS 代理地址"
+  "engineNetworkProxyInvalid": "请输入不含账号密码的 HTTP 或 HTTPS 代理地址",
+  "engineWaitingForServer": "进程已启动，正在等待本机引擎就绪…"
 }

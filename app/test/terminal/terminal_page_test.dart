@@ -220,6 +220,28 @@ void main() {
     expect(attach.written, endsWith('\x1b[1;5D'));
   });
 
+  testWidgets('soft Enter commits the converted prefix and composing text before the carriage return', (tester) async {
+    final backend = FakeTerminalBackend();
+    await pumpTerminalPage(tester, backend);
+    final attach = backend.attachOf(backend.created.single['id']! as String);
+    tester.testTextInput.updateEditingValue(
+      const TextEditingValue(
+        text: '  中文abc',
+        selection: TextSelection.collapsed(offset: 7),
+        composing: TextRange(start: 4, end: 7),
+      ),
+    );
+    await settleTerminal(tester);
+    expect(attach.written, isEmpty);
+    await tester.testTextInput.receiveAction(TextInputAction.newline);
+    await settleTerminal(tester);
+    expect(attach.written, '中文abc\r');
+    expect(find.text('abc'), findsNothing);
+    await tester.tap(_key(TerminalExtraKey.tab));
+    await settleTerminal(tester);
+    expect(attach.written, '中文abc\r\t');
+  });
+
   testWidgets('the soft keyboard: text, Backspace, Enter and composing', (tester) async {
     final backend = FakeTerminalBackend();
     await pumpTerminalPage(tester, backend);

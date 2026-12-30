@@ -70,6 +70,13 @@ class _RetryRemote extends RemoteConnectionController {
 class _StartingRuntime extends LocalRuntimeController {
   @override
   LocalRuntimeState build() => const LocalRuntimeState(status: RuntimeStatus(phase: RuntimePhase.starting));
+
+  void spawned({String? failure}) {
+    state = LocalRuntimeState(
+      loaded: true,
+      status: RuntimeStatus(phase: RuntimePhase.starting, launchSpawned: true, launchFailureReason: failure),
+    );
+  }
 }
 
 class _InteractionChat extends FakeChatController {
@@ -293,14 +300,26 @@ void main() {
     expect(header().sessionStatus, isNull);
   });
 
-  testWidgets('local startup has its own header and empty-state copy', (tester) async {
+  testWidgets('#38 local startup has its own header and empty-state copy', (tester) async {
     usePhoneView(tester);
-    final harness = ChatHarness(connected: false, runtime: _StartingRuntime.new);
+    final runtime = _StartingRuntime();
+    final harness = ChatHarness(connected: false, runtime: () => runtime);
     await tester.pumpWidget(testApp(const ChatScreen(), overrides: [...harness.overrides]));
     await pumpFrames(tester);
     expect(find.text('正在启动'), findsOneWidget);
     expect(find.text('正在启动引擎…'), findsOneWidget);
     expect(find.text('未连接'), findsNothing);
+
+    runtime.spawned();
+    await pumpFrames(tester);
+    expect(find.text('进程已启动，正在等待本机引擎就绪…'), findsOneWidget);
+    expect(find.text('正在启动引擎…'), findsNothing);
+    expect(find.text('正在启动'), findsOneWidget);
+
+    runtime.spawned(failure: 'exit:1');
+    await pumpFrames(tester);
+    expect(find.text('进程已启动，正在等待本机引擎就绪…'), findsNothing);
+    expect(find.text('正在启动引擎…'), findsOneWidget);
   });
 
   testWidgets('a failed local connection offers reconnect', (tester) async {

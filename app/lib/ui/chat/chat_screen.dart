@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../agents/header_agents.dart' show HeaderBack;
 import '../agents/team_page.dart';
+import '../engine/engine_status.dart' show engineStartingDetail;
 import '../engine/file_sharing_actions.dart';
 import '../engine/root_maintenance_banner.dart';
 import '../../companion/companion_state.dart' show companionSessionFilterProvider;
@@ -320,6 +321,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// Where [_voice] says it is on, for what waits for a quiet moment.
   late final VoiceInputActiveController _voiceFlag;
   final _focus = FocusNode();
+  int _composerRevision = 0;
 
   // Keep this slash draft closed until it leaves slash input or starts again at "/".
   String? _dismissedSlashText;
@@ -475,7 +477,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   String _keyFor(String? sessionId) => ref.read(chatDraftOwnerProvider).keyFor(sessionId);
 
-  void _saveDraft() => _draftStore.save(_draftKey, _input.text, _drafts);
+  void _saveDraft() {
+    _composerRevision++;
+    _draftStore.save(_draftKey, _input.text, _drafts);
+  }
 
   /// Attachments first: setting the text saves both.
   void _showDraft(ChatDraft? draft) {
@@ -529,6 +534,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _input.addListener(_updateSlashDraft);
     _showDraft(ref.read(draftStoreProvider).drafts[_draftKey]);
     _input.addListener(_saveDraft);
+    _focus.addListener(() => _composerRevision++);
     ref.listenManual(chatDraftOwnerProvider, (_, _) => _switchDraft(ref.read(currentSessionProvider)));
     ref.listenManual(currentSessionProvider, (previous, next) {
       // Another conversation: nothing of this one is read aloud any more.
@@ -1026,6 +1032,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // An already empty field does not notify, and the saved draft still holds the attachments.
     _saveDraft();
     ref.read(composerQuoteProvider.notifier).clear(_draftKey);
+    final submittedRevision = _composerRevision;
 
     final bool ok;
     if (question != null) {
@@ -1043,8 +1050,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // The send sound once it has really gone: not for a slash command, an @ pick, or a failed send.
     if (ok) {
       Feel.cue(Cue.send);
-      // A late acknowledgement must leave the next draft and hardware focus alone.
-      if (mounted && identical(scope, _draftScope) && _input.text.isEmpty && View.of(context).viewInsets.bottom > 0) {
+      // An empty field may already belong to the next edit or a reopened keyboard.
+      if (mounted &&
+          identical(scope, _draftScope) &&
+          _composerRevision == submittedRevision &&
+          ref.read(composerQuoteProvider)[key] == null &&
+          View.of(context).viewInsets.bottom > 0) {
         _focus.unfocus();
       }
       return;
@@ -2174,7 +2185,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (connected && sessionId != null) ref.watch(sessionReadReceiptProvider(sessionId));
     final local = host.isLocal;
     final starting = local && ref.watch(localRuntimeProvider.select((s) => s.status.phase == RuntimePhase.starting));
-    final tidying = starting && ref.watch(localRuntimeProvider.select((s) => s.status.tidyingFiles));
+    final startDetail = starting
+        ? ref.watch(localRuntimeProvider.select((s) => engineStartingDetail(s.status, l10n)))
+        : null;
     // The engine stopped on its own: the failure card above the empty state
     // carries the recovery, so the empty state offers no second one.
     final failureCard = local && ref.watch(homeEngineFailureProvider);
@@ -2542,7 +2555,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                   tips: defaultTips(hidden: ref.watch(slimModeProvider.select((s) => s.hidden))),
                                   connecting: connAsync.isLoading,
                                   starting: starting,
-                                  tidying: tidying,
+                                  startDetail: startDetail,
                                   idle: idle ?? (conn != null && !conn.hasDsh ? _noDshAction(host) : null),
                                   onReconnect: connAsync.hasError && !connAsync.isLoading && !failureCard
                                       ? _reconnect

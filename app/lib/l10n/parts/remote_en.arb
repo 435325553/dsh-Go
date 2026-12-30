@@ -784,5 +784,6 @@
   "remoteNetworkIceLookup": "ICE server lookup time",
   "remoteNetworkDirectBudget": "Direct connection timeout",
   "remoteWorkspaceTree": "Project tree",
+  "remoteWorkspaceNewSubgroup": "New subgroup",
   "remoteNetworkWifiRetry": "Back on the same Wi-Fi as the host? Tap Reconnect to try a direct connection again. This briefly interrupts the current connection."
 }

@@ -23,6 +23,8 @@ During a connection gap the drawer can show the last confirmed chat list and its
 
 With multiple workspaces, select **View by folder** to collapse or expand their parent folders. Pinned workspaces stay at the top. Select **View by group** to return to your own groups. The folder view uses registered paths only and never scans the disk.
 
+Choose **Group** for a workspace, then tap the plus sign beside an existing group to create a subgroup. Slashes remain part of the name. Tap a group to collapse or expand it. Search in the switcher still finds hidden workspaces. Drag a handle to reorder workspaces within a group. This device remembers grouping, expansion and order separately for each host.
+
 Tap a workspace to open its actions:
 
 - **Rename workspace**: changes the display name without moving or renaming the folder.

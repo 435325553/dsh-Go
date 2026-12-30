@@ -226,7 +226,10 @@ class TerminalKeyboardState extends State<TerminalKeyboard> with TextInputClient
   }
 
   @override
-  void performAction(TextInputAction action) => widget.onEnter();
+  void performAction(TextInputAction action) {
+    flushComposing();
+    widget.onEnter();
+  }
 
   @override
   void connectionClosed() {

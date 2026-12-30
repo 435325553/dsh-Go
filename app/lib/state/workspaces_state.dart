@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/l10n.dart';
+import 'host_display_order.dart' show inDisplayOrder;
 import 'hosts_state.dart';
 import 'new_chat_modes.dart' show presetInsteadOfMissing;
 import 'read_list_cache.dart';
@@ -239,12 +240,16 @@ class WorkspacePrefs {
     this.collapsed = const {},
     this.pinned = const [],
     this.groups = const {},
+    this.groupParents = const {},
+    this.collapsedGroups = const {},
+    this.groupOrder = const [],
     this.recent = const [],
   });
 
   factory WorkspacePrefs.fromJson(Object? json) {
     final map = json is Map ? json : const {};
     final groups = map['groups'];
+    final parents = map['groupParents'];
     return WorkspacePrefs(
       loaded: true,
       selected: map['selected'] is String ? map['selected'] as String : null,
@@ -257,6 +262,13 @@ class WorkspacePrefs {
           for (final MapEntry(:key, :value) in groups.entries)
             if (key is String && value is String && value.trim().isNotEmpty) key: value.trim(),
       },
+      groupParents: {
+        if (parents is Map)
+          for (final MapEntry(:key, :value) in parents.entries)
+            if (key is String && value is List) key: _strings(value),
+      },
+      collapsedGroups: _strings(map['collapsedGroups']).toSet(),
+      groupOrder: _strings(map['groupOrder']),
       recent: _strings(map['recent']),
     );
   }
@@ -275,8 +287,38 @@ class WorkspacePrefs {
   /// Pinned workspace ids, most recently pinned first.
   final List<String> pinned;
 
-  /// Workspace id → group name.
+  /// Existing names, including slashes, are literal. Only a user-created
+  /// subgroup has a parent path, stored separately from the leaf name.
   final Map<String, String> groups;
+  final Map<String, List<String>> groupParents;
+  final Set<String> collapsedGroups;
+  final List<String> groupOrder;
+
+  WorkspaceGroup? groupFor(String id) {
+    final name = groups[id];
+    return name == null ? null : WorkspaceGroup(name, parents: groupParents[id] ?? const []);
+  }
+
+  WorkspacePrefs _assignGroup(String id, WorkspaceGroup? group) {
+    if (groupFor(id)?.key == group?.key) return this;
+    final names = Map.of(groups)..remove(id);
+    final parents = Map.of(groupParents)..remove(id);
+    if (group != null) {
+      names[id] = group.name;
+      if (group.parents.isNotEmpty) parents[id] = group.parents;
+    }
+    final next = copyWith(groups: names, groupParents: parents, groupOrder: [...groupOrder]..remove(id));
+    if (collapsedGroups.isEmpty) return next;
+    // A group's name lives only as long as it has members or subgroups.
+    final live = <String>{};
+    for (final key in names.keys) {
+      final path = next.groupFor(key)!.path;
+      for (var i = 1; i <= path.length; i++) {
+        live.add(jsonEncode(path.sublist(0, i)));
+      }
+    }
+    return next.copyWith(collapsedGroups: collapsedGroups.intersection(live));
+  }
 
   /// Folders picked recently, newest first.
   final List<String> recent;
@@ -290,6 +332,9 @@ class WorkspacePrefs {
     if (collapsed.isNotEmpty) 'collapsed': collapsed.toList(),
     'pinned': pinned,
     'groups': groups,
+    if (groupParents.isNotEmpty) 'groupParents': groupParents,
+    if (collapsedGroups.isNotEmpty) 'collapsedGroups': collapsedGroups.toList(),
+    if (groupOrder.isNotEmpty) 'groupOrder': groupOrder,
     'recent': recent,
   };
 
@@ -300,6 +345,9 @@ class WorkspacePrefs {
     Set<String>? collapsed,
     List<String>? pinned,
     Map<String, String>? groups,
+    Map<String, List<String>>? groupParents,
+    Set<String>? collapsedGroups,
+    List<String>? groupOrder,
     List<String>? recent,
   }) => WorkspacePrefs(
     loaded: loaded,
@@ -309,6 +357,9 @@ class WorkspacePrefs {
     collapsed: collapsed ?? this.collapsed,
     pinned: pinned ?? this.pinned,
     groups: groups ?? this.groups,
+    groupParents: groupParents ?? this.groupParents,
+    collapsedGroups: collapsedGroups ?? this.collapsedGroups,
+    groupOrder: groupOrder ?? this.groupOrder,
     recent: recent ?? this.recent,
   );
 }
@@ -363,18 +414,20 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
 
   static WorkspacePrefs _relocated(WorkspacePrefs restored, ContainerPaths paths) {
     // Retained workspace settings win; aliases only fill missing groups.
-    final groups = {
-      for (final entry in restored.groups.entries)
-        if (paths.workspaceId(entry.key) == entry.key) entry.key: entry.value,
+    final sources = {
+      for (final id in restored.groups.keys)
+        if (paths.workspaceId(id) == id) id: id,
     };
-    for (final entry in restored.groups.entries) {
-      groups.putIfAbsent(paths.workspaceId(entry.key), () => entry.value);
+    for (final id in restored.groups.keys) {
+      sources.putIfAbsent(paths.workspaceId(id), () => id);
     }
     return restored.copyWith(
       selected: () => restored.selected == null ? null : paths.workspaceId(restored.selected!),
       collapsed: restored.collapsed.map(paths.workspaceId).toSet(),
       pinned: {for (final id in restored.pinned) paths.workspaceId(id)}.toList(),
-      groups: groups,
+      groups: {for (final entry in sources.entries) entry.key: restored.groups[entry.value]!},
+      groupParents: {for (final entry in sources.entries) entry.key: ?restored.groupParents[entry.value]},
+      groupOrder: {for (final id in restored.groupOrder) paths.workspaceId(id)}.toList(),
       recent: [for (final path in restored.recent) paths.guestPath(path)],
     );
   }
@@ -447,14 +500,28 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
   );
 
   /// Puts [workspaceId] in [group] (trimmed); null or blank ungroups it.
-  Future<void> setGroup(String workspaceId, String? group) {
+  Future<void> setGroup(String workspaceId, String? group, {List<String> parents = const []}) {
     final name = group?.trim() ?? '';
-    return _update((view) {
-      final groups = Map.of(view.groups)..remove(workspaceId);
-      if (name.isNotEmpty) groups[workspaceId] = name;
-      return view.copyWith(groups: groups);
-    });
+    final next = name.isEmpty ? null : WorkspaceGroup(name, parents: parents);
+    return _update((view) => view._assignGroup(workspaceId, next));
   }
+
+  Future<void> toggleGroup(WorkspaceGroup group) => _update((view) {
+    final closed = Set.of(view.collapsedGroups);
+    if (!closed.remove(group.key)) closed.add(group.key);
+    return view.copyWith(collapsedGroups: closed);
+  });
+
+  /// Reorder only these siblings. Leave hidden and other groups' ids alone.
+  Future<void> orderGroup(List<String> ids) => _update((view) {
+    final moved = ids.toSet();
+    var next = 0;
+    return view.copyWith(
+      groupOrder: [
+        for (final id in {...view.groupOrder, ...ids}) moved.contains(id) ? ids[next++] : id,
+      ],
+    );
+  });
 
   /// Remembers a folder the user picked from.
   Future<void> remember(String folder) => _update(
@@ -469,15 +536,16 @@ class WorkspacePrefsController extends Notifier<WorkspacePrefs> {
 
   /// Drops everything about a removed workspace.
   Future<void> forget(String workspaceId) => _update(
-    (view) => view.copyWith(
-      selected: () => view.selected == workspaceId ? null : view.selected,
-      pinned: [
-        for (final id in view.pinned)
-          if (id != workspaceId) id,
-      ],
-      collapsed: Set.of(view.collapsed)..remove(workspaceId),
-      groups: Map.of(view.groups)..remove(workspaceId),
-    ),
+    (view) => view
+        ._assignGroup(workspaceId, null)
+        .copyWith(
+          selected: () => view.selected == workspaceId ? null : view.selected,
+          pinned: [
+            for (final id in view.pinned)
+              if (id != workspaceId) id,
+          ],
+          collapsed: Set.of(view.collapsed)..remove(workspaceId),
+        ),
   );
 }
 
@@ -502,11 +570,29 @@ final workspaceFilterPendingProvider = Provider<bool>((ref) {
   return prefs.filterId != null && status == WorkspacesStatus.loading;
 });
 
+/// Only the displayed breadcrumb joins labels. Identity keeps each segment.
+class WorkspaceGroup {
+  const WorkspaceGroup(this.name, {this.parents = const []});
+
+  final String name;
+  final List<String> parents;
+  List<String> get path => [...parents, name];
+  String get key => jsonEncode(path);
+  String get label => path.join(' › ');
+}
+
+class _GroupBranch {
+  final children = <String, _GroupBranch>{};
+  final items = <Workspace>[];
+}
+
 enum WorkspaceSectionKind { pinned, group, rest }
 
 /// One block of the workspace list: 置顶, a group, or the rest.
 class WorkspaceSection {
-  const WorkspaceSection(this.kind, this.title, this.items);
+  const WorkspaceSection(this.kind, this.title, this.items, {this.group});
+
+  final WorkspaceGroup? group;
 
   final WorkspaceSectionKind kind;
 
@@ -516,28 +602,41 @@ class WorkspaceSection {
 }
 
 /// Pinned first, then each group (in the order its first member appears),
-/// then the rest — the host's order inside each block.
+/// then the rest. Group members start in the host's order.
 List<WorkspaceSection> workspaceSections(List<Workspace> workspaces, WorkspacePrefs prefs) {
   final pinnedIds = prefs.pinned.toSet();
   final pinned = [
     for (final w in workspaces)
       if (pinnedIds.contains(w.workspaceId)) w,
   ];
-  final groups = <String, List<Workspace>>{};
+  final root = _GroupBranch();
   final rest = <Workspace>[];
   for (final w in workspaces) {
     if (pinnedIds.contains(w.workspaceId)) continue;
-    final group = prefs.groups[w.workspaceId];
+    final group = prefs.groupFor(w.workspaceId);
     if (group == null) {
       rest.add(w);
     } else {
-      groups.putIfAbsent(group, () => []).add(w);
+      var branch = root;
+      for (final name in group.path) {
+        branch = branch.children.putIfAbsent(name, _GroupBranch.new);
+      }
+      branch.items.add(w);
     }
   }
-  final titled = pinned.isNotEmpty || groups.isNotEmpty;
+  Iterable<WorkspaceSection> sections(_GroupBranch parent, List<String> path) sync* {
+    for (final MapEntry(key: name, value: branch) in parent.children.entries) {
+      final group = WorkspaceGroup(name, parents: path);
+      final items = inDisplayOrder(branch.items, prefs.groupOrder, (w) => w.workspaceId);
+      yield WorkspaceSection(WorkspaceSectionKind.group, name, items, group: group);
+      yield* sections(branch, group.path);
+    }
+  }
+
+  final titled = pinned.isNotEmpty || root.children.isNotEmpty;
   return [
     if (pinned.isNotEmpty) WorkspaceSection(WorkspaceSectionKind.pinned, appL10n.commonPin, pinned),
-    for (final MapEntry(:key, :value) in groups.entries) WorkspaceSection(WorkspaceSectionKind.group, key, value),
+    ...sections(root, const []),
     if (rest.isNotEmpty) WorkspaceSection(WorkspaceSectionKind.rest, titled ? appL10n.commonOther : null, rest),
   ];
 }
@@ -565,14 +664,29 @@ final drawerProjectParentsProvider = Provider<Map<String, String>>(
       : const {},
 );
 
-/// Group names in use, in list order.
-final workspaceGroupsProvider = Provider<List<String>>((ref) {
+/// Include parents even if all of their own members are pinned.
+final workspaceGroupsProvider = Provider<List<WorkspaceGroup>>((ref) {
   final prefs = ref.watch(workspacePrefsProvider);
-  final names = <String>{};
-  for (final w in ref.watch(workspacesProvider).workspaces) {
-    if (prefs.groups[w.workspaceId] case final g?) names.add(g);
+  final all = workspaceSections(ref.watch(workspacesProvider).workspaces, prefs.copyWith(pinned: const []));
+  return [for (final section in all) ?section.group];
+});
+
+/// Hiding descendants is a local presentation choice. Neither the project
+/// list nor a search result loses its workspace because a group was closed.
+final visibleWorkspaceSectionsProvider = Provider<List<WorkspaceSection>>((ref) {
+  final closed = ref.watch(workspacePrefsProvider.select((p) => p.collapsedGroups));
+  final sections = ref.watch(workspaceSectionsProvider);
+  if (closed.isEmpty) return sections;
+  final visible = <WorkspaceSection>[];
+  int? hiddenBelow;
+  for (final section in sections) {
+    final group = section.group;
+    final depth = group?.parents.length ?? 0;
+    if (hiddenBelow != null && depth > hiddenBelow) continue;
+    hiddenBelow = group != null && closed.contains(group.key) ? depth : null;
+    visible.add(hiddenBelow == null ? section : WorkspaceSection(section.kind, section.title, const [], group: group));
   }
-  return names.toList();
+  return visible;
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

@@ -180,7 +180,8 @@ void _environment(StringBuffer b, DiagnosticsSnapshot s) {
     ..writeln(
       '- 自动起本机引擎 ${s.settings.autoStartLocal} · 自动批准命令 ${s.settings.autoApproveCommands}'
       ' · 手机存储 ${s.settings.phoneStorage} · 完成后收起过程 ${s.settings.foldCompletedTurns}'
-      ' · 可视化回复 ${s.settings.visualReplies}',
+      ' · 可视化回复 ${s.settings.visualReplies}'
+      '${s.stopOnTaskRemoval == null ? '' : ' · 划掉任务时停止本机引擎 ${s.stopOnTaskRemoval}'}',
     )
     ..writeln();
 }

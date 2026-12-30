@@ -431,5 +431,6 @@
   "engineSearchViewSettings": "View search service settings",
   "engineNetworkProxyHint": "Applies the next time the local engine starts",
   "engineNetworkProxyCaption": "Local DSH and tools that inherit its settings use this proxy for HTTP and HTTPS. Enter a trusted address without a username or password. Clear it to restore your existing configuration.",
-  "engineNetworkProxyInvalid": "Enter an HTTP or HTTPS proxy address without credentials"
+  "engineNetworkProxyInvalid": "Enter an HTTP or HTTPS proxy address without credentials",
+  "engineWaitingForServer": "Process started. Waiting for the local engine to be ready…"
 }

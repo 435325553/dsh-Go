@@ -85,13 +85,19 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
     final snapshot = _controller.snapshot;
     // A rejected start can still report why the check did not run.
     final emptyReport = snapshot.state == 'idle' && snapshot.reason == null;
-    final failedStep = snapshot.steps
-        .where((step) => step.reason != null && (step.state == 'fail' || step.state == 'unknown'))
-        .firstOrNull;
+    // Refused commands include the previous report. Only summarize that report on a successful read.
+    final failures = snapshot.steps.where(
+      (step) => step.reason != null && (step.state == 'fail' || step.state == 'unknown'),
+    );
+    final failedStep = snapshot.accepted && !_controller.readFailed ? failures.firstOrNull : null;
     final reason = _controller.readFailed
         ? 'unavailable'
         : phoneSelfCheckReasonGroup(snapshot.reason ?? failedStep?.reason);
-    final probeFailed = !_controller.readFailed && failedStep?.stage == 'input_probe' && failedStep!.observed;
+    // An unconfirmed release disconnects the borrowed channel even when the probe itself failed first.
+    final cleanup = phoneSelfCheckReasonGroup(failures.where((step) => step.stage == 'cleanup').firstOrNull?.reason);
+    final showCleanup =
+        failedStep != null && cleanup != reason && (cleanup == 'cleanup' || cleanup == 'target_cleanup');
+    final probeFailed = failedStep?.stage == 'input_probe' && failedStep!.observed;
     final probeHint = switch ((reason, failedStep?.probeStage)) {
       ('input_window' || 'denied', 'activity_start') => l10n.phoneSelfCheckProbeStartFailed,
       ('input' || 'denied', 'input_send') => l10n.phoneSelfCheckProbeSendFailed,
@@ -112,6 +118,7 @@ class _PhoneSelfCheckPanelState extends State<PhoneSelfCheckPanel> {
                   if (reason != 'none') ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckReason(reason))],
                   if (probeHint != null) ...[const SizedBox(height: 4), Text(probeHint)],
                   if (probeFailed) ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckProbeScope)],
+                  if (showCleanup) ...[const SizedBox(height: 4), Text(l10n.phoneSelfCheckReason(cleanup))],
                   const SizedBox(height: 12),
                   if (snapshot.active)
                     OutlinedButton(

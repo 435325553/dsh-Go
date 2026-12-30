@@ -652,5 +652,6 @@
   "remoteNetworkIceLookup": "Tiempo de consulta de servidores ICE",
   "remoteNetworkDirectBudget": "Tiempo límite de conexión directa",
   "remoteWorkspaceTree": "Árbol de proyectos",
+  "remoteWorkspaceNewSubgroup": "Nuevo subgrupo",
   "remoteNetworkWifiRetry": "Cuando vuelvas a la misma red Wi-Fi que el equipo, toca Reconectar para volver a intentar la conexión directa. La conexión actual se interrumpirá brevemente."
 }

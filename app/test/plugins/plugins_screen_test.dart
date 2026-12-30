@@ -6,6 +6,7 @@ import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/plugins_state.dart';
+import 'package:dsh_app/ui/plugins/config/plugin_settings_page.dart';
 import 'package:dsh_app/ui/plugins/installed_tab.dart';
 import 'package:dsh_app/ui/plugins/market_disclaimer.dart';
 import 'package:dsh_app/ui/plugins/market_tab.dart';
@@ -47,6 +48,17 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the installed page opens this host’s plugin settings and keeps the installed tab', (tester) async {
+    await pumpScreen(tester);
+    await tester.tap(find.byTooltip('插件设置'));
+    await pumpFrames(tester, 8);
+    expect(find.byType(PluginSettingsPage), findsOneWidget);
+    Navigator.of(tester.element(find.byType(PluginSettingsPage))).pop();
+    await pumpFrames(tester, 8);
+    expect(find.byType(InstalledPluginsSliver), findsOneWidget);
+    expect(find.byTooltip('插件设置'), findsOneWidget);
+  });
 
   testWidgets('local import is offered only for a writable Android local engine', (tester) async {
     usePhoneView(tester);

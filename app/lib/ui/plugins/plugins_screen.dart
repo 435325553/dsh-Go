@@ -27,6 +27,7 @@ import '../features/feature_kit.dart';
 import '../features/feature_widgets.dart' show DshFeatureOffline;
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
+import 'config/plugin_settings_page.dart';
 import 'installed_tab.dart';
 import 'market_disclaimer.dart';
 import 'market_tab.dart';
@@ -233,6 +234,13 @@ class _PluginsScreenState extends ConsumerState<PluginsScreen> {
       subtitle: Text(_subtitle(host)),
       actions: [
         const AskAiButton(AskAiTopic.plugins),
+        if (_tab == PluginsTab.installed && host != null)
+          GlassIconButton(
+            icon: AppIcons.configure,
+            tooltip: l10n.pluginConfigShortcut,
+            onPressed: () =>
+                Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const PluginSettingsPage())),
+          ),
         // The host's Discover indexes are independent of this app's catalogs.
         if (_tab == PluginsTab.market && host != null && !host.safeMode && !host.installRefused)
           GlassIconButton(

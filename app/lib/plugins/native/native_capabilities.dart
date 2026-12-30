@@ -165,6 +165,13 @@ class _Owner {
   int audioGeneration = 0;
   final clips = <NativeCapabilityEffect>[];
   bool downloading = false;
+  Completer<void>? downloadPause;
+
+  void releaseDownload() {
+    downloadPause?.complete();
+    downloadPause = null;
+  }
+
   bool granted = false, denied = false, speaking = false;
   File? file;
   StreamSubscription<DshGoEvent>? captions;
@@ -324,6 +331,16 @@ class NativeCapabilityRuntime {
             }
           } else {
             if (!o.roles.contains('audio')) return false;
+            // There is no native player between clips. A pause here holds
+            // the downloaded file until resume or until the role ends.
+            if (o.downloading && effect.op != 'stop') {
+              if (effect.op == 'pause') {
+                o.downloadPause ??= Completer<void>();
+              } else {
+                o.releaseDownload();
+              }
+              return true;
+            }
             if (effect.op == 'stop') {
               o.clips.clear();
               ++o.audioGeneration;
@@ -428,6 +445,9 @@ class NativeCapabilityRuntime {
     try {
       final media = await download(o.pkg, effect, o.token);
       file = media.$1;
+      while (o.downloadPause != null) {
+        await o.downloadPause!.future;
+      }
       if (!_current(o) || !o.roles.contains('audio') || o.audioGeneration != audioGeneration) {
         await _delete(file);
         return;
@@ -478,6 +498,7 @@ class NativeCapabilityRuntime {
       o.speaking = true;
       ++o.audioGeneration;
       o.clips.clear();
+      o.releaseDownload();
       // The bridge ends the audio role on speechStart; no audio.stopped follows.
       if (o.roles.remove('audio')) o.ended.add('audio');
       _queue(o, 'voice.speechStart');
@@ -503,6 +524,7 @@ class NativeCapabilityRuntime {
     _queue(o, event, reason);
     if (role == 'audio') {
       o.clips.clear();
+      o.releaseDownload();
       _afterAudio(o);
     }
   }
@@ -558,6 +580,7 @@ class NativeCapabilityRuntime {
     final o = _owner;
     _owner = null;
     if (o == null) return Future.value();
+    o.releaseDownload();
     o.eventTimer?.cancel();
     unawaited(o.captions?.cancel());
     final terminals = <String>{

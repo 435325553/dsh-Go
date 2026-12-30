@@ -13343,6 +13343,9 @@ class L10nEn extends L10n {
       '# Title\n\n## Problem or feature request\n\n## Steps to reproduce or use case\n\n## Expected result\n\n## Environment';
 
   @override
+  String get diagnosticsIssueCopyAndOpen => 'Copy and open GitHub';
+
+  @override
   String get engineNewChatDefaultsLast => 'New chat defaults (last choice)';
 
   @override
@@ -14785,6 +14788,9 @@ class L10nEn extends L10n {
 
   @override
   String get engineNetworkProxyInvalid => 'Enter an HTTP or HTTPS proxy address without credentials';
+
+  @override
+  String get engineWaitingForServer => 'Process started. Waiting for the local engine to be ready…';
 
   @override
   String get featuresCordisSubtitle => 'Dynamic plugins · Cleared when the engine restarts';
@@ -25046,6 +25052,12 @@ class L10nEn extends L10n {
   String get pluginConfigNameRalphTools => 'Ralph tools';
 
   @override
+  String get pluginConfigShortcut => 'Plugin settings';
+
+  @override
+  String get pluginConfigRelayHint => 'The host’s web home page opens. Find this plugin in the plugin list.';
+
+  @override
   String get plugInputRequired => 'Complete this field';
 
   @override
@@ -29548,6 +29560,9 @@ class L10nEn extends L10n {
   String get remoteWorkspaceTree => 'Project tree';
 
   @override
+  String get remoteWorkspaceNewSubgroup => 'New subgroup';
+
+  @override
   String get remoteNetworkWifiRetry =>
       'Back on the same Wi-Fi as the host? Tap Reconnect to try a direct connection again. This briefly interrupts the current connection.';
 
@@ -32086,6 +32101,15 @@ class L10nEn extends L10n {
   @override
   String get shellTitlePrefixHint =>
       'Unfiled chats whose titles start with this text move here automatically. Leave it blank to stop. Chats already here stay put.';
+
+  @override
+  String get shellSelectionOriginal => 'Text only';
+
+  @override
+  String get shellSelectionTranslatePrompt => 'Translate the selected text below into English.';
+
+  @override
+  String get shellSelectionSearchPrompt => 'Find information about the selected text below and include the sources.';
 
   @override
   String get shellAgentInUseHint => 'The host is still using this chat. End the session before managing its history.';

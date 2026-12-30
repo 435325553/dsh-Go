@@ -18,6 +18,7 @@ import 'package:dsh_app/ui/speech/call/call_backdrop.dart';
 import 'package:dsh_app/ui/speech/call/call_parts.dart';
 import 'package:dsh_app/ui/speech/voice_call_page.dart';
 import 'package:dsh_app/state/android_features.dart' show operatingSystemProvider;
+import 'package:dsh_app/ui/fx/voice_ring/voice_ring.dart' show VoiceRing, VoiceRingLevel;
 import 'package:dsh_app/ui/speech/call/call_visuals.dart';
 import 'package:dsh_app/voice/streaming_asr.dart';
 import 'package:dsh_app/voice/streaming_pcm.dart';
@@ -90,6 +91,32 @@ void main() {
       if (i % 5 == 0) await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     }
     return (audio, conversation);
+  }
+
+  for (final visual in CallVisual.values) {
+    testWidgets('listening shows microphone input before speech detection without sending ($visual)', (tester) async {
+      SharedPreferences.setMockInitialValues({'speech_call_v1': jsonEncode({'visual': visual.name})});
+      final (audio, conversation) = await pumpCall(tester, still: true);
+      final status = tester.widget<CallStatus>(find.byType(CallStatus));
+      double displayed() => visual == CallVisual.glass
+          ? tester.widget<CallLight>(find.byType(CallLight)).scene.level
+          : tester.widget<VoiceRing>(find.byType(VoiceRing)).level!();
+      audio.emit(const MicLevel(0.8));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(displayed(), visual == CallVisual.glass ? greaterThan(0.5) : VoiceRingLevel.mic(0.8));
+      expect(tester.widget<CallStatus>(find.byType(CallStatus)), same(status));
+      await tester.tap(find.byKey(const ValueKey('call-mute')));
+      audio.emit(const MicLevel(0.9));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(displayed(), lessThan(0.01));
+      expect(conversation.sent, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('call-hang-up')));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+    });
   }
 
   testWidgets('a turn on the page: heard, sent, the reply arriving; hang up closes it', (tester) async {

@@ -181,6 +181,16 @@ void main() {
       expect(app.read(workspacePrefsProvider).byProject, isTrue);
     });
 
+    testWidgets('a pinned workspace and a manual group keep Manage visible on a phone', (tester) async {
+      await _pump(
+        tester,
+        HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
+        workspaceOverrides(sampleWorkspaceHost()),
+      );
+      await _openSwitcher(tester);
+      expect(find.text('管理工作区').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('the switcher filters the list; 全部对话 shows everything again', (tester) async {
       final host = sampleWorkspaceHost();
       final container = await _pump(
@@ -261,6 +271,35 @@ void main() {
       await _settle(tester);
       expect(container.read(workspacePrefsProvider).selected, 'ws-2');
       expect(find.byType(WorkspaceSheet), findsNothing);
+    });
+
+    testWidgets('switcher can find a workspace inside a closed group by any parent', (tester) async {
+      final host = sampleWorkspaceHost()
+        ..seedWorkspace('/root/code/site')
+        ..seedWorkspace('/root/code/tools');
+      final prefs = WorkspacePrefs.fromJson({
+        'groups': {'ws-1': 'Child'},
+        'groupParents': {
+          'ws-1': ['Studio/Core'],
+        },
+        'collapsedGroups': ['["Studio/Core"]'],
+      });
+      await _pump(tester, Scaffold(body: WorkspaceSwitcher(onManage: () {})), workspaceOverrides(host, prefs: prefs));
+      await _openSwitcher(tester);
+      expect(find.text('Studio/Core'), findsOneWidget);
+      expect(find.widgetWithText(ListPageRow, 'notes'), findsNothing);
+      for (final query in ['studio', 'child', 'notes']) {
+        await tester.enterText(find.byType(SearchCapsule), query);
+        await tester.pump();
+        expect(find.text('Studio/Core › Child'), findsOneWidget);
+        expect(find.widgetWithText(ListPageRow, 'notes'), findsOneWidget);
+      }
+      await tester.enterText(find.byType(SearchCapsule), '');
+      await tester.pump();
+      expect(find.widgetWithText(ListPageRow, 'notes'), findsNothing);
+      await tester.tap(find.text('Studio/Core'));
+      await _settle(tester);
+      expect(find.widgetWithText(ListPageRow, 'notes'), findsOneWidget);
     });
 
     testWidgets('switcher clears a miss above the keyboard and still opens management', (tester) async {
@@ -434,6 +473,75 @@ void main() {
   });
 
   group('管理工作区', () {
+    testWidgets('manual groups nest explicitly, collapse independently and keep slash names intact', (tester) async {
+      final host = FakeWorkspaceHost()
+        ..seedWorkspace('/repo/docs')
+        ..seedWorkspace('/repo/mobile')
+        ..seedWorkspace('/repo/wiki');
+      final container = await _pump(tester, const WorkspacesPage(), _live(host));
+      final prefs = container.read(workspacePrefsProvider.notifier);
+      await prefs.setGroup('ws-1', 'Work/Personal');
+      await _settle(tester);
+      await tester.tap(find.text('mobile'));
+      await _settle(tester);
+      await tester.tap(find.text('分组'));
+      await _settle(tester);
+      await tester.tap(find.byTooltip('新建子组'));
+      await _settle(tester);
+      await tester.enterText(find.byType(TextField), 'Clients');
+      await tester.tap(find.text('创建'));
+      await _settle(tester);
+      Navigator.of(tester.element(find.text('分组'))).pop();
+      await _settle(tester);
+
+      expect(find.text('Work/Personal'), findsOneWidget);
+      expect(find.text('Clients'), findsOneWidget);
+      expect(find.text('mobile'), findsOneWidget);
+      await tester.tap(find.text('Clients'));
+      await _settle(tester);
+      expect(find.text('mobile'), findsNothing);
+      expect(find.text('docs'), findsOneWidget);
+      await tester.tap(find.text('Work/Personal'));
+      await _settle(tester);
+      expect(find.text('Clients'), findsNothing);
+      expect(find.text('docs'), findsNothing);
+      expect(find.text('wiki'), findsOneWidget);
+      await tester.tap(find.text('Work/Personal'));
+      await _settle(tester);
+      expect(find.text('Clients'), findsOneWidget);
+      expect(find.text('mobile'), findsNothing);
+      await tester.tap(find.text('Clients'));
+      await _settle(tester);
+      expect(find.text('mobile'), findsOneWidget);
+    });
+
+    testWidgets('dragging one workspace only reorders its manual group on this phone', (tester) async {
+      final host = FakeWorkspaceHost()
+        ..seedWorkspace('/repo/docs')
+        ..seedWorkspace('/repo/mobile')
+        ..seedWorkspace('/repo/wiki');
+      final container = await _pump(tester, const WorkspacesPage(), _live(host));
+      final prefs = container.read(workspacePrefsProvider.notifier);
+      await prefs.setGroup('ws-1', 'Work');
+      await prefs.setGroup('ws-2', 'Work');
+      await _settle(tester);
+      final handle = find.byKey(const ValueKey('workspace-order-ws-2'));
+      final gap = tester.getTopLeft(find.text('docs')).dy - tester.getTopLeft(find.text('mobile')).dy;
+      final drag = await tester.startGesture(tester.getCenter(handle));
+      await tester.pump(const Duration(milliseconds: 100));
+      for (var i = 0; i < 12; i++) {
+        await drag.moveBy(Offset(0, gap / 12));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      await drag.up();
+      await _settle(tester);
+      expect(container.read(workspacePrefsProvider).groupOrder, ['ws-1', 'ws-2']);
+      expect(tester.getTopLeft(find.text('docs')).dy, lessThan(tester.getTopLeft(find.text('mobile')).dy));
+      expect(host.workspaces.map((w) => w['title']), ['wiki', 'mobile', 'docs']);
+      expect(container.read(workspacePrefsProvider).groups, {'ws-1': 'Work', 'ws-2': 'Work'});
+    });
+
     testWidgets('folder view collapses nested workspace paths without changing manual groups', (tester) async {
       final host = FakeWorkspaceHost();
       host.seedWorkspace('/work/apps/mobile');

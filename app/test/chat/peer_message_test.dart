@@ -3,6 +3,7 @@
 // Set DSH_PEER_GALLERY_OUT=<folder> (with DSH_TEST_FONT_DIR=<fonts>) to also
 // dump light and dark PNG previews for visual inspection.
 
+import 'dart:collection';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -367,6 +368,78 @@ void main() {
     expect(find.textContaining('登录锁补丁已提交，帮我看看边界条件。'), findsOneWidget);
     expect(find.textContaining('What you say last'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('#1058 long participant lists keep the conversation toggle on a narrow screen', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(320, 760);
+    final row = PeerTalkRow([
+      for (var i = 0; i < 4; i++)
+        ToolChatItem(
+          callId: 'send-$i',
+          name: 'peers_send',
+          arguments: '{"to":"review-workspace-$i","message":"hello-$i"}',
+          status: ToolStatus.succeeded,
+        ),
+    ]);
+    await tester.pumpWidget(
+      testApp(
+        Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: PeerTalk(row: row, self: 'self', hive: _sampleHive()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('hello-0'), findsNothing);
+    expect(find.textContaining('hello-3'), findsOneWidget);
+    await tester.tap(find.byType(PeerTalk));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('hello-0'), findsOneWidget);
+  });
+
+  testWidgets('#1058 rendering a standalone send skips earlier waits, a reply still resolves its recipient', (
+    tester,
+  ) async {
+    var reads = 0;
+    Iterable<ToolChatItem> earlier() sync* {
+      reads++;
+      yield const ToolChatItem(
+        callId: 'earlier',
+        name: 'peers_wait',
+        arguments: '{}',
+        status: ToolStatus.succeeded,
+        resultParts: [TextPart('a4 from First (pair/1), another agent working for the same person:\n\nprior')],
+      );
+    }
+
+    Future<void> show(String args) async {
+      final row = PeerTalkRow(
+        [ToolChatItem(callId: 'send', name: 'peers_send', arguments: args, status: ToolStatus.succeeded)],
+        earlier: UnmodifiableListView(earlier()),
+        live: true,
+      );
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: PeerTalk(row: row, self: 'self', hive: _sampleHive()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show('{"message":"hello","to":"pair/2"}');
+    expect(reads, 0);
+    await show('{"message":"ok","reply_to":"a4"}');
+    expect(reads, greaterThan(0));
+    expect(find.textContaining('First'), findsWidgets);
   });
 
   testWidgets('PeerTalk resolves member names and cleans leaked semicolon trailers from wait results', (tester) async {

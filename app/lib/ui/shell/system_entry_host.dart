@@ -171,6 +171,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       return _placeShare(
         (held) => eager ?? ComposeRequest.fromShare(share, heldBytes: held),
         sessionHint: share.sessionHint,
+        selection: os == 'android' && share.selection,
         discard: deferred ? () => ComposeRequest.discardShare(share) : null,
       );
     }
@@ -224,6 +225,7 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
   Future<void> _placeShare(
     Future<ComposeRequest> Function(int held) read, {
     String? sessionHint,
+    bool selection = false,
     VoidCallback? discard,
   }) async {
     final previous = _lastChoice;
@@ -234,8 +236,8 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       final revealed = await _showChat();
       if (!mounted) return discard?.call();
       final choice = revealed
-          ? await chooseShareChat(context, sessionHint: sessionHint)
-          : (owner: ref.read(chatDraftOwnerProvider), session: null);
+          ? await chooseShareChat(context, sessionHint: sessionHint, selection: selection)
+          : (owner: ref.read(chatDraftOwnerProvider), session: null, instruction: null);
       if (!mounted || choice == null) return discard?.call();
 
       final key = choice.owner.keyFor(choice.session);
@@ -243,15 +245,15 @@ class _SystemEntryHostState extends ConsumerState<SystemEntryHost> {
       final request = await read(totalAttachmentBytes(draft?.attachments ?? const []));
       if (!mounted) return;
       final session = choice.session;
+      String? target;
       if (session != null &&
           choice.owner == ref.read(chatDraftOwnerProvider) &&
           ref.read(activeAgentBackendProvider) == null &&
           (request.text.isNotEmpty || request.attachments.isNotEmpty)) {
         if (session != ref.read(currentSessionProvider)) ref.read(currentSessionProvider.notifier).select(session);
-        ref.read(composeInboxProvider.notifier).push(request.forDraft(key));
-      } else {
-        ref.read(composeInboxProvider.notifier).push(request);
+        target = key;
       }
+      ref.read(composeInboxProvider.notifier).push(request.forDraft(target, instruction: choice.instruction));
     } finally {
       done.complete();
     }

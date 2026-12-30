@@ -521,6 +521,45 @@ void main() {
       await tester.pump(Duration.zero); // Riverpod's own refresh tick
     });
 
+    for (final (code, withFallback) in [('gateway/service-unavailable', false), ('gateway/lookup-unavailable', true)]) {
+      testWidgets('$code does not disable indexed search on this connection', (tester) async {
+        var requests = 0;
+        final carrier = FakePluginCarrier()
+          ..handlers['session/search'] = (_) {
+            if (++requests == 1) throw DshRemoteException(code, 'active service unavailable');
+            return {
+              'items': [
+                {'sessionId': 's1', 'snippet': 'host hit'},
+              ],
+            };
+          };
+        final client = DshClient.withCarrier(carrier);
+        addTearDown(client.close);
+        final backend = HostContentSearch(
+          client,
+          fallbackSearch: (_) async =>
+              withFallback ? (items: <ContentHit>[(sessionId: 's2', snippet: 'local hit')], hasMore: false) : null,
+        );
+        final c = containerWith(backend);
+        type(c, 'first');
+        await tester.pump(SessionSearchController.debounce);
+        await tester.pump();
+        expect(requests, 1);
+        if (withFallback) {
+          expect(c.read(sessionSearchProvider).hits.single.snippet, 'local hit');
+          type(c, 'next');
+          await tester.pump(SessionSearchController.debounce);
+        } else {
+          expect(c.read(sessionSearchProvider).content, ContentSearchStatus.failed);
+          c.read(sessionSearchProvider.notifier).retry();
+        }
+        await tester.pump();
+        expect(requests, 2);
+        expect(c.read(sessionSearchProvider).hits.single.snippet, 'host hit');
+        await tester.pump(Duration.zero); // Flush the retry's provider refresh.
+      });
+    }
+
     for (final timely in [true, false]) {
       testWidgets('a slow successful Host keeps its page when the corpus finishes in time: $timely', (tester) async {
         final hostReady = Completer<void>();

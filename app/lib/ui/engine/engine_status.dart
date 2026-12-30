@@ -15,6 +15,14 @@ bool isLocalStartupFailure(RuntimeStatus status) =>
     (status.phase == RuntimePhase.stopping || status.phase == RuntimePhase.error) &&
     (status.error?.trim().startsWith('start failed:') ?? false);
 
+/// A failed attempt can remain in diagnostics while the next one is queued.
+String? engineStartingDetail(RuntimeStatus status, L10n l10n) {
+  if (status.inSafeMode) return l10n.phoneEngineStartingSafeEllipsis;
+  if (status.tidyingFiles) return l10n.phoneEngineTidyingFilesEllipsis;
+  if (status.launchSpawned && status.launchFailureReason == null) return l10n.engineWaitingForServer;
+  return null;
+}
+
 /// How the local engine's state reads in the UI. Colour is never the
 /// only signal: every dot comes with one of these labels.
 class EngineStatusView {

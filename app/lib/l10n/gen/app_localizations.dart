@@ -23507,6 +23507,12 @@ abstract class L10n {
   /// **'# 标题\n\n## 遇到的问题或希望添加的功能\n\n## 复现步骤或使用场景\n\n## 预期结果\n\n## 环境'**
   String get diagnosticsIssueDraftTemplate;
 
+  /// No description provided for @diagnosticsIssueCopyAndOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制并打开 GitHub'**
+  String get diagnosticsIssueCopyAndOpen;
+
   /// No description provided for @engineNewChatDefaultsLast.
   ///
   /// In zh, this message translates to:
@@ -26062,6 +26068,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'请输入不含账号密码的 HTTP 或 HTTPS 代理地址'**
   String get engineNetworkProxyInvalid;
+
+  /// No description provided for @engineWaitingForServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'进程已启动，正在等待本机引擎就绪…'**
+  String get engineWaitingForServer;
 
   /// No description provided for @featuresCordisSubtitle.
   ///
@@ -43973,6 +43985,18 @@ abstract class L10n {
   /// **'Ralph 工具'**
   String get pluginConfigNameRalphTools;
 
+  /// No description provided for @pluginConfigShortcut.
+  ///
+  /// In zh, this message translates to:
+  /// **'插件设置'**
+  String get pluginConfigShortcut;
+
+  /// No description provided for @pluginConfigRelayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将打开主机网页版首页，请在插件列表里选择此插件。'**
+  String get pluginConfigRelayHint;
+
   /// No description provided for @plugInputRequired.
   ///
   /// In zh, this message translates to:
@@ -51605,6 +51629,12 @@ abstract class L10n {
   /// **'项目树'**
   String get remoteWorkspaceTree;
 
+  /// No description provided for @remoteWorkspaceNewSubgroup.
+  ///
+  /// In zh, this message translates to:
+  /// **'新建子组'**
+  String get remoteWorkspaceNewSubgroup;
+
   /// No description provided for @remoteNetworkWifiRetry.
   ///
   /// In zh, this message translates to:
@@ -55954,6 +55984,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'标题以此开头的未分组对话会自动移到这里。留空停用，已收纳的对话会保留。'**
   String get shellTitlePrefixHint;
+
+  /// No description provided for @shellSelectionOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅原文'**
+  String get shellSelectionOriginal;
+
+  /// No description provided for @shellSelectionTranslatePrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'请将下面的选文翻译成中文。'**
+  String get shellSelectionTranslatePrompt;
+
+  /// No description provided for @shellSelectionSearchPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'请搜索与下面选文相关的资料，并附上来源。'**
+  String get shellSelectionSearchPrompt;
 
   /// No description provided for @shellAgentInUseHint.
   ///

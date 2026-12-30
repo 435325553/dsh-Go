@@ -67,6 +67,8 @@ Open **Connectors & MCP** from the **Installed** tab to view accounts signed in 
 
 ## Edit plugin settings in the app
 
+On **Installed**, tap **Plugin settings** at the top right to search the current host’s settings. You can also add **Plugin settings** to the swipe shortcuts. Native forms open directly. SSH can jump to the plugin’s web page. On DSH Remote hosts with web access, choose the plugin from the list on the host’s home page. If web access becomes unavailable before you confirm, the app keeps your draft.
+
 Some plugins show fields based on your unsaved choices. Hiding a field leaves its existing value intact. If the model field offers a picker, select a provider and model from this host or enter their IDs manually. Reset restores both fields together.
 
 Enable the plugin, then open **Settings** in its details. When the plugin supplies supported settings, the app shows switches, choices, text or number inputs directly, without switching to the web. Some changes take effect at once. If the page shows **Unsaved**, tap **Save** at the bottom and wait for **Applied**. For fields that need typing, tap **Done** in the sheet, then check whether the page still shows **Unsaved**. These changes apply to the plugin on the current host.
@@ -95,7 +97,7 @@ Plugins with a native UI can appear in these places:
 
 A plugin can show a balance or download progress in the status line and open a panel with details. The app sizes each button to its label. Live updates require a data source from the plugin. Static text and layouts stay unchanged.
 
-Read-aloud plugins can submit several clips together. The app plays them in order. Stopping playback, interrupting with speech, or encountering a playback error cancels the remaining clips.
+Read-aloud plugins can submit several clips together. The app plays them in order. If the plugin supports pausing, you can pause while the next clip downloads. It waits until you resume. Stopping playback, speaking to interrupt, locking the screen, moving the app to the background or encountering a playback error cancels the remaining clips.
 
 Tap a chat error to see the original message from the host. Check it for account details and service addresses before sharing.
 

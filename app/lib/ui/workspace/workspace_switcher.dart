@@ -29,6 +29,7 @@ import '../theme/theme.dart';
 import 'ungrouped_chats.dart';
 import 'workspace_actions.dart';
 import 'workspace_format.dart';
+import 'workspace_group_header.dart';
 
 /// Includes directories from the current agent's history on agents-only Hosts.
 bool hasAgentFolders(WidgetRef ref) =>
@@ -187,7 +188,7 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
     final searchable = workspaces.length + folders.length >= 5 || _search.text.isNotEmpty;
     final query = _search.text.trim().toLowerCase();
     if (query.isNotEmpty) folders.removeWhere((path) => !path.toLowerCase().contains(query));
-    var sections = ref.watch(workspaceSectionsProvider);
+    var sections = ref.watch(query.isEmpty ? visibleWorkspaceSectionsProvider : workspaceSectionsProvider);
     final selected = ref.watch(selectedWorkspaceProvider)?.workspaceId;
     final (projects, nested) = ref.watch(workspacePrefsProvider.select((p) => (p.byProject, p.nestedProjects)));
     final counts = _switcherCounts(ref);
@@ -206,7 +207,7 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
 
     if (query.isNotEmpty) {
       // Filtering before grouping could reorder groups. Pinned rows still match their saved group.
-      final groups = ref.watch(workspacePrefsProvider.select((p) => p.groups));
+      final groups = ref.watch(workspacePrefsProvider);
       bool matches(String? text) => text?.toLowerCase().contains(query) ?? false;
       final filtered = <WorkspaceSection>[];
       for (final section in sections) {
@@ -215,10 +216,12 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
             if (matches(workspaceTitle(w)) ||
                 matches(w.path) ||
                 matches(displayPath(w.path, local: local)) ||
-                matches(groups[w.workspaceId]))
+                matches(groups.groupFor(w.workspaceId)?.label))
               w,
         ];
-        if (items.isNotEmpty) filtered.add(WorkspaceSection(section.kind, section.title, items));
+        if (items.isNotEmpty) {
+          filtered.add(WorkspaceSection(section.kind, section.group?.label ?? section.title, items));
+        }
       }
       sections = filtered;
     }
@@ -230,7 +233,7 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
     }
 
     const margin = EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12);
-    final height = MediaQuery.sizeOf(context).height * 0.8;
+    final height = MediaQuery.sizeOf(context).height * 0.85;
     return SafeArea(
       top: false,
       minimum: EdgeInsets.only(bottom: searchable ? MediaQuery.viewInsetsOf(context).bottom : 0),
@@ -299,9 +302,10 @@ class _WorkspaceSheetState extends ConsumerState<WorkspaceSheet> {
                 ),
               for (final section in sections)
                 SheetGroup(
-                  title: section.title,
-                  margin: margin,
+                  title: section.group == null ? section.title : null,
+                  margin: margin.copyWith(left: margin.left + groupIndent(section.group)),
                   children: [
+                    if (section.group case final group?) WorkspaceGroupHeader(group),
                     for (final w in section.items)
                       _ChoiceRow(
                         icon: AppIcons.workspace,

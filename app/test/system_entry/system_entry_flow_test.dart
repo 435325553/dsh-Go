@@ -519,6 +519,52 @@ void main() {
       await _unmount(tester);
     });
 
+    for (final (action, instruction) in [('翻译', '请将下面的选文翻译成中文。'), ('搜索', '请搜索与下面选文相关的资料，并附上来源。')]) {
+      testWidgets('#186 Android $action adds an editable instruction without opening links or sending', (tester) async {
+        natives(tester);
+        final harness = choosing();
+        final container = await _pump(tester, harness);
+        const selected = 'First line\ndshgo://share/plugin?p=abc.def12345';
+        await _shares.push({'text': selected, 'selection': true});
+        final chip = find.widgetWithText(ChoiceChip, action);
+        await _settle(tester, () => chip.evaluate().isNotEmpty);
+        await tester.pumpAndSettle();
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+        await choose(tester, '另一份草稿');
+        expect(container.read(currentSessionProvider), 's2');
+        expect(_composerText(tester), '$instruction\n\n$selected');
+        expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
+        await _unmount(tester);
+      });
+    }
+
+    testWidgets('#186 cancelling a translation does not change the next selection or a normal share', (tester) async {
+      natives(tester);
+      final harness = choosing();
+      await _pump(tester, harness);
+      await _shares.push({'text': 'ignore', 'selection': true});
+      final chip = find.widgetWithText(ChoiceChip, '翻译');
+      await _settle(tester, () => chip.evaluate().isNotEmpty);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await _shares.push({'text': '保留原文', 'selection': true});
+      await choose(tester, '当前对话');
+      expect(_composerText(tester), '保留原文');
+      await _shares.push({'text': '正常分享'});
+      await _settle(tester, () => find.text('将分享内容加入哪个对话？').evaluate().isNotEmpty);
+      expect(chip, findsNothing);
+      await choose(tester, '另一份草稿');
+      expect(_composerText(tester), '正常分享');
+      expect(harness.controllers.values.every((c) => c.sent.isEmpty), isTrue);
+      await _unmount(tester);
+    });
+
     testWidgets('an Android selection waits behind a cancelled session hint and keeps its own destination', (
       tester,
     ) async {

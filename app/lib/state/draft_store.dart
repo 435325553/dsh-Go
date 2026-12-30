@@ -74,6 +74,7 @@ class DraftStore extends Notifier<DraftState> {
   static const limit = 30;
 
   Timer? _write;
+  Future<void> _writing = Future.value();
   final _forgotten = <String>{};
   Future<void>? _restored;
   // Null once preferences were read; until then, keep even cleared edits.
@@ -98,13 +99,16 @@ class DraftStore extends Notifier<DraftState> {
         for (final MapEntry(:key, :value) in saved.entries) {
           // A picture pasted as its bytes (#1684) is no one's draft, and put
           // back in the composer it costs the launch: keep what was typed.
-          var text = value['t'] as String;
-          if (looksLikeBytes(text)) text = typedBeforeBytes(text);
-          if (text.isEmpty) continue;
-          restored[key as String] = ChatDraft(
-            text: text,
-            updatedAt: DateTime.fromMillisecondsSinceEpoch(value['at'] as int),
-          );
+          if (value case {'t': String savedText, 'at': int at}) {
+            final text = looksLikeBytes(savedText) ? typedBeforeBytes(savedText) : savedText;
+            if (text.isEmpty) continue;
+            try {
+              restored[key as String] = ChatDraft(text: text, updatedAt: DateTime.fromMillisecondsSinceEpoch(at));
+            } on ArgumentError {
+              // A corrupt timestamp belongs to this entry alone.
+              continue;
+            }
+          }
         }
         // Older versions used a bare ID on every host. Migrate a remote
         // draft only when the saved selection identifies that exact pair.
@@ -202,9 +206,15 @@ class DraftStore extends Notifier<DraftState> {
   }
 
   /// Writes the texts now (also done 400 ms after the last change).
-  Future<void> flush() async {
+  Future<void> flush() {
     _write?.cancel();
     _write = null;
+    // Each write replaces the entire map. A delayed save must finish before
+    // a newer one can persist text changes and deletions.
+    return _writing = _writing.then((_) => _persist());
+  }
+
+  Future<void> _persist() async {
     // Writing before the saved drafts are in would drop them.
     await _restored;
     if (_restored == null) {

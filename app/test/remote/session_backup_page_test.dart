@@ -15,9 +15,11 @@ import 'package:dsh_app/state/session_backup_state.dart';
 import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/workspaces_state.dart';
 import 'package:dsh_app/ui/remote/session_backup_page.dart';
+import 'package:dsh_app/ui/settings/settings_widgets.dart' show SettingsTile;
 import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_remote/dsh_remote.dart' as remote;
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show AsyncData, ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../shell/golden_harness.dart' show goldenApp, loadGoldenFonts;
@@ -43,7 +45,7 @@ const _workspace = Workspace(
   workspaceId: 'target-workspace',
   path: '/workspace',
   title: 'Target workspace',
-  sessionIds: [],
+  sessionIds: ['selected-chat'],
 );
 
 class _Active extends ActiveHostController {
@@ -74,11 +76,15 @@ class _RelayAccount extends RelayAccountController {
 }
 
 class _Workspaces extends WorkspacesController {
+  void publish(List<Workspace> workspaces) => state = state.copyWith(workspaces: workspaces);
+
   @override
   WorkspacesState build() => const WorkspacesState(status: WorkspacesStatus.ready, workspaces: [_workspace]);
 }
 
 class _Sessions extends SessionsController {
+  void publish(List<SessionSummary> sessions) => state = AsyncData(sessions);
+
   @override
   Future<List<SessionSummary>> build() async => const [];
 
@@ -102,6 +108,10 @@ class _Rpc implements remote.RemoteRpcClient {
     final args = Map<String, Object?>.from(params! as Map);
     calls.add((method, args));
     switch (method) {
+      case 'session.transfer.export.open':
+        return {'handle': 'export-handle', 'chunkBytes': 256 * 1024, 'sessions': []};
+      case 'session.transfer.export.close':
+        return {};
       case 'session.transfer.import.open':
         return {'handle': 'import-handle', 'chunkBytes': 256 * 1024, 'maxBytes': 8 * 1024 * 1024};
       case 'session.transfer.import.chunk':
@@ -262,6 +272,83 @@ void main() {
 
   Future<SessionBackupStore> reopen(WidgetTester tester) async =>
       (await tester.runAsync(() => SessionBackupStore.open(root, secrets)))!;
+
+  testWidgets('#1143 a workspace refresh cannot retarget an export or a restore', (tester) async {
+    carrier.session = remote.RemoteHostSession(
+      rpc: rpc,
+      capabilities: const ['session.transfer.import.v1', 'session.transfer.export.v1'],
+    );
+    await pump(tester);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(SessionBackupPage)));
+    final workspaces = scope.read(workspacesProvider.notifier) as _Workspaces;
+    const other = Workspace(workspaceId: 'other', path: '/other', title: 'Other', sessionIds: []);
+    DropdownButton<String> picker() =>
+        tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).first;
+    final restore = find.widgetWithText(ListTile, _backupTitle);
+    final save = find.widgetWithText(SettingsTile, appL10n.backupToPhone);
+    expect(picker().value, _workspace.workspaceId);
+
+    workspaces.publish([other, _workspace]);
+    await tester.pumpAndSettle();
+    expect(picker().value, _workspace.workspaceId);
+    workspaces.publish([other]);
+    await tester.pumpAndSettle();
+    expect(picker().value, isNull);
+    expect(save, findsNothing);
+    expect(tester.widget<ListTile>(restore).onTap, isNull);
+    expect(rpc.calls, isEmpty);
+
+    picker().onChanged!(other.workspaceId);
+    await tester.pumpAndSettle();
+    expect(tester.widget<ListTile>(restore).onTap, isNotNull);
+    await tester.tap(save);
+    await _until(tester, () => rpc.calls.length == 2, 'replacement workspace explicitly selected');
+    expect(rpc.calls.first.$2['scope'], {'kind': 'workspace', 'workspaceId': other.workspaceId});
+  });
+
+  testWidgets('#1143 a temporarily missing selection never expands into a workspace export', (tester) async {
+    carrier.session = remote.RemoteHostSession(
+      rpc: rpc,
+      capabilities: const ['session.transfer.import.v1', 'session.transfer.export.v1'],
+    );
+    await pump(tester);
+    final scope = ProviderScope.containerOf(tester.element(find.byType(SessionBackupPage)));
+    final sessions = scope.read(sessionsProvider.notifier) as _Sessions;
+    final chat = SessionSummary.fromJson({'sessionId': 'selected-chat', 'updatedAt': 1});
+    DropdownButton<String> picker() =>
+        tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).last;
+    final save = find.widgetWithText(SettingsTile, appL10n.backupToPhone);
+
+    sessions.publish([chat]);
+    await tester.pumpAndSettle();
+    picker().onChanged!(chat.sessionId);
+    await tester.pumpAndSettle();
+    expect(picker().value, chat.sessionId);
+    sessions.publish([]);
+    await tester.pumpAndSettle();
+    expect(picker().value, isNull);
+    expect(tester.widget<SettingsTile>(save).onTap, isNull);
+    expect(rpc.calls, isEmpty);
+
+    sessions.publish([chat]);
+    await tester.pumpAndSettle();
+    final workspace = tester.widgetList<DropdownButton<String>>(find.byType(DropdownButton<String>)).first;
+    workspace.onChanged!(workspace.value);
+    await tester.pumpAndSettle();
+    expect(picker().value, chat.sessionId);
+    await tester.tap(save);
+    await _until(tester, () => rpc.calls.length == 2, 'single session exported');
+    expect(rpc.calls.first.$2['scope'], {'kind': 'session', 'sessionId': chat.sessionId});
+    await tester.pumpAndSettle();
+
+    sessions.publish([]);
+    await tester.pumpAndSettle();
+    picker().onChanged!('*');
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await _until(tester, () => rpc.calls.length == 4, 'workspace explicitly selected');
+    expect(rpc.calls[2].$2['scope'], {'kind': 'workspace', 'workspaceId': _workspace.workspaceId});
+  });
 
   for (final operation in ['commit', 'status']) {
     Future<void> invoke(WidgetTester tester) async {

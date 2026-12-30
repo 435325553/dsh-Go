@@ -3,6 +3,7 @@
 // Everything else about a conversation is on the page behind its title.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,18 +125,31 @@ class PanelShortcuts extends StatelessWidget {
     final l10n = context.l10n;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-      // Every shortcut ticked on a narrow phone doesn't fit on one line.
-      child: Wrap(
-        alignment: WrapAlignment.spaceEvenly,
-        children: [
-          for (final destination in destinations)
-            PanelKey(
-              key: ValueKey('quick-panel-${destination.name}'),
-              icon: destination.icon,
-              label: destination.label(l10n),
-              onTap: () => onOpen(destination),
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Balance the rows instead of leaving one shortcut by itself.
+          final capacity = math.max(1, constraints.maxWidth ~/ PanelKey.size);
+          final rows = (destinations.length / capacity).ceil();
+          int start(int row) => (row * destinations.length / rows).ceil();
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var row = 0; row < rows; row++)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final destination in destinations.getRange(start(row), start(row + 1)))
+                      PanelKey(
+                        key: ValueKey('quick-panel-${destination.name}'),
+                        icon: destination.icon,
+                        label: destination.label(l10n),
+                        onTap: () => onOpen(destination),
+                      ),
+                  ],
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -285,6 +299,8 @@ class PanelChip extends StatelessWidget {
 
 /// A key in the panel's head or foot: a glyph, named by its tooltip.
 class PanelKey extends StatelessWidget {
+  static const size = 40.0;
+
   const PanelKey({super.key, required this.icon, required this.label, required this.onTap});
 
   final IconData icon;
@@ -304,7 +320,10 @@ class PanelKey extends StatelessWidget {
         child: InkResponse(
           onTap: onTap,
           radius: 22,
-          child: SizedBox.square(dimension: 40, child: Icon(icon, size: 20, color: colors.onSurfaceVariant)),
+          child: SizedBox.square(
+            dimension: size,
+            child: Icon(icon, size: 20, color: colors.onSurfaceVariant),
+          ),
         ),
       ),
     );

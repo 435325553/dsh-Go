@@ -424,5 +424,6 @@
   "engineSearchViewSettings": "Ver ajustes del servicio de búsqueda",
   "engineNetworkProxyHint": "Se aplica la próxima vez que se inicie el motor local",
   "engineNetworkProxyCaption": "DSH local y las herramientas que heredan su configuración usan este proxy para HTTP y HTTPS. Introduce una dirección de confianza sin usuario ni contraseña. Deja el campo vacío para recuperar la configuración anterior.",
-  "engineNetworkProxyInvalid": "Introduce una dirección de proxy HTTP o HTTPS sin credenciales"
+  "engineNetworkProxyInvalid": "Introduce una dirección de proxy HTTP o HTTPS sin credenciales",
+  "engineWaitingForServer": "Proceso iniciado. Esperando a que el motor local esté listo…"
 }

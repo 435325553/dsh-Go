@@ -336,6 +336,9 @@
   "shellAgentDeleteConfirm": "Se eliminarán del historial de Claude en el host esta conversación y los registros de sus subagentes. Afectará a todos los dispositivos que usan ese host. No podrás deshacerlo aquí.",
   "shellTitlePrefix": "Agrupar por inicio del título",
   "shellTitlePrefixHint": "Los chats sin carpeta cuyo título empiece por este texto se moverán aquí. Déjalo en blanco para detener la regla. Los chats ya guardados se quedarán aquí.",
+  "shellSelectionOriginal": "Solo texto",
+  "shellSelectionTranslatePrompt": "Traduce al español el texto seleccionado a continuación.",
+  "shellSelectionSearchPrompt": "Busca información sobre el texto seleccionado a continuación e indica las fuentes.",
   "shellAgentInUseHint": "El host sigue usando este chat. Finaliza la sesión para gestionar su historial.",
   "shellAgentCurrentHint": "Cambia a otro chat para gestionar esta entrada del historial.",
   "shellAgentLocalOnlyHint": "El host no permite archivar ni eliminar este chat. Si lo ocultas aquí, se conservará en el host."

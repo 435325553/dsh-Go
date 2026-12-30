@@ -46,7 +46,6 @@ class PerformanceRulesTest {
             assertFalse(PerformanceRules.autoStart(tier, "light", null))
             assertTrue(PerformanceRules.autoStart(tier, "full", null))
             assertFalse(PerformanceRules.autoStart(tier, "full", null, thermal = true))
-            assertFalse(PerformanceRules.keepEngineInBackground(tier))
         }
     }
 

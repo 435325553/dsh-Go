@@ -336,6 +336,9 @@
   "shellAgentDeleteConfirm": "ホストの Claude 履歴からこの会話とサブエージェントの記録を削除します。同じホストのすべての端末に反映され、ここからは元に戻せません。",
   "shellTitlePrefix": "タイトルの接頭辞で振り分け",
   "shellTitlePrefixHint": "タイトルがこの文字列で始まる未分類のチャットを自動でここに移します。空欄にすると停止し、移動済みのチャットは残ります。",
+  "shellSelectionOriginal": "原文のみ",
+  "shellSelectionTranslatePrompt": "以下の選択した文章を日本語に翻訳してください。",
+  "shellSelectionSearchPrompt": "以下の選択した文章に関する情報を検索し、出典を示してください。",
   "shellAgentInUseHint": "ホストでこのチャットを使用中です。セッションを終了すると履歴を管理できます。",
   "shellAgentCurrentHint": "この履歴を管理するには、別のチャットに切り替えてください。",
   "shellAgentLocalOnlyHint": "ホストでアーカイブや削除はできません。この端末で非表示にしてもホストに履歴が残ります。"

@@ -942,27 +942,43 @@ void main() {
       expect(find.text('这段对话还没有插件面板'), findsNothing);
     });
 
-    testWidgets('every shortcut ticked on a narrow phone still fits', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        QuickPanelController.itemsKey: [for (final d in DrawerDestination.values) d.name],
-      });
-      usePhoneView(tester);
-      mockClipboard(tester);
-      await tester.pumpWidget(
-        testApp(
-          Scaffold(
-            body: SizedBox(
-              width: 264,
-              child: ConversationPanel(sessionId: 's1', onOpen: (_) {}),
+    for (final width in [264.0, 360.0]) {
+      testWidgets('all shortcuts balance across rows and keep their touch targets at $width', (tester) async {
+        SharedPreferences.setMockInitialValues({
+          QuickPanelController.itemsKey: [for (final d in DrawerDestination.values) d.name],
+        });
+        usePhoneView(tester);
+        if (width == 360) tester.view.physicalSize = const Size(1688, 780);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        mockClipboard(tester);
+        final opened = <DrawerDestination>[];
+        await tester.pumpWidget(
+          testApp(
+            Scaffold(
+              body: SizedBox(
+                width: width,
+                child: ConversationPanel(sessionId: 's1', onOpen: opened.add),
+              ),
             ),
+            overrides: _harness().overrides,
           ),
-          overrides: _harness().overrides,
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.takeException(), isNull);
-    });
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        final counts = <double, int>{};
+        for (final item in DrawerDestination.values) {
+          final key = find.byKey(ValueKey('quick-panel-${item.name}'));
+          final rect = tester.getRect(key);
+          expect(tester.getSize(key), const Size.square(40));
+          counts.update(rect.top, (n) => n + 1, ifAbsent: () => 1);
+        }
+        expect(counts.values, width == 264 ? [5, 4, 4] : [7, 6]);
+        await tester.tap(find.byKey(const ValueKey('quick-panel-pluginSettings')));
+        expect(opened, [DrawerDestination.pluginSettings]);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('信息 leads with the basics, and has a card only for what the conversation has', (tester) async {
       await panel(tester);

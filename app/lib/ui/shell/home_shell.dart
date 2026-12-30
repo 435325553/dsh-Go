@@ -37,6 +37,7 @@ import '../engine/reset_outcome.dart';
 import '../features/all_features_page.dart';
 import '../features/skills_page.dart';
 import '../files/files_page.dart';
+import '../plugins/config/plugin_settings_page.dart';
 import '../plugins/connectors_page.dart';
 import '../features/schedules_page.dart';
 import '../forum/forum_link_host.dart';
@@ -267,6 +268,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
       DrawerDestination.web => null,
       DrawerDestination.remote => const RemoteScreen(),
       DrawerDestination.plugins => const PluginsScreen(),
+      DrawerDestination.pluginSettings => const PluginSettingsPage(),
       DrawerDestination.engine => const EngineScreen(),
       DrawerDestination.settings => const SettingsScreen(),
       DrawerDestination.settingsSearch => const SettingsSearchPage(),

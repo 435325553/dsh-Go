@@ -352,6 +352,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('#38 a spawned process is still waiting for the local server', (tester) async {
+      const status = RuntimeStatus(phase: RuntimePhase.starting, launchSpawned: true);
+      await _pump(
+        tester,
+        sessions: const [],
+        view: const DrawerView(loaded: true),
+        runtime: FakeRuntime(const LocalRuntimeState(loaded: true, status: status)),
+      );
+      expect(find.text('进程已启动，正在等待本机引擎就绪…'), findsOneWidget);
+      expect(find.text('还没有对话'), findsNothing);
+    });
+
     testWidgets('a failed local connection offers to retry while the engine is running', (tester) async {
       final scope = await _pump(
         tester,

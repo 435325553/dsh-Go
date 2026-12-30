@@ -252,10 +252,11 @@ class _UpdateSheetState extends ConsumerState<UpdateSheet> {
     }
     // The patch's size when one applies: what the download really is.
     final size = update.downloadSize;
-    // Some installers report a cancellation even when the only option was to dismiss a warning.
-    final apkReference = update.task == UpdateTaskPhase.failed || _installUnfinished.contains(update.problem)
-        ? update.apkReference
-        : null;
+    // Allow verification before granting install permission, as well as after a system warning.
+    final apkReference = switch (update.task) {
+      UpdateTaskPhase.ready || UpdateTaskPhase.needsPermission || UpdateTaskPhase.failed => update.apkReference,
+      _ => null,
+    };
     final facts = [
       l10n.updateCurrentVersion(update.current.name),
       ?(size == null ? null : formatUpdateSize(size)),
