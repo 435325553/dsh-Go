@@ -16,6 +16,7 @@ import '../../l10n/l10n.dart';
 import '../../links/launcher_entries.dart' show RecentShortcut;
 import '../../plugins/native/native_model.dart' show NativeAction;
 import '../../plugins/native/native_state.dart' show nativePluginTitleProvider, nativeSessionActionsProvider;
+import '../../performance/refresh_rate.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../../runtime/local_footprint.dart';
@@ -978,6 +979,7 @@ class _SkeletonList extends StatefulWidget {
 
 class _SkeletonListState extends State<_SkeletonList> with SingleTickerProviderStateMixin {
   late final AnimationController _breath = AnimationController(vsync: this, duration: AppMotion.breath);
+  final _passive = PassiveMotionHandle();
   late final Animation<double> _opacity = _breath.drive(
     Tween(begin: 0.55, end: 1.0).chain(CurveTween(curve: AppMotion.std)),
   );
@@ -985,7 +987,9 @@ class _SkeletonListState extends State<_SkeletonList> with SingleTickerProviderS
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+    final reduced = AppMotion.reduced(context);
+    _passive.setActive(!reduced && TickerMode.valuesOf(context).enabled);
+    if (reduced) {
       _breath
         ..stop()
         ..value = 1;
@@ -996,6 +1000,7 @@ class _SkeletonListState extends State<_SkeletonList> with SingleTickerProviderS
 
   @override
   void dispose() {
+    _passive.dispose();
     _breath.dispose();
     super.dispose();
   }

@@ -6426,8 +6426,23 @@ class L10nEs extends L10n {
   String get botsPetMotionFailed => 'No se pudo cargar la animación';
 
   @override
+  String get botsPetAutoTuck => 'Ocultar en el borde al estar inactivo';
+
+  @override
+  String get botsPetAutoTuckHint =>
+      'Tras 30 segundos de inactividad, tu mascota o compañero se ocultará a medias en el borde de la pantalla. Aunque desactives esta opción, podrás deslizarlo hacia el borde.';
+
+  @override
   String botsBatchTooLarge(String size) {
     return 'El host permite hasta $size por mensaje. Se omitieron los adjuntos que superaban el límite.';
+  }
+
+  @override
+  String get botsPetFollowHost => 'Permitir que el host elija la mascota';
+
+  @override
+  String botsPetFollowHostHint(String id) {
+    return 'Muestra la mascota indicada en ui.json del host si está instalada. Elegir una a mano desactiva esta opción. El valor actual de pet.id es $id.';
   }
 
   @override
@@ -8702,6 +8717,15 @@ class L10nEs extends L10n {
 
   @override
   String get chatTranslateNewRepliesOff => 'Detener la traducción automática';
+
+  @override
+  String get chatSaveAs => 'Guardar como…';
+
+  @override
+  String get chatMediaOnly => 'Solo imágenes, audio y vídeo';
+
+  @override
+  String get chatCommandViewSummary => 'Ver resumen de la compactación';
 
   @override
   String get commonCancel => 'Cancelar';
@@ -19150,6 +19174,13 @@ class L10nEs extends L10n {
   String get hubSessionSearchLoadedEmpty => 'No hay coincidencias en las preguntas y respuestas cargadas.';
 
   @override
+  String get hubCompactColumns => 'Columnas en pantallas pequeñas';
+
+  @override
+  String get hubCompactColumnsHint =>
+      'Muestra la lista de chats junto a la conversación si hay espacio en el móvil desplegado o la tableta pequeña. Al abrir los detalles, la lista puede reducirse a una columna de iconos.';
+
+  @override
   String get iosSaveToFiles => 'Guardar en Archivos';
 
   @override
@@ -24373,6 +24404,10 @@ class L10nEs extends L10n {
 
   @override
   String get phoneViewportDeviceLandscape => 'Horizontal con las proporciones de la pantalla principal';
+
+  @override
+  String get phoneRemoteAutoStartHint =>
+      'Al volver a un host remoto, el motor local no se inicia de forma predeterminada. Activa esta opción para iniciarlo también.';
 
   @override
   String get phoneTaskResultReady => 'Tarea completada · Ver resultado';
@@ -29946,6 +29981,14 @@ class L10nEs extends L10n {
   String get remoteWorkspaceNewSubgroup => 'Nuevo subgrupo';
 
   @override
+  String get remoteSshSingleHostBlock =>
+      'Pega un solo bloque Host con HostName, User, Port o IdentityFile. No se admiten comodines, ProxyJump ni ProxyCommand.';
+
+  @override
+  String get remoteSshChooseKeyHere =>
+      'Dirección SSH rellenada. IdentityFile apunta al dispositivo original. Elige la clave privada en este dispositivo.';
+
+  @override
   String get remoteNetworkWifiRetry =>
       'Cuando vuelvas a la misma red Wi-Fi que el equipo, toca Reconectar para volver a intentar la conexión directa. La conexión actual se interrumpirá brevemente.';
 
@@ -33920,6 +33963,9 @@ class L10nEs extends L10n {
   @override
   String get speechCallVolumeGateHint =>
       'Si la llamada no detecta tu voz, usa el volumen y las pausas desde la próxima llamada. El ruido de fondo también podría enviarse al servicio de reconocimiento elegido.';
+
+  @override
+  String get speechCallMicSilenced => 'El sistema ha pausado el micrófono';
 
   @override
   String starPromptTitle(int hours) {

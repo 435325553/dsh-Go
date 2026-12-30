@@ -1007,6 +1007,12 @@ abstract final class Spots {
     title: (l) => l.botsPetQuiet,
     keywords: (l) => l.searchKwPetQuiet,
   );
+  static final petFollowHost = SettingSpot(
+    'pet-follow-host',
+    page: SettingsPageId.pets,
+    title: (l) => l.botsPetFollowHost,
+    keywords: (l) => 'ui.json pet.id',
+  );
   static final petOutsideApp = SettingSpot(
     'pet-outside-app',
     page: SettingsPageId.pets,
@@ -1028,6 +1034,13 @@ abstract final class Spots {
     page: SettingsPageId.pets,
     title: (l) => l.botsPetFadeIdle,
     keywords: (l) => l.searchKwPetFade,
+    androidOnly: true,
+  );
+  static final petAutoTuck = SettingSpot(
+    'pet-auto-tuck',
+    page: SettingsPageId.pets,
+    title: (l) => l.botsPetAutoTuck,
+    keywords: (l) => l.botsPetAutoTuckHint,
     androidOnly: true,
   );
   static final petTapAsk = SettingSpot(
@@ -1140,6 +1153,12 @@ abstract final class Spots {
     page: SettingsPageId.interface,
     title: (l) => l.hubComposerShortcut,
     keywords: (l) => l.hubComposerShortcutHint,
+  );
+  static final compactColumns = SettingSpot(
+    'compact-columns',
+    page: SettingsPageId.interface,
+    title: (l) => l.hubCompactColumns,
+    keywords: (l) => l.hubCompactColumnsHint,
   );
   static final detailPanelStart = SettingSpot(
     'detail-panel-start',
@@ -1732,9 +1751,11 @@ final _rows = <SettingSpot>[
   Spots.assistantStyle,
   Spots.petSize,
   Spots.petQuiet,
+  Spots.petFollowHost,
   Spots.petOutsideApp,
   Spots.petDisplayWhen,
   Spots.petOverlayFade,
+  Spots.petAutoTuck,
   Spots.petTapAsk,
   Spots.petAppShortcuts,
   Spots.petScreenshotHere,
@@ -1752,6 +1773,7 @@ final _rows = <SettingSpot>[
   Spots.hardwareEnterSends,
   Spots.translateOnExpand,
   Spots.composerShortcut,
+  Spots.compactColumns,
   Spots.detailPanelStart,
   Spots.chatSuggestions,
   Spots.feelHaptics,

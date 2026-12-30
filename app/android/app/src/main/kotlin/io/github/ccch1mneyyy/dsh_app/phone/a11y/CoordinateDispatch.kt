@@ -93,5 +93,9 @@ internal fun coordinateChangeMessage(windows: List<UiWindow>, ownPackage: String
     if (previous.packageName != null && current.packageName != null && previous.packageName != current.packageName) {
         return "前台应用已切换，没有点击。请用 screen(image:true) 重新核对目标应用，不要沿用旧坐标。" // l10n:keep agent screen result
     }
+    if (current.incomplete || previous.incomplete) {
+        val source = if (current.incomplete) "本次" else "上次" // l10n:keep agent screen result
+        return "${source}读屏不完整，没有发出坐标手势。请稍后用 screen(image:true) 重新核对，仍不完整时用 handoff。" // l10n:keep agent screen result
+    }
     return "截图目标附近或当前应用已变化，没有点击。等滚动或动画稳定后用 screen(image:true) 重新核对，不要沿用旧坐标。" // l10n:keep agent screen result
 }

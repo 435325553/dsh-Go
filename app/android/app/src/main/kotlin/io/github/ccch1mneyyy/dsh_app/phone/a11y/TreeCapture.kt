@@ -14,6 +14,15 @@ import android.view.accessibility.AccessibilityWindowInfo
 internal fun AccessibilityNodeInfo.hasInputError(): Boolean =
     isEditable && (isContentInvalid || !error.isNullOrEmpty())
 
+internal enum class TreeLimit(private val reason: String) {
+    WINDOWS("窗口数达到上限"), // l10n:keep agent screen result
+    NODES("节点数达到上限"), // l10n:keep agent screen result
+    DEPTH("页面层级过深"), // l10n:keep agent screen result
+    TIME("读取时间已用完"); // l10n:keep agent screen result
+
+    val note get() = "提示：读屏被截断（$reason），只读了一部分。暂不能按坐标点击或滑动，请稍后重新看屏幕。" // l10n:keep agent screen result
+}
+
 /** Package metadata from the same enumeration, independent of the formatted tree subset. */
 internal data class CapturedImageWindow(val id: Int, val type: Int, val packageName: String?)
 
@@ -37,7 +46,7 @@ internal class Capture(
     /** A system window (notification shade, quick settings) covers the screen. */
     val systemInFront: Boolean,
     /** Hit a window, node, depth or time limit: the tree may be incomplete. */
-    val truncated: Boolean,
+    val limit: TreeLimit?,
     /** A declared tree part could not be read; the available content is retained. */
     val partial: Boolean = false,
     /**
@@ -76,6 +85,7 @@ internal class Capture(
     /** IDs from the unfiltered window enumeration, including windows currently outside the display. */
     val allWindowIds: IntArray? = null,
 ) {
+    val truncated get() = limit != null
     val imagePackages: Set<String>? = if (imageWindows.any { it.packageName.isNullOrBlank() }) null
         else imageWindows.mapNotNull { it.packageName }.toSet() + windows.mapNotNull { it.packageName }
 
@@ -118,7 +128,12 @@ internal object TreeCapture {
         var visitedNodes = 0
         var contentWindows = 0
         var typedFresh = true
-        var truncated = false
+        var limit: TreeLimit? = null
+            private set
+        val truncated get() = limit != null
+        fun truncate(reason: TreeLimit) {
+            if (limit == null) limit = reason
+        }
         var partial = false
         var visualComplete = true
         val rect = Rect()
@@ -204,7 +219,7 @@ internal object TreeCapture {
                 if (share <= 0) continue
                 // Status bar, navigation bar, a floating ball: small system windows are chrome, not content.
                 if (w.type == AccessibilityWindowInfo.TYPE_SYSTEM && share < 0.5) continue
-                if (chosen.size >= MAX_WINDOWS) { st.truncated = true; break }
+                if (chosen.size >= MAX_WINDOWS) { st.truncate(TreeLimit.WINDOWS); break }
                 // Some windows answer getRoot() with null (seen on the API 35 emulator for a Settings
                 // sub-page); the active window's root is still reachable through the service.
                 val root = w.root ?: (if (w.isActive || w.isFocused) activeRoot(service, w.id) else null)
@@ -253,7 +268,7 @@ internal object TreeCapture {
             packageName = topPackage,
             ownAppInFront = ownFront,
             systemInFront = systemFront,
-            truncated = st.truncated,
+            limit = st.limit,
             partial = st.partial,
             hiddenWindowTitle = hidden,
             unreadableWindowTitle = unreadable,
@@ -374,7 +389,8 @@ internal object TreeCapture {
         val subtreeRead = SubtreeRead(rawChildren)
         if (depth < MAX_DEPTH) {
             for (i in 0 until rawChildren) {
-                if (st.count >= MAX_NODES || SystemClock.uptimeMillis() > st.deadline) { st.truncated = true; break }
+                if (st.count >= MAX_NODES) { st.truncate(TreeLimit.NODES); break }
+                if (SystemClock.uptimeMillis() > st.deadline) { st.truncate(TreeLimit.TIME); break }
                 val child = try { node.getChild(i) } catch (_: Throwable) { null }
                 if (child == null) {
                     st.visualComplete = false
@@ -387,7 +403,7 @@ internal object TreeCapture {
                 subtreeRead.child(converted?.subtreeReadComplete ?: true)
                 converted?.let(children::add)
             }
-        } else if (rawChildren > 0) st.truncated = true
+        } else if (rawChildren > 0) st.truncate(TreeLimit.DEPTH)
 
         var scroll = 0
         if (node.isScrollable) for (action in node.actionList) scrollIds[action.id]?.let { scroll = scroll or it }

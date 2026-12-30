@@ -132,6 +132,19 @@
     }
     armRetry();
   }
+  // Opening a conversation can fail after the shell mounted. One signal
+  // per kind, without passing error text, URLs or rejection values to the app.
+  function pageFailure(event) {
+    var script = event.type === 'error';
+    send(script ? 'scriptError' : 'promiseRejected');
+    if (!chrome) return;
+    var reason = script ? event.message : event.reason;
+    if (reason instanceof Error) reason = reason.message;
+    if (typeof reason === 'string' &&
+        (missingBootApi(reason) || (missingClone && reason.includes('structuredClone is not defined')))) {
+      bootNotice('legacyWebView');
+    }
+  }
   var checkBoot = !legacy;
   var frameObserver = new MutationObserver(report);
   function bind() {
@@ -141,6 +154,8 @@
     if (checkBoot && f) {
       checkBoot = false;
       watchSpinner(null);
+      window.addEventListener('error', pageFailure, { once: true });
+      window.addEventListener('unhandledrejection', pageFailure, { once: true });
     }
     if (checkBoot && !reported) {
       var boot = document.querySelector('[data-dsh-boot]');

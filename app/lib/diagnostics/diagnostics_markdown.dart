@@ -160,6 +160,7 @@ void _environment(StringBuffer b, DiagnosticsSnapshot s) {
       '${st.directEngineFallbackReason == null ? '' : ' · 回退 ${st.directEngineFallbackReason}'}',
     )
     ..writeln('- 引擎地址：${st.baseUrl ?? '—'}（token 不回传）');
+  if (st.tawcFallbackExitCode case final code?) b.writeln('- 兼容启动前的 tawcroot 退出码 $code');
   if (st.lastAutoRestart case final restart?) {
     final at = DateTime.fromMillisecondsSinceEpoch(restart['at']!);
     b.writeln(

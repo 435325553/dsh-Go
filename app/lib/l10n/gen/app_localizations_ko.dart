@@ -6110,8 +6110,22 @@ class L10nKo extends L10n {
   String get botsPetMotionFailed => '동작을 불러오지 못했습니다';
 
   @override
+  String get botsPetAutoTuck => '대기 중 자동으로 가장자리에 숨기기';
+
+  @override
+  String get botsPetAutoTuckHint => '펫이나 컴패니언가 30초 동안 대기하면 화면 가장자리에 반쯤 숨습니다. 이 기능을 꺼도 직접 가장자리로 밀 수 있습니다.';
+
+  @override
   String botsBatchTooLarge(String size) {
     return '첨부 파일의 총 크기가 호스트 한도인 $size를 초과하여 일부 파일을 건너뛰었습니다.';
+  }
+
+  @override
+  String get botsPetFollowHost => '호스트가 지정한 펫 사용';
+
+  @override
+  String botsPetFollowHostHint(String id) {
+    return '현재 호스트의 ui.json에 지정된 펫이 설치되어 있으면 표시합니다. 직접 선택하면 이 설정이 꺼집니다. 현재 pet.id는 $id입니다.';
   }
 
   @override
@@ -8213,6 +8227,15 @@ class L10nKo extends L10n {
 
   @override
   String get chatTranslateNewRepliesOff => '자동 번역 중지';
+
+  @override
+  String get chatSaveAs => '다른 이름으로 저장…';
+
+  @override
+  String get chatMediaOnly => '이미지, 오디오, 동영상만';
+
+  @override
+  String get chatCommandViewSummary => '압축 요약 보기';
 
   @override
   String get commonCancel => '취소';
@@ -18119,6 +18142,12 @@ class L10nKo extends L10n {
   String get hubSessionSearchLoadedEmpty => '불러온 질문과 답변에서 일치하는 항목이 없습니다.';
 
   @override
+  String get hubCompactColumns => '작은 화면에서 나란히 보기';
+
+  @override
+  String get hubCompactColumnsHint => '펼친 폴더블이나 작은 태블릿에서 공간이 충분하면 대화 목록을 옆에 표시합니다. 세부 정보를 열면 목록이 아이콘 열로 접힐 수 있습니다.';
+
+  @override
   String get iosSaveToFiles => '\'파일\'에 저장';
 
   @override
@@ -23057,6 +23086,9 @@ class L10nKo extends L10n {
 
   @override
   String get phoneViewportDeviceLandscape => '기본 화면 비율로 가로 모드';
+
+  @override
+  String get phoneRemoteAutoStartHint => '원격 호스트에 다시 연결할 때는 기본적으로 로컬 엔진을 시작하지 않습니다. 함께 시작하려면 켜세요.';
 
   @override
   String get phoneTaskResultReady => '작업 완료 · 결과 보기';
@@ -28308,6 +28340,13 @@ class L10nKo extends L10n {
   String get remoteWorkspaceNewSubgroup => '하위 그룹 만들기';
 
   @override
+  String get remoteSshSingleHostBlock =>
+      'HostName, User, Port 또는 IdentityFile을 포함한 Host 블록 하나를 붙여넣으세요. 와일드카드, ProxyJump 및 ProxyCommand는 지원하지 않습니다.';
+
+  @override
+  String get remoteSshChooseKeyHere => 'SSH 주소를 입력했습니다. IdentityFile은 원래 기기의 경로입니다. 이 기기에서 개인 키를 선택하세요.';
+
+  @override
   String get remoteNetworkWifiRetry => '호스트와 같은 Wi-Fi로 돌아오면 다시 연결을 눌러 직접 연결을 재시도할 수 있습니다. 현재 연결이 잠시 끊깁니다.';
 
   @override
@@ -32040,6 +32079,9 @@ class L10nKo extends L10n {
 
   @override
   String get speechCallVolumeGateHint => '말을 해도 반응이 없으면 다음 통화부터 음량과 쉼으로 문장을 구분합니다. 주변 소리도 선택한 인식 서비스로 전송될 수 있습니다.';
+
+  @override
+  String get speechCallMicSilenced => '시스템에서 마이크 일시 중지';
 
   @override
   String starPromptTitle(int hours) {

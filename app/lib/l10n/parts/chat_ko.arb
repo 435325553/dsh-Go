@@ -515,5 +515,8 @@
   "chatJumpToReplyStartHint": "맨 아래에서 새 답변을 보고 있으면 완료 후 이번 차례의 첫 번째 표시된 답변으로 이동합니다. 위로 스크롤한 경우에는 읽던 위치를 유지합니다.",
   "chatTranslateNewReplies": "새 답변 자동 번역",
   "chatTranslateNewRepliesHint": "대화를 나갈 때까지 새 답변 본문을 호스트의 번역 서비스로 보냅니다.",
-  "chatTranslateNewRepliesOff": "자동 번역 중지"
+  "chatTranslateNewRepliesOff": "자동 번역 중지",
+  "chatSaveAs": "다른 이름으로 저장…",
+  "chatMediaOnly": "이미지, 오디오, 동영상만",
+  "chatCommandViewSummary": "압축 요약 보기"
 }

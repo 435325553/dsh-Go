@@ -26,6 +26,7 @@ class LayoutPrefs {
     this.sidebarOpen = true,
     this.panelOpen = true,
     this.panelStart = DetailPanelStart.remember,
+    this.compactColumns = false,
     this.loaded = false,
   });
 
@@ -35,14 +36,22 @@ class LayoutPrefs {
   /// 对话详情 stays open beside the chat.
   final bool panelOpen;
   final DetailPanelStart panelStart;
+  final bool compactColumns;
 
   /// The stored values are in (until then, the defaults show).
   final bool loaded;
 
-  LayoutPrefs copyWith({bool? sidebarOpen, bool? panelOpen, DetailPanelStart? panelStart, bool? loaded}) => LayoutPrefs(
+  LayoutPrefs copyWith({
+    bool? sidebarOpen,
+    bool? panelOpen,
+    DetailPanelStart? panelStart,
+    bool? compactColumns,
+    bool? loaded,
+  }) => LayoutPrefs(
     sidebarOpen: sidebarOpen ?? this.sidebarOpen,
     panelOpen: panelOpen ?? this.panelOpen,
     panelStart: panelStart ?? this.panelStart,
+    compactColumns: compactColumns ?? this.compactColumns,
     loaded: loaded ?? this.loaded,
   );
 
@@ -52,16 +61,18 @@ class LayoutPrefs {
       other.sidebarOpen == sidebarOpen &&
       other.panelOpen == panelOpen &&
       other.panelStart == panelStart &&
+      other.compactColumns == compactColumns &&
       other.loaded == loaded;
 
   @override
-  int get hashCode => Object.hash(sidebarOpen, panelOpen, panelStart, loaded);
+  int get hashCode => Object.hash(sidebarOpen, panelOpen, panelStart, compactColumns, loaded);
 }
 
 class LayoutPrefsController extends Notifier<LayoutPrefs> {
   static const sidebarKey = 'layout_sidebar_open';
   static const panelStartKey = 'layout_detail_panel_start';
   static const panelKey = 'layout_detail_panel_open';
+  static const compactColumnsKey = 'layout_compact_columns';
 
   late Future<void> _loaded;
 
@@ -80,6 +91,7 @@ class LayoutPrefsController extends Notifier<LayoutPrefs> {
         sidebarOpen: prefs.getBool(sidebarKey) ?? true,
         panelOpen: start.resolve(prefs.getBool(panelKey) ?? true),
         panelStart: start,
+        compactColumns: prefs.getBool(compactColumnsKey) ?? false,
         loaded: true,
       );
     } catch (_) {
@@ -103,6 +115,9 @@ class LayoutPrefsController extends Notifier<LayoutPrefs> {
       // Kept for this run only.
     }
   }
+
+  Future<void> setCompactColumns(bool on) =>
+      _change((s) => s.copyWith(compactColumns: on), (prefs, s) => prefs.setBool(compactColumnsKey, s.compactColumns));
 
   Future<void> setSidebarOpen(bool open) =>
       _change((s) => s.copyWith(sidebarOpen: open), (prefs, s) => prefs.setBool(sidebarKey, s.sidebarOpen));

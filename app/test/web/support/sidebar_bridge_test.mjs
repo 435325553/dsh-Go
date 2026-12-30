@@ -59,9 +59,11 @@ function page({ mounted = true, collapsed = true, layout = '', clone = true, use
     else delete target.attrs[name];
     mutate(target, 'attributes', name);
   }
+  const events = new EventTarget();
   const context = vm.createContext({ document, MutationObserver,
     window: { setTimeout(fn, delay) { timers.set(fn, now + delay); return fn; },
       clearTimeout(fn) { timers.delete(fn); }, navigator: { userAgent }, structuredClone: clone ? structuredClone : undefined,
+      addEventListener: events.addEventListener.bind(events),
       AbortSignal: abort ? AbortSignal : function AbortSignal() {},
       DshAppSidebar: { postMessage(value) { messages.push(value); } } } });
   if (!arrays) vm.runInContext(
@@ -69,6 +71,12 @@ function page({ mounted = true, collapsed = true, layout = '', clone = true, use
   const inject = () => vm.runInContext(source, context);
   inject();
   return { messages, inject, app, document,
+    fail(type, text) {
+      const event = new Event(type, { cancelable: true });
+      if (type === 'error') event.message = text;
+      else event.reason = text;
+      assert.equal(events.dispatchEvent(event), true);
+    },
     tick(ms = 10000) {
       now += ms;
       for (const [fn, due] of timers) {
@@ -112,6 +120,34 @@ function page({ mounted = true, collapsed = true, layout = '', clone = true, use
     observerCount() { return observers.length; },
   };
 }
+
+test('a failing conversation reports only its failure category, once per document (#4583)', () => {
+  const p = page({ mounted: false });
+  p.fail('error', 'before mounting');
+  assert.deepEqual(p.messages, []);
+  p.mount();
+  p.inject();
+  p.replaceFrame();
+  p.fail('error', 'untrusted details including https://host.example/?token=abc');
+  p.fail('error', 'again');
+  p.fail('unhandledrejection', { privateData: 'session' });
+  p.inject();
+  p.fail('unhandledrejection', 'again');
+  p.toggle(false);
+  p.toggle(true);
+  assert.deepEqual(p.messages, ['scriptError', 'promiseRejected', 'open', 'closed']);
+});
+
+test('missing APIs discovered on session open are reported only with matching evidence', () => {
+  for (const clone of [true, false]) {
+    const p = page({ userAgent: 'Chrome/95', clone });
+    p.fail('error', 'Uncaught ReferenceError: structuredClone is not defined');
+    assert.deepEqual(p.messages, clone ? ['scriptError'] : ['scriptError', 'legacyWebView']);
+  }
+  const p = page({ userAgent: 'Chrome/100', arrays: false });
+  p.fail('unhandledrejection', 'rows.toSorted is not a function');
+  assert.deepEqual(p.messages, ['promiseRejected', 'legacyWebView']);
+});
 
 test('mounted drawer reports open and closed, without duplicate messages', () => {
   const p = page();

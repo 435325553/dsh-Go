@@ -318,15 +318,7 @@ void openAgentDetail(BuildContext context, {String? pane, bool toggle = false}) 
   final container = ProviderScope.containerOf(context, listen: false);
   if (pane != null) container.read(agentPaneProvider.notifier).select(pane);
   final prefs = container.read(layoutPrefsProvider);
-  final layout =
-      AdaptiveChrome.layoutOf(context) ??
-      AdaptiveLayout.resolve(
-        window: MediaQuery.sizeOf(context),
-        padding: MediaQuery.paddingOf(context),
-        hasSession: true,
-        sidebarOpen: prefs.sidebarOpen,
-        panelOpen: prefs.panelOpen,
-      );
+  final layout = AdaptiveChrome.layoutOf(context) ?? AdaptiveChrome.resolve(context, prefs);
   final panel = container.read(layoutPrefsProvider.notifier);
   final navigator = Navigator.of(context);
   switch (layout.detail) {

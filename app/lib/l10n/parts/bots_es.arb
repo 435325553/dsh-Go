@@ -473,6 +473,8 @@
   "botsPetMotionReaction": "Reacción al tocar",
   "botsPetMotionDrag": "Arrastrar",
   "botsPetMotionFailed": "No se pudo cargar la animación",
+  "botsPetAutoTuck": "Ocultar en el borde al estar inactivo",
+  "botsPetAutoTuckHint": "Tras 30 segundos de inactividad, tu mascota o compañero se ocultará a medias en el borde de la pantalla. Aunque desactives esta opción, podrás deslizarlo hacia el borde.",
   "botsBatchTooLarge": "El host permite hasta {size} por mensaje. Se omitieron los adjuntos que superaban el límite.",
   "@botsBatchTooLarge": {
     "placeholders": {
@@ -480,5 +482,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "botsPetFollowHost": "Permitir que el host elija la mascota",
+  "botsPetFollowHostHint": "Muestra la mascota indicada en ui.json del host si está instalada. Elegir una a mano desactiva esta opción. El valor actual de pet.id es {id}."
 }

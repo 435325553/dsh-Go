@@ -1392,5 +1392,7 @@
   "remoteNetworkDirectBudget": "直连超时设置",
   "remoteWorkspaceTree": "项目树",
   "remoteWorkspaceNewSubgroup": "新建子组",
+  "remoteSshSingleHostBlock": "请只粘贴一个不含通配符的 Host 段。支持 HostName、User、Port 和 IdentityFile，暂不支持 ProxyJump 或 ProxyCommand。",
+  "remoteSshChooseKeyHere": "已填入 SSH 地址。IdentityFile 指向原设备，请在此设备上手动选择私钥。",
   "remoteNetworkWifiRetry": "回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。"
 }

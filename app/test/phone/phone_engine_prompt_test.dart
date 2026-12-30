@@ -148,6 +148,28 @@ void main() {
     expect(replies(), isEmpty);
   });
 
+  test('a local request while viewing a remote host uses the normal notification (#4593)', () async {
+    await make();
+    container.read(activeHostProvider.notifier).select(const HostRef.ssh('remote'));
+    await announce();
+    expect(native.callsOf('presentPrompt'), isEmpty);
+    expect(notifyChannel.shown.single.host, HostRef.local);
+    expect(replies(), isEmpty);
+  });
+
+  test('switching hosts dismisses the local card without answering it (#4593)', () async {
+    await make();
+    await announce();
+    final id = (native.callsOf('presentPrompt').single.arguments as Map)['requestId'];
+    container.read(activeHostProvider.notifier).select(const HostRef.ssh('remote'));
+    await notify.settle();
+    expect(native.callsOf('cancelPrompt').map((c) => (c.arguments as Map)['requestId']), contains(id));
+    expect(notifyChannel.shown.single.host, HostRef.local);
+    answer.complete({'decision': 'allowed-once', 'presented': 'overlay'});
+    await notify.settle();
+    expect(replies(), isEmpty);
+  });
+
   test('foreground approvals remain in the app without an external prompt', () async {
     await make(foreground: true);
     await announce();

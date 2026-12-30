@@ -164,6 +164,12 @@ class _PetOverlaySettingsSectionState extends ConsumerState<PetOverlaySettingsSe
               onChanged: (v) => unawaited(overlay.setTapAsk(v)),
             ),
           const PetAppShortcutsTile(),
+          SettingsSwitchTile(
+            spot: Spots.petAutoTuck,
+            subtitle: l10n.botsPetAutoTuckHint,
+            value: ref.watch(petPrefsProvider.select((p) => p.autoTuck)),
+            onChanged: (v) => unawaited(ref.read(petPrefsProvider.notifier).setAutoTuck(v)),
+          ),
         ],
       ],
     );

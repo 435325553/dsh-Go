@@ -565,6 +565,37 @@ void main() {
     paste = 'amy@work.local:8022';
     await fill();
     expect([field(1), field(2), field(3)], ['work.local', 'amy', '8022']);
+
+    paste = '# office\r\nHost lab\r\n HostName = server.example.org # comment\r\n User "me"';
+    await fill();
+    expect([field(0), field(1), field(2), field(3)], ['lab', 'server.example.org', 'me', '8022']);
+    paste = 'host lab\n HostName 2001:db8::5\n Port=2222\n Port 4444\n IdentityFile ~/.ssh/key';
+    await fill();
+    expect([field(1), field(2), field(3), field(4)], ['2001:db8::5', 'me', '2222', '']);
+    expect(find.textContaining('~/.ssh/key'), findsNothing);
+    for (final block in [
+      'Host *\n HostName wrong',
+      'Host !prod\n HostName wrong',
+      'Host lab prod\n HostName wrong',
+      'Host lab\n HostName wrong\n Host backup\n HostName other',
+      'Host lab\n HostName wrong\n Port 0',
+      'Host lab\n HostName wrong\n Port 65536',
+      'Host lab\n HostName me:secret@wrong',
+      'Host lab\n HostName wrong\n User me:secret',
+      'Host lab\n HostName wrong\n Include other',
+      'Host lab\n HostName wrong\n ProxyJump ops@jump',
+      'Host lab\n HostName wrong\n ProxyCommand ignored',
+      'Host lab\n HostName wrong\n Match host other',
+    ]) {
+      paste = block;
+      await fill();
+      expect([field(0), field(1), field(2), field(3), field(4)], ['lab', '2001:db8::5', 'me', '2222', '']);
+      expect(find.textContaining('ProxyJump'), findsOneWidget);
+    }
+    paste = 'ops@new.example.org';
+    await fill();
+    expect([field(1), field(2), field(3)], ['new.example.org', 'ops', '22']);
+    expect(find.textContaining('ProxyJump'), findsNothing);
   });
 
   testWidgets('saving a new SSH host keeps the password out of preferences', (tester) async {

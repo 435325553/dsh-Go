@@ -126,5 +126,6 @@
   "speechShowCall": "Mostrar los botones de llamada de voz",
   "speechCallEngineUnavailable": "El modelo de voz seleccionado aún no está listo. Revísalo en los ajustes de voz o elige otro método de reconocimiento.",
   "speechCallVolumeGate": "Detectar el habla por volumen",
-  "speechCallVolumeGateHint": "Si la llamada no detecta tu voz, usa el volumen y las pausas desde la próxima llamada. El ruido de fondo también podría enviarse al servicio de reconocimiento elegido."
+  "speechCallVolumeGateHint": "Si la llamada no detecta tu voz, usa el volumen y las pausas desde la próxima llamada. El ruido de fondo también podría enviarse al servicio de reconocimiento elegido.",
+  "speechCallMicSilenced": "El sistema ha pausado el micrófono"
 }

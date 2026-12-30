@@ -11,6 +11,7 @@ import 'package:dsh_client/dsh_client.dart' show DshGoScope;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../desktop/platform.dart';
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../plugins/native/native_model.dart' show NativeSurface;
@@ -197,9 +198,12 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
     return null;
   });
 
-  Future<void> _save() => _run(_Busy.saving, (files) async {
+  Future<void> _save({required bool chooseLocation}) => _run(_Busy.saving, (files) async {
     try {
-      final where = await files.saveToDownloads(widget.sessionId, _artifact, onProgress: _onProgress);
+      final where = chooseLocation
+          ? await files.saveAs(widget.sessionId, _artifact, onProgress: _onProgress)
+          : await files.saveToDownloads(widget.sessionId, _artifact, onProgress: _onProgress);
+      if (where == null) return null;
       if (savedInChosenPlace(where)) return appL10n.harmonySaved;
       return where.startsWith('Download/')
           ? appL10n.chatSavedToDownloadsPath(where.substring('Download/'.length))
@@ -255,8 +259,8 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
         });
       case ArtifactAction.share:
         await shareArtifact(context, sessionId: widget.sessionId, artifact: _artifact);
-      case ArtifactAction.save:
-        await _save();
+      case ArtifactAction.save || ArtifactAction.saveAs:
+        await _save(chooseLocation: action == ArtifactAction.saveAs);
       case ArtifactAction.copyPath:
         if (mounted) await copyPath(context, _artifact.path);
     }
@@ -269,7 +273,7 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
         _progress == null ? appL10n.chatDownloading : appL10n.chatDownloadingPercent((_progress! * 100).round()),
       _Busy.opening => appL10n.chatOpening,
       _Busy.saving =>
-        ref.watch(operatingSystemProvider) == 'ohos'
+        isDesktop || ref.watch(operatingSystemProvider) == 'ohos'
             ? appL10n.harmonySaving
             : wordsForIos
             ? appL10n.iosSavingToFiles
@@ -299,9 +303,14 @@ class _ArtifactTileState extends ConsumerState<ArtifactTile> {
     return Semantics(
       button: true,
       label: l10n.chatArtifactSemantics(artifact.name, artifact.description ?? artifact.typeLabel),
-      hint: artifactPreviewable(artifact, officeToPdf: office) ? l10n.chatPreview : l10n.chatOpenInPhoneApp,
+      hint: artifactPreviewable(artifact, officeToPdf: office)
+          ? l10n.chatPreview
+          : isDesktop
+          ? l10n.chatOpenInDefaultApp
+          : l10n.chatOpenInPhoneApp,
       child: InkWell(
         onTap: busy ? null : feelTap(_tap),
+        onSecondaryTap: isDesktop && !busy ? _menu : null,
         onLongPress: busy ? null : feelPress(_menu),
         // The long press is felt above; InkWell's own would buzz a second time.
         enableFeedback: busy,
@@ -459,6 +468,7 @@ enum ArtifactAction {
   reveal(AppIcons.folderOpen),
   share(AppIcons.share),
   save(AppIcons.save),
+  saveAs(AppIcons.folderOpen),
   copyPath(AppIcons.copy);
 
   const ArtifactAction(this.icon);
@@ -476,11 +486,13 @@ enum ArtifactAction {
           : wordsForIos
           ? appL10n.iosSaveToFiles
           : appL10n.chatSaveToDownloads,
+    ArtifactAction.saveAs => appL10n.chatSaveAs,
     ArtifactAction.copyPath => appL10n.chatCopyPath,
   };
 
   String? hintOn({required bool harmony}) => switch (this) {
     ArtifactAction.open => appL10n.chatOpenInDefaultApp,
+    ArtifactAction.saveAs => appL10n.harmonySaveChooseLocation,
     ArtifactAction.save =>
       harmony
           ? appL10n.harmonySaveChooseLocation
@@ -577,6 +589,7 @@ Future<ArtifactAction?> showArtifactMenu(
           reveal ? ArtifactAction.reveal : ArtifactAction.openWith,
           ArtifactAction.share,
         ],
+        if (canFetch && isDesktop) ArtifactAction.saveAs,
         if (canFetch && !inDownloads) ArtifactAction.save,
         ArtifactAction.copyPath,
       ];

@@ -7,12 +7,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dsh_app/desktop/native/files_channel.dart' show debugDownloadsDirectory, debugResetFilesChannel, handleFilesChannel;
+import 'package:dsh_app/desktop/platform.dart' show debugDesktop;
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/artifact_files.dart';
 import 'package:dsh_app/state/artifacts.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
-import 'package:dsh_app/ui/chat/artifact_preview.dart' show runArtifactAction;
+import 'package:dsh_app/ui/chat/artifact_preview.dart' show ArtifactPreviewPage, artifactPreviewable, runArtifactAction;
 import 'package:dsh_app/ui/chat/media/media_card.dart' show saveMediaItems;
 import 'package:dsh_app/ui/chat/render/markdown_body.dart';
 import 'package:dsh_app/ui/chat/render/markdown_image.dart';
@@ -22,6 +24,8 @@ import 'package:dsh_app/ui/share/share_content.dart';
 import 'package:dsh_app/ui/share/share_image_page.dart';
 import 'package:dsh_app/ui/share/share_panel.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,6 +149,11 @@ class _RemoteCarrier extends DshCarrier {
   String version = 'v1';
   final calls = <String>[];
 
+  Set<String>? renderers;
+
+  @override
+  bool allowsEndpoint(String endpoint) => !endpoint.endsWith('/render') || (renderers?.contains(endpoint) ?? true);
+
   /// Completes `officeKit/render` (null: answers at once).
   Completer<void>? converting;
 
@@ -159,7 +168,7 @@ class _RemoteCarrier extends DshCarrier {
     calls.add(endpoint);
     if (endpoint == 'workspaceFiles/stat') statArgs = args;
     final stat = {'absolutePath': absolutePath, 'version': version, 'bytes': content.length};
-    if (endpoint == 'officeKit/render') {
+    if (endpoint == 'officeKit/render' || endpoint == 'officeToPdf/render') {
       await converting?.future;
       return RpcOk({
         ...stat,
@@ -184,8 +193,113 @@ class _RemoteCarrier extends DshCarrier {
   Future<void> close() async {}
 }
 
+class _SavePicker extends FileSelectorPlatform {
+  _SavePicker() {
+    final original = FileSelectorPlatform.instance;
+    FileSelectorPlatform.instance = this;
+    addTearDown(() => FileSelectorPlatform.instance = original);
+  }
+
+  String? path;
+  String? suggestedName;
+  @override
+  Future<FileSaveLocation?> getSaveLocation({
+    List<XTypeGroup>? acceptedTypeGroups,
+    SaveDialogOptions options = const SaveDialogOptions(),
+  }) async {
+    suggestedName = options.suggestedName;
+    return path == null ? null : FileSaveLocation(path!);
+  }
+}
+
 void main() {
   setUpAll(loadTestFonts);
+
+  group('desktop file actions', () {
+    setUp(() {
+      final original = debugDesktop;
+      debugDesktop = true;
+      addTearDown(() => debugDesktop = original);
+    });
+
+    testWidgets('canceling Save As from the menu keeps Downloads and the remote original untouched', (tester) async {
+      final native = _Android()..install(tester);
+      final picker = _SavePicker();
+      final carrier = _RemoteCarrier(Uint8List(4));
+      final remote = HostConnection(client: DshClient.withCarrier(carrier), isLocal: false, hostId: 'h1');
+      await tester.pumpWidget(_card([_docx], connection: remote));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('更多操作'));
+      await tester.pumpAndSettle();
+      expect(find.text('另存为…'), findsOneWidget);
+      expect(find.text('存到「下载」'), findsOneWidget);
+      await tester.tap(find.text('另存为…'));
+      await tester.pumpAndSettle();
+      expect(picker.suggestedName, _docx.name);
+      expect(native.methods, isEmpty);
+      expect(carrier.calls, isEmpty);
+    });
+
+    testWidgets('secondary click reveals only this computer’s original file', (tester) async {
+      final carrier = _RemoteCarrier(Uint8List(4))..absolutePath = 'C:/work/纪要.docx';
+      final client = DshClient.withCarrier(carrier);
+      final calls = _mockExplorer(tester);
+      const host = HostRef.thisComputer;
+      await tester.pumpWidget(_card(
+        [_docx],
+        os: 'windows',
+        connection: HostConnection(client: client, isLocal: false, hostId: host.id, kind: host.kind),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(_docx.name), buttons: kSecondaryMouseButton, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(find.text('另存为…'), findsOneWidget);
+      expect(calls, isEmpty);
+      await tester.tap(find.text('在文件管理器中查看'));
+      await tester.pumpAndSettle();
+      expect(calls.single.method, 'revealInExplorer');
+      expect(carrier.calls, ['workspaceFiles/stat']);
+    });
+
+    testWidgets('a converted document opens the PDF without the phone renderer', (tester) async {
+      final native = _Android()..install(tester);
+      final cache = Directory.systemTemp.createTempSync('office');
+      addTearDown(() => cache.deleteSync(recursive: true));
+      final carrier = _RemoteCarrier(Uint8List(4));
+      final remote = HostConnection(client: DshClient.withCarrier(carrier), isLocal: false, hostId: 'h1');
+      const doc = Artifact(path: '/home/me/out/纪要.doc', origin: ArtifactOrigin.linked, turn: 1);
+      await tester.pumpWidget(
+        testApp(
+          const ArtifactPreviewPage(sessionId: 's1', artifact: doc),
+          overrides: [
+            activeConnectionProvider.overrideWithValue(AsyncData<HostConnection?>(remote)),
+            artifactFilesProvider.overrideWithValue(
+              ArtifactFiles(connection: remote, channel: const FilesChannel(), cacheRoot: () async => cache),
+            ),
+          ],
+        ),
+      );
+      final open = find.text('用默认应用打开');
+      for (var i = 0; i < 100 && !native.methods.contains('pdfInfo') && open.evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await pumpFrames(tester, 2);
+      expect(carrier.calls, contains('officeKit/render'));
+      expect(native.methods, isNot(contains('pdfInfo')));
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(native.last('open')['path'], endsWith('/纪要.pdf'));
+      expect(native.last('open')['mime'], 'application/pdf');
+    });
+
+    test('native-only types open in the system application', () {
+      for (final name in ['clip.mp4', 'song.mp3', 'report.pdf']) {
+        expect(artifactPreviewable(Artifact(path: name, origin: ArtifactOrigin.linked, turn: 1)), isFalse, reason: name);
+      }
+      expect(artifactPreviewable(_docx, officeToPdf: true), isTrue);
+    });
+  });
 
   testWidgets('Windows reveals the original local artifact without downloading or launching it', (tester) async {
     usePhoneView(tester);
@@ -713,6 +827,48 @@ void main() {
 
     const image = Artifact(path: '/home/me/out/a.png', origin: ArtifactOrigin.linked, turn: 2);
 
+    test('the desktop export chooser can cancel or choose a destination independently of Downloads', () async {
+      debugDownloadsDirectory = () async => fail('must not fall back to Downloads');
+      addTearDown(debugResetFilesChannel);
+      final picker = _SavePicker();
+      final source = File('${cache.path}/data.tmp')..writeAsStringSync('export');
+      final args = {'path': source.path, 'name': 'report.zip', 'chooseLocation': true};
+      expect(await handleFilesChannel('saveToDownloads', args), isNull);
+      expect(picker.suggestedName, 'report.zip');
+      picker.path = '${cache.path}/somewhere else.zip';
+      expect(await handleFilesChannel('saveToDownloads', args), picker.path);
+      expect(File(picker.path!).readAsStringSync(), 'export');
+      picker.path = source.path;
+      expect(await handleFilesChannel('saveToDownloads', args), source.path);
+      expect(source.readAsStringSync(), 'export');
+    });
+
+    test('Save As copies to the selected location and leaves the download action alone', () async {
+      final picker = _SavePicker();
+      final target = File('${cache.path}/photo renamed.png');
+      picker.path = target.path;
+      expect(await files.saveAs('s1', image), target.path);
+      expect(picker.suggestedName, 'a.png');
+      expect(target.readAsBytesSync(), [1, 2, 3]);
+      expect(carrier.calls.last, 'workspaceFiles/readBytes');
+      expect(saved, isEmpty);
+    });
+
+    test('Save As keeps the original intact when the desktop picker returns the same file', () async {
+      final original = File('${cache.path}/original.png')..writeAsBytesSync([7, 8]);
+      _SavePicker().path = original.path;
+      carrier.absolutePath = original.path;
+      const host = HostRef.thisComputer;
+      final desktop = ArtifactFiles(
+        connection: HostConnection(client: DshClient.withCarrier(carrier), kind: host.kind, isLocal: false, hostId: host.id),
+        channel: const FilesChannel(),
+        cacheRoot: () async => cache,
+      );
+      expect(await desktop.saveAs('s1', image), original.path);
+      expect(original.readAsBytesSync(), [7, 8]);
+      expect(carrier.calls, ['workspaceFiles/stat']);
+    });
+
     test('downloads once per version into the cache, then hands Android the copy', () async {
       final progress = <double?>[];
       final first = await files.materialize('s1', image, onProgress: progress.add);
@@ -741,6 +897,26 @@ void main() {
       expect((saved.single.arguments as Map)['path'], fresh.path);
       expect((saved.single.arguments as Map)['mime'], 'image/png');
     });
+
+    for (final (allowed, selected) in const [
+      ({'officeKit/render'}, 'officeKit/render'),
+      ({'officeToPdf/render'}, 'officeToPdf/render'),
+      ({'officeKit/render', 'officeToPdf/render'}, 'officeKit/render'),
+      (<String>{}, null),
+    ]) {
+      test('Office preview respects the advertised renderer $allowed', () async {
+        carrier.renderers = allowed;
+        expect(files.canConvertOffice, selected != null);
+        if (selected == null) {
+          await expectLater(files.officePdf('s1', _docx), throwsA(isA<ArtifactError>()));
+          expect(carrier.calls, isEmpty);
+          return;
+        }
+        final pdf = await files.officePdf('s1', _docx);
+        expect(utf8.decode(pdf.readAsBytesSync()), '%PDF-1.7 v1');
+        expect(carrier.calls, ['workspaceFiles/stat', selected]);
+      });
+    }
 
     test('Office files: the Host\'s PDF, converted once per version', () async {
       expect(files.canConvertOffice, isTrue);

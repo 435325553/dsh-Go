@@ -38,6 +38,9 @@ void main() {
     await pumpEventQueue();
     expect(container.read(petPrefsProvider).fade, isTrue);
     expect(container.read(petPrefsProvider).animateIdle, isFalse);
+    expect(container.read(petPrefsProvider).autoTuck, isTrue);
+    await container.read(petPrefsProvider.notifier).setAutoTuck(false);
+    expect(container.read(petPrefsProvider).autoTuck, isFalse);
     await container.read(petPrefsProvider.notifier).setAnimateIdle(true);
     expect(container.read(petPrefsProvider).fade, isTrue);
     await container.read(petPrefsProvider.notifier).setFade(false);
@@ -49,5 +52,6 @@ void main() {
     await pumpEventQueue();
     expect(again.read(petPrefsProvider).fade, isFalse);
     expect(again.read(petPrefsProvider).animateIdle, isTrue);
+    expect(again.read(petPrefsProvider).autoTuck, isFalse);
   });
 }

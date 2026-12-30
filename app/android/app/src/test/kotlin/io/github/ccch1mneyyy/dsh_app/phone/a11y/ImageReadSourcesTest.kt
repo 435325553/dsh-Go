@@ -14,7 +14,7 @@ class ImageReadSourcesTest {
     private val overlay = AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
     private val box = Box(0, 0, 100, 200)
     private fun cap(metadata: List<CapturedImageWindow>, windows: List<UiWindow> = emptyList()) = Capture(
-        windows, emptyList(), false, box, "example.a", false, false, false,
+        windows, emptyList(), false, box, "example.a", false, false, null,
         takenAt = 0L, imageWindows = metadata,
     )
     private fun shot(windowId: Int? = null, hidden: Set<Int> = emptySet(), bytes: ByteArray? = byteArrayOf(1)) =
@@ -26,7 +26,7 @@ class ImageReadSourcesTest {
         fun frame(screen: Box = box, window: Box = box, content: Box = window, keyboard: Boolean = false,
                   text: String = "one", id: Int = 7) = Capture(
             listOf(UiWindow(id, WindowKind.APP, "example.a", null, window, UiNode(bounds = content, text = text))),
-            emptyList(), keyboard, screen, "example.a", false, false, false, takenAt = 0L,
+            emptyList(), keyboard, screen, "example.a", false, false, null, takenAt = 0L,
         )
         val before = frame()
         val raised = Box(0, 0, 100, 140)

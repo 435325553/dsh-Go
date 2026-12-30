@@ -6344,8 +6344,23 @@ class L10nEn extends L10n {
   String get botsPetMotionFailed => 'Couldn’t load this animation';
 
   @override
+  String get botsPetAutoTuck => 'Tuck away when idle';
+
+  @override
+  String get botsPetAutoTuckHint =>
+      'After 30 seconds of inactivity, your pet or companion slides halfway off the screen. You can still flick it to the edge when this is off.';
+
+  @override
   String botsBatchTooLarge(String size) {
     return 'The host accepts up to $size per message. Extra attachments were skipped.';
+  }
+
+  @override
+  String get botsPetFollowHost => 'Let the host choose the pet';
+
+  @override
+  String botsPetFollowHostHint(String id) {
+    return 'Use an installed pet from this host’s ui.json. Picking a pet yourself turns this off. The current pet.id is $id.';
   }
 
   @override
@@ -8595,6 +8610,15 @@ class L10nEn extends L10n {
 
   @override
   String get chatTranslateNewRepliesOff => 'Stop auto-translation';
+
+  @override
+  String get chatSaveAs => 'Save as…';
+
+  @override
+  String get chatMediaOnly => 'Images, audio and video only';
+
+  @override
+  String get chatCommandViewSummary => 'View compaction summary';
 
   @override
   String get commonCancel => 'Cancel';
@@ -18925,6 +18949,13 @@ class L10nEn extends L10n {
   String get hubSessionSearchLoadedEmpty => 'No matches in the loaded questions and replies.';
 
   @override
+  String get hubCompactColumns => 'Side by side on smaller screens';
+
+  @override
+  String get hubCompactColumnsHint =>
+      'Keep the chat list beside the conversation on an open foldable or small tablet when space allows. Opening details may fold the list into a column of icons.';
+
+  @override
   String get iosSaveToFiles => 'Save to Files';
 
   @override
@@ -24059,6 +24090,10 @@ class L10nEn extends L10n {
 
   @override
   String get phoneViewportDeviceLandscape => 'Landscape with main screen proportions';
+
+  @override
+  String get phoneRemoteAutoStartHint =>
+      'Restoring a remote host skips the local engine by default. Turn this on to start it too.';
 
   @override
   String get phoneTaskResultReady => 'Task complete · View result';
@@ -29563,6 +29598,14 @@ class L10nEn extends L10n {
   String get remoteWorkspaceNewSubgroup => 'New subgroup';
 
   @override
+  String get remoteSshSingleHostBlock =>
+      'Paste one literal Host block with HostName, User, Port or IdentityFile. Wildcards, ProxyJump and ProxyCommand are not supported.';
+
+  @override
+  String get remoteSshChooseKeyHere =>
+      'SSH address filled in. IdentityFile refers to the original device. Choose the private key on this device.';
+
+  @override
   String get remoteNetworkWifiRetry =>
       'Back on the same Wi-Fi as the host? Tap Reconnect to try a direct connection again. This briefly interrupts the current connection.';
 
@@ -33487,6 +33530,9 @@ class L10nEn extends L10n {
   @override
   String get speechCallVolumeGateHint =>
       'If calls miss your speech, use volume and pauses from the next call. Background noise may also reach the selected recognition service.';
+
+  @override
+  String get speechCallMicSilenced => 'Mic paused by the system';
 
   @override
   String starPromptTitle(int hours) {

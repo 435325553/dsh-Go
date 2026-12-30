@@ -145,6 +145,9 @@ PreviewMode previewModeOf(String path, {bool officeToPdf = false}) {
   }
   return switch (artifactKindOf(path)) {
     ArtifactKind.image => ext == 'svg' ? PreviewMode.svg : PreviewMode.image,
+    // These renderers live in the phone apps. Use the computer's own
+    // viewer instead of calling a method channel with no desktop handler.
+    ArtifactKind.pdf || ArtifactKind.video || ArtifactKind.audio when isDesktop => PreviewMode.unsupported,
     ArtifactKind.pdf => PreviewMode.pdf,
     ArtifactKind.markdown => PreviewMode.markdown,
     ArtifactKind.video => PreviewMode.video,
@@ -226,8 +229,11 @@ Future<void> runArtifactAction(
         await files.reveal(sessionId, target);
       case ArtifactAction.share:
         if (context.mounted) await shareArtifact(context, sessionId: sessionId, artifact: target);
-      case ArtifactAction.save:
-        final where = await files.saveToDownloads(sessionId, target);
+      case ArtifactAction.save || ArtifactAction.saveAs:
+        final where = action == ArtifactAction.saveAs
+            ? await files.saveAs(sessionId, target)
+            : await files.saveToDownloads(sessionId, target);
+        if (where == null) return;
         messenger?.showBriefNotice(
           savedInChosenPlace(where)
               ? l10n.harmonySaved
@@ -237,7 +243,7 @@ Future<void> runArtifactAction(
         break;
     }
   } catch (e) {
-    if (action == ArtifactAction.save && saveWindowDismissed(e)) return;
+    if ((action == ArtifactAction.save || action == ArtifactAction.saveAs) && saveWindowDismissed(e)) return;
     messenger?.showSnackBar(SnackBar(content: Text(artifactErrorText(e))));
   }
 }
@@ -556,7 +562,8 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
     final textMode = _officeTextMode(_extensionOf(_artifact.path));
     final textToggle = textMode != null && convert && (office?.canFetch ?? false);
     var mode = previewModeOf(_artifact.path, officeToPdf: convert);
-    if (textToggle && (_officeText ?? (textMode == PreviewMode.word && office?.isLocal == true))) mode = textMode;
+    final preferText = isDesktop || (textMode == PreviewMode.word && office?.isLocal == true);
+    if (textToggle && (_officeText ?? preferText)) mode = textMode;
     if (mode == PreviewMode.table && _asText) mode = PreviewMode.text;
     if (mode == PreviewMode.workbook && _asPdf) mode = PreviewMode.office;
 
@@ -720,7 +727,7 @@ class _ArtifactPreviewPageState extends ConsumerState<ArtifactPreviewPage> {
           glyph: FileGlyph(name: _artifact.name, size: 56),
           title: l10n.viewArtifactNoPreview,
           message: _artifact.typeLabel,
-          actionLabel: l10n.commonOpenWith,
+          actionLabel: isDesktop ? l10n.chatOpenInDefaultApp : l10n.commonOpenWith,
           onAction: _openElsewhere,
         ),
       };
@@ -1548,7 +1555,7 @@ class _PdfPreviewState extends ConsumerState<_PdfPreview> {
         file = await files.materialize(widget.sessionId, await _absolute(ref, widget.sessionId, widget.artifact));
       }
       if (!mounted || token != _token) return;
-      if (_file != null) {
+      if (!isDesktop && _file != null) {
         // The renderer keeps the old document open by path.
         await ref.read(filesChannelProvider).pdfClose().catchError((Object _) {});
       }
@@ -1569,6 +1576,23 @@ class _PdfPreviewState extends ConsumerState<_PdfPreview> {
     final l10n = context.l10n;
     final file = _file;
     if (file != null) {
+      if (isDesktop) {
+        // The toolbar still opens the original. This button opens the PDF
+        // produced by the Host, even when no Office app is installed.
+        final name = file.uri.pathSegments.last;
+        return PreviewNotice(
+          glyph: FileGlyph(name: name, size: 56),
+          title: name,
+          actionLabel: l10n.chatOpenInDefaultApp,
+          onAction: () async {
+            try {
+              await ref.read(filesChannelProvider).open(file.path, name: name, mime: 'application/pdf');
+            } catch (e) {
+              if (context.mounted) ScaffoldMessenger.of(context).showBriefNotice(artifactErrorText(e));
+            }
+          },
+        );
+      }
       return _PdfPages(key: ValueKey(_shown), path: file.path);
     }
     if (_error case final error?) {

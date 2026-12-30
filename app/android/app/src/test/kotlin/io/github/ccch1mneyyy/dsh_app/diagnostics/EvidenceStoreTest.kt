@@ -42,6 +42,17 @@ class EvidenceStoreTest {
     }
 
     @Test
+    fun callAudioPolicyKeepsOnlyTheChangeCode() {
+        for ((stage, code) in listOf("call_mic_silenced" to 1, "call_mic_silenced" to 0, "call_audio_focus" to -2)) {
+            val fields = mapOf("stage" to stage, "code" to code, "device" to "PRIVATE_ROUTE", "session" to 42)
+            assertEquals(
+                mapOf("at" to 1L, "stage" to stage, "code" to code, "backend" to "unknown"),
+                EvidenceStore.sanitize("voiceStages", fields, 1L),
+            )
+        }
+    }
+
+    @Test
     fun unknownStagesAndBackendsAreRejected() {
         assertNotNull(EvidenceStore.sanitize("voiceStages", mapOf("stage" to "recognizing", "backend" to "remote"), 1))
         assertNull(EvidenceStore.sanitize("voiceStages", mapOf("stage" to "PRIVATE_CHAT"), 1))

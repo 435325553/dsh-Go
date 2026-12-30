@@ -54,6 +54,17 @@ final class CallError extends SpeechAudioEvent {
   final String reason;
 }
 
+/// Android input policy changed for this recorder, independently of the mute button.
+final class CallMicSilenced extends SpeechAudioEvent {
+  const CallMicSilenced(this.silenced);
+  final bool silenced;
+}
+
+final class CallAudioFocus extends SpeechAudioEvent {
+  const CallAudioFocus(this.code);
+  final int code;
+}
+
 /// Native side started or lost background continuation for the active call.
 final class CallBackgroundEvent extends SpeechAudioEvent {
   const CallBackgroundEvent({required this.active});
@@ -120,6 +131,8 @@ class SpeechAudio {
       ),
       'micLevel' => MicLevel(value()),
       'callError' => CallError('${args['reason']}'),
+      'callMicSilenced' when args['silenced'] is bool => CallMicSilenced(args['silenced'] as bool),
+      'callAudioFocus' when args['code'] is int => CallAudioFocus(args['code'] as int),
       'callBackground' => CallBackgroundEvent(active: args['active'] == true),
       'callAction' when args['action'] is String => CallActionEvent(
         args['action'] as String,

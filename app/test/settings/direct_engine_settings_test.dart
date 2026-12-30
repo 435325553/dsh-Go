@@ -423,6 +423,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(tawcTile(tester).subtitle, l10n.phoneTawcFailedHint);
     expect(tawcTile(tester).onChanged, isNotNull);
+    final recovered = RuntimeStatus.fromMap({
+      'phase': 'running',
+      'tawcEngineAvailable': true,
+      'directEngineFallbackReason': 'tawcrootFailed',
+      'tawcFallbackExitCode': 159,
+      'currentExecutionMode': 'proot',
+    });
+    runtime.update(recovered);
+    await tester.pumpAndSettle();
+    expect(tawcTile(tester).subtitle, contains(l10n.phoneLaunchExited('159')));
+    expect(tawcTile(tester).onChanged, isNull);
+    expect(recovered.launchDiagnostics['tawcFallbackExitCode'], 159);
+    expect(recovered.launchFailureReason, isNull);
+    expect(const RuntimeStatus.unknown().launchDiagnostics, isNot(contains('tawcFallbackExitCode')));
   });
 
   for (final locale in AppLocale.supported) {

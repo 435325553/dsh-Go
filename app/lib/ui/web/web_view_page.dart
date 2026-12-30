@@ -657,6 +657,7 @@ class _WebViewPageState extends State<WebViewPage> {
   Timer? _navigationWait;
   bool _stalled = false;
   bool _pluginStalled = false;
+  final _pageFailures = <String>{};
   bool _loading = true;
   bool _replayedLogin = false;
   ({String detail, bool loginRejected})? _error;
@@ -701,6 +702,7 @@ class _WebViewPageState extends State<WebViewPage> {
 
   void _beginNavigation() {
     _resumeCheck++;
+    _pageFailures.clear();
     _pluginStalled = false;
     _loading = true;
     _bridgeReady = false;
@@ -1033,6 +1035,13 @@ class _WebViewPageState extends State<WebViewPage> {
   /// The page's sidebar drawer went up or down: the marker in its header row
   /// steps aside for it, so it never covers the sidebar's own brand and rows.
   void _onSidebar(JavaScriptMessage message) {
+    final type = message.message;
+    if (type == 'scriptError' || type == 'promiseRejected') {
+      if (!_loading && _error == null && _pageFailures.add(type)) {
+        appErrorLog.record(AppErrorSource.platform, 'DSH Web $type', StackTrace.empty);
+      }
+      return;
+    }
     if (message.message == 'pluginBootSlow' || message.message == 'pluginBootClear') {
       if (_loading || _error != null) return;
       final stalled = message.message == 'pluginBootSlow';

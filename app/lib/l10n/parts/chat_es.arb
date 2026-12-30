@@ -515,5 +515,8 @@
   "chatJumpToReplyStartHint": "Si sigues el chat al final de la lista, al terminar el turno irás a la primera respuesta visible. Si te desplazas hacia arriba, conservarás tu posición.",
   "chatTranslateNewReplies": "Traducir nuevas respuestas",
   "chatTranslateNewRepliesHint": "Envía el texto de las nuevas respuestas al servicio de traducción del host hasta que salgas del chat.",
-  "chatTranslateNewRepliesOff": "Detener la traducción automática"
+  "chatTranslateNewRepliesOff": "Detener la traducción automática",
+  "chatSaveAs": "Guardar como…",
+  "chatMediaOnly": "Solo imágenes, audio y vídeo",
+  "chatCommandViewSummary": "Ver resumen de la compactación"
 }

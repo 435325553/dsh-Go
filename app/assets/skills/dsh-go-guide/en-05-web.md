@@ -48,6 +48,8 @@ On Android, DSH Web and embedded plugin pages cannot record directly from the mi
 
 If an Android page stays blank and warns that the system WebView is outdated, update the system WebView and tap **Retry**. If an update is unavailable, switch back to the native interface.
 
+If the sidebar works but the chat area stays blank, turn off **Phone layout** under **Interface** and open the same chat again. If the problem persists, switch to the native interface and export diagnostics. After the page loads, reports of uncaught script errors and unhandled promise rejections include only a category. They omit the original error, URL and conversation.
+
 - **This computer** on Windows needs the built-in engine running and Microsoft Edge WebView2 Runtime installed.
 
 - **This phone**: if the engine isn't running, tap **Start engine**; if DSH isn't installed on this phone, tap **Install runtime**.

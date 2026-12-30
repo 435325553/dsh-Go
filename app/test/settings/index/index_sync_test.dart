@@ -282,6 +282,7 @@ void main() {
         'pet-screenshot-here',
         'pet-tap-ask',
         'pet-app-shortcuts',
+        'pet-auto-tuck',
         'pet-overlay-shows',
         'pet-overlay-framing',
       },
@@ -425,7 +426,7 @@ void main() {
           if (page is PrivacyPage || page is InterfacePage) operatingSystemProvider.overrideWithValue('android'),
         ],
         // Keep the host's final rows in view even with longer English labels.
-        height: page is InterfacePage ? 4500 : 3200,
+        height: page is InterfacePage ? 4700 : 3200,
       );
     }
 

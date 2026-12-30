@@ -55,6 +55,7 @@ Future<(DrawerHost, ProviderContainer)> _start(
   Map<String, PendingKind> pending = const {},
   String? os,
   DrawerHost? server,
+  Set<String>? unread,
   List<String> pins = const ['s3'],
 }) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -71,6 +72,7 @@ Future<(DrawerHost, ProviderContainer)> _start(
       home: HomeShell(chatBuilder: (_) => const SizedBox.expand(), initiallyOpen: true),
       overrides: [
         ...workspaceOverrides(host, prefs: const WorkspacePrefs(loaded: true), current: 's2'),
+        if (unread != null) unreadSessionIdsProvider.overrideWithValue(unread),
         pendingInteractionsProvider.overrideWith(() => FixedPending(pending)),
         if (os != null) operatingSystemProvider.overrideWithValue(os),
       ],
@@ -188,6 +190,37 @@ void main() {
 
     container.read(currentSessionProvider.notifier).select('s2');
     expect(container.read(pendingSessionFolderProvider), isNull);
+  });
+
+  testWidgets('an unread earlier edit stays out of both the badge and the filtered list', (tester) async {
+    final (_, container) = await _start(tester, unread: {'s3'});
+    final versions = container.read(replyVersionsProvider.notifier);
+    await versions.recordFork(
+      HostRef.local,
+      parentSessionId: 's3',
+      parentPromptSeq: 1,
+      childSessionId: 's2',
+      childPromptSeq: 2,
+      edited: true,
+    );
+    await versions.select(HostRef.local, 's2');
+    await _settle(tester);
+    expect(_tile('深色模式'), findsOneWidget);
+    expect(_tile('proot 入门'), findsNothing);
+    expect(find.text('未读 1'), findsNothing);
+    container.read(drawerFilterProvider.notifier).set(DrawerFilter.unread);
+    await _settle(tester);
+    expect(_tile('深色模式'), findsNothing);
+    expect(_tile('proot 入门'), findsNothing);
+
+    // Expanding the group restores the old unread fork without writing a read receipt.
+    await container.read(drawerViewProvider.notifier).setGroupVersions(false);
+    await _settle(tester);
+    expect(find.text('未读 1'), findsOneWidget);
+    expect(_tile('proot 入门'), findsOneWidget);
+    expect(container.read(unreadSessionIdsProvider), {'s3'});
+    expect(container.read(currentSessionProvider), 's2');
+    expect(container.read(replyVersionsProvider).requireValue.sessionIdsFor('s2'), {'s2', 's3'});
   });
 
   testWidgets('#3638 grouping can be switched off and back on without losing versions or pins', (tester) async {

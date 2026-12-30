@@ -603,5 +603,7 @@
   "hubSettingsHideInlineThinkingHint": "隐藏对话里的思考气泡，保留正文、工具步骤和审批。",
   "hubSettingsThinkingHiddenByHost": "主机的 ui.json 已隐藏思考气泡。此开关保存本机偏好。",
   "hubSessionSearchLoaded": "查找已加载的消息",
-  "hubSessionSearchLoadedEmpty": "已加载的提问和回复中没有匹配项。"
+  "hubSessionSearchLoadedEmpty": "已加载的提问和回复中没有匹配项。",
+  "hubCompactColumns": "小屏并排布局",
+  "hubCompactColumnsHint": "折叠屏展开或使用小平板时，空间够就常驻对话列表。打开右侧详情时，列表可能收成一列图标。"
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../performance/refresh_rate.dart';
 import '../../runtime/runtime_bridge.dart';
 import '../../runtime/runtime_state.dart';
 import '../common/status_dot.dart';
@@ -215,6 +216,7 @@ class EngineRing extends StatefulWidget {
 
 class _EngineRingState extends State<EngineRing> with SingleTickerProviderStateMixin {
   late final AnimationController _loop = AnimationController(vsync: this);
+  final _passive = PassiveMotionHandle();
 
   @override
   void didChangeDependencies() {
@@ -230,7 +232,9 @@ class _EngineRingState extends State<EngineRing> with SingleTickerProviderStateM
 
   void _sync() {
     final moving = widget.tone == StatusTone.ok || widget.tone == StatusTone.busy;
-    if (!moving || AppMotion.reduced(context)) {
+    final animate = moving && !AppMotion.reduced(context);
+    _passive.setActive(animate && TickerMode.valuesOf(context).enabled);
+    if (!animate) {
       _loop
         ..stop()
         ..value = 0;
@@ -249,6 +253,7 @@ class _EngineRingState extends State<EngineRing> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    _passive.dispose();
     _loop.dispose();
     super.dispose();
   }

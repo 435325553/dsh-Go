@@ -512,19 +512,29 @@ class _SshHostFormPageState extends ConsumerState<SshHostFormPage> with FieldPas
   Future<void> _pasteAddress() async {
     final text = await readClipboard();
     if (text == null || !mounted) return;
-    final address = parseSshDestination(text);
+    final config = text.trim().contains('\n') || RegExp(r'^\s*host[\s=]', caseSensitive: false).hasMatch(text);
+    final block = config ? parseSshHostBlock(text) : null;
+    final address = switch (block) {
+      final entry? => (host: entry.host, user: entry.user, port: entry.port),
+      null when !config => parseSshDestination(text),
+      null => null,
+    };
     if (address == null) {
-      setState(() => _errors = {..._errors, _F.host: context.l10n.remoteSshPasteFormat});
+      final reason = config ? context.l10n.remoteSshSingleHostBlock : context.l10n.remoteSshPasteFormat;
+      setState(() => _errors = {..._errors, _F.host: reason});
       return;
+    }
+    if (block != null) {
+      if (_name.text.isEmpty) _name.text = block.alias;
+      if (block.usesKey) ScaffoldMessenger.maybeOf(context)?.showBriefNotice(context.l10n.remoteSshChooseKeyHere);
     }
     _host.text = address.host;
     if (address.user.isNotEmpty) _user.text = address.user;
-    _port.text = address.port.toString();
+    if (address.port != null) _port.text = address.port.toString();
     setState(() {
       _testStatus = null;
-      _errors = {..._errors}
-        ..remove(_F.host)
-        ..remove(_F.port);
+      _errors = {..._errors}..remove(_F.host);
+      if (address.port != null) _errors.remove(_F.port);
       if (address.user.isNotEmpty) _errors.remove(_F.user);
     });
   }

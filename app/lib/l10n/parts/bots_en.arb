@@ -494,6 +494,8 @@
   "botsPetMotionReaction": "Touch response",
   "botsPetMotionDrag": "Dragging",
   "botsPetMotionFailed": "Couldn’t load this animation",
+  "botsPetAutoTuck": "Tuck away when idle",
+  "botsPetAutoTuckHint": "After 30 seconds of inactivity, your pet or companion slides halfway off the screen. You can still flick it to the edge when this is off.",
   "botsBatchTooLarge": "The host accepts up to {size} per message. Extra attachments were skipped.",
   "@botsBatchTooLarge": {
     "placeholders": {
@@ -501,5 +503,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "botsPetFollowHost": "Let the host choose the pet",
+  "botsPetFollowHostHint": "Use an installed pet from this host’s ui.json. Picking a pet yourself turns this off. The current pet.id is {id}."
 }

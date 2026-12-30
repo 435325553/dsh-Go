@@ -533,9 +533,8 @@ class HostAlertTracker {
   final void Function(HostRef host, String sessionId, String key) onWithdraw;
   final void Function(HostRef host, String sessionId) onSessionGone;
 
-  /// True when this device answers [sessionId]'s approvals by itself
-  /// (「本对话都允许」): no alert for those.
-  final bool Function(String sessionId)? skipApproval;
+  /// This device has taken responsibility for this specific approval.
+  final bool Function(ApprovalRequest request)? skipApproval;
 
   /// A still-pending request redelivered on a new connection needs a fresh
   /// native card identity, without duplicating ordinary chat alerts.
@@ -834,7 +833,7 @@ class HostAlertTracker {
       if (announceDelay > Duration.zero) await Future<void>.delayed(announceDelay);
       final root = await _rootOf(agentId);
       if (!current()) return;
-      if (kind == AlertKind.approval && (skipApproval?.call(agentId) ?? false)) return;
+      if (approval != null && (skipApproval?.call(approval) ?? false)) return;
       _requests[eventId] = root;
       // Buttons only when the notification can say exactly what gets approved.
       ({String text, String fullText})? preview;

@@ -2966,7 +2966,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _objectTimer?.cancel();
     _focus.unfocus();
     if (_voice.active || _voice.cancelling) await _voice.cancel();
-    if (!mounted) return;
+    if (!mounted || !ref.read(voiceEntriesProvider).call) return;
     final call = _call = CompanionCallConversation(
       (text) async {
         if (!mounted || _attachment.preparing || !_attachment.isAttached) return false;

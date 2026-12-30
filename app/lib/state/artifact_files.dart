@@ -15,6 +15,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_platform.dart';
 import '../desktop/runner_channel.dart' show runnerChannel;
+import '../desktop/save_file.dart';
 import '../l10n/l10n.dart';
 import 'android_features.dart' show operatingSystemProvider;
 import 'artifacts.dart';
@@ -154,7 +155,7 @@ class ArtifactFiles {
   }
 
   /// Whether the Host can turn Office files into PDFs for a preview.
-  bool get canConvertOffice => connection?.client.supportsEndpoint('officeToPdf/render') ?? false;
+  bool get canConvertOffice => connection?.client.canRenderOfficePdf ?? false;
 
   /// A PDF of an Office file, converted by the Host (as the official Web
   /// client previews them) and kept in the cache until the file changes.
@@ -386,6 +387,25 @@ class ArtifactFiles {
     ),
     onProgress: onProgress,
   );
+
+  /// Pick a destination on this computer before fetching a remote file.
+  Future<String?> saveAs(String sessionId, Artifact artifact, {void Function(double?)? onProgress}) async {
+    final target = await desktopSaveLocation(_safeName(artifact.name));
+    if (target == null) return null;
+
+    final host = connection;
+    final File source;
+    if (host != null && host.isThisComputer && !artifact.snapshotImage && await target.exists()) {
+      // The computer's own Host also downloads into the cache. Check the
+      // original first so a cached copy can never replace it with itself.
+      final stat = await host.client.statFile(sessionId, artifact.path);
+      if (await sameDesktopFile(File(stat.absolutePath), target)) return target.path;
+      source = await _materializeCurrent(sessionId, artifact, onProgress: onProgress, prefetchedStat: stat);
+    } else {
+      source = await materialize(sessionId, artifact, onProgress: onProgress);
+    }
+    return copyDesktopFile(source, target);
+  }
 
   /// Copies the file into the phone's public Downloads; returns where.
   Future<String> saveToDownloads(String sessionId, Artifact artifact, {void Function(double?)? onProgress}) =>

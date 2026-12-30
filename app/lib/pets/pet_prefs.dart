@@ -52,6 +52,7 @@ class PetPrefs {
   const PetPrefs({
     this.packId = defaultPetId,
     this.packExplicit = true,
+    this.followHost = false,
     this.size = PetSize.medium,
     this.customHeight = 30,
     this.quiet = false,
@@ -63,6 +64,7 @@ class PetPrefs {
     this.overlayOpacity = 100,
     this.fade = true,
     this.animateIdle = false,
+    this.autoTuck = true,
     this.screenshotHere = false,
     this.loaded = false,
   });
@@ -74,6 +76,7 @@ class PetPrefs {
   /// The chosen pet, or [noPetId] (「不显示」).
   final String packId;
   final bool packExplicit;
+  final bool followHost;
   final PetSize size;
 
   /// 自定义's body height, dp, within [PetSize.customMin]–[PetSize.customMax].
@@ -100,6 +103,7 @@ class PetPrefs {
   /// 「闲着时变淡」: out of the app, the pet (or her float) fades back when nothing goes on.
   final bool fade;
   final bool animateIdle;
+  final bool autoTuck;
   final bool screenshotHere;
   final bool loaded;
 
@@ -110,6 +114,7 @@ class PetPrefs {
   PetPrefs copyWith({
     String? packId,
     bool? packExplicit,
+    bool? followHost,
     PetSize? size,
     double? customHeight,
     bool? quiet,
@@ -122,11 +127,13 @@ class PetPrefs {
     int? overlayOpacity,
     bool? fade,
     bool? animateIdle,
+    bool? autoTuck,
     bool? screenshotHere,
     bool? loaded,
   }) => PetPrefs(
     packId: packId ?? this.packId,
     packExplicit: packExplicit ?? this.packExplicit,
+    followHost: followHost ?? this.followHost,
     size: size ?? this.size,
     customHeight: customHeight ?? this.customHeight,
     quiet: quiet ?? this.quiet,
@@ -138,6 +145,7 @@ class PetPrefs {
     overlayOpacity: overlayOpacity ?? this.overlayOpacity,
     fade: fade ?? this.fade,
     animateIdle: animateIdle ?? this.animateIdle,
+    autoTuck: autoTuck ?? this.autoTuck,
     screenshotHere: screenshotHere ?? this.screenshotHere,
     loaded: loaded ?? this.loaded,
   );
@@ -147,6 +155,7 @@ class PetPrefs {
       other is PetPrefs &&
       other.packId == packId &&
       other.packExplicit == packExplicit &&
+      other.followHost == followHost &&
       other.size == size &&
       other.customHeight == customHeight &&
       other.quiet == quiet &&
@@ -158,17 +167,36 @@ class PetPrefs {
       other.overlayOpacity == overlayOpacity &&
       other.fade == fade &&
       other.animateIdle == animateIdle &&
+      other.autoTuck == autoTuck &&
       other.screenshotHere == screenshotHere &&
       other.loaded == loaded;
 
   @override
-  int get hashCode => Object.hash(packId, packExplicit, size, customHeight, quiet, position, hiddenUntil,
-      overlayRenderer, floatZoom, floatY, overlayOpacity, fade, animateIdle, screenshotHere, loaded);
+  int get hashCode => Object.hash(
+    packId,
+    packExplicit,
+    followHost,
+    size,
+    customHeight,
+    quiet,
+    position,
+    hiddenUntil,
+    overlayRenderer,
+    floatZoom,
+    floatY,
+    overlayOpacity,
+    fade,
+    animateIdle,
+    autoTuck,
+    screenshotHere,
+    loaded,
+  );
 }
 
 class PetPrefsController extends Notifier<PetPrefs> {
   static const keys = (
     pack: 'pet.pack',
+    followHost: 'pet.follow_host',
     size: 'pet.size',
     customHeight: 'pet.custom_height',
     quiet: 'pet.quiet',
@@ -179,6 +207,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
     overlayOpacity: 'pet.overlay_opacity',
     fade: 'pet.overlay_fade',
     animateIdle: 'pet.overlay_animate_idle',
+    autoTuck: 'pet.overlay_auto_tuck',
     screenshotHere: 'pet.screenshot_here',
   );
 
@@ -229,6 +258,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
             ? defaultPetId
             : noPetId,
         packExplicit: explicit,
+        followHost: prefs.getBool(keys.followHost) ?? false,
         size: PetSize.fromName(prefs.getString(keys.size)),
         customHeight: _customHeight(_readDouble(prefs, keys.customHeight)),
         quiet: prefs.getBool(keys.quiet) ?? false,
@@ -240,6 +270,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
         overlayOpacity: (prefs.getInt(keys.overlayOpacity) ?? 100).clamp(5, 100),
         fade: prefs.getBool(keys.fade) ?? true,
         animateIdle: prefs.getBool(keys.animateIdle) ?? false,
+        autoTuck: prefs.getBool(keys.autoTuck) ?? true,
         screenshotHere: prefs.getBool(keys.screenshotHere) ?? false,
         loaded: true,
       );
@@ -261,12 +292,14 @@ class PetPrefsController extends Notifier<PetPrefs> {
     }
   }
 
-  /// A pet, or [noPetId]. Choosing one also brings a hidden pet back.
+  /// Choosing a pet by hand takes precedence over the host and unhides it.
   Future<void> setPack(String id) =>
-      _save((s) => s.copyWith(packId: id, packExplicit: true, clearHidden: true), (p) async {
-        await p.setString(keys.pack, id);
-        await p.remove(keys.hidden);
+      _save((s) => s.copyWith(packId: id, packExplicit: true, followHost: false, clearHidden: true), (p) async {
+        await Future.wait([p.setString(keys.pack, id), p.remove(keys.hidden), p.remove(keys.followHost)]);
       });
+
+  Future<void> setFollowHost(bool follow) =>
+      _save((s) => s.copyWith(followHost: follow), (p) => p.setBool(keys.followHost, follow));
 
   /// The pet changed for the person, not by them (theirs is being removed):
   /// unlike [setPack], 「藏起来 1 小时」 stays as it was.
@@ -302,6 +335,7 @@ class PetPrefsController extends Notifier<PetPrefs> {
 
   Future<void> setAnimateIdle(bool v) =>
       _save((s) => s.copyWith(animateIdle: v), (p) => p.setBool(keys.animateIdle, v));
+  Future<void> setAutoTuck(bool v) => _save((s) => s.copyWith(autoTuck: v), (p) => p.setBool(keys.autoTuck, v));
   Future<void> setFade(bool v) => _save((s) => s.copyWith(fade: v), (p) => p.setBool(keys.fade, v));
   Future<void> setOverlayRenderer(PetOverlayRenderer value) =>
       _save((s) => s.copyWith(overlayRenderer: value), (p) => p.setString(keys.renderer, value.name));

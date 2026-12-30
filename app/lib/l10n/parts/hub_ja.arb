@@ -344,5 +344,7 @@
   "hubSettingsHideInlineThinkingHint": "思考の吹き出しを隠します。回答、ツールの手順、承認は表示されます。",
   "hubSettingsThinkingHiddenByHost": "ホストの ui.json により思考は非表示です。このスイッチは端末の設定を保存します。",
   "hubSessionSearchLoaded": "読み込み済みのメッセージを検索",
-  "hubSessionSearchLoadedEmpty": "読み込み済みの質問と回答に一致するものはありません。"
+  "hubSessionSearchLoadedEmpty": "読み込み済みの質問と回答に一致するものはありません。",
+  "hubCompactColumns": "小さな画面でも並べて表示",
+  "hubCompactColumnsHint": "折りたたみ端末を開いたときや小型タブレットで、幅に余裕があればチャット一覧を横に表示します。詳細を開くと一覧がアイコンに変わることがあります。"
 }

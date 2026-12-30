@@ -473,6 +473,8 @@
   "botsPetMotionReaction": "タッチへの反応",
   "botsPetMotionDrag": "ドラッグ",
   "botsPetMotionFailed": "動きを読み込めませんでした",
+  "botsPetAutoTuck": "待機中に自動で端に寄せる",
+  "botsPetAutoTuckHint": "ペットやコンパニオンが 30 秒間待機すると、画面の端に半分隠れます。オフでも端にフリックできます。",
   "botsBatchTooLarge": "添付ファイルの合計がホストの上限 {size} を超えたため、超過分を除きました。",
   "@botsBatchTooLarge": {
     "placeholders": {
@@ -480,5 +482,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "botsPetFollowHost": "ホストの指定に合わせてペットを選ぶ",
+  "botsPetFollowHostHint": "このホストの ui.json で指定したインストール済みのペットを表示します。手動で選ぶとオフになります。現在の pet.id は {id} です。"
 }

@@ -159,6 +159,8 @@ Stopping cancels the remaining phone actions for this turn. **Cancel** on a conf
 
 On Android, a screenshot may be visible even when the system cannot read the controls on the page. In that case, each available coordinate tap, long press or swipe needs separate approval, even with **This task** or **Always skip**. If the only approval option is **Allow once**, it covers just that step. The target is checked again after approval. If the page changed or the action was cancelled, read the screen again and verify the target. If the controls remain unreadable, complete the step manually.
 
+If a screen read is incomplete, let the page settle or collapse sections you do not need, then read the screen again. A partial result cannot verify the target of a coordinate gesture.
+
 For ordinary actions, the card and notification usually offer these choices:
 
 - **Allow once**: this step only.
@@ -189,7 +191,7 @@ Once phone control is on, this row is under **More settings** on the phone contr
 
 When a step needs your decision, DSH Go shows a card. If the card is unavailable, it tries a notification or returns to the app. Allow phone-control notifications and pop-up alerts in system settings. Some phones also offer a permission to display pop-up windows while running in the background; allowing it can help the app return. Menu names vary by system version.
 
-The command approval overlay for a local chat can grant permission once. Tap “Review in app” to see the context and decide in the original chat. This leaves the request pending. If Android blocks the return, open the reminder notification. An unanswered overlay counts as a rejection after 30 seconds.
+The command approval overlay for a local chat can grant permission once. Tap “Review in app” to see the context and decide in the original chat. This leaves the request pending. If Android blocks the return, open the reminder notification. An unanswered overlay counts as a rejection after 30 seconds. Switching to another host dismisses a pending local card. The request remains in its original chat. Automatic approval never carries across hosts.
 
 If the app doesn't return after a task finishes, tap **Task complete · View result** in the notification. If the system blocks notifications or background windows, open DSH Go yourself to see the result. Turning on **Back to DSH Go when done** doesn't guarantee that the system will allow it.
 

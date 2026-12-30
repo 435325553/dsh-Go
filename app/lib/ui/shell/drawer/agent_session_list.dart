@@ -11,6 +11,7 @@ import '../../../desktop/platform.dart';
 import '../../../desktop/ui/desktop_bits.dart' show desktopHoverFill;
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
+import '../../../performance/refresh_rate.dart';
 import '../../../state/agent_backend_state.dart';
 import '../../../state/drawer_view_state.dart' show normalizeWorkspacePath, projectRows, sameWorkspacePath;
 import '../../../state/hosts_state.dart';
@@ -846,6 +847,7 @@ class AgentSessionSkeleton extends StatefulWidget {
 
 class _AgentSessionSkeletonState extends State<AgentSessionSkeleton> with SingleTickerProviderStateMixin {
   late final AnimationController _breath = AnimationController(vsync: this, duration: AppMotion.breath);
+  final _passive = PassiveMotionHandle();
   late final Animation<double> _opacity = _breath.drive(
     Tween(begin: 0.55, end: 1.0).chain(CurveTween(curve: AppMotion.std)),
   );
@@ -853,7 +855,9 @@ class _AgentSessionSkeletonState extends State<AgentSessionSkeleton> with Single
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (AppMotion.reduced(context)) {
+    final reduced = AppMotion.reduced(context);
+    _passive.setActive(!reduced && TickerMode.valuesOf(context).enabled);
+    if (reduced) {
       _breath
         ..stop()
         ..value = 1;
@@ -864,6 +868,7 @@ class _AgentSessionSkeletonState extends State<AgentSessionSkeleton> with Single
 
   @override
   void dispose() {
+    _passive.dispose();
     _breath.dispose();
     super.dispose();
   }

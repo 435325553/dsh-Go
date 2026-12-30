@@ -102,10 +102,13 @@ internal class CompanionTuck(private val idleMs: Long) {
      * (a bubble's time, the bar, an answer on its way); [blocked]: a drag, the bar or the menu;
      * [calm]: nothing runs or waits; [lastCallAt]: the last touch or call for attention.
      */
-    fun wanted(bubble: Boolean, held: Boolean, blocked: Boolean, calm: Boolean, lastCallAt: Long, now: Long): Boolean {
+    fun wanted(
+        bubble: Boolean, held: Boolean, blocked: Boolean, calm: Boolean,
+        lastCallAt: Long, now: Long, autoTuck: Boolean = true,
+    ): Boolean {
         // Counted from her last bubble too, not just the last touch: a reply gets read before she goes.
         if (held || bubble) heldAt = now
-        val idle = calm && now - maxOf(lastCallAt, heldAt) >= idleMs
+        val idle = autoTuck && calm && now - maxOf(lastCallAt, heldAt) >= idleMs
         val want = !bubble && !blocked && (byHand || idle)
         if (!want) byHand = false
         return want

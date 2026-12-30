@@ -205,6 +205,7 @@ data class PetPush(
     val overlayAlpha: Float = 1f,
     val animateIdle: Boolean = false,
     val hideDetails: Boolean = false,
+    val autoTuck: Boolean = true,
 ) {
     /** Idle normally waits between actions. Sleep always keeps this quieter rhythm. */
     val calm: Boolean get() = state == SLEEPING || ((state == PetPack.IDLE || state == ROAM) && (!animateIdle || reduceMotion))
@@ -272,6 +273,7 @@ data class PetPush(
                 },
                 fade = m["fade"] != false,
                 animateIdle = m["animateIdle"] == true,
+                autoTuck = m["autoTuck"] != false,
                 hideDetails = m["hideDetails"] == true,
                 alertSound = m["alertSound"] != false,
                 alertHaptics = m["alertHaptics"] != false,

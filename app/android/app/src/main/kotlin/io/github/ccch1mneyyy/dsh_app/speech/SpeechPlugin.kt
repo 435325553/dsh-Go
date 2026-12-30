@@ -278,7 +278,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         c.bargeIn = bargeIn
         c.pause = pause
         runCatching { audio?.mode = AudioManager.MODE_IN_COMMUNICATION }
-        requestCallFocus()
+        requestCallFocus(c)
         route()
         if (!c.start()) {
             endCall()
@@ -330,7 +330,7 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         }
     }
 
-    private fun requestCallFocus() {
+    private fun requestCallFocus(owner: CallCapture) {
         val am = audio ?: return
         abandonCallFocus()
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
@@ -340,11 +340,15 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build(),
             )
-            .setOnAudioFocusChangeListener { /* Keep call alive across transient prompts; Capture reports real mic loss. */ }
+            .setOnAudioFocusChangeListener { change ->
+                // Transient prompts need not end a call. Keep the numeric signal for diagnostics.
+                send("callAudioFocus", "code" to change, owner = owner)
+            }
             .build()
         if (runCatching { am.requestAudioFocus(request) }.getOrNull() == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             callFocus = request
         } else {
+            send("callAudioFocus", "code" to AudioManager.AUDIOFOCUS_REQUEST_FAILED, owner = owner)
             runCatching { am.abandonAudioFocusRequest(request) }
         }
     }
@@ -366,6 +370,8 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         override fun onUtterance(wav: ByteArray, ms: Int) = send("utterance", "wav" to wav, "ms" to ms)
 
         override fun onLevel(value: Double) = send("micLevel", "value" to value)
+
+        override fun onSilenced(silenced: Boolean) = send("callMicSilenced", "silenced" to silenced, owner = capture)
 
         override fun onError(reason: String) = send("callError", "reason" to reason)
     }
@@ -423,11 +429,13 @@ class SpeechPlugin : FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandl
         runCatching { am.mode = AudioManager.MODE_NORMAL }
     }
 
-    private fun send(type: String, vararg fields: Pair<String, Any?>) {
+    private fun send(type: String, vararg fields: Pair<String, Any?>, owner: CallCapture? = null) {
         val args = HashMap<String, Any?>()
         args["type"] = type
         for ((k, v) in fields) args[k] = v
-        main.post { runCatching { methods.invokeMethod("event", args) } }
+        main.post {
+            if (owner == null || capture === owner) runCatching { methods.invokeMethod("event", args) }
+        }
     }
 
     companion object {

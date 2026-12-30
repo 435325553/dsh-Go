@@ -27,6 +27,7 @@ import '../safe_mode/safe_mode_card.dart';
 import '../safe_mode/safe_mode_settings.dart';
 import '../settings/background_guide_page.dart';
 import '../settings/diagnostics_page.dart';
+import '../settings/direct_engine_settings.dart' show tawcFailureHint;
 import '../settings/settings_widgets.dart';
 import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
@@ -126,6 +127,7 @@ class EngineScreen extends ConsumerWidget {
     final guest = ref.watch(androidSystemFeaturesProvider);
     final view = EngineStatusView.of(state);
     final settings = ref.watch(settingsProvider);
+    final restoreRemote = !ref.watch(activeHostProvider).isLocal && ref.watch(remoteAutoConnectProvider);
     final colors = DshColors.of(context);
     final logHeight = (MediaQuery.sizeOf(context).height * 0.42).clamp(260.0, 520.0);
     final failureCard = EngineFailureCard.visibleFor(status);
@@ -196,12 +198,13 @@ class EngineScreen extends ConsumerWidget {
                 if (tawcFallback && (status.phase == RuntimePhase.running || retryTawc))
                   SettingsTile(
                     title: retryTawc ? l10n.phoneFailureRetryWithTawcroot : l10n.phoneLaunchCompatible,
-                    subtitle: retryTawc ? l10n.phoneTawcLaunchFailed : l10n.phoneTawcFailedHint,
+                    subtitle: tawcFailureHint(l10n, status, brief: retryTawc),
                     onTap: retryTawc ? () => unawaited(SafeModeActions.retryWithTawcroot(context)) : null,
                   ),
                 SettingsSwitchTile(
                   spot: Spots.autoStart,
-                  value: settings.autoStartLocal,
+                  subtitle: restoreRemote && !settings.autoStartLocalExplicit ? l10n.phoneRemoteAutoStartHint : null,
+                  value: settings.startsLocalOnLaunch(remote: restoreRemote),
                   onChanged: (v) => unawaited(ref.read(settingsProvider.notifier).setAutoStartLocal(v)),
                 ),
                 if (ref.watch(operatingSystemProvider) == 'android')

@@ -1,5 +1,15 @@
 # Troubleshooting
 
+## Android reports a missing certificate or shows a security warning
+
+Pause the installation and note the exact warning and APK filename. Keep your existing installation while investigating. Uninstalling removes local data.
+
+Find the matching version on the project’s [GitHub Releases](https://github.com/ccch1mneyyy/dsh-go/releases) page. Download the APK for your device and `SHA256SUMS` from that release. Use a file manager that can calculate SHA-256 and compare the result with the entry for the exact filename. Download the file again if the values differ. If they match but Android still blocks installation, keep security protections on and report the device, OS version, download source and warning. Matching checksums only confirm that the files match.
+
+## Why did a short message use so many tokens?
+
+The model may also read conversation history, system instructions and tool results. Check **Context** in chat details and **Usage** for input, cache hits and output. Start a new chat for a separate task or use `/compact` to condense the current conversation. Check your provider’s bill for actual charges.
+
 ## Messages won't send, or no reply comes
 
 Check the host status at the bottom of the chat list:
@@ -44,6 +54,8 @@ When using Computer Use over DSH Remote, you may need to confirm access to an ap
 
 ### Input-method or keyboard problems
 
+If the candidate window stays at one edge while typing Pinyin with a physical keyboard, try the on-screen keyboard. Include the input method name and version in your report, and tell us whether the candidates follow the cursor with the on-screen keyboard.
+
 - After reproducing the issue, tap **Capture recent events** under **System input-method diagnostics** and confirm the native prompt. It only reuses an already connected Shizuku, Sui, wireless-debugging or Root channel (configure one via **Phone-control permissions (optional)** if needed) and never requests permissions automatically or touches text inputs.
 - Runs a one-time bounded read of the last 2 minutes (up to 64 show/hide or input-connection-closed events from this app), excluding typed text, candidates and raw logs (some systems return 0 matches; 0 doesn't prove the keyboard is healthy). Backgrounding, leaving Diagnostics or clearing cancels it.
 - Results stay in memory and are included only when you tap **Let the AI read diagnostics** or export manually (never in automatic snapshots); clear anytime or restart to drop them (exported files cannot be retracted).
@@ -51,6 +63,8 @@ When using Computer Use over DSH Remote, you may need to confirm access to an ap
 ### The chat screen flickers on Android
 
 Check whether it happens while scrolling, while a reply is appearing, or when the screen is still. In [Performance settings](dshgo://open/performance), temporarily set **Refresh rate** to **System** and compare the same screen. This setting changes the refresh rate the app requests. It leaves display brightness alone. You can restore your previous setting after the test. If you report the issue, include the device model, OS and app versions, and what changed.
+
+If you only see flicker at low brightness, keep the same page and brightness, restore your previous refresh rate setting and try **Light** mode separately. Note which change helped and whether the flicker appears in a screen recording.
 
 ## The engine stops in the background, or notifications don't arrive
 

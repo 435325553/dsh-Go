@@ -900,6 +900,7 @@ internal object PetOverlay {
             bubble != null, machine.holding,
             blocked = dragging || askView != null || menuView != null,
             calm = machine.last?.active != true, lastCallAt = machine.lastCallAt, now = t,
+            autoTuck = machine.last?.autoTuck != false,
         )
         // A bubble while she is tucked or still sliding (out after a tap, in on her own): at rest at
         // once, so it is placed against her and shows in this same turn, not after the slide's poll.

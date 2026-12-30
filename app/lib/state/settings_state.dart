@@ -66,6 +66,9 @@ class AppSettings {
   /// A stored user choice. Policy defaults never create this preference.
   final bool autoStartLocalExplicit;
 
+  /// The implicit setting follows the startup host. An explicit choice applies to every launch.
+  bool startsLocalOnLaunch({required bool remote}) => autoStartLocal && (!remote || autoStartLocalExplicit);
+
   /// Android only. Leaving the app visible in Recents keeps its local engine.
   final bool stopOnTaskRemoval;
 

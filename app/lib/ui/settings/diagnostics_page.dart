@@ -556,7 +556,7 @@ class RuntimeLaunchFacts extends StatelessWidget {
               'migrationFailed' => l10n.phoneDirectMigrationFailed,
               'directFailed' => l10n.phoneDirectLaunchFailed,
               'directSyscallFilter' => l10n.phoneDirectSyscallFilter,
-              'tawcrootFailed' => l10n.phoneTawcLaunchFailed,
+              'tawcrootFailed' => tawcFailureHint(l10n, status, brief: true),
               'tawcrootUnsupported' => l10n.phoneTawcUnsupported,
               'tawcrootNotBundled' || 'tawcrootApiTooOld' => l10n.phoneTawcUnavailable,
               'safeRecovery' => l10n.phoneSafeMode,

@@ -695,5 +695,8 @@
   "chatJumpToReplyStartHint": "When you’re following the chat at the bottom, jump to the first visible reply after the turn ends. Scroll up to keep your place.",
   "chatTranslateNewReplies": "Auto-translate new replies",
   "chatTranslateNewRepliesHint": "Send new reply text to the host’s translation service until you leave this chat.",
-  "chatTranslateNewRepliesOff": "Stop auto-translation"
+  "chatTranslateNewRepliesOff": "Stop auto-translation",
+  "chatSaveAs": "Save as…",
+  "chatMediaOnly": "Images, audio and video only",
+  "chatCommandViewSummary": "View compaction summary"
 }

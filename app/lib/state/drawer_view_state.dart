@@ -954,6 +954,32 @@ final class FilteredBlock extends DrawerBlock {
   final DrawerFilter filter;
 }
 
+/// Unread belongs to the version shown in the workspace. A different
+/// version may still need attention, so active and pending filters continue
+/// to choose a representative from their own matches.
+Iterable<SessionSummary> drawerRowsForFilter(
+  List<SessionSummary> sessions,
+  DrawerFilter filter, {
+  ReplyVersionsState? versions,
+  Map<String, PendingKind> pending = const {},
+  Set<String> unread = const {},
+}) {
+  bool matches(SessionSummary s) => switch (filter) {
+    DrawerFilter.running => s.running,
+    DrawerFilter.pending => pending.containsKey(s.sessionId),
+    DrawerFilter.unread => unread.contains(s.sessionId),
+    DrawerFilter.completed => !s.running && !s.blank && !pending.containsKey(s.sessionId),
+    DrawerFilter.untitled => isUntitledChat(s),
+    DrawerFilter.all => true,
+  };
+  if (filter == DrawerFilter.unread) {
+    if (unread.isEmpty) return const [];
+    return (versions?.collapse(sessions) ?? sessions).where(matches);
+  }
+  final eligible = filter == DrawerFilter.all ? sessions : sessions.where(matches).toList();
+  return versions?.collapse(eligible) ?? eligible;
+}
+
 /// The drawer list as blocks. Every conversation shows once: in its folder
 /// if it has one, else under 置顶 if pinned, else under its day.
 List<DrawerBlock> drawerBlocks({
@@ -975,18 +1001,8 @@ List<DrawerBlock> drawerBlocks({
 }) {
   DateTime keyOf(SessionSummary s) =>
       view.sort == DrawerSort.created ? (createdAt[s.sessionId] ?? s.updatedAt) : s.updatedAt;
-  bool matches(SessionSummary s) => switch (filter) {
-    DrawerFilter.running => s.running,
-    DrawerFilter.pending => pending.containsKey(s.sessionId),
-    DrawerFilter.unread => unread.contains(s.sessionId),
-    DrawerFilter.completed => !s.running && !s.blank && !pending.containsKey(s.sessionId),
-    DrawerFilter.untitled => isUntitledChat(s),
-    DrawerFilter.all => true,
-  };
-  // Workspace and status decide eligibility before the last selected branch
-  // can represent its group. Never fold the inventory shared with search.
-  final eligible = filter == DrawerFilter.all ? sessions : sessions.where(matches).toList();
-  final sorted = [...(versions?.collapse(eligible) ?? eligible)]
+  final rows = drawerRowsForFilter(sessions, filter, versions: versions, pending: pending, unread: unread);
+  final sorted = [...rows]
     ..sort((a, b) {
       final byKey = keyOf(b).compareTo(keyOf(a));
       return byKey != 0 ? byKey : a.sessionId.compareTo(b.sessionId);

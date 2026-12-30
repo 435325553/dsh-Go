@@ -58,6 +58,8 @@ const diagnosticVoiceStages = {
   'error',
   'call_started',
   'capture_started',
+  'call_mic_silenced',
+  'call_audio_focus',
   'utterance_ready',
   'recognizing',
   'recognized',

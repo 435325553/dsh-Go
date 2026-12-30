@@ -244,6 +244,24 @@ class CompanionFloatPolicyTest {
         assertFalse(at(70_000, blocked = true)) // A drag, the bar or the menu.
     }
 
+    @Test fun disablingIdleTuckStillAllowsFlingTouchAndBubble() {
+        val tuck = CompanionTuck(30_000)
+        val old = PetPush.fromMap(emptyMap<String, Any>(), 0)
+        val visible = PetPush.fromMap(mapOf("autoTuck" to false), 0)
+        fun want(push: PetPush, bubble: Boolean = false) = tuck.wanted(
+            bubble, held = false, blocked = false, calm = true, lastCallAt = 0, now = 60_000, autoTuck = push.autoTuck,
+        )
+        assertTrue(want(old))
+        assertFalse(want(visible))
+        tuck.putAway(null)
+        assertTrue(want(visible))
+        tuck.letGo()
+        assertFalse(want(visible))
+        tuck.putAway(null)
+        assertFalse(want(visible, bubble = true))
+        assertFalse(want(visible))
+    }
+
     @Test fun putAwayByHandTakesHerReplyAlongButNotTheNextOne() {
         val tuck = CompanionTuck(30_000)
         fun want(bubble: Boolean = false) = tuck.wanted(bubble, held = false, blocked = false,

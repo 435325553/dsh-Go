@@ -8,6 +8,18 @@ class TawcFallbackAttributionTest {
     private fun classify(lines: List<String>, ready: Long? = null, code: Int = 1) =
         CrashClassifier.classify(code, ready, 50_000, 123, lines, safeMode = false, directEngine = false)
 
+    @Test fun aTawcExitOnlyAppliesToFallbackForThatFailedRuntime() {
+        val observed = TawcrootLaunch.Exit("r17", 159)
+        val choice = DirectLaunch.Preference(true, true, "r17", "r17")
+        assertEquals(159, observed.forFallback(choice, TawcrootLaunch.FAILED))
+        assertNull(observed.copy(code = -1).forFallback(choice, TawcrootLaunch.FAILED))
+        assertNull(observed.forFallback(choice.copy(failedRuntime = null), TawcrootLaunch.FAILED))
+        assertNull(observed.forFallback(choice.copy(runtime = "r18", failedRuntime = "r18"), TawcrootLaunch.FAILED))
+        assertNull(observed.forFallback(choice, DirectLaunch.FAILED))
+        assertNull(observed.forFallback(choice, "safeRecovery"))
+        assertNull(observed.forFallback(choice, null))
+    }
+
     @Test fun preLaunchCommonErrorsNeverBlameTawcroot() {
         val stalePid = IllegalStateException("cannot remove stale runtime pid file")
         val cleanupLeft = IllegalStateException("runtime cleanup incomplete; stop the engine and retry")

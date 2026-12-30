@@ -248,6 +248,69 @@ void main() {
     ]);
   });
 
+  test('system capture pauses and focus changes stay distinct from mute and hangup', () async {
+    final rig = _Rig(background: true);
+    addTearDown(rig.call.dispose);
+    const channel = MethodChannel('test/call-policy');
+    final native = SpeechAudio(channel);
+    addTearDown(native.dispose);
+    final sub = native.events.listen(rig.audio.emit);
+    addTearDown(sub.cancel);
+    const diag = MethodChannel('dsh/diagnostics');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final changes = <(String, int)>[];
+    messenger.setMockMethodCallHandler(diag, (call) async {
+      final args = call.arguments as Map;
+      if (args['stage'] == 'call_mic_silenced' || args['stage'] == 'call_audio_focus') {
+        changes.add((args['stage'] as String, args['code'] as int));
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(diag, null));
+
+    Future<void> emit(Map<String, Object> state) async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(MethodCall('event', state)),
+        (_) {},
+      );
+      await pumpEventQueue();
+    }
+
+    await rig.call.start();
+    rig.call.backgrounded();
+    await emit({'type': 'callAudioFocus', 'code': -2});
+    expect(rig.call.micSilenced, isFalse);
+    await emit({'type': 'callMicSilenced', 'silenced': true});
+    await emit({'type': 'callMicSilenced', 'silenced': true});
+    rig.audio.emit(const MicLevel(0.7));
+    expect(rig.call.micSilenced, isTrue);
+    expect(rig.call.micLevel, 0);
+    expect(rig.call.muted, isFalse);
+    expect(rig.call.phase, CallPhase.listening);
+    rig.call.setMuted(true);
+    await emit({'type': 'callMicSilenced', 'silenced': false});
+    await emit({'type': 'callAudioFocus', 'code': 1});
+    expect(rig.call.micSilenced, isFalse);
+    expect(rig.call.muted, isTrue);
+    rig.call.setMuted(false);
+    await rig.say();
+    expect(rig.conversation.sent.single, endsWith('今天天气怎么样'));
+
+    rig.audio.emit(const CallMicSilenced(true));
+    rig.call.hangUp();
+    await emit({'type': 'callMicSilenced', 'silenced': true});
+    expect(rig.call.micSilenced, isFalse);
+    expect(rig.call.ended, CallEnd.hungUp);
+    expect(changes, [
+      ('call_audio_focus', -2),
+      ('call_mic_silenced', 1),
+      ('call_mic_silenced', 0),
+      ('call_audio_focus', 1),
+      ('call_mic_silenced', 1),
+    ]);
+  });
+
   test('call end diagnostics distinguish user actions, task removal and page disposal', () async {
     const channel = MethodChannel('dsh/diagnostics');
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

@@ -79,6 +79,28 @@ void main() {
     }
   });
 
+  testWidgets('a foldable can keep the list or the detail beside the chat at 813dp', (tester) async {
+    SharedPreferences.setMockInitialValues({'layout_compact_columns': true});
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await container.read(layoutPrefsProvider.notifier).setPanelOpen(false);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await _pumpHome(tester, size: const Size(813, 819), prefs: container.read(layoutPrefsProvider));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SessionsDrawer), findsOneWidget);
+    expect(tester.getRect(find.byType(SessionsDrawer)).width, _near(320));
+    expect(_key(tester, 'chat-menu').left, _near(332));
+    await tester.tap(find.byKey(const ValueKey('chat-panel-key')));
+    await pumpFrames(tester, 12);
+    expect(find.byKey(const ValueKey('rail-menu')), findsOneWidget);
+    expect(tester.getRect(find.byType(SessionDetailPage)), const Rect.fromLTWH(468, 0, 345, 819));
+    await tester.tap(find.byKey(const ValueKey('panel-collapse')));
+    await pumpFrames(tester, 12);
+    expect(_key(tester, 'chat-menu').left, _near(332));
+    expect(tester.takeException(), isNull);
+  });
+
   group('1280 × 800, 对话详情 beside the chat', () {
     testWidgets('rail keys on the header line and the composer line', (tester) async {
       await _pumpHome(tester);
@@ -240,6 +262,32 @@ void main() {
       await pumpFrames(tester, 8);
       expect(_key(tester, 'detail-sheet').top, _near(statusBar + 12));
       semantics.dispose();
+    });
+
+    testWidgets('unfolding a compact layout promotes the sheet only after the detail fits', (tester) async {
+      await _pumpHome(
+        tester,
+        size: _medium,
+        prefs: const LayoutPrefs(loaded: true, panelOpen: false, compactColumns: true),
+      );
+      SessionDetailPage.open(tester.element(find.byType(ChatScreen)), 's1', tab: SessionTab.changes);
+      await pumpFrames(tester, 8);
+      expect(find.byType(DetailSheetScope), findsOneWidget);
+      final dialog = showDialog<void>(
+        context: tester.element(find.byType(DetailSheetScope)),
+        builder: (_) => const AlertDialog(title: Text('Above the detail')),
+      );
+      await pumpFrames(tester, 5);
+      useWindow(tester, const Size(813, 819));
+      await pumpFrames(tester, 10);
+      expect(find.text('Above the detail'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Above the detail'))).pop();
+      await dialog;
+      await pumpFrames(tester, 8);
+      expect(find.byType(DetailSheetScope), findsNothing);
+      final tabs = tester.widget<GlassSegments>(find.byType(GlassSegments));
+      expect(tabs.labels[tabs.controller.index], '改动');
+      expect(tester.getRect(find.byType(SessionDetailPage)).right, _near(813));
     });
 
     testWidgets('turned wide, the sheet becomes the panel, same tab', (tester) async {

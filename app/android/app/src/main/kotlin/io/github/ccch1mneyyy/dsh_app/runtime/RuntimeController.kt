@@ -90,6 +90,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     internal val isInitialProbeReady: Boolean get() = initialProbe.isReady
     @Volatile private var process: DshProcess? = null
     @Volatile private var lastLaunch: LaunchDiagnostics? = null
+    @Volatile private var tawcExit: TawcrootLaunch.Exit? = null
     /** The start in progress is turning PRoot's fake hard links into real files (see [L2sMigration]). */
     @Volatile private var tidyingFiles = false
 
@@ -210,6 +211,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         }
         val direct = directEngine()
         val tawc = tawcEngine()
+        val launch = lastLaunch
         return mapOf(
             "abi" to (runCatching { manifest.abi }.getOrNull() ?: Build.SUPPORTED_ABIS.firstOrNull()),
             "bundledVersion" to runCatching { manifest.runtimeVersion }.getOrNull(),
@@ -241,19 +243,20 @@ class RuntimeController private constructor(private val app: Context) : DshProce
             "directEngineEnabled" to direct.enabled,
             "directEngineAvailable" to direct.available,
             "directEngineActive" to (process?.executionMode == "direct"),
-            "directEngineFallbackReason" to lastLaunch?.fallbackReason?.let { reason ->
+            "directEngineFallbackReason" to launch?.fallbackReason?.let { reason ->
                 if (reason == DirectLaunch.FAILED && prefs.getBoolean(K_DIRECT_FILTERED, false)) "directSyscallFilter"
                 else reason
             },
+            "tawcFallbackExitCode" to tawcExit?.forFallback(tawc, launch?.fallbackReason),
             "tawcEngineEnabled" to tawc.enabled,
             "tawcEngineAvailable" to tawc.available,
             "tawcEngineActive" to (process?.executionMode == "tawcroot"),
             "tawcRecoveryAvailable" to (failure?.prootCompatibilityFailure == true && !currentModeSafe() &&
                 tawc.saved != true && tawc.available),
             "currentExecutionMode" to process?.executionMode,
-            "launchSelectedMode" to lastLaunch?.selectedMode,
-            "launchSpawned" to (lastLaunch?.spawned == true),
-            "launchFailureReason" to lastLaunch?.failureReason,
+            "launchSelectedMode" to launch?.selectedMode,
+            "launchSpawned" to (launch?.spawned == true),
+            "launchFailureReason" to launch?.failureReason,
             "lastAutoRestart" to lastAutoRestart,
             "tidyingFiles" to tidyingFiles,
         )
@@ -333,6 +336,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
     @Synchronized fun setTawcEngine(enabled: Boolean) {
         check(process == null && phase !in setOf(Phase.STARTING, Phase.RUNNING, Phase.STOPPING, Phase.INSTALLING) && !resetting) { "stop the engine before changing its launch method" }
         check(!enabled || tawcEngineUnavailable() == null) { "this build does not include tawcroot" }
+        tawcExit = null
         val edit = prefs.edit().putBoolean(K_TAWC_ENGINE, enabled).remove(K_TAWC_FAILED)
         if (enabled) edit.putBoolean(K_DIRECT_ENGINE, false)
         edit.apply()
@@ -923,6 +927,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                         // onExit (through awaitExit) already took it.
                         val runtime = manifest.runtimeVersion
                         if (prefs.getString(K_TAWC_FAILED, null) != runtime) {
+                            tawcExit = null
                             prefs.edit().putString(K_TAWC_FAILED, runtime).apply()
                             log("[dsh-app] tawcroot launch failed (${e.message ?: e.javaClass.simpleName}); starting again with compatible launch", "system")
                             error = null
@@ -1030,6 +1035,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 val cleanup = DshProcess(app, manifest, installer.rootfs, this).reapStrays()
                 check(cleanup.complete) { "runtime stop incomplete; retry reset after cleanup" }
                 lastLaunch = null
+                tawcExit = null
                 try {
                     check(runtimeLogs.pauseDisk()) { "log reset pause timed out" }
                     safShare.withRootMutation { installer.reset(keep.flatMap { it.paths }) }
@@ -1461,6 +1467,7 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 SafePolicy.tawcLaunchFailed(f, source.tawc, source.tawcLaunchAttempted, source.startupTokenTimedOut)) {
                 // tawcroot never got DSH up: PRoot from now on with this runtime, no failure card,
                 // no strike. A new runtime, or turning tawcroot on again, gives it another try.
+                tawcExit = TawcrootLaunch.Exit(manifest.runtimeVersion, code)
                 prefs.edit().putString(K_TAWC_FAILED, manifest.runtimeVersion).apply()
                 log("[dsh-app] tawcroot launch failed (exit $code${source.startupError?.let { ": $it" } ?: ""}); starting again with compatible launch", "system")
                 // A startup deadline already published its card and STOPPING: this retry replaces both.

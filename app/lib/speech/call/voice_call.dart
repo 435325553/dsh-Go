@@ -169,6 +169,7 @@ class VoiceCallController extends ChangeNotifier {
   CallPhase _phase = CallPhase.starting;
   CallEnd? _ended;
   bool _muted = false;
+  bool _micSilenced = false;
   bool _speaker = true;
   bool _backgroundWanted = false;
   bool _backgroundActive = false;
@@ -237,9 +238,10 @@ class VoiceCallController extends ChangeNotifier {
   CallPhase get phase => _phase;
   CallEnd? get ended => _ended;
   bool get muted => _muted;
+  bool get micSilenced => _micSilenced;
   bool get speaker => _speaker;
   bool get backgroundActive => _backgroundActive;
-  double get micLevel => _micLevel;
+  double get micLevel => _micSilenced ? 0 : _micLevel;
   double get voiceLevel => _voiceLevel;
 
   /// What the person is saying now (live), else what they said last (recognized).
@@ -450,6 +452,14 @@ class VoiceCallController extends ChangeNotifier {
         unawaited(_recognize(wav, duration));
       case CallError(:final reason):
         _end(reason == 'background' ? CallEnd.background : CallEnd.failed);
+      case CallMicSilenced(:final silenced):
+        if (_micSilenced == silenced) return;
+        _micSilenced = silenced;
+        _micLevel = 0;
+        unawaited(const DiagnosticsChannel().recordVoiceStage('call_mic_silenced', code: silenced ? 1 : 0));
+        notifyListeners();
+      case CallAudioFocus(:final code):
+        unawaited(const DiagnosticsChannel().recordVoiceStage('call_audio_focus', code: code));
       case CallBackgroundEvent(:final active):
         _nativeBackground = active;
         _backgroundActive = _backgroundWanted && active;
@@ -925,6 +935,7 @@ class VoiceCallController extends ChangeNotifier {
     _speakerRequest++;
     _backgroundRequest++;
     _backgroundActive = false;
+    _micSilenced = false;
     _nativeBackground = null;
     unawaited(const DiagnosticsChannel().recordVoiceStage('call_ended', code: source?.code ?? why.index));
     _ended = why;

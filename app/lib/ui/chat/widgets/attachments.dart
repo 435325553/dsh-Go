@@ -7,7 +7,7 @@ import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
 import '../../../media/gallery.dart' show imageProviderBytes;
 import '../../../state/attachments.dart';
-import '../../../state/draft_store.dart' show ChatDraftOwner;
+import '../../../state/draft_store.dart' show ChatDraftOwner, chatDraftOwnerProvider;
 import '../../common/app_sheet.dart';
 import '../../common/edge_fade.dart';
 import '../../common/pressable.dart';
@@ -282,16 +282,13 @@ class _Removable extends StatelessWidget {
   }
 }
 
-/// A sent picture kept somewhere (a DSH session, an external agent's
-/// conversation): [watch] follows its bytes while shown, [read] fetches them
-/// for the viewer; [tag] is its hero tag.
+/// A sent picture whose thumbnail and viewer share the same byte source.
 typedef HeldPicture = ({
   String tag,
   String? name,
   int? width,
   int? height,
-  AsyncValue<Uint8List?> Function(WidgetRef ref) watch,
-  Future<Uint8List?> Function(ProviderContainer container) read,
+  FutureProvider<Uint8List?> provider,
 });
 
 /// Attachments of one user message, right-aligned above its bubble: local
@@ -346,8 +343,7 @@ class SentAttachments extends StatelessWidget {
         name: image.name,
         width: image.width,
         height: image.height,
-        watch: (ref) => ref.watch(provider),
-        read: (container) => container.read(provider.future),
+        provider: provider,
       );
     }
 
@@ -450,7 +446,7 @@ class _HeldImage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final attachment = pictures[index];
-    final bytes = attachment.watch(ref);
+    final bytes = ref.watch(attachment.provider);
     final w = attachment.width, h = attachment.height;
     final aspect = (w != null && h != null && h > 0) ? w / h : 1.0;
     final box = single ? null : const Size.square(88);
@@ -459,12 +455,20 @@ class _HeldImage extends ConsumerWidget {
       // The bubble may unmount while the viewer is open. Its lazy pages must
       // read through the captured container, never a disposed WidgetRef.
       final container = ProviderScope.containerOf(context, listen: false);
+      final owner = container.read(chatDraftOwnerProvider);
+      bool current() => container.read(chatDraftOwnerProvider) == owner;
       final gallery = [
         for (final image in pictures)
           ViewerImage.lazy(
             name: image.name ?? '',
             heroTag: image.tag,
-            load: () async => MemoryImage((await image.read(container))!),
+            load: () async {
+              if (!current()) throw StateError(appL10n.pluginsOperationHostChanged);
+              return MemoryImage((await container.read(image.provider.future))!);
+            },
+            onRetry: () {
+              if (current() && !container.read(image.provider).isLoading) container.invalidate(image.provider);
+            },
           ),
       ];
       openAttachmentGallery(context, gallery, initialPage: index);
@@ -686,15 +690,33 @@ class _ImageViewerState extends State<_ImageViewer> {
     await showImageActions(context, image: image, load: () => _bytes(index), name: name.isEmpty ? null : name);
   }
 
-  Widget _placeholder(int index, {bool failed = false}) => Center(
-    child: failed
-        ? Icon(AppIcons.imageBroken, key: ValueKey('attachment-gallery-error-$index'), size: 36, color: Colors.white54)
-        : const CircularProgressIndicator(color: Colors.white70),
-  );
+  Widget _placeholder(int index, {bool failed = false}) {
+    if (!failed) return const Center(child: CircularProgressIndicator(color: Colors.white70));
+    final retry = widget.images[index].onRetry;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.imageBroken, key: ValueKey('attachment-gallery-error-$index'), size: 36, color: Colors.white54),
+          if (retry != null)
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              onPressed: () {
+                retry();
+                setState(() { _loads.remove(index); });
+              },
+              child: Text(context.l10n.commonRetry),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _picture(BuildContext context, int index) {
+    final source = _image(index);
     Widget picture = FutureBuilder<ImageProvider>(
-      future: _image(index),
+      key: ObjectKey(source),
+      future: source,
       initialData: widget.images[index].image,
       builder: (context, snapshot) {
         if (snapshot.hasError) return _placeholder(index, failed: true);

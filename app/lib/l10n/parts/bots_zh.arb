@@ -1106,10 +1106,21 @@
   "botsPetMotionReaction": "触摸回应",
   "botsPetMotionDrag": "拖动",
   "botsPetMotionFailed": "动作加载失败",
+  "botsPetAutoTuck": "闲着时自动收边",
+  "botsPetAutoTuckHint": "宠物或伙伴空闲 30 秒后会缩到屏幕边缘。关闭后仍可手动甩到边上。",
   "botsBatchTooLarge": "附件合计超过主机上限 {size}，已跳过多出的附件。",
   "@botsBatchTooLarge": {
     "placeholders": {
       "size": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPetFollowHost": "跟随主机选择宠物",
+  "botsPetFollowHostHint": "当前主机在 ui.json 中指定的宠物已安装时才会跟随。手动选择会关闭跟随。当前 pet.id 为 {id}。",
+  "@botsPetFollowHostHint": {
+    "placeholders": {
+      "id": {
         "type": "String"
       }
     }

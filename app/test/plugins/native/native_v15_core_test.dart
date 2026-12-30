@@ -269,6 +269,18 @@ void main() {
       expect(issues, hasLength(4));
     });
 
+    test('a regular panel on a v1.5 bridge negotiates session parameters without declaring a device capability', () async {
+      final bridge = FakeBridge(_v15Contributions([_v15Plugin('handoff')]));
+      final container = ProviderContainer(
+        overrides: [...nativeOverrides(bridge), nativeLocaleProvider.overrideWithValue('zh-CN')],
+      );
+      addTearDown(container.dispose);
+      container.listen(nativeCapabilityDiscoveryProvider, (_, _) {});
+      await container.read(nativeRawContributionsProvider.future);
+      await container.read(nativeCapabilityDiscoveryProvider.future);
+      expect(container.read(nativeCapsProvider).features, contains('open-params'));
+    });
+
     test('capability discovery toggles canvas by WebView availability on v1.5 bridge', () async {
       debugNativeCanvasWebView = false;
       final bridge = FakeBridge(_v15Contributions([_v15Plugin('p', capabilities: ['canvas', 'hooks'])]));

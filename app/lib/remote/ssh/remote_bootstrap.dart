@@ -435,6 +435,7 @@ fi''');
     }
     final command = _windows && _defaultCommand ? r'"$DSHAPP_BIN" web' : launchCommand;
     // Keep custom launch commands and SSH hosts without an installed agent host independent.
+    // The first web flag ends launcher option parsing. Only the launcher accepts --patch.
     final hive = _defaultCommand && joinHive;
     if (hive) {
       b.writeln('set --');
@@ -449,7 +450,7 @@ fi''');
       ..writeln('NO_COLOR=1; export NO_COLOR')
       ..writeln('N=""; if command -v nohup >/dev/null 2>&1; then N=nohup; fi')
       ..writeln(
-        '\$N $command --host 127.0.0.1 --port 0 --no-open${hive ? r' "$@"' : ''} </dev/null >>"\$D/web.log" 2>&1 &',
+        '\$N $command${hive ? r' "$@"' : ''} --host 127.0.0.1 --port 0 --no-open </dev/null >>"\$D/web.log" 2>&1 &',
       )
       ..writeln('P=\$!')
       ..writeln('_st "\$P" > "\$D/web.st"')

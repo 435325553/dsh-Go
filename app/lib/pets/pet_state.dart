@@ -320,6 +320,7 @@ class PetState {
     this.overlayOpacity = 100,
     this.fade = true,
     this.animateIdle = false,
+    this.autoTuck = true,
     this.alertSound = true,
     this.alertHaptics = true,
   });
@@ -367,6 +368,7 @@ class PetState {
   /// 「闲着时变淡」 (the overlay's dimming).
   final bool fade;
   final bool animateIdle;
+  final bool autoTuck;
 
   /// The app's 声音 / 触感: whether the floating pet's result bubble, standing
   /// in for its quieted notification, may ring and buzz.
@@ -391,6 +393,7 @@ class PetState {
     'overlayOpacity': overlayOpacity,
     'fade': fade,
     'animateIdle': animateIdle,
+    'autoTuck': autoTuck,
     'alertSound': alertSound,
     'alertHaptics': alertHaptics,
   };
@@ -414,6 +417,7 @@ class PetState {
       other.overlayOpacity == overlayOpacity &&
       other.fade == fade &&
       other.animateIdle == animateIdle &&
+      other.autoTuck == autoTuck &&
       other.alertSound == alertSound &&
       other.alertHaptics == alertHaptics;
 
@@ -435,6 +439,7 @@ class PetState {
     overlayOpacity,
     fade,
     animateIdle,
+    autoTuck,
     alertSound,
     alertHaptics,
   );

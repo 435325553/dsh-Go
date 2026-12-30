@@ -319,8 +319,7 @@ class _AgentChatListState extends ConsumerState<AgentChatList> {
             name: image.name,
             width: image.width,
             height: image.height,
-            watch: (ref) => ref.watch(agentImageProvider((session, image.id))),
-            read: (container) => container.read(agentImageProvider((session, image.id)).future),
+            provider: agentImageProvider((session, image.id)),
           ),
       ],
     );

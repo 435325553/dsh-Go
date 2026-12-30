@@ -173,11 +173,14 @@ dsh() {
       }
 
       final without = await launch();
-      expect(without, isNot(contains('--patch')));
+      expect(without, ['web', '--host', '127.0.0.1', '--port', '0', '--no-open']);
       File('${home.path}/.dsh-go/agents/dsh/hive.yml').createSync(recursive: true);
       final withPatch = await launch();
-      expect(withPatch.take(without.length), without);
-      expect(withPatch.skip(without.length), ['--patch', endsWith('/.dsh-go/agents/dsh/hive.yml')]);
+      expect(withPatch, ['web', '--patch', endsWith('/.dsh-go/agents/dsh/hive.yml'), ...without.skip(1)]);
+      expect(
+        RemoteDshBootstrap(_WindowsShell(), joinHive: true).startScript(),
+        contains(r'"$DSHAPP_BIN" web "$@" --host 127.0.0.1 --port 0 --no-open'),
+      );
       expect(RemoteDshBootstrap(shell).startScript(), isNot(contains('hive.yml')));
       expect(
         RemoteDshBootstrap(shell, joinHive: true, launchCommand: 'custom').startScript(),

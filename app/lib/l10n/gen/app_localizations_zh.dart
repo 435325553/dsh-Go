@@ -6080,8 +6080,22 @@ class L10nZh extends L10n {
   String get botsPetMotionFailed => '动作加载失败';
 
   @override
+  String get botsPetAutoTuck => '闲着时自动收边';
+
+  @override
+  String get botsPetAutoTuckHint => '宠物或伙伴空闲 30 秒后会缩到屏幕边缘。关闭后仍可手动甩到边上。';
+
+  @override
   String botsBatchTooLarge(String size) {
     return '附件合计超过主机上限 $size，已跳过多出的附件。';
+  }
+
+  @override
+  String get botsPetFollowHost => '跟随主机选择宠物';
+
+  @override
+  String botsPetFollowHostHint(String id) {
+    return '当前主机在 ui.json 中指定的宠物已安装时才会跟随。手动选择会关闭跟随。当前 pet.id 为 $id。';
   }
 
   @override
@@ -8171,6 +8185,15 @@ class L10nZh extends L10n {
 
   @override
   String get chatTranslateNewRepliesOff => '停止自动翻译';
+
+  @override
+  String get chatSaveAs => '另存为…';
+
+  @override
+  String get chatMediaOnly => '只看图片、音频和视频';
+
+  @override
+  String get chatCommandViewSummary => '查看压缩摘要';
 
   @override
   String get commonCancel => '取消';
@@ -18023,6 +18046,12 @@ class L10nZh extends L10n {
   String get hubSessionSearchLoadedEmpty => '已加载的提问和回复中没有匹配项。';
 
   @override
+  String get hubCompactColumns => '小屏并排布局';
+
+  @override
+  String get hubCompactColumnsHint => '折叠屏展开或使用小平板时，空间够就常驻对话列表。打开右侧详情时，列表可能收成一列图标。';
+
+  @override
   String get iosSaveToFiles => '存到「文件」';
 
   @override
@@ -22915,6 +22944,9 @@ class L10nZh extends L10n {
 
   @override
   String get phoneViewportDeviceLandscape => '主屏比例横屏';
+
+  @override
+  String get phoneRemoteAutoStartHint => '恢复远程主机时默认跳过本机引擎。打开后也会启动本机引擎。';
 
   @override
   String get phoneTaskResultReady => '任务完成 · 查看结果';
@@ -28141,6 +28173,13 @@ class L10nZh extends L10n {
   String get remoteWorkspaceNewSubgroup => '新建子组';
 
   @override
+  String get remoteSshSingleHostBlock =>
+      '请只粘贴一个不含通配符的 Host 段。支持 HostName、User、Port 和 IdentityFile，暂不支持 ProxyJump 或 ProxyCommand。';
+
+  @override
+  String get remoteSshChooseKeyHere => '已填入 SSH 地址。IdentityFile 指向原设备，请在此设备上手动选择私钥。';
+
+  @override
   String get remoteNetworkWifiRetry => '回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。';
 
   @override
@@ -31838,6 +31877,9 @@ class L10nZh extends L10n {
 
   @override
   String get speechCallVolumeGateHint => '若说完话仍无反应，可从下次通话起按音量和停顿分句。嘈杂时，环境音也可能发给所选识别服务。';
+
+  @override
+  String get speechCallMicSilenced => '系统已暂停拾音';
 
   @override
   String starPromptTitle(int hours) {

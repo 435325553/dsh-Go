@@ -263,6 +263,7 @@ class CommandNotice {
     this.done = false,
     this.success = true,
     this.text,
+    this.compactSummary,
   });
 
   /// DSH `commandId`, or `local-N` until the Host answers.
@@ -282,6 +283,9 @@ class CommandNotice {
   /// The handler's result text (English from DSH's built-in commands).
   final String? text;
 
+  /// Plain text of the compaction event that names this command.
+  final String? compactSummary;
+
   String get key => 'cmd$id';
 
   /// `/name args` as typed.
@@ -290,7 +294,7 @@ class CommandNotice {
     return rest.isEmpty ? '/$name' : '/$name $rest';
   }
 
-  CommandNotice copyWith({String? name, String? args, int? seq, bool? done, bool? success, String? text}) =>
+  CommandNotice copyWith({String? name, String? args, int? seq, bool? done, bool? success, String? text, String? compactSummary}) =>
       CommandNotice(
         id: id,
         name: name ?? this.name,
@@ -299,6 +303,7 @@ class CommandNotice {
         done: done ?? this.done,
         success: success ?? this.success,
         text: text ?? this.text,
+        compactSummary: compactSummary ?? this.compactSummary,
       );
 }
 
@@ -1445,6 +1450,7 @@ class ChatController extends Notifier<ChatState> {
           done: true,
           success: result.success,
           text: result.text ?? durable?.text,
+          compactSummary: durable?.compactSummary,
         );
       }
       state = state.copyWith(commands: _commandList());
@@ -3278,6 +3284,17 @@ class CommandLog {
 
   /// Folds one durable event; other event types are ignored.
   void apply(SessionLogEvent event) {
+    if (event.type == 'compaction/summary') {
+      final command = _byId[event.data['sourceCommandId']];
+      final blocks = event.data['summary'];
+      if (command == null || command.name != 'compact' || blocks is! List) return;
+      final summary = [
+        for (final block in blocks)
+          if (block case {'type': 'text', 'text': final String text}) text,
+      ].join('\n').trim();
+      if (summary.isNotEmpty) this[command.id] = command.copyWith(compactSummary: summary);
+      return;
+    }
     final id = event.data['commandId'];
     if (id is! String) return;
     switch (event.type) {
@@ -3305,6 +3322,16 @@ class CommandLog {
     }
   }
 
+  // A Remote operation id is not a command id. Keep a separate result on
+  // older Hosts and during cancellation, even when the text is identical.
+  bool _alreadyReported(CommandNotice notice) {
+    if (notice case CompactNotice(done: true, commandId: final id?)) {
+      final row = _byId[id];
+      return row != null && row.seq != null && row.name == 'compact' && row.done && row.success == notice.success;
+    }
+    return false;
+  }
+
   /// Durable commands in seq order, then local ones in insertion order.
   List<CommandNotice> get view {
     if (_view case final view?) return view;
@@ -3316,7 +3343,7 @@ class CommandLog {
     return _view = List.unmodifiable([
       ...durable,
       for (final c in _byId.values)
-        if (c.seq == null) c,
+        if (c.seq == null && !_alreadyReported(c)) c,
     ]);
   }
 }

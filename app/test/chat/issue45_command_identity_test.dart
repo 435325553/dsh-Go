@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
+import 'package:dsh_app/ui/chat/widgets/command_row.dart';
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/harness.dart';
 
 class _Mux extends DshMux {
   _Mux(super.carrier);
@@ -88,6 +92,49 @@ void main() {
     expect(await running, isTrue);
     expect(commands().map((command) => command.id), ['host-command']);
     expect(commands().single.text, 'Finished');
+  });
+
+  testWidgets('compact summary follows its own command through a late RPC result', (tester) async {
+    setUpChat();
+    final running = chat().runCommand('/compact');
+    emit('command/run', 'first');
+    emit('command/run', 'second');
+    void summary(String? id, String text) => client.events.add(
+      SessionLogEvent.fromJson({
+        'seq': ++seq,
+        'time': 1792700000000 + seq,
+        'type': 'compaction/summary',
+        'data': {
+          'sourceCommandId': ?id,
+          'summary': [
+            {'type': 'text', 'text': text},
+            {'type': 'reasoning', 'text': 'hidden reasoning'},
+            {'type': 'text', 'text': 'second paragraph'},
+          ],
+        },
+      }),
+    );
+    summary('first', 'retained context');
+    summary(null, 'automatic compaction');
+    summary('missing', 'not this command');
+    emit('command/done', 'second', kind: 'success');
+    emit('command/done', 'first', kind: 'success');
+    await tester.pump(const Duration(milliseconds: 60));
+    client.calls.single.complete(const CommandResult('first', true, 'Finished'));
+    expect(await running, isTrue);
+    await tester.pumpWidget(
+      testApp(Scaffold(body: Column(children: [for (final notice in commands()) CommandRow(notice: notice)]))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('查看压缩摘要'), findsOneWidget);
+    expect(find.textContaining('retained context'), findsNothing);
+    await tester.tap(find.text('查看压缩摘要'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('retained context'), findsOneWidget);
+    expect(find.textContaining('second paragraph'), findsOneWidget);
+    expect(find.textContaining('hidden reasoning'), findsNothing);
+    expect(find.textContaining('automatic compaction'), findsNothing);
+    expect(find.textContaining('not this command'), findsNothing);
   });
 
   testWidgets('concurrent commands with identical text keep their distinct host ids', (tester) async {

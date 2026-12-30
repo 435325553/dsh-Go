@@ -99,6 +99,8 @@ Calls need a service that accepts a recorded utterance. With **Voice model** or 
 
 On Android, voice calls use the system audio settings permission to switch between the earpiece and speakerphone. Hanging up releases call mode. When using the earpiece, adjust the call volume with the volume keys during a call. Microphone access still requires separate permission.
 
+On Android 10 and newer, if you see **Mic paused by the system**, check whether another app is using the microphone. Return to the call and wait for the message to clear before speaking. If you muted the call yourself, mute stays on when the system restores the microphone.
+
 While a call is listening, the display reacts to microphone input even before the first sentence is recognized.
 
 If an Android call misses your speech, turn on **Detect speech by volume** in call settings and start another call. This option is off by default. It uses volume and pauses to detect speech. Background noise can also reach the selected recognition service, so try it in a quiet place.

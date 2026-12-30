@@ -75,7 +75,11 @@ void main() {
     await pumpEventQueue();
   }
 
-  List<DrawerBlock> blocks(ProviderContainer container, {DrawerFilter filter = DrawerFilter.all}) {
+  List<DrawerBlock> blocks(
+    ProviderContainer container, {
+    DrawerFilter filter = DrawerFilter.all,
+    Set<String> unread = const {},
+  }) {
     final scope = container.read(drawerScopeProvider)!;
     return drawerBlocks(
       sessions: scope.sessions,
@@ -83,7 +87,7 @@ void main() {
       view: container.read(drawerViewProvider),
       filter: filter,
       pending: const {},
-      unread: const {},
+      unread: unread,
       createdAt: const {},
       now: DateTime(2026, 11, 28),
       scoped: scope.scoped,
@@ -258,6 +262,10 @@ void main() {
     expect(container.read(drawerScopeProvider)!.sessions.map((s) => s.sessionId), ['b', 'a']);
     expect(drawerSelectableIds(blocks(container)), ['b']);
     expect(drawerSelectableIds(blocks(container, filter: DrawerFilter.running)), ['a']);
+    List<String> unreadRows(Set<String> unread) =>
+        drawerSelectableIds(blocks(container, filter: DrawerFilter.unread, unread: unread));
+    expect(unreadRows({'a'}), isEmpty);
+    expect(unreadRows({'a', 'b'}), ['b']);
 
     final counts = container.read(workspaceCountsProvider);
     expect(counts[null], 1);
@@ -267,9 +275,11 @@ void main() {
 
     final prefs = container.read(workspacePrefsProvider.notifier);
     await prefs.select(original['workspaceId'] as String);
+    expect(unreadRows({'a', 'b'}), ['a']);
     expect(drawerSelectableIds(blocks(container)), ['a']);
     await prefs.select(edited['workspaceId'] as String);
     await versions.select(local, 'a');
+    expect(unreadRows({'a', 'b'}), ['b']);
     expect(drawerSelectableIds(blocks(container)), ['b']);
     expect(rows(container), ['b', 'a']);
   });

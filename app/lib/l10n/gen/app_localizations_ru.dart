@@ -6628,8 +6628,23 @@ class L10nRu extends L10n {
   String get botsPetMotionFailed => 'Не удалось загрузить анимацию';
 
   @override
+  String get botsPetAutoTuck => 'Убирать к краю при простое';
+
+  @override
+  String get botsPetAutoTuckHint =>
+      'Через 30 секунд бездействия питомец или компаньон наполовину скроется за краем экрана. Даже при выключенной функции его можно смахнуть к краю.';
+
+  @override
   String botsBatchTooLarge(String size) {
     return 'Вложения сверх лимита хоста в $size на сообщение пропущены.';
+  }
+
+  @override
+  String get botsPetFollowHost => 'Разрешить хосту выбирать питомца';
+
+  @override
+  String botsPetFollowHostHint(String id) {
+    return 'Хост может выбрать в ui.json только установленного питомца. Ручной выбор отключает эту настройку. Текущий pet.id — $id.';
   }
 
   @override
@@ -9047,6 +9062,15 @@ class L10nRu extends L10n {
 
   @override
   String get chatTranslateNewRepliesOff => 'Выключить автоперевод';
+
+  @override
+  String get chatSaveAs => 'Сохранить как…';
+
+  @override
+  String get chatMediaOnly => 'Только изображения, аудио и видео';
+
+  @override
+  String get chatCommandViewSummary => 'Показать сводку сжатия';
 
   @override
   String get commonCancel => 'Отмена';
@@ -19686,6 +19710,13 @@ class L10nRu extends L10n {
   String get hubSessionSearchLoadedEmpty => 'В загруженных вопросах и ответах совпадений нет.';
 
   @override
+  String get hubCompactColumns => 'Колонки на небольшом экране';
+
+  @override
+  String get hubCompactColumnsHint =>
+      'На раскрытом складном устройстве или небольшом планшете список чатов остаётся рядом с перепиской, если хватает места. При открытии сведений он может свернуться в колонку значков.';
+
+  @override
   String get iosSaveToFiles => 'Сохранить в «Файлы»';
 
   @override
@@ -24914,6 +24945,10 @@ class L10nRu extends L10n {
 
   @override
   String get phoneViewportDeviceLandscape => 'Альбомная с пропорциями основного экрана';
+
+  @override
+  String get phoneRemoteAutoStartHint =>
+      'При восстановлении удалённого подключения локальный движок по умолчанию не запускается. Включите, чтобы запускать и его.';
 
   @override
   String get phoneTaskResultReady => 'Задача выполнена · Посмотреть результат';
@@ -30735,6 +30770,14 @@ class L10nRu extends L10n {
   String get remoteWorkspaceNewSubgroup => 'Новая подгруппа';
 
   @override
+  String get remoteSshSingleHostBlock =>
+      'Вставьте один блок Host с полями HostName, User, Port или IdentityFile. Шаблоны, ProxyJump и ProxyCommand не поддерживаются.';
+
+  @override
+  String get remoteSshChooseKeyHere =>
+      'Адрес SSH заполнен. IdentityFile указывает на исходное устройство. Выберите закрытый ключ на этом устройстве.';
+
+  @override
   String get remoteNetworkWifiRetry =>
       'Когда вы вернётесь в сеть Wi-Fi хоста, нажмите «Переподключиться», чтобы повторить попытку прямого подключения. Текущее соединение ненадолго прервётся.';
 
@@ -34793,6 +34836,9 @@ class L10nRu extends L10n {
   @override
   String get speechCallVolumeGateHint =>
       'Если звонок не реагирует на речь, со следующего звонка используйте громкость и паузы. В выбранную службу распознавания может попасть и фоновый шум.';
+
+  @override
+  String get speechCallMicSilenced => 'Система приостановила запись';
 
   @override
   String starPromptTitle(int hours) {

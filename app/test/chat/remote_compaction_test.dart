@@ -104,9 +104,15 @@ class _Tunnel extends RemoteTunnelCarrier {
 class _Client extends DshClient {
   _Client(_Tunnel super.carrier) : super.withCarrier();
 
+  String? commandId;
+
   @override
   Stream<DshEvent> watch(String sessionId, {WatchOptions options = const WatchOptions()}) => Stream.multi((out) {
     out.add(SessionSnapshotEvent.fromJson(sessionId, {'cursor': 0, 'records': []}));
+    if (commandId case final id?) {
+      out.add(UnknownEvent(1, DateTime.utc(2026), 'command/run', {'commandId': id, 'name': 'compact'}));
+      out.add(UnknownEvent(2, DateTime.utc(2026), 'command/done', {'commandId': id, 'kind': 'success', 'text': 'Finished'}));
+    }
   });
 }
 
@@ -117,7 +123,8 @@ class _NoPanels extends SessionPanelsController {
 }
 
 class _Chat {
-  _Chat(_Rpc rpc, MemorySecretStore store, {this.id = 'S', ChatHarness? harness}) : wire = _Tunnel(rpc) {
+  _Chat(_Rpc rpc, MemorySecretStore store, {this.id = 'S', ChatHarness? harness, String? commandId}) : wire = _Tunnel(rpc) {
+    client.commandId = commandId;
     final connection = HostConnection(client: client, isLocal: false, kind: HostKind.relay, hostId: wire.hostId);
     scope = ProviderContainer(
       overrides: [
@@ -223,6 +230,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     run.close();
   });
+
+  for (final resultId in ['same', 'other', null]) {
+    testWidgets('compact status coalesces only an explicitly identified durable command ($resultId)', (tester) async {
+      final rpc = _Rpc();
+      rpc.reply = (method) => method == _submit
+          ? _accepted
+          : {..._result('succeeded', 'Finished'), 'commandId': ?resultId};
+      final run = _Chat(rpc, MemorySecretStore(), commandId: 'same');
+      addTearDown(run.close);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(await run.chat.runCommand('/compact'), isTrue);
+      final rows = run.scope.read(chatProvider('S')).commands;
+      expect(rows.first.id, 'same');
+      expect(rows, hasLength(resultId == 'same' ? 1 : 2));
+    });
+  }
 
   testWidgets('retryable submission loss retries the original id, not a new command', (tester) async {
     final store = MemorySecretStore();

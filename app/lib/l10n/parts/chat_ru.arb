@@ -515,5 +515,8 @@
   "chatJumpToReplyStartHint": "Если вы следите за ответом внизу чата, после завершения хода откроется начало первого видимого ответа. Если вы прокрутили чат вверх, позиция сохранится.",
   "chatTranslateNewReplies": "Автоперевод новых ответов",
   "chatTranslateNewRepliesHint": "Отправлять текст новых ответов в службу перевода хоста до выхода из чата.",
-  "chatTranslateNewRepliesOff": "Выключить автоперевод"
+  "chatTranslateNewRepliesOff": "Выключить автоперевод",
+  "chatSaveAs": "Сохранить как…",
+  "chatMediaOnly": "Только изображения, аудио и видео",
+  "chatCommandViewSummary": "Показать сводку сжатия"
 }

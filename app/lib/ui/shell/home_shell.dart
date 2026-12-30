@@ -451,13 +451,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
     // Multi-select in a list on screen (the open drawer, or the sidebar):
     // back ends it before anything else.
     final selecting = ref.watch(drawerSelectionProvider.select((s) => s != null));
-    final layout = _layout = AdaptiveLayout.resolve(
-      window: MediaQuery.sizeOf(context),
-      padding: MediaQuery.paddingOf(context),
-      hasSession: sessionId != null || external,
-      sidebarOpen: prefs.sidebarOpen,
-      panelOpen: prefs.panelOpen,
-    );
+    final layout = _layout = AdaptiveChrome.resolve(context, prefs, hasSession: sessionId != null || external);
     // No quick panel beside a sidebar (the swipes are off there), or once
     // it's turned off: one left open goes, at once, as the window changes.
     final sidebar = layout.left == LeftPane.sidebar;

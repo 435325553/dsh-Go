@@ -126,5 +126,6 @@
   "speechShowCall": "音声通話ボタンを表示",
   "speechCallEngineUnavailable": "選択した音声モデルはまだ使用できません。音声設定でモデルを確認するか、別の認識方法を選んでください。",
   "speechCallVolumeGate": "音量で発話を検出",
-  "speechCallVolumeGateHint": "話しても反応がない場合、次の通話から音量と間で発話を区切ります。周囲の音も選択した認識サービスに送られることがあります。"
+  "speechCallVolumeGateHint": "話しても反応がない場合、次の通話から音量と間で発話を区切ります。周囲の音も選択した認識サービスに送られることがあります。",
+  "speechCallMicSilenced": "システムがマイクを一時停止中"
 }

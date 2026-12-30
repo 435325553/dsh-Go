@@ -718,6 +718,10 @@ void main() {
       expect(map['quiet'], false);
       expect([map['fade'], map['alertSound'], map['alertHaptics']], [true, true, true]);
       expect(map['animateIdle'], isFalse);
+      expect(map['autoTuck'], isTrue);
+      const visible = PetState(autoTuck: false);
+      expect(visible.toMap(), containsPair('autoTuck', false));
+      expect(visible, isNot(const PetState()));
       const moving = PetState(animateIdle: true);
       expect(moving.toMap(), containsPair('animateIdle', true));
       expect(moving, isNot(const PetState()));

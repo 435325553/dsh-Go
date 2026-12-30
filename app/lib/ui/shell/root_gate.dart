@@ -345,11 +345,15 @@ class _RootGateState extends ConsumerState<RootGate> {
     });
   }
 
-  void _maybeAutoStart() {
+  Future<void> _maybeAutoStart() async {
     if (_autoStartDone) return;
     _autoStartDone = true;
+    if (!ref.read(settingsProvider).autoStartLocalExplicit) {
+      await ref.read(activeHostProvider.notifier).ready;
+      if (!mounted) return;
+    }
     final settings = ref.read(settingsProvider);
-    if (!settings.autoStartLocal) return;
+    if (!settings.startsLocalOnLaunch(remote: !ref.read(activeHostProvider).isLocal)) return;
     final status = ref.read(localRuntimeProvider).status;
     // After repeated crashes with automatic safe mode off, the failure card
     // waits for the user instead of starting again.
@@ -517,7 +521,7 @@ class _RootGateState extends ConsumerState<RootGate> {
       } else {
         if (!isDesktop && !remoteOnly && !_autoStartDone) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _maybeAutoStart();
+            if (mounted) unawaited(_maybeAutoStart());
           });
         }
         // The native shell or the web page, by 界面 (ui_mode_state.dart); an

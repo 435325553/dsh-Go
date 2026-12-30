@@ -41,7 +41,14 @@ class DrawerFilterBar extends ConsumerWidget {
     final pending = scope.readOnly
         ? 0
         : ref.watch(pendingInteractionsProvider).keys.where((id) => listed.contains(id)).length;
-    final unread = scope.readOnly ? 0 : ref.watch(unreadSessionIdsProvider).where((id) => listed.contains(id)).length;
+    final unread = scope.readOnly
+        ? 0
+        : drawerRowsForFilter(
+            scope.sessions,
+            DrawerFilter.unread,
+            versions: ref.watch(drawerReplyVersionsProvider),
+            unread: ref.watch(unreadSessionIdsProvider),
+          ).length;
     final snapshot = scope.snapshotAt;
     String label(DrawerFilter f) => switch (f) {
       _ when f == filter && scope.readOnly && snapshot != null =>

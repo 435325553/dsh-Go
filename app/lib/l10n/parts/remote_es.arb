@@ -653,5 +653,7 @@
   "remoteNetworkDirectBudget": "Tiempo límite de conexión directa",
   "remoteWorkspaceTree": "Árbol de proyectos",
   "remoteWorkspaceNewSubgroup": "Nuevo subgrupo",
+  "remoteSshSingleHostBlock": "Pega un solo bloque Host con HostName, User, Port o IdentityFile. No se admiten comodines, ProxyJump ni ProxyCommand.",
+  "remoteSshChooseKeyHere": "Dirección SSH rellenada. IdentityFile apunta al dispositivo original. Elige la clave privada en este dispositivo.",
   "remoteNetworkWifiRetry": "Cuando vuelvas a la misma red Wi-Fi que el equipo, toca Reconectar para volver a intentar la conexión directa. La conexión actual se interrumpirá brevemente."
 }

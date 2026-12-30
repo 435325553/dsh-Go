@@ -48,6 +48,14 @@ Future<void> _move(WidgetTester t, String from, String to) async {
   await pumpFrames(t);
 }
 
+Future<void> _toggle(WidgetTester tester, String label) async {
+  final tile = find.text(label);
+  await tester.ensureVisible(tile);
+  await tester.pump();
+  await tester.tap(tile);
+  await pumpFrames(tester);
+}
+
 void main() {
   setUpAll(loadTestFonts);
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -126,10 +134,8 @@ void main() {
       overrides: engine.engineOverrides(DshClient.withCarrier(engine.FakeSettingsHost())),
       height: 3200,
     );
-    await t.tap(find.text('等宽排列快捷胶囊'));
-    await pumpFrames(t);
-    await t.tap(find.text('最近用过的插件胶囊靠前'));
-    await pumpFrames(t);
+    await _toggle(t, '等宽排列快捷胶囊');
+    await _toggle(t, '最近用过的插件胶囊靠前');
     await t.pumpWidget(const SizedBox.shrink());
     final app = await _show(t, _bridge(count: 2));
     final row = find.byType(ComposerCapsuleRow);
@@ -154,8 +160,7 @@ void main() {
       overrides: engine.engineOverrides(DshClient.withCarrier(engine.FakeSettingsHost())),
       height: 3200,
     );
-    await t.tap(find.text('最近用过的插件胶囊靠前'));
-    await pumpFrames(t);
+    await _toggle(t, '最近用过的插件胶囊靠前');
     await t.pumpWidget(const SizedBox.shrink());
     final bridge = _bridge();
     final app = await _show(t, bridge);

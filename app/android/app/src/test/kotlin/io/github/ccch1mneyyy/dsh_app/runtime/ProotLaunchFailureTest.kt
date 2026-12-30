@@ -14,8 +14,8 @@ class ProotLaunchFailureTest {
     private val prootAssertion =
         "./tracee/event.c:704: int handle_tracee_event(Tracee *, int): assertion \"IS_IN_SYSENTER(tracee)\" failed"
     private val traceDenied = "proot error: ptrace(TRACEME): Permission denied"
-    // The same assertion in the Android 9 report (#2181) is ten lines later.
-    private val reported = execErrors + prootAssertion + prootAssertion.replace(":704:", ":714:")
+    // Android 9 reports include the same assertion from different PRoot revisions.
+    private val reported = execErrors + listOf(704, 714, 723).map { prootAssertion.replace(":704:", ":$it:") }
 
     private fun classify(
         tail: List<String>,

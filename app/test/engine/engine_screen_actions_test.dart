@@ -88,6 +88,7 @@ void main() {
           status: RuntimeStatus(
             phase: phase,
             directEngineFallbackReason: 'tawcrootFailed',
+            tawcFallbackExitCode: 159,
             tawcEngineAvailable: true,
             rootMaintenanceEnabled: maintenance,
             directEngineEnabled: direct,
@@ -112,6 +113,7 @@ void main() {
     await tester.pump();
     final retry = find.text('用 tawcroot 启动');
     expect(find.textContaining('tawcroot 启动失败'), findsOneWidget);
+    expect(find.textContaining('退出码 159'), findsOneWidget);
     expect(retry, findsNothing);
     for (final state in [
       fallback(RuntimePhase.stopping),

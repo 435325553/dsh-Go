@@ -219,7 +219,8 @@ class ChatList extends ConsumerStatefulWidget {
   ConsumerState<ChatList> createState() => _ChatListState();
 }
 
-class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMixin, _Following<ChatList>, _Landing {
+class _ChatListState extends ConsumerState<ChatList>
+    with TickerProviderStateMixin, WidgetsBindingObserver, _Following<ChatList>, _Landing {
   /// A failed turn is being run again (see [_noticeAction]).
   bool _rerunning = false;
 
@@ -331,13 +332,6 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
 
   /// 正在准备重新回答的那条回复(读原图、分叉;挡连点)。
   String? _regeneratingId;
-
-  /// 要播收起动画的过程行;第一次建出来就拿掉(同 [_fresh])。
-  final Set<String> _settling = {};
-
-  /// 刚出现、还没画过的行 → 它在这一批里的序号(淡入上移的错开)。
-  /// 第一次建出来就从这里拿掉:滚出去再滚回来不会重播。
-  final Map<String, int> _fresh = {};
 
   // 方法 tear-off 对同一个 State 恒等:子行的回调不会每帧都"变"。
   Future<void> _respond(ApprovalRequest request, ApprovalDecision decision) =>
@@ -492,7 +486,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
       _historyBefore = null;
       _prefetchedHead = null;
     }
-    if (s.loading || !foldTurns) {
+    if (s.loading || !foldTurns || _restoringSnapshot) {
       _settling.clear();
     } else if (_pinned && previous != null && !previous.loading && !identical(previous.turns, s.turns)) {
       // 只在眼前这一轮结束时平滑收起；冷打开、加载历史和往上翻时直接收起。
@@ -845,7 +839,7 @@ class _ChatListState extends ConsumerState<ChatList> with TickerProviderStateMix
   /// 不播;回显的用户消息替换的是刚才的乐观气泡,也不播。
   void _markFresh(Map<String, int> previous, {required bool hadPending, required bool loading}) {
     _fresh.removeWhere((key, _) => !_index.containsKey(key));
-    if (!_splitChosen || loading) return;
+    if (!_splitChosen || loading || _restoringSnapshot) return;
     _markFreshRows(_fresh, _rows, _split, previous, hadPending: hadPending);
   }
 

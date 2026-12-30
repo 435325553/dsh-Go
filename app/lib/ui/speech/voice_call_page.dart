@@ -68,6 +68,9 @@ Future<void> openChatCall(
   String? existingSession,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  // Following an existing session claims its replies immediately. A second
+  // tap may still be finishing dictation as the first call opens.
+  if (container.read(voiceCallOpenProvider)) return;
   await openVoiceCall(
     context,
     title: title,
@@ -180,6 +183,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     _call.phase,
     _call.ended,
     _call.muted,
+    _call.micSilenced,
     _call.speaker,
     _call.heard,
     _call.caption,
@@ -418,7 +422,9 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
             return;
           }
           if (!route.isCurrent) navigator.popUntil((r) => r == route);
-          unawaited(navigator.maybePop());
+          // While hidden, the timer can beat the frame enabling PopScope.
+          // This call has already ended, so its Back gesture must not veto closing.
+          if (navigator.canPop()) navigator.pop();
         },
       );
     }
@@ -461,7 +467,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       phase: _call.phase,
       mic: _call.micLevel,
       voice: _call.voiceLevel,
-      isMuted: _call.muted,
+      isMuted: _call.muted || _call.micSilenced,
       still: _still,
     );
     // Her mouth follows the voice, twenty times a second at most.
@@ -534,8 +540,9 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
         false,
       );
     }
-    if (_call.muted && _call.phase != CallPhase.speaking && _call.phase != CallPhase.thinking) {
-      return (l10n.speechCallMuted, false);
+    if (_call.phase != CallPhase.speaking && _call.phase != CallPhase.thinking) {
+      if (_call.muted) return (l10n.speechCallMuted, false);
+      if (_call.micSilenced) return (l10n.speechCallMicSilenced, false);
     }
     return switch (_call.phase) {
       CallPhase.starting => (l10n.speechCallStarting, true),
@@ -567,7 +574,8 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       theme: dark ? VoiceRingTheme.dark : VoiceRingTheme.light,
       paused: phase == CallPhase.ended,
       level: () => switch (_call.phase) {
-        CallPhase.listening || CallPhase.hearing when !_call.muted => VoiceRingLevel.mic(_call.micLevel),
+        CallPhase.listening ||
+        CallPhase.hearing when !_call.muted && !_call.micSilenced => VoiceRingLevel.mic(_call.micLevel),
         CallPhase.speaking => VoiceRingLevel.playback(_call.voiceLevel),
         _ => 0,
       },

@@ -2426,10 +2426,9 @@ internal class MainScreenDriver(private val service: PhoneA11yService, private v
         if (cap.ownAppInFront && !lifted.ownApp) note("ownApp", "提示：这是 DSH 自己的界面，DSH 不操作它。")
         // l10n:keep agent screen result
         if (protectedPage && !lifted.systemPages) note("protected", "提示：可继续读屏，列表可尝试 scroll。需点击或输入时用 handoff 交给用户。")
+        cap.limit?.let { notes += "truncated" to it.note }
         // l10n:keep agent screen result
-        if (cap.truncated) notes += "truncated" to "提示：页面元素太多，只读了一部分。"
-        // l10n:keep agent screen result
-        if (cap.partial) notes += "partial" to "提示：部分窗口或元素读不到，当前观测不完整。"
+        if (cap.partial) notes += "partial" to "提示：部分窗口或元素读不到，当前观测不完整。暂不能按坐标点击或滑动，请稍后重新看屏幕。"
         WindowContent.readIssue(cap.hiddenWindowTitle, cap.unreadableWindowTitle, cap.windows)?.let { notes += it }
         val previous = latest?.takeIf { it.packageName == pkg }?.screen?.keys
         fun format(notes: List<Pair<String, String>>) = ScreenFormat.format(

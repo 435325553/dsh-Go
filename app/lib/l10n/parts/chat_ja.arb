@@ -515,5 +515,8 @@
   "chatJumpToReplyStartHint": "末尾で返信を見ているときは、完了後に今回の最初の表示済み返信に移動します。上にスクロールした場合はその位置を保ちます。",
   "chatTranslateNewReplies": "新しい返信を自動翻訳",
   "chatTranslateNewRepliesHint": "このチャットを離れるまで、新しい返信の本文をホストの翻訳サービスに送信します。",
-  "chatTranslateNewRepliesOff": "自動翻訳を停止"
+  "chatTranslateNewRepliesOff": "自動翻訳を停止",
+  "chatSaveAs": "名前を付けて保存…",
+  "chatMediaOnly": "画像・音声・動画のみ",
+  "chatCommandViewSummary": "圧縮の要約を表示"
 }

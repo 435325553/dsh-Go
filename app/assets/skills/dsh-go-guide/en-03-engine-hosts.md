@@ -53,7 +53,7 @@ The Android engine listens on `127.0.0.1` on the phone. It normally uses port 30
 - **Start**, **Stop**, **Restart**: stopping asks first; both stopping and restarting interrupt active chats.
 - On Android, **Network proxy** accepts an HTTP or HTTPS proxy address without credentials. It takes effect on the next normal local engine start. Clear the field to restore your previous configuration. See [Terminal](16-terminal.md).
 - If the engine fails to start, the page shows the cause and ways to fix it, such as retrying, **Start in Safe mode** or viewing logs.
-- **Start when DSH Go opens**: on by default. As long as DSH is installed on this phone, opening the app starts it, even while you use a remote host. Turn it off if you don't need that.
+- **Start when DSH Go opens**: when restoring your last remote host, DSH Go skips the local engine by default. Turn this on to start both. Your explicit choice takes priority. Switching hosts leaves an existing local engine running.
 - **Stop the local engine when swiped away** (Android) is off by default. When enabled, removing DSH Go from Recents stops the local engine and interrupts local tasks. Switching apps and locking the screen do not trigger this setting. Some phones close the process on their own. Use Home to leave a task running.
 - **Automatic Safe mode**: on by default. After two failed starts in a row, starts without plugins.
 - **Start in Safe mode**: enter Safe mode by hand. Once fixed, tap **Return to normal mode**. Entering and leaving both restart the engine.
@@ -64,7 +64,7 @@ If Android schedules an automatic restart after the local engine exits unexpecte
 
 When Android shows “Process started. Waiting for the local engine to be ready…”, DSH is still initializing. Once the engine is running, you can start a conversation. If it stays at this stage, check the latest logs on the **Local engine** page.
 
-If startup is slow on Android, open **Diagnostics** → **Developer options** → **Local engine startup timeout** and increase the default 3 minutes to 5 or 10. This takes effect on the next start. A timeout waiting for the startup signal ends that attempt and preserves the tawcroot setting. An explicit launcher failure can still trigger a compatibility fallback. If tawcroot fails to start, the **Local engine** page shows **Compatible launch**. Once active tasks finish, stop the engine and choose **Start with tawcroot** to retry.
+If startup is slow on Android, open **Diagnostics** → **Developer options** → **Local engine startup timeout** and increase the default 3 minutes to 5 or 10. This takes effect on the next start. A timeout waiting for the startup signal ends that attempt and preserves the tawcroot setting. An explicit launcher failure can still trigger a compatibility fallback. If tawcroot fails to start, the **Local engine** page shows **Compatible launch** and the tawcroot exit code if observed during this run. The code alone does not establish the cause. Once active tasks finish, stop the engine and choose **Start with tawcroot** to retry.
 
 ### Local engine DNS on Android
 
@@ -197,6 +197,7 @@ The host needs SSH enabled and DSH installed (`npm i -g @deepseek-ai/dsh`).
 
 1. On the remote hosts page, tap **Add SSH host**.
 2. Enter the **Host** and **Username**. **Port** defaults to 22. The name is optional. You can also tap **Paste SSH address** to fill these fields from `me@host:2222`, `ssh -p 2222 me@host` or `ssh://me@host:2222`. Enter your password separately.
+   You can also paste a single SSH config `Host` block with a literal alias, `HostName`, `User`, `Port` and `IdentityFile`. Missing user and port values leave the fields unchanged. Select the private key on this device. Blocks containing wildcards, `ProxyJump` or `ProxyCommand` are not imported.
 3. Sign in with a **Password** or a **Private key**. You can **Import from file**, and add a **Private key passphrase (optional)**. Passwords and keys stay on this phone. If the server explicitly accepts a username alone, choose **None**. Saving removes any SSH password and key stored for this host. Check the host fingerprint on first use. Existing DSH still requires a token or token file.
 4. **Instance management** defaults to **Managed DSH**: **Start command** defaults to `dsh web`; if you installed DSH with nvm, enter its full path. For an instance you manage yourself, select **Existing DSH** and enter its **Remote DSH port** and **DSH launch token** from its launch URL. **Working directory (optional)** is where new chats start; use an absolute path in existing-DSH mode.
 5. Tap **Test connection**. The first time, **Trust this host?** appears: check the fingerprint on the host, and tap **Trust and connect** if it matches.

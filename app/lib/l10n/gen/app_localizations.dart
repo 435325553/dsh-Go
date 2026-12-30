@@ -11167,11 +11167,35 @@ abstract class L10n {
   /// **'动作加载失败'**
   String get botsPetMotionFailed;
 
+  /// No description provided for @botsPetAutoTuck.
+  ///
+  /// In zh, this message translates to:
+  /// **'闲着时自动收边'**
+  String get botsPetAutoTuck;
+
+  /// No description provided for @botsPetAutoTuckHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'宠物或伙伴空闲 30 秒后会缩到屏幕边缘。关闭后仍可手动甩到边上。'**
+  String get botsPetAutoTuckHint;
+
   /// No description provided for @botsBatchTooLarge.
   ///
   /// In zh, this message translates to:
   /// **'附件合计超过主机上限 {size}，已跳过多出的附件。'**
   String botsBatchTooLarge(String size);
+
+  /// No description provided for @botsPetFollowHost.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随主机选择宠物'**
+  String get botsPetFollowHost;
+
+  /// No description provided for @botsPetFollowHostHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前主机在 ui.json 中指定的宠物已安装时才会跟随。手动选择会关闭跟随。当前 pet.id 为 {id}。'**
+  String botsPetFollowHostHint(String id);
 
   /// No description provided for @brandXiaomi.
   ///
@@ -15006,6 +15030,24 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'停止自动翻译'**
   String get chatTranslateNewRepliesOff;
+
+  /// No description provided for @chatSaveAs.
+  ///
+  /// In zh, this message translates to:
+  /// **'另存为…'**
+  String get chatSaveAs;
+
+  /// No description provided for @chatMediaOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看图片、音频和视频'**
+  String get chatMediaOnly;
+
+  /// No description provided for @chatCommandViewSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看压缩摘要'**
+  String get chatCommandViewSummary;
 
   /// No description provided for @commonCancel.
   ///
@@ -33179,6 +33221,18 @@ abstract class L10n {
   /// **'已加载的提问和回复中没有匹配项。'**
   String get hubSessionSearchLoadedEmpty;
 
+  /// No description provided for @hubCompactColumns.
+  ///
+  /// In zh, this message translates to:
+  /// **'小屏并排布局'**
+  String get hubCompactColumns;
+
+  /// No description provided for @hubCompactColumnsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'折叠屏展开或使用小平板时，空间够就常驻对话列表。打开右侧详情时，列表可能收成一列图标。'**
+  String get hubCompactColumnsHint;
+
   /// No description provided for @iosSaveToFiles.
   ///
   /// In zh, this message translates to:
@@ -42268,6 +42322,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'主屏比例横屏'**
   String get phoneViewportDeviceLandscape;
+
+  /// No description provided for @phoneRemoteAutoStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复远程主机时默认跳过本机引擎。打开后也会启动本机引擎。'**
+  String get phoneRemoteAutoStartHint;
 
   /// No description provided for @phoneTaskResultReady.
   ///
@@ -51635,6 +51695,18 @@ abstract class L10n {
   /// **'新建子组'**
   String get remoteWorkspaceNewSubgroup;
 
+  /// No description provided for @remoteSshSingleHostBlock.
+  ///
+  /// In zh, this message translates to:
+  /// **'请只粘贴一个不含通配符的 Host 段。支持 HostName、User、Port 和 IdentityFile，暂不支持 ProxyJump 或 ProxyCommand。'**
+  String get remoteSshSingleHostBlock;
+
+  /// No description provided for @remoteSshChooseKeyHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'已填入 SSH 地址。IdentityFile 指向原设备，请在此设备上手动选择私钥。'**
+  String get remoteSshChooseKeyHere;
+
   /// No description provided for @remoteNetworkWifiRetry.
   ///
   /// In zh, this message translates to:
@@ -58522,6 +58594,12 @@ abstract class L10n {
   /// In zh, this message translates to:
   /// **'若说完话仍无反应，可从下次通话起按音量和停顿分句。嘈杂时，环境音也可能发给所选识别服务。'**
   String get speechCallVolumeGateHint;
+
+  /// No description provided for @speechCallMicSilenced.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统已暂停拾音'**
+  String get speechCallMicSilenced;
 
   /// The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.
   ///

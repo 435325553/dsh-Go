@@ -344,5 +344,7 @@
   "hubSettingsHideInlineThinkingHint": "Oculta las burbujas de razonamiento. Se siguen viendo respuestas, herramientas y aprobaciones.",
   "hubSettingsThinkingHiddenByHost": "El archivo ui.json del host ya oculta el razonamiento. Este ajuste guarda tu preferencia local.",
   "hubSessionSearchLoaded": "Buscar en mensajes cargados",
-  "hubSessionSearchLoadedEmpty": "No hay coincidencias en las preguntas y respuestas cargadas."
+  "hubSessionSearchLoadedEmpty": "No hay coincidencias en las preguntas y respuestas cargadas.",
+  "hubCompactColumns": "Columnas en pantallas pequeñas",
+  "hubCompactColumnsHint": "Muestra la lista de chats junto a la conversación si hay espacio en el móvil desplegado o la tableta pequeña. Al abrir los detalles, la lista puede reducirse a una columna de iconos."
 }

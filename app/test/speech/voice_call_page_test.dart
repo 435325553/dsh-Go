@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/companion/companion_voice_source.dart';
+import 'package:dsh_app/l10n/l10n.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_settings.dart';
@@ -10,7 +11,7 @@ import 'package:dsh_app/speech/voice_cloud.dart';
 import 'package:dsh_app/state/app_notes.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
-import 'package:dsh_app/state/notify_state.dart' show voiceCallOpenProvider;
+import 'package:dsh_app/state/notify_state.dart' show callChatProvider, voiceCallOpenProvider;
 import 'package:dsh_app/state/streaming_asr_state.dart';
 import 'package:dsh_app/state/streaming_pcm_state.dart';
 import 'package:dsh_app/state/voice_state.dart';
@@ -118,6 +119,50 @@ void main() {
       }
     });
   }
+
+  testWidgets('system microphone pause fits a narrow screen at a large text scale', (tester) async {
+    for (final locale in AppLocale.all) {
+      final status = AppLocale.lookup(locale).speechCallMicSilenced;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(1.6)),
+            child: Center(
+              child: SizedBox(
+                width: 288,
+                child: CallStatus(text: status, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(status), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: locale.toString());
+    }
+  });
+
+  testWidgets('system microphone pause is visible until recovery and never overrides user mute', (tester) async {
+    final (audio, _) = await pumpCall(tester, still: true);
+    String status() => tester.widget<CallStatus>(find.byType(CallStatus)).text;
+    expect(status(), '在听');
+    audio.emit(const CallMicSilenced(true));
+    await tester.pump();
+    expect(status(), '系统已暂停拾音');
+    await tester.tap(find.byKey(const ValueKey('call-mute')));
+    await tester.pump();
+    expect(status(), '已静音');
+    await tester.tap(find.byKey(const ValueKey('call-mute')));
+    await tester.pump();
+    expect(status(), '系统已暂停拾音');
+    audio.emit(const CallMicSilenced(false));
+    await tester.pump();
+    expect(status(), '在听');
+    await tester.tap(find.byKey(const ValueKey('call-hang-up')));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+  });
 
   testWidgets('a turn on the page: heard, sent, the reply arriving; hang up closes it', (tester) async {
     final (audio, conversation) = await pumpCall(tester);
@@ -281,6 +326,34 @@ void main() {
     expect(container.read(voiceCallOpenProvider), isTrue);
     return (container, audio);
   }
+
+  testWidgets('a second call launch cannot steal the first conversation or microphone', (tester) async {
+    final (container, audio) = await openCallRoute(tester, existingSession: 'one');
+    final context = tester.element(find.byType(VoiceCallPage));
+    unawaited(openChatCall(context, title: 'other', existingSession: 'two', session: () async => 'two'));
+    await tester.pump();
+    expect(container.read(callChatProvider)?.sessionId, 'one');
+    expect(find.byType(VoiceCallPage, skipOffstage: false), findsOneWidget);
+    expect(audio.calls, isNot(contains('callStop')));
+    await tester.tap(find.byKey(const ValueKey('call-hang-up')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(voiceCallOpenProvider), isFalse);
+    expect(container.read(callChatProvider), isNull);
+  });
+
+  testWidgets('a hangup closes the call when no frame runs before the exit timer', (tester) async {
+    final (container, audio) = await openCallRoute(tester, existingSession: 'one');
+    await tester.tap(find.byKey(const ValueKey('call-hang-up')));
+    // The first frame after returning comes after the 380 ms exit timer.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(voiceCallOpenProvider), isFalse);
+    expect(container.read(callChatProvider), isNull);
+    expect(find.byType(VoiceCallPage, skipOffstage: false), findsNothing);
+    expect(audio.calls.where((op) => op == 'callStop'), hasLength(1));
+  });
 
   testWidgets('system back minimizes an active call and leaves hang up to the call controls', (tester) async {
     final (container, audio) = await openCallRoute(tester);

@@ -161,6 +161,12 @@ class InterfacePage extends ConsumerWidget {
           title: l10n.hubSettingsChat,
           children: [
             const ComposerShortcutTile(),
+            SettingsSwitchTile(
+              spot: Spots.compactColumns,
+              subtitle: l10n.hubCompactColumnsHint,
+              value: ref.watch(layoutPrefsProvider.select((s) => s.compactColumns)),
+              onChanged: (v) => unawaited(ref.read(layoutPrefsProvider.notifier).setCompactColumns(v)),
+            ),
             SettingsSegmentTile<DetailPanelStart>(
               spot: Spots.detailPanelStart,
               subtitle: l10n.hubDetailPanelStartHint,

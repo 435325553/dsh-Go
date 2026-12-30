@@ -3770,10 +3770,21 @@
   "botsPetMotionReaction": "触摸回应",
   "botsPetMotionDrag": "拖动",
   "botsPetMotionFailed": "动作加载失败",
+  "botsPetAutoTuck": "闲着时自动收边",
+  "botsPetAutoTuckHint": "宠物或伙伴空闲 30 秒后会缩到屏幕边缘。关闭后仍可手动甩到边上。",
   "botsBatchTooLarge": "附件合计超过主机上限 {size}，已跳过多出的附件。",
   "@botsBatchTooLarge": {
     "placeholders": {
       "size": {
+        "type": "String"
+      }
+    }
+  },
+  "botsPetFollowHost": "跟随主机选择宠物",
+  "botsPetFollowHostHint": "当前主机在 ui.json 中指定的宠物已安装时才会跟随。手动选择会关闭跟随。当前 pet.id 为 {id}。",
+  "@botsPetFollowHostHint": {
+    "placeholders": {
+      "id": {
         "type": "String"
       }
     }
@@ -5083,6 +5094,9 @@
   "chatTranslateNewReplies": "自动翻译新回复",
   "chatTranslateNewRepliesHint": "将后续回复正文发给主机配置的翻译服务，离开此对话后关闭。",
   "chatTranslateNewRepliesOff": "停止自动翻译",
+  "chatSaveAs": "另存为…",
+  "chatMediaOnly": "只看图片、音频和视频",
+  "chatCommandViewSummary": "查看压缩摘要",
   "commonCancel": "取消",
   "commonRetry": "重试",
   "commonClose": "关闭",
@@ -11040,6 +11054,8 @@
   "hubSettingsThinkingHiddenByHost": "主机的 ui.json 已隐藏思考气泡。此开关保存本机偏好。",
   "hubSessionSearchLoaded": "查找已加载的消息",
   "hubSessionSearchLoadedEmpty": "已加载的提问和回复中没有匹配项。",
+  "hubCompactColumns": "小屏并排布局",
+  "hubCompactColumnsHint": "折叠屏展开或使用小平板时，空间够就常驻对话列表。打开右侧详情时，列表可能收成一列图标。",
   "iosSaveToFiles": "存到「文件」",
   "iosFilesFolderHint": "文件 App 的 DSH Go 文件夹",
   "iosSavingToFiles": "正在存到「文件」…",
@@ -13425,6 +13441,7 @@
   "phoneViewportDevice": "跟随主屏",
   "phoneViewportDeviceHint": "建屏时采样主屏尺寸和密度，大屏按比例缩小。若特权端版本过旧，请更新并重连，或选回竖屏。",
   "phoneViewportDeviceLandscape": "主屏比例横屏",
+  "phoneRemoteAutoStartHint": "恢复远程主机时默认跳过本机引擎。打开后也会启动本机引擎。",
   "phoneTaskResultReady": "任务完成 · 查看结果",
   "phoneTaskEndedResult": "任务已结束 · 查看结果",
   "phoneBackgroundGuideTitle": "后台确认与返回",
@@ -16981,6 +16998,8 @@
   "remoteNetworkDirectBudget": "直连超时设置",
   "remoteWorkspaceTree": "项目树",
   "remoteWorkspaceNewSubgroup": "新建子组",
+  "remoteSshSingleHostBlock": "请只粘贴一个不含通配符的 Host 段。支持 HostName、User、Port 和 IdentityFile，暂不支持 ProxyJump 或 ProxyCommand。",
+  "remoteSshChooseKeyHere": "已填入 SSH 地址。IdentityFile 指向原设备，请在此设备上手动选择私钥。",
   "remoteNetworkWifiRetry": "回到与主机相同的 Wi-Fi 后，点「重新连接」可再试直连，当前连接会短暂中断。",
   "remotePairEntry": "扫码配对电脑",
   "remotePairTitle": "扫码配对电脑",
@@ -19043,6 +19062,7 @@
   "speechCallEngineUnavailable": "所选语音模型尚未就绪。请在语音设置中检查模型或更换识别方式。",
   "speechCallVolumeGate": "按音量判断说话",
   "speechCallVolumeGateHint": "若说完话仍无反应，可从下次通话起按音量和停顿分句。嘈杂时，环境音也可能发给所选识别服务。",
+  "speechCallMicSilenced": "系统已暂停拾音",
   "starPromptTitle": "{hours, plural, =0{本鱼已经在 DSH Go 里陪你半个小时啦⁠~} =1{本鱼已经在 DSH Go 里陪你一个小时啦⁠~} other{本鱼已经在 DSH Go 里陪你 {hours} 个小时啦⁠~}}",
   "@starPromptTitle": {
     "description": "The star prompt's first line. hours is the whole hours of use so far, rounded down; 0 is half an hour (the first ask comes after 30 minutes). The word joiner keeps the ~ on the line of the word before it.",

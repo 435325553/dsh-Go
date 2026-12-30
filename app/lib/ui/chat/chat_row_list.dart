@@ -69,7 +69,8 @@ class ChatRowList extends ConsumerStatefulWidget {
   ConsumerState<ChatRowList> createState() => _ChatRowListState();
 }
 
-class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderStateMixin, _Following<ChatRowList> {
+class _ChatRowListState extends ConsumerState<ChatRowList>
+    with TickerProviderStateMixin, WidgetsBindingObserver, _Following<ChatRowList> {
   @override
   late final _scroll = _TopBoundedScrollController(_leadingBoundary, () => 0);
   @override
@@ -89,10 +90,6 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
   String? _splitKey;
   bool _splitChosen = false;
   int _lastPendingCount = 0;
-
-  /// As [ChatList]'s: fold rows to settle, rows to fade in (by their order).
-  final Set<String> _settling = {};
-  final Map<String, int> _fresh = {};
 
   @override
   double get _topInset => widget.topInset;
@@ -176,14 +173,16 @@ class _ChatRowListState extends ConsumerState<ChatRowList> with TickerProviderSt
         _hasNew.value = false;
         _newCount.value = 0;
       });
-    } else if (_pinned && hadSplit) {
+    } else if (_pinned && hadSplit && !_restoringSnapshot) {
       // 只在眼前这一轮结束时平滑收起。
       _settling.addAll(_ChatListState._turnsSettling(previousTurns, turns));
     }
     if (_settling.isNotEmpty) _ChatListState._settlePieces(_settling, _rows, _index, _afterFrame);
 
     _fresh.removeWhere((key, _) => !_index.containsKey(key));
-    if (_splitChosen) _ChatListState._markFreshRows(_fresh, _rows, _split, previousKeys, hadPending: hadPending);
+    if (_splitChosen && !_restoringSnapshot) {
+      _ChatListState._markFreshRows(_fresh, _rows, _split, previousKeys, hadPending: hadPending);
+    }
 
     final pending = rows.whereType<PendingRow>().length;
     if (pending > _lastPendingCount) {

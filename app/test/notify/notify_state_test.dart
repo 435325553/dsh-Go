@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/notify_state.dart';
@@ -14,6 +15,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../phone/support.dart' show FakePhoneNative, phoneStatus;
 import 'support.dart';
+
+class _AnsweringChat extends ChatController {
+  _AnsweringChat() : super('s1');
+
+  @override
+  ChatState build() => const ChatState(autoApprove: true, autoAnswered: {'shared'});
+}
 
 class _Local extends LocalConnectionController {
   _Local(this.connection);
@@ -202,7 +210,7 @@ void main() {
     late FakeAlertSource remote;
     late ProviderContainer container;
 
-    ProviderContainer make({HostConnection? active}) {
+    ProviderContainer make({HostConnection? active, bool answering = false}) {
       final localConn = fakeHostConnection();
       container = ProviderContainer(
         overrides: [
@@ -211,6 +219,7 @@ void main() {
           alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
           localConnectionProvider.overrideWith(() => _Local(localConn)),
           activeConnectionProvider.overrideWithValue(AsyncData(active ?? localConn)),
+          if (answering) chatProvider('s1').overrideWith(_AnsweringChat.new),
         ],
       );
       addTearDown(container.dispose);
@@ -236,6 +245,22 @@ void main() {
       source.emit(SessionStatusEvent(id, false));
       await settle();
     }
+
+    test('an automatic answer only suppresses the same request on its own host (#4593)', () async {
+      remote.sessions = [session('s1', title: 'remote')];
+      SharedPreferences.setMockInitialValues({ActiveHostController.prefsKey: _ssh.encode()});
+      make(active: fakeHostConnection(local: false, kind: HostKind.ssh, hostId: _ssh.id), answering: true);
+      await container.read(activeHostProvider.notifier).ready;
+      expect(container.read(activeHostProvider), _ssh);
+      container.listen(chatProvider('s1'), (_, _) {});
+      await foreground(false);
+      remote.emit(approval('shared', 's1'));
+      local.emit(approval('shared', 's1'));
+      remote.emit(approval('unanswered', 's1'));
+      await settle();
+      expect(channel.shown.map((post) => (post.host, post.key)),
+          unorderedEquals([(HostRef.local, 'shared'), (_ssh, 'unanswered')]));
+    });
 
     test('mute only host turn results, preserving attention and send failures (#3803)', () async {
       remote.sessions = [session('s1', title: '服务器上的任务')];

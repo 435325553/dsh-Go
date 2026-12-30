@@ -344,5 +344,7 @@
   "hubSettingsHideInlineThinkingHint": "추론 말풍선을 숨겨도 답변, 도구 단계와 승인 요청은 표시됩니다.",
   "hubSettingsThinkingHiddenByHost": "호스트의 ui.json에서 이미 추론을 숨기고 있습니다. 이 스위치는 기기 설정을 저장합니다.",
   "hubSessionSearchLoaded": "불러온 메시지 검색",
-  "hubSessionSearchLoadedEmpty": "불러온 질문과 답변에서 일치하는 항목이 없습니다."
+  "hubSessionSearchLoadedEmpty": "불러온 질문과 답변에서 일치하는 항목이 없습니다.",
+  "hubCompactColumns": "작은 화면에서 나란히 보기",
+  "hubCompactColumnsHint": "펼친 폴더블이나 작은 태블릿에서 공간이 충분하면 대화 목록을 옆에 표시합니다. 세부 정보를 열면 목록이 아이콘 열로 접힐 수 있습니다."
 }

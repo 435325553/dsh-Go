@@ -12,6 +12,12 @@ import '../phone/trace/phone_trace_page.dart';
 import '../workspace/text_prompt.dart';
 import 'settings_widgets.dart';
 
+String tawcFailureHint(L10n l10n, RuntimeStatus status, {bool brief = false}) {
+  final hint = brief ? l10n.phoneTawcLaunchFailed : l10n.phoneTawcFailedHint;
+  final code = status.tawcFallbackExitCode;
+  return code == null ? hint : '$hint · ${l10n.phoneLaunchExited('$code')}';
+}
+
 /// Direct launch (off by default) and tawcroot launch (on by default), at most one on; a
 /// change applies only after a deliberate engine stop/start.
 class DirectEngineSettings extends ConsumerStatefulWidget {
@@ -50,7 +56,7 @@ class _DirectEngineSettingsState extends ConsumerState<DirectEngineSettings> {
     final tawcHint = !status.tawcEngineAvailable
         ? l10n.phoneTawcUnavailable
         : tawcFailed && !status.tawcEngineEnabled
-        ? l10n.phoneTawcFailedHint
+        ? tawcFailureHint(l10n, status)
         : status.tawcEngineEnabled && fallback != null && fallback != 'safeRecovery'
         ? l10n.phoneDirectCompatibleHint
         : !stopped

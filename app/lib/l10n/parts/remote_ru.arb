@@ -653,5 +653,7 @@
   "remoteNetworkDirectBudget": "Лимит прямого подключения",
   "remoteWorkspaceTree": "Дерево проектов",
   "remoteWorkspaceNewSubgroup": "Новая подгруппа",
+  "remoteSshSingleHostBlock": "Вставьте один блок Host с полями HostName, User, Port или IdentityFile. Шаблоны, ProxyJump и ProxyCommand не поддерживаются.",
+  "remoteSshChooseKeyHere": "Адрес SSH заполнен. IdentityFile указывает на исходное устройство. Выберите закрытый ключ на этом устройстве.",
   "remoteNetworkWifiRetry": "Когда вы вернётесь в сеть Wi-Fi хоста, нажмите «Переподключиться», чтобы повторить попытку прямого подключения. Текущее соединение ненадолго прервётся."
 }

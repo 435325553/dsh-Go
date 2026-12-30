@@ -6102,8 +6102,22 @@ class L10nJa extends L10n {
   String get botsPetMotionFailed => '動きを読み込めませんでした';
 
   @override
+  String get botsPetAutoTuck => '待機中に自動で端に寄せる';
+
+  @override
+  String get botsPetAutoTuckHint => 'ペットやコンパニオンが 30 秒間待機すると、画面の端に半分隠れます。オフでも端にフリックできます。';
+
+  @override
   String botsBatchTooLarge(String size) {
     return '添付ファイルの合計がホストの上限 $size を超えたため、超過分を除きました。';
+  }
+
+  @override
+  String get botsPetFollowHost => 'ホストの指定に合わせてペットを選ぶ';
+
+  @override
+  String botsPetFollowHostHint(String id) {
+    return 'このホストの ui.json で指定したインストール済みのペットを表示します。手動で選ぶとオフになります。現在の pet.id は $id です。';
   }
 
   @override
@@ -8196,6 +8210,15 @@ class L10nJa extends L10n {
 
   @override
   String get chatTranslateNewRepliesOff => '自動翻訳を停止';
+
+  @override
+  String get chatSaveAs => '名前を付けて保存…';
+
+  @override
+  String get chatMediaOnly => '画像・音声・動画のみ';
+
+  @override
+  String get chatCommandViewSummary => '圧縮の要約を表示';
 
   @override
   String get commonCancel => 'キャンセル';
@@ -18090,6 +18113,12 @@ class L10nJa extends L10n {
   String get hubSessionSearchLoadedEmpty => '読み込み済みの質問と回答に一致するものはありません。';
 
   @override
+  String get hubCompactColumns => '小さな画面でも並べて表示';
+
+  @override
+  String get hubCompactColumnsHint => '折りたたみ端末を開いたときや小型タブレットで、幅に余裕があればチャット一覧を横に表示します。詳細を開くと一覧がアイコンに変わることがあります。';
+
+  @override
   String get iosSaveToFiles => '「ファイル」に保存';
 
   @override
@@ -23021,6 +23050,9 @@ class L10nJa extends L10n {
 
   @override
   String get phoneViewportDeviceLandscape => 'メイン画面の比率で横向き';
+
+  @override
+  String get phoneRemoteAutoStartHint => 'リモートホストへの再接続時は、通常はローカルエンジンを起動しません。オンにすると両方を起動します。';
 
   @override
   String get phoneTaskResultReady => 'タスク完了 · 結果を見る';
@@ -28258,6 +28290,13 @@ class L10nJa extends L10n {
   String get remoteWorkspaceNewSubgroup => 'サブグループを作成';
 
   @override
+  String get remoteSshSingleHostBlock =>
+      'HostName、User、Port、IdentityFile を含む単一の Host ブロックを貼り付けてください。ワイルドカード、ProxyJump、ProxyCommand には対応していません。';
+
+  @override
+  String get remoteSshChooseKeyHere => 'SSH アドレスを入力しました。IdentityFile は元の端末のパスです。この端末で秘密鍵を選んでください。';
+
+  @override
   String get remoteNetworkWifiRetry => 'ホストと同じ Wi-Fi に戻ったら、「再接続」で直接接続を再試行できます。現在の接続は一時的に中断します。';
 
   @override
@@ -31982,6 +32021,9 @@ class L10nJa extends L10n {
 
   @override
   String get speechCallVolumeGateHint => '話しても反応がない場合、次の通話から音量と間で発話を区切ります。周囲の音も選択した認識サービスに送られることがあります。';
+
+  @override
+  String get speechCallMicSilenced => 'システムがマイクを一時停止中';
 
   @override
   String starPromptTitle(int hours) {

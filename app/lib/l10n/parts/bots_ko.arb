@@ -473,6 +473,8 @@
   "botsPetMotionReaction": "터치 반응",
   "botsPetMotionDrag": "끌기",
   "botsPetMotionFailed": "동작을 불러오지 못했습니다",
+  "botsPetAutoTuck": "대기 중 자동으로 가장자리에 숨기기",
+  "botsPetAutoTuckHint": "펫이나 컴패니언가 30초 동안 대기하면 화면 가장자리에 반쯤 숨습니다. 이 기능을 꺼도 직접 가장자리로 밀 수 있습니다.",
   "botsBatchTooLarge": "첨부 파일의 총 크기가 호스트 한도인 {size}를 초과하여 일부 파일을 건너뛰었습니다.",
   "@botsBatchTooLarge": {
     "placeholders": {
@@ -480,5 +482,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "botsPetFollowHost": "호스트가 지정한 펫 사용",
+  "botsPetFollowHostHint": "현재 호스트의 ui.json에 지정된 펫이 설치되어 있으면 표시합니다. 직접 선택하면 이 설정이 꺼집니다. 현재 pet.id는 {id}입니다."
 }

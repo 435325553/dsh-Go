@@ -9,6 +9,7 @@
 
 import 'dart:convert';
 
+import 'package:dsh_app/diagnostics/app_error_log.dart';
 import 'package:dsh_app/ui/chat/render/mermaid_preview.dart';
 import 'package:dsh_app/ui/common/side_insets.dart';
 import 'package:dsh_app/ui/shell/page_frame.dart';
@@ -417,6 +418,29 @@ void main() {
       next.finish();
       await tester.pumpAndSettle();
       expect(find.textContaining('网页仍未显示内容'), findsNothing);
+    });
+
+    testWidgets('post-load failures report fixed categories only, once per navigation (#4583)', (tester) async {
+      await _pump(tester, _phonePortrait);
+      final web = _platform.controller;
+      void report(String text) => web.post('DshAppSidebar', text);
+      report('scriptError');
+      report('scriptError');
+      report('scriptError: token=secret');
+      report('promiseRejected');
+      web.start();
+      report('scriptError');
+      await tester.pump();
+      final events = appErrorLog.snapshot();
+      expect(events[events.length - 2].message, 'DSH Web scriptError');
+      expect(events[events.length - 2].count, 1);
+      expect(events.last.message, 'DSH Web promiseRejected');
+      web.finish();
+      report('scriptError');
+      await tester.pumpAndSettle();
+      expect(appErrorLog.snapshot().last.message, 'DSH Web scriptError');
+      expect(find.text('页面没有打开'), findsNothing);
+      expect(web.loads, [_url]);
     });
 
     for (final (signal, notice) in const [

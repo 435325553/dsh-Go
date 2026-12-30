@@ -9,6 +9,8 @@ import 'package:dsh_app/ui/common/fluid_bits.dart';
 import 'package:dsh_app/ui/common/progress_halo.dart';
 import 'package:dsh_app/ui/common/status_dot.dart';
 import 'package:dsh_app/ui/common/streaming_cursor.dart';
+import 'package:dsh_app/ui/engine/engine_status.dart';
+import 'package:dsh_app/ui/shell/drawer/agent_session_list.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -313,6 +315,60 @@ void main() {
       expect(calls.last, 'setFrameActive true');
       await tester.pump(RefreshRateService.idleAfter);
       expect(calls.last, 'setFrameActive false');
+    });
+
+    testWidgets('idle engine and session placeholders yield to actual scrolling', (tester) async {
+      final calls = record();
+      final service = RefreshRateService.instance..start();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      Widget tree({bool enabled = true, bool reduced = false, StatusTone tone = StatusTone.ok}) => MaterialApp(
+        theme: buildLightTheme(),
+        home: MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: AppMotionScope(
+            fluid: true,
+            child: TickerMode(
+              enabled: enabled,
+              child: Column(
+                children: [
+                  EngineRing(tone: tone),
+                  const Expanded(child: AgentSessionSkeleton()),
+                  Expanded(
+                    child: ListView(controller: scroll, children: const [SizedBox(height: 1500)]),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(tree());
+      await tester.pump(blink);
+      var at = await play(tester, 8, cadence, from: blink);
+      expect(calls, ['setRefreshRateMode auto']);
+      expect(service.passiveTickerCount, 2);
+      unawaited(scroll.animateTo(200, duration: blink, curve: Curves.linear));
+      at = await play(tester, 8, cadence, from: at);
+      expect(scroll.offset, greaterThan(0));
+      expect(calls.last, 'setFrameActive true');
+      await tester.pump(RefreshRateService.idleAfter);
+      expect(calls.last, 'setFrameActive false');
+      await play(tester, 8, cadence, from: at + RefreshRateService.idleAfter);
+      expect(calls.last, 'setFrameActive false');
+      await tester.pumpWidget(tree(tone: StatusTone.idle));
+      expect(service.passiveTickerCount, 1);
+      await tester.pumpWidget(tree(tone: StatusTone.busy));
+      expect(service.passiveTickerCount, 2);
+      await tester.pumpWidget(tree(enabled: false));
+      expect(service.passiveTickerCount, 0);
+      await tester.pumpWidget(tree(reduced: true));
+      expect(service.passiveTickerCount, 0);
+      await tester.pumpWidget(tree());
+      expect(service.passiveTickerCount, 2);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(service.passiveTickerCount, 0);
     });
 
     testWidgets('ambient progress loops yield to movement and release the refresh vote again', (tester) async {

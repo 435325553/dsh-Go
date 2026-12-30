@@ -653,5 +653,7 @@
   "remoteNetworkDirectBudget": "直接接続のタイムアウト",
   "remoteWorkspaceTree": "プロジェクトツリー",
   "remoteWorkspaceNewSubgroup": "サブグループを作成",
+  "remoteSshSingleHostBlock": "HostName、User、Port、IdentityFile を含む単一の Host ブロックを貼り付けてください。ワイルドカード、ProxyJump、ProxyCommand には対応していません。",
+  "remoteSshChooseKeyHere": "SSH アドレスを入力しました。IdentityFile は元の端末のパスです。この端末で秘密鍵を選んでください。",
   "remoteNetworkWifiRetry": "ホストと同じ Wi-Fi に戻ったら、「再接続」で直接接続を再試行できます。現在の接続は一時的に中断します。"
 }

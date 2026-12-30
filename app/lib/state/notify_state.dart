@@ -442,6 +442,15 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     // Watching the phone task from the start, wherever alerts are (web mode too), so the turn
     // that drove the phone is known when it ends (_onAlert).
     ref.listen(phoneTurnEndProvider, (_, _) {});
+    ref.listen(activeHostProvider, (_, host) {
+      // A local request may still be waiting while a different host is in
+      // view. Keep its normal notification without taking over that screen.
+      final prompt = _phonePrompt;
+      if (prompt == null || !prompt.submitted || prompt.alert.host == host) return;
+      final pending = _phoneCurrent(prompt);
+      _cancelPhonePrompt();
+      if (pending) _deliver(prompt.alert);
+    });
     ref.listen(localConnectionProvider, (_, next) {
       _attach(HostRef.local, next.value);
     }, fireImmediately: true);
@@ -708,8 +717,17 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       onRunningEdge: (_) {
         if (attached()) _maybePromptIosNotificationPermission();
       },
-      skipApproval: (sessionId) =>
-          attached() && scope.exists(chatProvider(sessionId)) && scope.read(chatProvider(sessionId)).autoApprove,
+      skipApproval: (request) {
+        // Local and remote trackers can both be live, while chatProvider is
+        // scoped to the selected host. A session id alone cannot match them.
+        if (!attached() ||
+            scope.read(activeHostProvider) != host ||
+            !identical(scope.read(activeConnectionProvider).value?.client, connection.client)) {
+          return false;
+        }
+        final chat = chatProvider(request.sessionId);
+        return scope.exists(chat) && scope.read(chat).autoAnswered.contains(request.eventId);
+      },
       announceDelay: timing.announce,
       reconcileDelay: timing.reconcile,
     );
@@ -856,6 +874,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
   bool _offerPhonePrompt(ChatAlert alert) {
     if (!alert.host.isLocal ||
         !alert.kind.attention ||
+        ref.read(activeHostProvider) != alert.host ||
         alert.eventId == null ||
         ref.read(appForegroundProvider) ||
         _phonePrompt != null ||
@@ -920,7 +939,11 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     try {
       final status = await prompt.channel.status().timeout(const Duration(seconds: 2));
       if (!_phoneCurrent(prompt)) return;
-      if (!status.ready || !status.enabled || status.task.stopped || prompt.scope.read(appForegroundProvider)) {
+      if (!status.ready ||
+          !status.enabled ||
+          status.task.stopped ||
+          prompt.scope.read(appForegroundProvider) ||
+          prompt.scope.read(activeHostProvider) != prompt.alert.host) {
         _deliver(prompt.alert);
         return;
       }
@@ -949,6 +972,7 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
         text: approval?.text ?? prompt.alert.fullText ?? prompt.alert.text,
         canApprove: approval != null,
       );
+      prompt.submitted = false;
       if (!_phoneCurrent(prompt)) return;
       final decision = switch (result.decision) {
         PhonePromptDecision.allowOnce when result.presented != 'none' => ApprovalDecision.allowOnce,

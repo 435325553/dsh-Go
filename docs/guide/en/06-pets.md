@@ -12,6 +12,7 @@ Tap **Pets** in the Appearance group of Settings, or hold the pet in a chat and 
 - Choose **Deepy**, **Whale girl**, **Pink fish** or **None**.
 - **Size**: **Small**, **Standard** (default), **Large** or **Custom** (50–300% slider, saved on release).
 - **Quiet mode**: animations only, no bubbles.
+- **Let the host choose the pet** is off by default. Turn it on to use an installed pet named by `pet.id` in the current host’s `ui.json`, for example `{"pet":{"id":"pink-fish"}}`. If the ID is missing, unavailable or you turn this off, your original pet returns. Choosing a pet yourself turns this off. Position, size and animation settings stay local.
 - Select a pet and tap the play button at the top right to open **Preview animations**. Tap an action to play it once. The preview returns to idle without changing the pet in chats or in the floating window.
 - **Make a pet with AI**: turns GIFs, stickers or a theme into an importable pixel pet pack.
 
@@ -33,6 +34,8 @@ Pet choice, size and Quiet mode apply both inside and outside the app. On Androi
    Drag **Floating pet opacity** to preview and set the pet or companion’s opacity from 5% to 100%. The default is 100%. With **Fade when idle** on, the pet fades to 60% of your chosen opacity after 10 idle seconds. If the pet is still visible when the screen wakes, the 10 seconds start over. Bubbles and menus stay unchanged.
 
    Turn on **Loop the idle animation** to keep your pixel pet moving. Turn off **Fade when idle** to keep its usual opacity. Looping may use more battery and is off by default. Sleep and reduced motion still apply.
+
+   **Tuck away when idle** is on by default. Your pet or companion slides to the edge after 30 seconds of inactivity. Even with this off, you can flick it to the edge. A tap or a new bubble brings it back. **Fade when idle** is independent.
 
    When a pixel pet tucks against the edge, half its body stays in view. The window narrows to free up horizontal space reserved for other poses. The pet uses the pack’s docked pose if available. Pack creators can add a `docked` animation list to `states` in `pack.json`. Set `dockedLeft` and `dockedRight` to give each side its own pose. Pets without these animations still lean against the edge.
 3. Controls: tap once to play, double-tap to open the chat that needs you most, drag to snap to an edge; drag to × or hold and choose **Hide for today**, then tap **Restore** on the pet page when needed.

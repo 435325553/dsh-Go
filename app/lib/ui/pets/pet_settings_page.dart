@@ -42,7 +42,7 @@ class PetEntryTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final id = ref.watch(petPrefsProvider.select((p) => p.packId));
+    final id = ref.watch(displayedPetIdProvider);
     final packName = id == noPetId ? null : ref.watch(petPackProvider(id)).value?.name;
     final name = AppLocale.isChinese ? packName ?? petNames[id] ?? id : petNames[id] ?? packName ?? id;
     return SettingsTile(
@@ -68,7 +68,8 @@ class PetSettingsPage extends ConsumerWidget {
     final hasOutsideOverlay =
         !isDesktop && (ref.watch(androidSystemFeaturesProvider) || ref.watch(operatingSystemProvider) == 'ios');
     final prefs = ref.watch(petPrefsProvider);
-    final pack = prefs.packId == noPetId ? null : ref.watch(petPackProvider(prefs.packId)).value;
+    final id = ref.watch(displayedPetIdProvider);
+    final pack = id == noPetId ? null : ref.watch(petPackProvider(id)).value;
     final now = ref.watch(petClockProvider)();
     final hidden = prefs.hiddenAt(now) ? prefs.hiddenUntil : null;
     final notifier = ref.read(petPrefsProvider.notifier);
@@ -84,7 +85,7 @@ class PetSettingsPage extends ConsumerWidget {
       ],
       children: [
         SettingsSection(
-          footer: Text(_source(l10n, prefs.packId, pack)),
+          footer: Text(_source(l10n, id, pack)),
           children: const [PetPicker(importable: true)],
         ),
         // 自己带来的素材：交给新对话里的 AI，用 pet-theme 技能转成宠物包.
@@ -134,6 +135,12 @@ class PetSettingsPage extends ConsumerWidget {
                     subtitle: l10n.botsPetQuietSubtitle,
                     value: prefs.quiet,
                     onChanged: (v) => unawaited(notifier.setQuiet(v)),
+                  ),
+                  SettingsSwitchTile(
+                    spot: Spots.petFollowHost,
+                    subtitle: l10n.botsPetFollowHostHint(id),
+                    value: prefs.followHost,
+                    onChanged: (v) => unawaited(notifier.setFollowHost(v)),
                   ),
                   if (hidden != null)
                     SettingsTile(

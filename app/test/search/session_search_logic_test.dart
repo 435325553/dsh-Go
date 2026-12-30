@@ -19,6 +19,32 @@ import 'support.dart';
 List<String> ids(List<SessionSearchResult> results) => [for (final r in results) r.session.sessionId];
 
 void main() {
+  test('copied session IDs find the exact local conversation before title or content mentions', () {
+    const id = '7b1a-3dC5-9f7f';
+    final sessions = [
+      searchSession('title', 'Review $id', searchNow),
+      searchSession(id, 'Follow-up', searchNow.subtract(const Duration(hours: 2))),
+      searchSession('content', 'Original', searchNow),
+    ];
+    final results = deriveSessionSearchResults(
+      sessions: sessions,
+      query: ' $id\n',
+      contentQuery: id,
+      hits: const [
+        (sessionId: 'content', snippet: 'Prior message'),
+        (sessionId: id, snippet: 'Same conversation'),
+      ],
+    );
+    expect(ids(results.active), [id, 'title', 'content']);
+    expect(results.active.first.snippet, 'Same conversation');
+    final archived = deriveSessionSearchResults(sessions: const [], query: id, archived: sessions);
+    expect(archived.active, isEmpty);
+    expect(ids(archived.archived), [id, 'title']);
+    expect(archived.archived.first.snippet, id);
+    expect(ids(deriveSessionSearchResults(sessions: sessions, query: '7b1a').active), ['title']);
+    expect(ids(deriveSessionSearchResults(sessions: sessions, query: id.toLowerCase()).active), ['title']);
+  });
+
   group('folding and terms', () {
     test('case and full-width fold without changing offsets', () {
       const text = 'ＡＰＩ Key　登录Ü';

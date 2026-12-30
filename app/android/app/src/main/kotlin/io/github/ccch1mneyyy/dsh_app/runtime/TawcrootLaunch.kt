@@ -19,6 +19,13 @@ object TawcrootLaunch {
     const val NOT_BUNDLED = "tawcrootNotBundled"
     const val API_TOO_OLD = "tawcrootApiTooOld"
 
+    /** The exit belongs to the failed attempt, not the compatible process that replaced it. */
+    data class Exit(val runtime: String, val code: Int) {
+        fun forFallback(preference: DirectLaunch.Preference, reason: String?): Int? =
+            // DshProcess reports -1 when waitFor was interrupted.
+            code.takeIf { it != -1 && reason == FAILED && preference.failed && preference.runtime == runtime }
+    }
+
     data class DevView(val directory: String, val links: Map<String, String>)
 
     /** Values may contain prepared guest credentials; do not log [environment]. */

@@ -241,11 +241,32 @@ void main() {
     expect(_prefs(tester).fade, isTrue);
   });
 
+  for (final companion in [false, true]) {
+    testWidgets('idle tucking can be disabled without changing idle fade (companion: $companion)', (tester) async {
+      if (companion) _companionChosen();
+      FakeOverlayNative(permission: 'granted', enabled: true).install();
+      await _pump(tester, height: 1000, companionProblem: null);
+      final tile = find.widgetWithText(SettingsSwitchTile, '闲着时自动收边');
+      expect(tile, findsOneWidget);
+      final toggle = find.descendant(of: tile, matching: find.byType(Switch));
+      expect(tester.widget<Switch>(toggle).value, isTrue);
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(toggle).value, isFalse);
+      expect(_prefs(tester).fade, isTrue);
+      final saved = await SharedPreferences.getInstance();
+      expect(saved.getBool('pet.overlay_auto_tuck'), isFalse);
+    });
+  }
+
   testWidgets('iOS PiP does not offer the unimplemented WebView companion renderer', (tester) async {
     FakeOverlayNative(platform: 'ios', permission: 'granted', enabled: true).install();
     await _pump(tester, companionProblem: null);
     expect(find.text('App 外显示'), findsOneWidget);
     expect(find.text('待机时持续播放动画'), findsNothing);
+    expect(find.text('闲着时自动收边'), findsNothing);
     expect(_renderer, findsNothing);
   });
 

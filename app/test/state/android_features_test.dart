@@ -95,6 +95,7 @@ const _rows = {
   'pet-outside-app',
   'pet-display-when',
   'pet-overlay-fade',
+  'pet-auto-tuck',
   'pet-screenshot-here',
   'pet-overlay-shows',
   'pet-overlay-framing',

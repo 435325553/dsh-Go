@@ -210,6 +210,7 @@ class RuntimeStatus {
     this.directEngineAvailable = false,
     this.directEngineActive = false,
     this.directEngineFallbackReason,
+    this.tawcFallbackExitCode,
     this.tawcEngineEnabled = false,
     this.tawcEngineAvailable = false,
     this.tawcEngineActive = false,
@@ -304,6 +305,8 @@ class RuntimeStatus {
   final String? directEngineFallbackReason;
 
   /// The tawcroot launch, on by default (native `TawcrootLaunch`); one of it and Direct is on at most.
+  /// Observed on Android before the automatic switch to compatible launch.
+  final int? tawcFallbackExitCode;
   final bool tawcEngineEnabled;
   final bool tawcEngineAvailable;
   final bool tawcEngineActive;
@@ -351,6 +354,7 @@ class RuntimeStatus {
     'directEngineAvailable': directEngineAvailable,
     'directEngineActive': directEngineActive,
     'directEngineFallbackReason': directEngineFallbackReason,
+    'tawcFallbackExitCode': ?tawcFallbackExitCode,
     'tawcEngineEnabled': tawcEngineEnabled,
     'tawcEngineAvailable': tawcEngineAvailable,
     'tawcEngineActive': tawcEngineActive,
@@ -413,6 +417,7 @@ class RuntimeStatus {
     directEngineAvailable: map['directEngineAvailable'] == true,
     directEngineActive: map['directEngineActive'] == true,
     directEngineFallbackReason: map['directEngineFallbackReason'] as String?,
+    tawcFallbackExitCode: (map['tawcFallbackExitCode'] as num?)?.toInt(),
     tawcEngineEnabled: map['tawcEngineEnabled'] == true,
     tawcEngineAvailable: map['tawcEngineAvailable'] == true,
     tawcEngineActive: map['tawcEngineActive'] == true,

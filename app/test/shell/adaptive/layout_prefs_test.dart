@@ -30,6 +30,25 @@ void main() {
     expect(prefs.panelOpen, isTrue);
   });
 
+  test('compact columns are opt-in and do not overwrite the other layout choices', () async {
+    SharedPreferences.setMockInitialValues({LayoutPrefsController.panelKey: false});
+    final first = ProviderContainer();
+    final prefs = first.read(layoutPrefsProvider.notifier);
+    expect(first.read(layoutPrefsProvider).compactColumns, isFalse);
+    await prefs.setCompactColumns(true);
+    expect(first.read(layoutPrefsProvider).compactColumns, isTrue);
+    first.dispose();
+
+    final next = ProviderContainer();
+    addTearDown(next.dispose);
+    final restored = await _loaded(next);
+    expect(restored.compactColumns, isTrue);
+    expect(restored.sidebarOpen, isTrue);
+    expect(restored.panelOpen, isFalse);
+    await next.read(layoutPrefsProvider.notifier).setCompactColumns(false);
+    expect(next.read(layoutPrefsProvider).compactColumns, isFalse);
+  });
+
   test('folding the panel is remembered by the next launch', () async {
     SharedPreferences.setMockInitialValues({});
     final first = ProviderContainer();

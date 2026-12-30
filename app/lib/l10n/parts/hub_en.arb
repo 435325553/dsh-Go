@@ -448,5 +448,7 @@
   "hubSettingsHideInlineThinkingHint": "Hide reasoning bubbles while keeping replies, tool steps and approvals visible.",
   "hubSettingsThinkingHiddenByHost": "The host’s ui.json already hides reasoning. This switch saves your local preference.",
   "hubSessionSearchLoaded": "Search loaded messages",
-  "hubSessionSearchLoadedEmpty": "No matches in the loaded questions and replies."
+  "hubSessionSearchLoadedEmpty": "No matches in the loaded questions and replies.",
+  "hubCompactColumns": "Side by side on smaller screens",
+  "hubCompactColumnsHint": "Keep the chat list beside the conversation on an open foldable or small tablet when space allows. Opening details may fold the list into a column of icons."
 }

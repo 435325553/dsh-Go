@@ -284,6 +284,42 @@ class SshSecrets {
   bool get isEmpty => (password == null || password!.isEmpty) && (privateKey == null || privateKey!.trim().isEmpty);
 }
 
+/// One literal Host block pasted into the add-host form. Never treat a
+/// proxy, include or conditional stanza as a direct connection. An identity
+/// path belongs to a different device and is only a cue to choose a key.
+({String alias, String host, String user, int? port, bool usesKey})? parseSshHostBlock(String text) {
+  final directive = RegExp(r'^(\w+)(?:\s*=\s*|\s+)(.+)$');
+  final comment = RegExp(r'\s+#');
+  final values = <String, String>{};
+  for (final raw in text.split('\n')) {
+    final line = raw.split(comment).first.trim();
+    if (line.isEmpty || line.startsWith('#')) continue;
+    final match = directive.firstMatch(line);
+    if (match == null) return null;
+    final key = match[1]!.toLowerCase();
+    if (key == 'host' ? values.isNotEmpty : values.isEmpty) return null;
+    if (!const {'host', 'hostname', 'user', 'port', 'identityfile'}.contains(key)) return null;
+    var value = match[2]!;
+    if (value.length > 1 && value.startsWith('"') && value.endsWith('"')) {
+      value = value.substring(1, value.length - 1);
+    }
+    if (value.isEmpty) return null;
+    values[key] ??= value; // OpenSSH uses the first value for each option.
+  }
+  final alias = values['host'];
+  if (alias == null || alias.contains(RegExp(r'[\s!?*%@/:#"=]'))) return null;
+  final name = values['hostname'] ?? alias;
+  if (name.contains(RegExp(r'[\s!?*%@/#"=]'))) return null;
+  final address = parseSshDestination(name.contains(':') && !name.startsWith('[') ? '[$name]' : name);
+  if (address == null || address.port != 22) return null;
+  final user = values['user'] ?? '';
+  if (user.contains(RegExp(r'[\s":\x00-\x1f]'))) return null;
+  final rawPort = values['port'];
+  final port = rawPort == null ? null : int.tryParse(rawPort, radix: 10);
+  if (rawPort != null && (port == null || port < 1 || port > 65535)) return null;
+  return (alias: alias, host: address.host, user: user, port: port, usesKey: values.containsKey('identityfile'));
+}
+
 /// Clipboard shortcuts for the add-host form. Parse only an address and port,
 /// never run a pasted command or put credentials in a host field.
 ({String host, String user, int port})? parseSshDestination(String input) {
